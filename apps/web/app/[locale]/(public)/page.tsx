@@ -4,11 +4,13 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { isPublicDemoAccessEnabled } from "../connexion/demo-policy";
 import { DemoDashboardButtons } from "../connexion/demo-access";
 
+export const dynamic = "force-dynamic";
+
 export default async function PublicHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const demoAccess = isPublicDemoAccessEnabled() ? (
-    <section className="mx-auto my-12 max-w-6xl rounded-2xl border border-blue-200 bg-blue-50 p-6" aria-labelledby="demo-dashboard-title">
+    <section className="mx-auto my-4 max-w-6xl rounded-2xl border border-blue-200 bg-blue-50 p-6" aria-labelledby="demo-dashboard-title">
       <h2 id="demo-dashboard-title" className="text-xl font-semibold text-blue-950">
         {locale === "ar" ? "استكشف لوحات التحكم التجريبية" : "Explorer les tableaux de bord démo"}
       </h2>
