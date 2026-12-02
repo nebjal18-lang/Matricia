@@ -5,7 +5,7 @@ import { sqlInventory, validateDatabaseEvidence } from '../db-test-support-safet
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-const definitions = { lint: ['lint'], typecheck: ['typecheck'], unit: ['-r', '--no-bail', 'test'], integration: ['test:integration'], database: ['test:db'], build: ['build'] };
+const definitions = { lint: ['lint'], typecheck: ['typecheck'], unit: ['-r', '--workspace-concurrency=1', '--no-bail', 'test', '--maxWorkers=2'], integration: ['test:integration'], database: ['test:db'], build: ['build'] };
 const checks = process.argv.slice(2);
 if (!checks.length || checks.some(key => !Object.hasOwn(definitions, key))) throw new Error('Pass explicit release checks: lint typecheck unit integration database build');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
