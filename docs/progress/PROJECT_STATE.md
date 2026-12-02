@@ -2037,3 +2037,23 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0410_audit_core_finance_integrity.test.sql` : plan complet `1..41` atteint sans échec signalé.
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
+
+## 2026-12-01 — Lots E2E publics et frontières anonymes validés localement
+
+- Inventaire : 224 routes localisées, dont 172 statiques et 52 dynamiques ; zéro doublon. Les 19 pages publiques autonomes ont été contrôlées en FR/AR, mobile 360 px et bureau.
+- Matrice de contrôles et refus anonymes : 92/92 tests passés, zéro échec/ignoré ; puis 4/4 sur les routes communes. Les deux reçus totalisent 608 accès anonymes à 152 routes privées statiques redirigés vers la connexion. Parcours publics avec clics et validations : 26/26 passés, zéro échec/ignoré. Reçus et limites dans `docs/audits/E2E_MATRIX_2026-12-01.md`.
+- Correction du bilan diagnostic : la route de résultat affiche le bilan déjà calculé, même après rechargement ; le test ciblé passe 4/4 en FR/AR, mobile/bureau.
+- `test:e2e:local-config` échoue avant création de fixtures : GoTrue local répond 200 sur `/auth/v1/settings`, mais 500 sur `/auth/v1/admin/users` avec la clé locale `service_role`. Les parcours authentifiés, routes dynamiques, créations/décisions et les 26 scénarios complets du Gold Master restent non exécutés sur ce candidat. Aucun accès ni mutation de production.
+- Prochaine étape : rétablir une configuration locale Supabase isolée vérifiée, puis exécuter les lots authentifiés, dynamiques et métier et joindre leurs preuves sur un candidat Git figé.
+
+## 2026-12-02 — Lot 06 paiement, sélection explicite du prestataire
+
+- MAT-FINAL M24 reste **EN COURS**. Les chemins de capture, revue native et remboursement PayPal choisissent désormais PayPal explicitement quand CMI est le prestataire par défaut. Reçu : [lot 06](../mat-final/LOT06_PAYMENT_PROVIDER_ROUTING_2026-12-02.md).
+- Node 22.23.5 : 5 fichiers / 51 tests ciblés PASS, TypeScript web et lint ciblé PASS, `git diff --check` PASS. `pnpm verify` et build synthétique PASS après correctif ; le build du candidat figé reste à rejouer.
+- Arbre local non figé ; preuves PSP signées, scénarios Gold Master en staging et visas indépendants toujours ouverts. Aucune production modifiée.
+
+## 2026-12-02 — Lot 07, rejeu SQL et validation Node 22
+
+- [Reçu du lot 07](../mat-final/LOT07_LOCAL_BASELINE_2026-12-02.md) : 634 migrations, 403 tests SQL, 9 820 assertions et quatre scénarios de concurrence PASS sur deux bases neuves isolées ; nettoyage confirmé. Le test 0043 de la CI antérieure passe 44/44 et le test du garde démo 0416 passe 7/7.
+- `pnpm verify` sous Node 22 PASS avec configuration publique fictive ; le test Storage optionnel ignoré dans cette commande a été exécuté séparément et passe 1/1 sur le Storage local.
+- Copie de la base locale existante bloquée par deux lignes d'historique de scan sans livrable parent. Base source intacte. Candidat Git, staging, PSP et visas de release encore ouverts.

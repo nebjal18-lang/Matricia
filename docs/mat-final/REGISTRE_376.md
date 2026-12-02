@@ -11,7 +11,7 @@ Source : tickets GitHub #24–#29 relevés le 2026-11-25. Chaque ligne ci-dessou
 | V05 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Inventorier les interactions |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
 | V06 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Préparer les quatre profils de recette |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
 | V07 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Préparer les états métier de recette |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
-| V08 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Exécuter les validations du candidat |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
+| V08 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Exécuter les validations du candidat |  | EN COURS — lots 01 et 07 | [Rejeu local complet SQL et Node 22](./LOT07_LOCAL_BASELINE_2026-12-02.md) ; candidat Git figé, CI et staging encore ouverts. |
 | V09 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Comparer les changements concurrents |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
 | V10 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Centraliser les preuves |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
 | V11 | [#24](https://github.com/nebjal18-lang/Matricia/issues/24) | Définir les dépendances externes |  | EN COURS — voir lot 01 | [Constat, tests et limites](./LOT01_CANDIDATE_2026-11-25.md) |
@@ -349,7 +349,7 @@ Source : tickets GitHub #24–#29 relevés le 2026-11-25. Chaque ligne ci-dessou
 | M21 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | ROI |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
 | M22 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Approbations |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
 | M23 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Commerce encadré |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
-| M24 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Paiement externe |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
+| M24 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Paiement externe |  | EN COURS — lot 06 | [Sélection PayPal explicite et tests ciblés](./LOT06_PAYMENT_PROVIDER_ROUTING_2026-12-02.md) ; preuve PSP signée et recette staging encore ouvertes. |
 | M25 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Signature |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
 | M26 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Email/OTP |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |
 | M27 | [#28](https://github.com/nebjal18-lang/Matricia/issues/28) | Documents/traitement |  | NON EXAMINÉ | Localiser l’existant, tester puis décider ; aucune clôture. |

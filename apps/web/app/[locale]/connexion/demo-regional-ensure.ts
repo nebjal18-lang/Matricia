@@ -97,7 +97,7 @@ export async function ensureDemoRegionalActor(input: {
     };
 
     let existing = await findUserBySeed(input.admin, userIdSeed);
-    if (existing && existing.email?.toLowerCase() !== input.actor.email.toLowerCase()) {
+    if (existing && !matchesRegionalActor(existing, input.actor)) {
       return null;
     }
 
@@ -122,19 +122,7 @@ export async function ensureDemoRegionalActor(input: {
       if (created.error || !created.data.user) {
         const raced = (await findUserBySeed(input.admin, userIdSeed))
           ?? (await findUserIdByEmail(input.admin, input.actor.email));
-        if (!raced || raced.email?.toLowerCase() !== input.actor.email.toLowerCase()) return null;
-        if (raced.app_metadata?.matricia_demo === true
-          && raced.app_metadata?.demo_persona
-          && raced.app_metadata.demo_persona !== input.actor.persona) {
-          return null;
-        }
-        if (raced.app_metadata?.matricia_demo === true
-          && raced.app_metadata?.demo_territory
-          && raced.app_metadata?.demo_slot
-          && (raced.app_metadata.demo_territory !== input.actor.territoryCode
-            || raced.app_metadata.demo_slot !== input.actor.slot)) {
-          return null;
-        }
+        if (!raced || !matchesRegionalActor(raced, input.actor)) return null;
         userId = raced.id;
       } else {
         userId = created.data.user.id;

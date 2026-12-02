@@ -1,14 +1,16 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { getHomePremiumCopy } from "../../apps/web/modules/public/ui/home-premium/home-premium.copy";
 
 for (const locale of ["fr", "ar"] as const) {
   test(`public experience ${locale}: inscription, intentions, abonnements et accessibilité`, async ({ page }, testInfo) => {
+    const home = getHomePremiumCopy(locale);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/${locale}`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(locale === "fr" ? "Découvrez ce qui freine votre entreprise" : "اكتشف ما يعيق تطور مؤسستك");
-    await expect(page.getByRole("link", { name: locale === "fr" ? "Analyser mon entreprise" : "تحليل مؤسستي" }).first()).toHaveAttribute("href", `/${locale}/diagnostic`);
-    await expect(page.getByRole("link", { name: locale === "fr" ? "Proposer mes services" : "تقديم خدماتي" }).first()).toHaveAttribute("href", `/${locale}/fournisseur`);
-    await expect(page.getByRole("link", { name: locale === "fr" ? "J’ai déjà un besoin précis" : "لدي حاجة محددة" })).toHaveAttribute("href", `/${locale}/besoin`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${home.titleLead} ${home.titleAccent}`);
+    await expect(page.getByRole("link", { name: home.primaryAction }).first()).toHaveAttribute("href", `/${locale}/diagnostic`);
+    await expect(page.getByRole("link", { name: home.providerAction }).first()).toHaveAttribute("href", `/${locale}/fournisseur`);
+    await expect(page.getByRole("link", { name: home.preciseNeedAction })).toHaveAttribute("href", `/${locale}/besoin`);
     const registration = page.getByRole("link", { name: locale === "fr" ? "Créer un compte" : "إنشاء حساب" });
     if (await registration.first().isVisible()) await expect(registration.first()).toHaveAttribute("href", new RegExp(`/${locale}/inscription`));
     else {
@@ -21,7 +23,9 @@ for (const locale of ["fr", "ar"] as const) {
     expect(audit.violations.map(value => ({ id:value.id, targets:value.nodes.map(node => node.target) }))).toEqual([]);
     await page.screenshot({ path:testInfo.outputPath(`home-${locale}.png`), fullPage:true });
     await page.goto(`/${locale}/abonnements`);
-    await expect(page.getByRole("heading", { level:1 })).toContainText(locale === "fr" ? "Des formules adaptées à vos besoins professionnels" : "صيغ مناسبة لاحتياجاتكم المهنية");
+    await expect(page.getByRole("heading", { level:1 })).toHaveText(locale === "fr"
+      ? /^(?:Des formules adaptées à vos besoins professionnels|Souscrivez après une proposition écrite)$/u
+      : /^(?:صيغ مناسبة لاحتياجاتكم المهنية|اشتركوا بعد عرض مكتوب)$/u);
     await expect(page).toHaveURL(new RegExp(`/${locale}/abonnements$`));
     await page.goto(`/${locale}/contact`);
     await expect(page.getByRole("heading", { level:1 })).toBeVisible();

@@ -35,6 +35,11 @@ export default async function ProviderSettingsPage({
   const organizationId = space.selectedOrganizationId ?? undefined;
   const [dash, notif] = await Promise.all([loadProviderDashboard(organizationId), loadNotificationCenter(locale, organizationId)]);
   if (dash.status === "error" && dash.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/parametres` }));
+  if (notif.status === "error" && notif.reason === "FORBIDDEN") {
+    return <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead}>
+      <ProviderReadState locale={locale} state="forbidden" retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} reason={notif.reason} />
+    </ProviderAppShell>;
+  }
   const capacityLoaded = dash.status === "success";
   const notificationsLoaded = notif.status === "success";
   if (!capacityLoaded && !notificationsLoaded) {

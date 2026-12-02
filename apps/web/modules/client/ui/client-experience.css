@@ -3370,6 +3370,28 @@ button.client-cta {
   background: var(--client-cta);
 }
 
+/* The follow view keeps several light surfaces inside its dark shell. */
+.client-workspace[data-theme="follow"] .client-side-nav a[data-active="true"] {
+  color: #fff;
+}
+
+.client-workspace[data-theme="follow"] .client-side-art figcaption,
+.client-workspace[data-theme="follow"] .client-shell-search {
+  color: var(--mat-slate);
+}
+
+.client-workspace[data-theme="follow"] .client-shell-search input,
+.client-workspace[data-theme="follow"] .client-account-label,
+.client-workspace[data-theme="follow"] .client-account-avatar,
+.client-workspace[data-theme="follow"] .workspace-mobile-nav-trigger,
+.client-workspace[data-theme="follow"] .client-priority-card,
+.client-workspace[data-theme="follow"] .client-ghost-link,
+.client-workspace[data-theme="follow"] .client-priority-card .client-ghost-link,
+.client-workspace[data-theme="follow"] .client-board > .client-card > header .client-text-link,
+.client-workspace[data-theme="follow"] .client-ops {
+  color: var(--mat-navy);
+}
+
 .client-portfolio {
   display: grid;
   gap: 0.9rem;

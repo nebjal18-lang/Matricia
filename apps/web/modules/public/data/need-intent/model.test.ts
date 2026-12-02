@@ -81,6 +81,13 @@ describe("public need intent", () => {
     expect(closing[0]?.serviceCode).toBe("ACC-CLOSE");
   });
 
+  it("keeps the audit's short workstation and electrical formulations in their domains", () => {
+    const workstations = rankPublicNeedServices("trois postes informatiques", "fr", 5);
+    const electrical = rankPublicNeedServices("maintenance électrique", "fr", 5);
+    expect(workstations).toEqual([]);
+    expect(electrical[0]?.serviceCode).toBe("BTP-ELEC");
+  });
+
   it("PUB-01: ambiguous bare maintenance asks for clarification instead of filling five weak slots", () => {
     expect(rankPublicNeedServices("j’ai besoin de maintenance", "fr", 5)).toEqual([]);
   });

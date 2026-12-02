@@ -130,7 +130,7 @@ export function FranchiseAppShell({
               <Lock className="size-3.5 franchise-mandate-lock" aria-hidden />
             </span>
           ) : null}
-          {mandateName ? <span className="franchise-scope-chip">{n.scope}</span> : null}
+          {mandateName && active !== "home" ? <span className="franchise-scope-chip">{n.scope}</span> : null}
           <form className="client-top-search client-shell-search" method="get" action={`/${locale}/franchise/recherche`} role="search" aria-label={n.search}>
             {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
             {selectedFranchiseId ? <input type="hidden" name="franchiseId" value={selectedFranchiseId} /> : null}

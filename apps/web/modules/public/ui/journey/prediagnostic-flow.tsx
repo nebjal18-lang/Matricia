@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Building2, Factory, Lock, Monitor, MoreHorizontal, ShieldCheck, ShoppingCart } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getPublicJourneyCopy } from "@/modules/public/data/journey/copy";
@@ -43,6 +43,7 @@ function convertLegacy(raw: string, locale: Locale): Stored | null {
 export function PrediagnosticFlow({ locale, organizations = [], authenticated = false, resumeSave = false, saveAction }: { locale: Locale; organizations?: OrganizationOption[]; authenticated?: boolean; resumeSave?: boolean; saveAction?: (state: SaveState, data: FormData) => Promise<SaveState> }) {
   const copy = getPublicJourneyCopy(locale).diagnostic;
   const router = useRouter();
+  const resultRoute = usePathname() === `/${locale}/diagnostic/resultat`;
   const [state, setState] = useState<Stored>(initial);
   const [phase, setPhase] = useState<Phase>("questions");
   const [detailKey, setDetailKey] = useState<PriorityKey>("organization");
@@ -75,8 +76,13 @@ export function PrediagnosticFlow({ locale, organizations = [], authenticated = 
         }
         if (restored && (restored.step > 0 || Object.keys(restored.answers).length > 0)) {
           setState(restored);
-          setResumeChoice("pending");
-          if (restored.step >= questionIds.length && resumeSave) setPhase("save");
+          if (restored.step >= questionIds.length && resultRoute) {
+            setResumeChoice("continue");
+            setPhase("result");
+          } else {
+            setResumeChoice("pending");
+            if (restored.step >= questionIds.length && resumeSave) setPhase("save");
+          }
         } else {
           setResumeChoice("none");
         }
@@ -84,7 +90,7 @@ export function PrediagnosticFlow({ locale, organizations = [], authenticated = 
       setLoaded(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [locale, resumeSave]);
+  }, [locale, resultRoute, resumeSave]);
 
   useEffect(() => {
     if (!loaded || !storageAvailable) return;

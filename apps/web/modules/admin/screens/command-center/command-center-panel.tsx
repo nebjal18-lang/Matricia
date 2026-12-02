@@ -316,10 +316,7 @@ export function CommandCenterPanel({
   const summary = summarizeAdminWork(dashboard.workItems, currentTime);
   const context = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   const rows = useMemo(() => buildTriageRows(dashboard, currentTime), [dashboard, currentTime]);
-  const defaultKey = rows[0]?.key ?? null;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const activeKey = selectedKey && rows.some((row) => row.key === selectedKey) ? selectedKey : defaultKey;
-  const selected = rows.find((row) => row.key === activeKey) ?? null;
 
   const workKeyIndex = (id: string) => dashboard.workItems.findIndex((item) => item.id === id);
   const actionKeyValue = (id: string) => {
@@ -335,6 +332,10 @@ export function CommandCenterPanel({
         : focusFilter === "critical" ? rows.filter((row) => row.kind === "work" && row.item.priority === "CRITICAL")
           : focusFilter === "approvals" ? rows.filter((row) => row.kind === "action" && row.action.status === "PENDING_APPROVAL")
             : rows;
+  const activeKey = selectedKey && filteredRows.some((row) => row.key === selectedKey)
+    ? selectedKey
+    : (filteredRows[0]?.key ?? null);
+  const selected = filteredRows.find((row) => row.key === activeKey) ?? null;
   const totalCount = filteredRows.length;
   const filterHref = (value: string | null) => {
     const params = new URLSearchParams(context);
