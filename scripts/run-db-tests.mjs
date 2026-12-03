@@ -694,7 +694,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const functionName = functionMatch?.[1] ?? 'none';
     const functionLine = functionMatch?.[2] ?? 'none';
     const scriptLine = sqlstate === '42501' ? await diagnoseSqlLine(activeTestFile).catch(() => 'none') : 'none';
-    const reason = /^(?:REWARD_[A-Z0-9_]{1,70}|CREDIT_[A-Z0-9_]{1,70}|REFERRAL_[A-Z0-9_]{1,70}|AUTHENTICATION_REQUIRED)$/.test(error?.message ?? '') ? error.message : 'none';
+    const message = String(error?.message ?? '');
+    const namedReason = /^(?:REWARD_[A-Z0-9_]{1,70}|CREDIT_[A-Z0-9_]{1,70}|REFERRAL_[A-Z0-9_]{1,70}|AUTHENTICATION_REQUIRED)$/.test(message) ? message : null;
+    const deniedObject = /^permission denied for (function|schema|table|relation|sequence) ((?:[a-z_][a-z0-9_]{0,30}\.)?[a-z_][a-z0-9_]{0,62})$/.exec(message);
+    const deniedParameter = /^permission denied to set parameter "([a-z_][a-z0-9_]{0,62})"$/.exec(message);
+    const reason = namedReason ?? (deniedObject ? `DENIED_${deniedObject[1].toUpperCase()}_${deniedObject[2].split('.').at(-1).toUpperCase()}` : deniedParameter ? `DENIED_PARAMETER_${deniedParameter[1].toUpperCase()}` : 'none');
     console.error(`DB_TEST_FAILED: file=${activeTestFile} batch=${activeBatch} sqlstate=${sqlstate} assertion=${assertion} position=${position} function=${functionName} function-line=${functionLine} script-line=${scriptLine} reason=${reason}; raw diagnostics withheld`);
     process.exitCode = 1;
   });
