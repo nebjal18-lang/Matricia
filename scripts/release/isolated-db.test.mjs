@@ -42,6 +42,9 @@ test('provisions from read-only dump, runs marked clone, deletes exact identity 
   const cloneHook = f.calls.filter(call => call.options.input?.toString().includes('ALTER ROLE authenticator IN DATABASE'));
   assert.equal(cloneHook.length, 1);
   assert.match(cloneHook[0].options.input.toString(), /SET pgrst\.db_pre_request = 'public\.enforce_current_auth_session_v1'/);
+  const fixtureSchemaGrant = f.calls.filter(call => call.options.input?.toString() === 'GRANT CREATE ON SCHEMA public TO postgres;');
+  assert.equal(fixtureSchemaGrant.length, 1);
+  assert.ok(fixtureSchemaGrant[0].args.includes(`matricia_test_${cloneId}`));
   assert.ok(f.calls.some(c => c.options.input?.toString().includes('SET matricia.test_clone_id')));
 });
 test('missing source request hook fails before the clone can report success', async () => {
