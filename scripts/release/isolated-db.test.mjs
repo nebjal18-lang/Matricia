@@ -30,7 +30,10 @@ test('provisions from read-only dump, runs marked clone, deletes exact identity 
   assert.deepEqual(await runIsolatedDatabase({ env, cloneId, run: f.run }), { cleaned: true, outcome: 'PASS' });
   const runner = f.calls.find(call => call.command === process.execPath);
   assert.equal(runner.options.env.DB_TEST_CLONE_ID, cloneId);
-  assert.match(runner.options.env.DIRECT_URL, /@127\.0\.0\.1:55432\/matricia_test_/);
+  assert.match(runner.options.env.DIRECT_URL, /^postgresql:\/\/postgres:[^@]+@127\.0\.0\.1:55432\/matricia_test_/);
+  const fixtureCapability = f.calls.filter(call => call.options.input?.toString().includes('GRANT SET ON PARAMETER'));
+  assert.equal(fixtureCapability.length, 1);
+  assert.equal(fixtureCapability[0].options.input.toString(), 'GRANT SET ON PARAMETER session_replication_role TO postgres;');
   assert.deepEqual(f.calls.filter(c => c.args[0] === 'rm').map(c => c.args), [['rm', '--force', '--volumes', id]]);
   assert.equal(f.calls.at(-1).args[0], 'ps');
   const sourceCalls = f.calls.filter(c => c.args.includes(sourceId));

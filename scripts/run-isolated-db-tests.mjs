@@ -95,6 +95,10 @@ export async function runIsolatedDatabase({ env = process.env, run = execute, ro
     onPhase('restore-roles');
     const roles = await docker(['exec', source.id, 'pg_dumpall', '-U', 'postgres', '--roles-only', '--no-role-passwords']);
     await psql('postgres', restoreRoleGrantors(roles, bootstrap));
+    // Legacy SQL fixtures explicitly switch replication mode while preparing
+    // synthetic rows. Grant only that parameter in this disposable clone;
+    // postgres remains non-superuser and application roles receive no grant.
+    await psql('postgres', Buffer.from('GRANT SET ON PARAMETER session_replication_role TO postgres;'));
     onPhase('restore-database');
     await psql('postgres', Buffer.from(`CREATE DATABASE "${database}" TEMPLATE template0;`));
     const dump = await docker(['exec', source.id, 'pg_dump', '-U', 'postgres', '-d', 'postgres', '--format=custom']);

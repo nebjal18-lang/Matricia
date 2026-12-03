@@ -33,17 +33,13 @@ insert into public.client_projects(id,organization_id,project_code,status,create
 insert into public.reward_rule_versions(id,rule_code,version_number,status,trigger_event,audience_type,bonus_credits,per_recipient_cap_credits,global_cap_credits,window_days,cooldown_hours,credit_validity_days,eligibility_rule,requires_approval,effective_from,content_hash,change_reason,created_by)values
  ('d7100000-0000-4000-8000-000000000003','PROJECT_REWARD71',1,'ACTIVE','PROJECT_COMPLETED','CLIENT_ORGANIZATION',25,50,500,30,0,90,'{"completed":true}',true,clock_timestamp()-interval'1 day',repeat('1',64),'Audience happy path','a7100000-0000-4000-8000-000000000001'),
  ('d7100000-0000-4000-8000-000000000004','PROVIDER_REWARD71',1,'ACTIVE','REFERRAL_VERIFIED','REFERRED_PROVIDER',15,30,300,30,0,90,'{"verified":true}',true,clock_timestamp()-interval'1 day',repeat('2',64),'Wallet mismatch test','a7100000-0000-4000-8000-000000000001');
-insert into public.client_compliance_cases(id,organization_id,status,created_by)values
- ('d7100000-0000-4000-8000-000000000005','b7100000-0000-4000-8000-000000000002','PROFILE_IN_PROGRESS','a7100000-0000-4000-8000-000000000003'),
- ('d7100000-0000-4000-8000-000000000006','b7100000-0000-4000-8000-000000000003','PROFILE_IN_PROGRESS','a7100000-0000-4000-8000-000000000001');
+-- Referral preconditions are explicit synthetic cases, not a compliance decision test.
+insert into public.client_compliance_cases(id,organization_id,status,verified_at,activated_at,created_by)values
+ ('d7100000-0000-4000-8000-000000000005','b7100000-0000-4000-8000-000000000002','VERIFIED',now(),now(),'a7100000-0000-4000-8000-000000000003'),
+ ('d7100000-0000-4000-8000-000000000006','b7100000-0000-4000-8000-000000000003','VERIFIED',now(),now(),'a7100000-0000-4000-8000-000000000001');
 insert into public.client_compliance_evidence(id,compliance_case_id,organization_id,evidence_type,object_path,file_sha256,review_status,reviewed_by,reviewed_at,created_by)values
  ('d7100000-0000-4000-8000-000000000007','d7100000-0000-4000-8000-000000000005','b7100000-0000-4000-8000-000000000002','TAX_DOCUMENT','tenant/evidence/valid.pdf',repeat('3',64),'VERIFIED','a7100000-0000-4000-8000-000000000001',now(),'a7100000-0000-4000-8000-000000000003'),
  ('d7100000-0000-4000-8000-000000000008','d7100000-0000-4000-8000-000000000006','b7100000-0000-4000-8000-000000000003','TAX_DOCUMENT','foreign/evidence/file.pdf',repeat('4',64),'VERIFIED','a7100000-0000-4000-8000-000000000002',now(),'a7100000-0000-4000-8000-000000000001');
--- Trusted fixture state only: the runtime transition below still exercises the
--- production dual-control referral command under authenticated JWTs.
-set local session_replication_role=replica;
-update public.client_compliance_cases set status='VERIFIED',verified_at=now(),activated_at=now() where id in('d7100000-0000-4000-8000-000000000005','d7100000-0000-4000-8000-000000000006');
-set local session_replication_role=origin;
 insert into public.referral_links(id,source_organization_id,referral_code,audience_type,campaign_reference,status,expires_at,max_conversions,created_by,correlation_id)values('d7100000-0000-4000-8000-000000000009','b7100000-0000-4000-8000-000000000001','AUDIENCE71','CLIENT','AUDIENCE_TEST','ACTIVE',clock_timestamp()+interval'30 days',10,'a7100000-0000-4000-8000-000000000001','e7100000-0000-4000-8000-000000000001');
 insert into public.referral_conversions(id,referral_link_id,source_organization_id,target_organization_id,audience_type,conversion_stage,origin_snapshot,registered_by,row_version)values('d7100000-0000-4000-8000-000000000010','d7100000-0000-4000-8000-000000000009','b7100000-0000-4000-8000-000000000001','b7100000-0000-4000-8000-000000000002','CLIENT','PROFILE_STARTED','{"campaign":"AUDIENCE_TEST"}','a7100000-0000-4000-8000-000000000003',2);
 insert into public.referral_conversion_events(referral_conversion_id,source_organization_id,from_stage,to_stage,evidence_refs,evidence_hash,correlation_id,actor_user_id)values
