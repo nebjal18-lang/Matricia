@@ -22,6 +22,7 @@ function fixture(fail = () => false) {
     if (args[0] === 'inspect') return Buffer.from(JSON.stringify([args[1] === id ? instance : source]));
     if (args[0] === 'create') return Buffer.from(id);
     if (args.includes('select rolname from pg_roles where oid=10')) return Buffer.from('supabase_admin\n');
+    if (args.some(arg => arg.includes('select exists(select 1 from pg_db_role_setting'))) return Buffer.from('t\n');
     return Buffer.from('');
   } };
 }
@@ -37,8 +38,20 @@ test('provisions from read-only dump, runs marked clone, deletes exact identity 
   assert.deepEqual(f.calls.filter(c => c.args[0] === 'rm').map(c => c.args), [['rm', '--force', '--volumes', id]]);
   assert.equal(f.calls.at(-1).args[0], 'ps');
   const sourceCalls = f.calls.filter(c => c.args.includes(sourceId));
-  assert.deepEqual(sourceCalls.map(c => c.args[2]), ['psql', 'pg_dumpall', 'pg_dump']);
+  assert.deepEqual(sourceCalls.map(c => c.args[2]), ['psql', 'pg_dumpall', 'pg_dump', 'psql']);
+  const cloneHook = f.calls.filter(call => call.options.input?.toString().includes('ALTER ROLE authenticator IN DATABASE'));
+  assert.equal(cloneHook.length, 1);
+  assert.match(cloneHook[0].options.input.toString(), /SET pgrst\.db_pre_request = 'public\.enforce_current_auth_session_v1'/);
   assert.ok(f.calls.some(c => c.options.input?.toString().includes('SET matricia.test_clone_id')));
+});
+test('missing source request hook fails before the clone can report success', async () => {
+  const f = fixture();
+  await assert.rejects(runIsolatedDatabase({ env, cloneId, run: async (command, args, options) => {
+    if (args.some(arg => arg.includes('select exists(select 1 from pg_db_role_setting'))) return Buffer.from('f\n');
+    return f.run(command, args, options);
+  } }), /ISOLATED_DB_RUN_FAILED_AFTER_CLEANUP/);
+  assert.ok(!f.calls.some(call => call.options.input?.toString().includes('ALTER ROLE authenticator IN DATABASE')));
+  assert.ok(f.calls.some(call => call.args[0] === 'rm' && call.args.at(-1) === id));
 });
 test('restore failure and runner failure still clean only the clone', async () => {
   for (const predicate of [(command, args) => args.includes('pg_restore'), command => command === process.execPath]) {

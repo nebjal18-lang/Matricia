@@ -103,6 +103,16 @@ export async function runIsolatedDatabase({ env = process.env, run = execute, ro
     await psql('postgres', Buffer.from(`CREATE DATABASE "${database}" TEMPLATE template0;`));
     const dump = await docker(['exec', source.id, 'pg_dump', '-U', 'postgres', '-d', 'postgres', '--format=custom']);
     await exec(['pg_restore', '-h', '/tmp', '-U', bootstrap, '-d', database, '--exit-on-error'], dump);
+    // pg_dump and pg_dumpall --roles-only do not restore role settings scoped
+    // to a database. The live-session request hook must be bound to the clone
+    // itself, using the same verified setting present on the local source.
+    onPhase('restore-request-hook');
+    const sourceHook = (await docker(['exec', source.id, 'psql', '-X', '-U', 'postgres', '-d', 'postgres', '-At', '-c',
+      `select exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid=s.setrole
+       where r.rolname='authenticator' and s.setdatabase=(select oid from pg_database where datname=current_database())
+       and s.setconfig @> array['pgrst.db_pre_request=public.enforce_current_auth_session_v1'])`])).toString().trim();
+    if (sourceHook !== 't') throw new Error('ISOLATED_DB_SOURCE_REQUEST_HOOK_MISSING');
+    await psql('postgres', Buffer.from(`ALTER ROLE authenticator IN DATABASE "${database}" SET pgrst.db_pre_request = 'public.enforce_current_auth_session_v1';`));
     onPhase('bind-clone-identity');
     await psql('postgres', Buffer.from(`ALTER DATABASE "${database}" SET matricia.test_clone_id = '${cloneId}';
 ALTER DATABASE "${database}" SET matricia.test_environment = 'reserved-local-clone';
