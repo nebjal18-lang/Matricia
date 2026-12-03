@@ -694,7 +694,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const functionName = functionMatch?.[1] ?? 'none';
     const functionLine = functionMatch?.[2] ?? 'none';
     const scriptLine = sqlstate === '42501' ? await diagnoseSqlLine(activeTestFile).catch(() => 'none') : 'none';
-    console.error(`DB_TEST_FAILED: file=${activeTestFile} batch=${activeBatch} sqlstate=${sqlstate} assertion=${assertion} position=${position} function=${functionName} function-line=${functionLine} script-line=${scriptLine}; raw diagnostics withheld`);
+    const reason = /^(?:REWARD_[A-Z0-9_]{1,70}|CREDIT_[A-Z0-9_]{1,70}|REFERRAL_[A-Z0-9_]{1,70}|AUTHENTICATION_REQUIRED)$/.test(error?.message ?? '') ? error.message : 'none';
+    console.error(`DB_TEST_FAILED: file=${activeTestFile} batch=${activeBatch} sqlstate=${sqlstate} assertion=${assertion} position=${position} function=${functionName} function-line=${functionLine} script-line=${scriptLine} reason=${reason}; raw diagnostics withheld`);
     process.exitCode = 1;
   });
 }
