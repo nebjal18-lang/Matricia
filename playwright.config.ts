@@ -35,6 +35,10 @@ export default defineConfig({
       name: "chromium-desktop",
       use: { ...devices["Desktop Chrome"] },
     },
+    ...(process.env.E2E_VISUAL_EXTRA_VIEWPORTS === "1" ? [
+      { name: "chromium-tablet-768", use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 900 } } },
+      { name: "chromium-desktop-1440", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    ] : []),
   ],
   ...(process.env.E2E_EXTERNAL_SERVER
     ? {}
