@@ -34,8 +34,9 @@ export function localizeStatus(status: string, locale: Locale) {
   const c = adminCopy(locale);
   const key = status.toUpperCase().replace(/\s+/gu, "_");
   const ar = locale === "ar";
-  if (key === "ACTIVE") return c.statusActive;
-  if (key === "PENDING" || key === "PENDING_APPROVAL") return c.statusPending;
+  if (key === "ACTIVE") return ar ? "نشطة" : "Active";
+  if (key === "PENDING_APPROVAL") return ar ? "قيد الانتظار" : "En attente";
+  if (key === "PENDING") return c.statusPending;
   if (key === "PROPOSED") return ar ? "مقترح" : "Proposé";
   if (key === "SUSPENDED") return c.statusSuspended;
   if (key === "ARCHIVED") return ar ? "مؤرشفة" : "Archivée";

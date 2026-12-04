@@ -22,10 +22,11 @@ describe("approved Admin configuration runtime", () => {
     expect(next.EMAIL_DELIVERY_MODE).toBeUndefined();
   });
   it("removes old PayPal/demo flags, signer keys and sandbox scanner bypass on disable", () => {
-    const next = applyPlatformConfiguration({ APP_ENV: "staging", PAYPAL_CLIENT_SECRET: "old", PAYMENT_PROVIDER: "DEMO", PAYMENT_WEBHOOK_SECRET_DEMO: "old", SIGNATURE_PROVIDER_MODE: "EXTERNAL", YOUSIGN_API_KEY: "old", DELIVERY_PROOF_SCANNER_MODE: "SANDBOX", MALWARE_SCANNER_TOKEN: "old" }, staging(["PAYPAL","YOUSIGN","SCANNER"]));
+    const next = applyPlatformConfiguration({ APP_ENV: "staging", PAYPAL_CLIENT_SECRET: "old", CMI_STORE_KEY: "old-cmi-secret", PAYMENT_PROVIDER: "DEMO", PAYMENT_WEBHOOK_SECRET_DEMO: "old", SIGNATURE_PROVIDER_MODE: "EXTERNAL", YOUSIGN_API_KEY: "old", DELIVERY_PROOF_SCANNER_MODE: "SANDBOX", MALWARE_SCANNER_TOKEN: "old" }, staging(["PAYPAL","YOUSIGN","SCANNER"]));
     expect(next.PAYMENT_LIVE_ENABLED).toBe("false");
     expect(next.PAYMENT_PROVIDER).toBeUndefined();
     expect(next.PAYPAL_CLIENT_SECRET).toBeUndefined();
+    expect(next.CMI_STORE_KEY).toBeUndefined();
     expect(next.PAYMENT_WEBHOOK_SECRET_DEMO).toBeUndefined();
     expect(next.SIGNATURE_PROVIDER_MODE).toBe("DISABLED");
     expect(next.YOUSIGN_API_KEY).toBeUndefined();
@@ -58,6 +59,8 @@ describe("approved Admin configuration runtime", () => {
     expect(() => applyPlatformConfiguration({ APP_ENV: "production" }, { environment: "PRODUCTION", managedSections: ["PAYPAL"], values: { PAYMENT_LIVE_ENABLED: "true", PAYPAL_ENV: "sandbox" } })).toThrow("PAYMENT_PRODUCTION_PROVIDER_REQUIRED");
     expect(() => applyPlatformConfiguration({ APP_ENV: "production" }, { environment: "PRODUCTION", managedSections: ["YOUSIGN"], values: { SIGNATURE_PROVIDER_MODE: "EXTERNAL", YOUSIGN_ENVIRONMENT: "sandbox" } })).toThrow("YOUSIGN_PRODUCTION_PROVIDER_REQUIRED");
     expect(() => applyPlatformConfiguration({ APP_ENV: "staging" }, staging(["PAYPAL"], { PAYMENT_LIVE_ENABLED: "true", PAYPAL_ENV: "live" }))).toThrow("PAYMENT_SANDBOX_PROVIDER_REQUIRED");
+    expect(() => applyPlatformConfiguration({ APP_ENV: "production" }, { environment: "PRODUCTION", managedSections: ["PAYPAL"], values: { PAYMENT_PROVIDER: "CMI", PAYMENT_PROVIDER_ALLOWLIST: "PAYPAL,CMI", PAYMENT_LIVE_ENABLED: "true", PAYPAL_ENV: "live", CMI_ENV: "demo" } })).toThrow("PAYMENT_PRODUCTION_PROVIDER_REQUIRED");
+    expect(() => applyPlatformConfiguration({ APP_ENV: "staging" }, staging(["PAYPAL"], { PAYMENT_PROVIDER: "CMI", PAYMENT_PROVIDER_ALLOWLIST: "PAYPAL,CMI", PAYMENT_LIVE_ENABLED: "true", PAYPAL_ENV: "sandbox", CMI_ENV: "live" }))).toThrow("PAYMENT_SANDBOX_PROVIDER_REQUIRED");
     expect(() => applyPlatformConfiguration({ APP_ENV: "staging" }, staging(["YOUSIGN"], { SIGNATURE_PROVIDER_MODE: "EXTERNAL", YOUSIGN_ENVIRONMENT: "live" }))).toThrow("YOUSIGN_SANDBOX_PROVIDER_REQUIRED");
   });
   it("permits an independently approved production integration without changing platform identity", () => {

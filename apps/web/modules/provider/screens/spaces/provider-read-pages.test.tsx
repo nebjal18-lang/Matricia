@@ -2,10 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { scope, qualification, quotes } = vi.hoisted(() => ({ scope: vi.fn(), qualification: vi.fn(), quotes: vi.fn() }));
+const { scope, qualification, quotes, documents } = vi.hoisted(() => ({ scope: vi.fn(), qualification: vi.fn(), quotes: vi.fn(), documents: vi.fn() }));
 vi.mock("@/modules/provider/data/spaces/context", () => ({ resolveProviderSpace: scope }));
 vi.mock("@/modules/provider/data/qualification/repository", () => ({ loadProviderDashboard: qualification }));
 vi.mock("@/modules/provider/data/quotes/repository", () => ({ loadProviderQuotes: quotes }));
+vi.mock("@/modules/provider/data/qualification/document-vault", () => ({ loadProviderDocumentVault: documents }));
 vi.mock("@/modules/provider/data/qualification/regions-repository", () => ({ loadProviderRegions: vi.fn() }));
 vi.mock("@/modules/provider/screens/devis/prefill", () => ({ loadQuotePrefills: vi.fn() }));
 vi.mock("@/modules/provider/screens/devis/quote-panel", () => ({ QuotePanel: () => null }));
@@ -36,6 +37,7 @@ beforeEach(() => {
   scope.mockResolvedValue(selectedScope);
   qualification.mockResolvedValue({ status: "error", reason: "SERVICES_SHAPE_INVALID" });
   quotes.mockResolvedValue({ status: "error", reason: "QUERY_FAILED" });
+  documents.mockResolvedValue({ status: "error", reason: "DOCUMENTS_QUERY_FAILED" });
 });
 
 describe.each(["fr", "ar"] as const)("provider read failures in %s", (locale) => {

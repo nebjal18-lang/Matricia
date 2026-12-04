@@ -58,6 +58,32 @@ const dashboard = {
 const keys = Array.from({ length: 4 }, (_, i) => `${i + 1}`.padStart(8, "0") + "-0000-4000-8000-000000000000");
 
 describe("CommandCenterPanel", () => {
+  it("clears the action context when the critical filter has no matching dossier", () => {
+    const html = renderToStaticMarkup(
+      <CommandCenterPanel
+        dashboard={{ ...dashboard, workItems: [{ ...dashboard.workItems[0]!, priority: "HIGH" }] }}
+        query="?focus=critical"
+        locale="fr"
+        m={getCommandCenterMessages("fr")}
+        keys={keys}
+        currentTime="2026-09-12T12:00:00.000Z"
+      />,
+    );
+    expect(html).toContain("0 résultat(s)");
+    expect(html).not.toContain('data-work-item-id=');
+    expect(html).not.toContain('data-selected="true"');
+  });
+
+  it("keeps the selected action within the critical filter", () => {
+    const html = renderToStaticMarkup(
+      <CommandCenterPanel dashboard={dashboard} query="?focus=critical" locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
+    );
+    expect(html).toContain("1 résultat(s)");
+    expect(html).toContain(`data-work-item-id="${id}"`);
+    expect(html).toContain('data-selected="true"');
+    expect(html).not.toContain('data-action-request-id=');
+  });
+
   it("associe chaque champ à un libellé et expose des retours live", () => {
     const html = renderToStaticMarkup(
       <CommandCenterPanel dashboard={dashboard} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,

@@ -17,7 +17,8 @@ export function visualRouteInventory() {
       .filter((segment) => !/^\(.+\)$/.test(segment));
     const route = segments.join("/");
     const dynamic = segments.some((segment) => /^\[.+\]$/.test(segment));
-    const space = route.startsWith("administration/") ? "admin"
+    const space = route === "franchise/candidature" ? "public"
+      : route.startsWith("administration/") ? "admin"
       : route.startsWith("client/") ? "client"
       : route.startsWith("sous-traitant/") ? "provider"
       : route.startsWith("franchise/") ? "franchise"

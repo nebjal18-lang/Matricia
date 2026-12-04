@@ -41,7 +41,7 @@ export default defineConfig({
     : { webServer: {
         command: process.env.E2E_LOCAL_ISOLATED === "1" ? "node scripts/p05-e2e/local-web-server.mjs" : "corepack pnpm dev",
         url: baseURL,
-        reuseExistingServer: !process.env.CI && process.env.E2E_LOCAL_ISOLATED !== "1",
+        reuseExistingServer: !process.env.CI && process.env.E2E_LOCAL_ISOLATED !== "1" && process.env.E2E_CONTROL_MATRIX !== "1",
         timeout: 120_000,
         env: {
           ...(process.env.E2E_LOCAL_ISOLATED === "1" ? {

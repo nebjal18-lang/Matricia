@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, symlink, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { validateApprovalReport, prepareManifest, REQUIRED_APPROVALS, REQUIRED_CHECKS, validateArtifacts, validateManifestShape } from './manifest.mjs';
+import { validateApprovalReport, prepareManifest, REQUIRED_APPROVALS, REQUIRED_CHECKS, REQUIRED_SCENARIOS, validateArtifacts, validateManifestShape } from './manifest.mjs';
 import { sqlInventory } from '../db-test-support-safety.mjs';
 import { validateBrowserReport } from './browser-report.mjs';
 const commit = 'a'.repeat(40);
@@ -12,12 +12,15 @@ function passing() {
   const m = prepareManifest(commit), time = new Date().toISOString();
   m.authors = ['developer'];
   for (const row of Object.values(m.requirements)) Object.assign(row, { status: 'VERIFIED', reviewer: 'independent-reviewer', signoffReference: 'signed-acceptance' });
+  for (const row of Object.values(m.scenarios)) Object.assign(row, { status: 'VERIFIED', reviewer: 'independent-reviewer', signoffReference: 'scenario-acceptance', artifact: { path: 'proof.json', sha256: 'b'.repeat(64) } });
   for (const row of Object.values(m.checks)) Object.assign(row, { status: 'passed', exitCode: 0, assertions: 1, command: 'test command', startedAt: time, finishedAt: time, artifact: { path: 'proof.json', sha256: 'b'.repeat(64) } });
   for (const row of Object.values(m.approvals)) Object.assign(row, { status: 'approved', approvedBy: 'reviewer', approvedAt: time, reference: 'external-approval', artifact: { path: 'proof.json', sha256: 'b'.repeat(64) } });
   return m;
 }
 test('preparation never grants approval or invents passing evidence', () => {
   const m = prepareManifest(commit); assert.equal(Object.keys(m.requirements).length, 76);
+  assert.deepEqual(Object.keys(m.scenarios), REQUIRED_SCENARIOS);
+  assert.ok(REQUIRED_SCENARIOS.every(id => m.scenarios[id].status === 'NOT_RUN'));
   assert.ok(REQUIRED_CHECKS.every(name => m.checks[name].status === 'not_run'));
   assert.ok(REQUIRED_APPROVALS.every(name => m.approvals[name].status === 'not_approved'));
   assert.ok(validateManifestShape(m, { commit }).length > 76);
@@ -33,6 +36,17 @@ test('zero counts, skipped, flaky, expected failure and self-review cannot certi
   const errors = validateManifestShape(m, { commit });
   for (const key of ['unit', 'e2ePublic', 'e2eAuthenticated', 'e2eWorkflows']) assert.ok(errors.includes(`CHECK_COUNTS_INVALID:${key}`));
   assert.ok(errors.includes('REVIEWER_NOT_INDEPENDENT:independentSecurity'));
+});
+test('all 26 Gold Master scenarios require independent, candidate-bound evidence', () => {
+  const m = passing();
+  delete m.scenarios['GM-25'];
+  assert.ok(validateManifestShape(m, { commit }).includes('SCENARIO_NOT_PROVEN:GM-25'));
+  assert.ok(validateManifestShape(m, { commit }).includes('RELEASE_SCENARIO_SCOPE_INVALID'));
+  m.scenarios['GM-25'] = { status: 'VERIFIED', commit, reviewer: 'developer', signoffReference: 'self-review', artifact: { path: 'proof.json', sha256: 'b'.repeat(64) } };
+  assert.ok(validateManifestShape(m, { commit }).includes('SCENARIO_REVIEWER_NOT_INDEPENDENT:GM-25'));
+  m.scenarios['GM-25'].reviewer = 'independent-reviewer';
+  m.scenarios['GM-25'].status = 'PARTIAL';
+  assert.ok(validateManifestShape(m, { commit }).includes('SCENARIO_NOT_PROVEN:GM-25'));
 });
 test('evidence must match its bytes and stay inside the checkout, including symlink resolution', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'matricia-release-'));
@@ -55,8 +69,18 @@ test('evidence must match its bytes and stay inside the checkout, including syml
       row.artifact.path = check + '.json'; row.artifact.sha256 = createHash('sha256').update(bytes).digest('hex');
       await writeFile(join(root, row.artifact.path), bytes);
     }
+    for (const [id, row] of Object.entries(m.scenarios)) {
+      const bytes = JSON.stringify({ schemaVersion: 1, scenarioId: id, commit, environment: 'staging', status: 'passed', assertions: 1, failed: 0, skipped: 0, flaky: 0, startedAt: m.checks.unit.startedAt, finishedAt: m.checks.unit.finishedAt });
+      row.artifact.path = id + '.json'; row.artifact.sha256 = createHash('sha256').update(bytes).digest('hex');
+      await writeFile(join(root, row.artifact.path), bytes);
+    }
     await writeFile(join(directory, 'external.json'), JSON.stringify({ ...report, check: 'unit' }));
     assert.deepEqual(await validateArtifacts(m, root), []);
+    const scenario = m.scenarios['GM-25'];
+    const skipped = JSON.stringify({ schemaVersion: 1, scenarioId: 'GM-25', commit, environment: 'staging', status: 'passed', assertions: 1, failed: 0, skipped: 1, flaky: 0, startedAt: m.checks.unit.startedAt, finishedAt: m.checks.unit.finishedAt });
+    await writeFile(join(root, scenario.artifact.path), skipped);
+    scenario.artifact.sha256 = createHash('sha256').update(skipped).digest('hex');
+    assert.ok((await validateArtifacts(m, root)).includes('SCENARIO_EVIDENCE_UNAVAILABLE_OR_CHANGED:GM-25'));
     // Correct bytes/hash alone cannot turn an unrelated document into a visa.
     const approval = m.approvals.independentSecurity;
     await writeFile(join(root, approval.artifact.path), '{}');

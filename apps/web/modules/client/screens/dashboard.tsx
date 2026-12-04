@@ -157,7 +157,6 @@ export function ClientDashboardHome({
   });
   const pendingDecisions = counts?.pendingDecisions ?? null;
   const resumeDraft = Boolean(project && isResumeRequestStatus(project.status));
-  const featuredCta = resumeDraft ? c.resumeRequest : c.openDemand;
   const mastPrimaryHref = resumeDraft && project ? project.href : `/${locale}/besoin${selectedQuery}`;
   const mastPrimaryLabel = resumeDraft ? c.resumeRequest : c.primaryNeed;
   const documents = toClientInboxRows(searchedItems, "DOCUMENT", selectedQuery);
@@ -262,7 +261,7 @@ export function ClientDashboardHome({
                   <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 </Link>
                 {!resumeDraft ? <p className="client-ambition-script">{c.ambitionScript}</p> : null}
-                {priorityRows[0] ? (
+                {priorityRows[0] && priorityRows[0].href !== mastPrimaryHref ? (
                   <Link href={priorityRows[0].href} className="client-text-link client-home-next-action">
                     {priorityRows[0].title}
                     <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
@@ -307,7 +306,7 @@ export function ClientDashboardHome({
                   <div className="client-featured-note">
                     <p><Sparkles aria-hidden className="size-4" />{nextStepCopy}</p>
                   </div>
-                  <Link href={project.href} className="client-text-link">{featuredCta}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link>
+                  {!resumeDraft ? <Link href={project.href} className="client-text-link">{c.openDemand}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link> : null}
                 </>
               ) : (
                 <>

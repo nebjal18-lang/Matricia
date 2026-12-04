@@ -7,6 +7,7 @@ export const REQUIRED_CHECKS = Object.freeze(['lint', 'typecheck', 'unit', 'inte
 export const REQUIRED_STAGING_CHECKS = Object.freeze(['performance', 'performanceApi', 'performanceCatalog', 'security', 'externalIntegrations', 'backupRestore']);
 export const REQUIRED_APPROVALS = Object.freeze(['independentQuality', 'independentSecurity', 'legalAccounting', 'clientAcceptance', 'operationsHandover']);
 export const REQUIRED_IDS = Object.freeze([...Array.from({ length: 68 }, (_, i) => `MAT-FUNC-${String(i + 1).padStart(3, '0')}`), ...Array.from({ length: 8 }, (_, i) => `MARKETING-${String(i + 1).padStart(3, '0')}`)]);
+export const REQUIRED_SCENARIOS = Object.freeze(Array.from({ length: 26 }, (_, i) => `GM-${String(i + 1).padStart(2, '0')}`));
 const sha = /^[0-9a-f]{40}$/;
 const digest = /^[0-9a-f]{64}$/;
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
@@ -37,6 +38,12 @@ export function validateManifestShape(manifest, { commit, now = Date.now(), maxA
     const row = manifest.requirements?.[id];
     if (row?.status !== 'VERIFIED' || row.commit !== commit || !nonempty(row.reviewer) || !nonempty(row.signoffReference)) failures.push(`REQUIREMENT_NOT_SIGNED:${id}`);
   }
+  for (const id of REQUIRED_SCENARIOS) {
+    const row = manifest.scenarios?.[id];
+    if (row?.status !== 'VERIFIED' || row.commit !== commit || !nonempty(row.reviewer)
+      || !nonempty(row.signoffReference) || !nonempty(row.artifact?.path)
+      || !digest.test(row.artifact?.sha256 ?? '')) failures.push(`SCENARIO_NOT_PROVEN:${id}`);
+  }
   for (const name of REQUIRED_CHECKS) {
     const check = manifest.checks?.[name];
     if (check?.status !== 'passed' || check.commit !== commit || check.exitCode !== 0) failures.push(`CHECK_NOT_PASSED:${name}`);
@@ -47,7 +54,12 @@ export function validateManifestShape(manifest, { commit, now = Date.now(), maxA
   }
   if (!Array.isArray(manifest.authors) || manifest.authors.length === 0 || manifest.authors.some(author => typeof author !== 'string' || !author.trim())) failures.push('RELEASE_AUTHORS_REQUIRED');
   if (Object.keys(manifest.requirements ?? {}).length !== REQUIRED_IDS.length) failures.push('RELEASE_REQUIREMENT_SCOPE_INVALID');
+  if (Object.keys(manifest.scenarios ?? {}).length !== REQUIRED_SCENARIOS.length) failures.push('RELEASE_SCENARIO_SCOPE_INVALID');
   const authors = new Set((Array.isArray(manifest.authors) ? manifest.authors : []).map(identity));
+  for (const id of REQUIRED_SCENARIOS) {
+    const reviewer = manifest.scenarios?.[id]?.reviewer;
+    if (reviewer && authors.has(identity(reviewer))) failures.push(`SCENARIO_REVIEWER_NOT_INDEPENDENT:${id}`);
+  }
   for (const name of REQUIRED_APPROVALS) {
     const approval = manifest.approvals?.[name];
     if (approval?.status !== 'approved' || approval.commit !== commit || !nonempty(approval.approvedBy) || !nonempty(approval.reference) || !Number.isFinite(Date.parse(approval.approvedAt)) || Date.parse(approval.approvedAt) > now + 60_000 || now - Date.parse(approval.approvedAt) > maxAgeMs || !approval.artifact?.path || !digest.test(approval.artifact.sha256 ?? '')) failures.push(`APPROVAL_REQUIRED:${name}`);
@@ -82,12 +94,32 @@ export async function validateArtifacts(manifest, root) {
       } else validateApprovalReport(JSON.parse(bytes.toString('utf8')), name, manifest);
     } catch { failures.push(`EVIDENCE_UNAVAILABLE_OR_CHANGED:${name}`); }
   }
+  for (const id of REQUIRED_SCENARIOS) {
+    try {
+      const artifact = manifest.scenarios?.[id]?.artifact;
+      if (!artifact || isAbsolute(artifact.path)) throw new Error('PATH');
+      const target = await realpath(resolve(root, artifact.path));
+      const rel = relative(realRoot, target);
+      if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new Error('PATH');
+      const bytes = await readFile(target);
+      if (createHash('sha256').update(bytes).digest('hex') !== artifact.sha256) throw new Error('DIGEST');
+      const report = JSON.parse(bytes.toString('utf8'));
+      const started = Date.parse(report.startedAt), finished = Date.parse(report.finishedAt);
+      if (report.schemaVersion !== 1 || report.scenarioId !== id || report.commit !== manifest.commit
+        || report.environment !== 'staging' || report.status !== 'passed'
+        || !Number.isSafeInteger(report.assertions) || report.assertions <= 0
+        || report.failed !== 0 || report.skipped !== 0 || report.flaky !== 0
+        || !Number.isFinite(started) || !Number.isFinite(finished) || started > finished
+        || finished > Date.now() + 60_000 || Date.now() - finished > 72 * 60 * 60 * 1000) throw new Error('REPORT');
+    } catch { failures.push(`SCENARIO_EVIDENCE_UNAVAILABLE_OR_CHANGED:${id}`); }
+  }
   return failures;
 }
 
 export function prepareManifest(commit) {
   return { schemaVersion: 1, commit, generatedAt: new Date().toISOString(), environment: 'staging', authors: [],
     requirements: Object.fromEntries(REQUIRED_IDS.map(id => [id, { status: 'NOT_REVIEWED', commit, reviewer: '', signoffReference: '' }])),
+    scenarios: Object.fromEntries(REQUIRED_SCENARIOS.map(id => [id, { status: 'NOT_RUN', commit, reviewer: '', signoffReference: '', artifact: { path: '', sha256: '' } }])),
     checks: Object.fromEntries(REQUIRED_CHECKS.map(name => [name, { status: 'not_run', commit, exitCode: null, assertions: 0, skipped: 0, flaky: 0, expectedFailures: 0, command: '', startedAt: null, finishedAt: null, artifact: { path: '', sha256: '' } }])),
     approvals: Object.fromEntries(REQUIRED_APPROVALS.map(name => [name, { status: 'not_approved', commit, approvedBy: '', approvedAt: null, reference: '', artifact: { path: '', sha256: '' } }])), openIssues: [] };
 }

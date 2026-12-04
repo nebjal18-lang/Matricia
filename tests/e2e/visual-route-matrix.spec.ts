@@ -71,7 +71,17 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       ...errors.map(() => "page-error"),
     ].filter(Boolean);
     let accessibility: Array<{ id: string; impact: string | null }> = [];
+    const controls: Array<{ kind: "button" | "link"; name: string; target: string | null; disabled: boolean }> = [];
     if (rendered) {
+      for (const control of await page.locator("button:visible, a[href]:visible").all()) {
+        const kind = await control.evaluate((element) => element.tagName.toLowerCase() === "button" ? "button" : "link");
+        const name = (await control.ariaSnapshot().catch(() => "")).split("\n")[0] ?? "";
+        const target = await control.getAttribute(kind === "button" ? "type" : "href");
+        const disabled = kind === "button" && !(await control.isEnabled());
+        controls.push({ kind, name, target, disabled });
+        if (!/^-[ ]+[^ ]+[ ]+".+"/u.test(name)) issues.push(`unnamed-${kind}`);
+        if (kind === "link" && (!target || /^(?:#$|javascript:|undefined$|null$)/iu.test(target))) issues.push("inert-link");
+      }
       await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled", timeout: 30_000 });
       if (process.env.E2E_VISUAL_MATRIX_AXE === "1") {
         const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -80,7 +90,7 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       }
     }
     return { route, status: response?.status() ?? null, rendered, expectedRedirect, heading: observed.heading,
-      lang: observed.lang, dir: observed.dir, issues, accessibility, screenshot: rendered ? screenshotPath : null };
+      lang: observed.lang, dir: observed.dir, issues, accessibility, controls, screenshot: rendered ? screenshotPath : null };
   } catch (error) {
     return { route, status: null, rendered: false, heading: null, lang: null, dir: null,
       issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], screenshot: null };

@@ -5,7 +5,7 @@ import { sqlInventory, validateDatabaseEvidence } from '../db-test-support-safet
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-const definitions = { lint: ['lint'], typecheck: ['typecheck'], unit: ['-r', '--no-bail', 'test'], integration: ['test:integration'], database: ['test:db'], build: ['build'] };
+const definitions = { lint: ['lint'], typecheck: ['typecheck'], unit: ['-r', '--workspace-concurrency=1', '--no-bail', 'test', '--maxWorkers=2'], integration: ['test:integration'], database: ['test:db'], build: ['build'] };
 const checks = process.argv.slice(2);
 if (!checks.length || checks.some(key => !Object.hasOwn(definitions, key))) throw new Error('Pass explicit release checks: lint typecheck unit integration database build');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -57,7 +57,7 @@ for (const name of checks) {
     : null;
   console.log(`${name}: ${report.status}; observations/assertions=${assertions}; skipped=${skipped}${lastSqlPass === null ? '' : `; last-sql-pass=${lastSqlPass}`}`);
   if (name === 'database' && !passed) {
-    const safeFailure = text.match(/^DB_TEST_FAILED: file=(?:preflight|[A-Za-z0-9_.-]+\.test\.sql) batch=\d+ sqlstate=(?:NON_SQL|[0-9A-Z]{5}) assertion=(?:none|\d+) position=(?:none|\d+) function=(?:none|[A-Za-z_][A-Za-z0-9_]*) function-line=(?:none|\d+) script-line=(?:none|\d+); raw diagnostics withheld$/m)?.[0];
+    const safeFailure = text.match(/^DB_TEST_FAILED: file=(?:preflight|[A-Za-z0-9_.-]+\.test\.sql) batch=\d+ sqlstate=(?:NON_SQL|[0-9A-Z]{5}) assertion=(?:none|\d+) position=(?:none|\d+) function=(?:none|[A-Za-z_][A-Za-z0-9_]*) function-line=(?:none|\d+) script-line=(?:none|\d+) reason=(?:none|[A-Z][A-Z0-9_]{2,79}); raw diagnostics withheld$/m)?.[0];
     if (safeFailure) console.log(safeFailure);
   }
   if (!passed) process.exit(exitCode || 1);

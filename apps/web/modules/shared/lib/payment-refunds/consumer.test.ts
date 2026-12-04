@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), refund: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), refund: vi.fn(), config: vi.fn() }));
 vi.mock("@matricia/infrastructure", () => ({ createPaymentGateway: () => ({ code: "PAYPAL",providerEnvironment:"SANDBOX", requestRefund: mocks.refund }) }));
-vi.mock("@/modules/shared/lib/env", () => ({ getPaymentRuntimeConfig: () => ({}) }));
+vi.mock("@/modules/shared/lib/env", () => ({ getPaymentRuntimeConfig: mocks.config }));
 vi.mock("@/modules/shared/lib/supabase/admin", () => ({ getSupabaseAdminClient: () => ({ rpc: mocks.rpc }) }));
 import { consumeSubscriptionRefund } from "./consumer";
 const id = "11111111-1111-4111-8111-111111111111";
@@ -23,6 +23,7 @@ it("records an ambiguous provider result without reporting success", async () =>
 it("acknowledges only a provider acceptance durably recorded for webhook reconciliation", async () => {
   mocks.rpc.mockResolvedValueOnce({ data: prepared, error: null }).mockResolvedValueOnce({ data: { outcome: "REFUND_AWAITING_WEBHOOK" }, error: null }); mocks.refund.mockResolvedValue({ refundId: "REFUND-12345678", status: "PENDING_WEBHOOK" });
   expect(await consumeSubscriptionRefund(id)).toEqual({ ok: true, code: "REFUND_SUBMITTED" });
+  expect(mocks.config).toHaveBeenCalledWith(expect.any(Object), "PAYPAL");
   expect(mocks.refund).toHaveBeenCalledWith({ captureId: prepared.capture_id, amountMinor: "1200", currency: "EUR", idempotencyKey: id });
 });
 

@@ -17,6 +17,7 @@ import { createServerCreditsRepository } from "@/modules/shared/lib/credits-wall
 import { loadSubscriptionDashboard } from "@/modules/shared/lib/subscriptions/repository";
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
 import { subscriptionMemberCount } from "@/modules/client/screens/abonnement/member-count";
+import { availablePaymentGateways } from "@/modules/shared/lib/payment-availability";
 
 export default async function SubscriptionPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const { locale } = await params;
@@ -24,10 +25,11 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   if (!isLocale(locale)) notFound();
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/abonnement` }));
-  const [result, creditsResult, roles] = await Promise.all([
+  const [result, creditsResult, roles, gateways] = await Promise.all([
     loadSubscriptionDashboard(space.selectedOrganizationId),
     createServerCreditsRepository(space.selectedOrganizationId).then((repository) => repository.load()),
     listOrganizationRoles(),
+    availablePaymentGateways(),
   ]);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/client/abonnement` }));
   const messages = getSubscriptionMessages(locale);
@@ -77,7 +79,7 @@ export default async function SubscriptionPage({ params, searchParams }: { param
       >
         <details className="client-ops" open>
           <summary>{messages.plans}</summary>
-          <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} />
+          <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} />
         </details>
       </SubscriptionBoard>
       <SubscriptionFundingNotice funding={funding} locale={locale} organizationId={selectedId} />

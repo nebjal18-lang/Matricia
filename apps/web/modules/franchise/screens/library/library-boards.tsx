@@ -110,8 +110,7 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
       </section>
       <article className="client-card franchise-home-journey">
         <header className="client-priority-head">
-          <h2 className="franchise-journey-full">{c.journey}</h2>
-          <h2 className="franchise-journey-short">{c.journeyShort}</h2>
+          <h2>{c.journey}</h2>
           <Link href={`/${locale}/franchise/services/nouveau${query}`} className="franchise-tool franchise-tool-primary franchise-create-content">{c.createContent}</Link>
         </header>
         <ol className="franchise-pipeline franchise-pipeline-full">
@@ -148,8 +147,7 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
       <section className="franchise-home-grid">
         <article className="client-card">
           <header className="client-priority-head">
-            <h2 className="franchise-queue-full">{c.queue}</h2>
-            <h2 className="franchise-queue-mobile">{c.queueMobile}</h2>
+            <h2>{c.queue}</h2>
             <Link href={`/${locale}/franchise/actions${query}`} className="client-soft-link">{c.seeAll}</Link>
           </header>
           {queue.length === 0 ? <p>{c.emptyQueue}</p> : (

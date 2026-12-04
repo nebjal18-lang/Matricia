@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 const rpc=vi.hoisted(()=>vi.fn());
+const gateways=vi.hoisted(()=>vi.fn());
 vi.mock("@/modules/shared/lib/supabase/server",()=>({getSupabaseServerClient:async()=>({rpc})}));
+vi.mock("@/modules/shared/lib/payment-availability",()=>({availablePaymentGateways:gateways}));
 vi.mock("../abonnement/payment-capture-return",()=>({PaymentCaptureReturn:()=>null}));
-vi.mock("../abonnement/payment-intent-button",()=>({PaymentIntentButton:({packVersionId,attemptKey}:{packVersionId:string;attemptKey?:string})=><button data-pack={packVersionId} data-attempt={attemptKey}>Checkout</button>}));
+vi.mock("../abonnement/payment-intent-button",()=>({PaymentIntentButton:({packVersionId,attemptKey,gateway}:{packVersionId:string;attemptKey?:string;gateway?:string})=><button data-pack={packVersionId} data-attempt={attemptKey} data-gateway={gateway}>Checkout</button>}));
 vi.mock("./credit-pack-status",()=>({CreditPackStatus:()=>null}));
 import { CreditPackCatalogue } from "./credit-pack-catalogue";
 const org="ba301000-0000-4000-8000-000000000001",pack={id:"da301000-0000-4000-8000-000000000001",name_fr:"Pack publié",name_ar:"حزمة منشورة",quantity:"9007199254740993",price_minor:"1550",currency:"MAD",validity_days:180,pending:false,attempt_key:null,payment_intent_id:null};
-beforeEach(()=>{vi.resetAllMocks();rpc.mockResolvedValue({data:{can_purchase:true,packs:[pack]},error:null});});
+beforeEach(()=>{vi.resetAllMocks();gateways.mockResolvedValue(["PAYPAL"]);rpc.mockResolvedValue({data:{can_purchase:true,packs:[pack]},error:null});});
+it("shows both configured payment methods for one server-priced pack",async()=>{gateways.mockResolvedValueOnce(["PAYPAL","CMI"]);const html=renderToStaticMarkup(await CreditPackCatalogue({locale:"fr",organizationId:org}));expect(html).toContain('data-gateway="PAYPAL"');expect(html).toContain('data-gateway="CMI"');expect(html.match(/data-pack=/gu)).toHaveLength(2);});
 it.each(["fr","ar"] as const)("renders only exact published terms and the native pack purchase (%s)",async locale=>{
  const html=renderToStaticMarkup(await CreditPackCatalogue({locale,organizationId:org}));
  expect(html).toContain(locale==="fr"?pack.name_fr:pack.name_ar);expect(html).toContain(pack.quantity);expect(html).toContain('data-pack="'+pack.id+'"');

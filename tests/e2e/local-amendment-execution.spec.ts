@@ -29,7 +29,9 @@ for(const locale of ['fr','ar'] as const)test(`${locale} signed amendment enters
    const view=await context.newPage();await view.goto(`/${locale}/${role}/missions/${chain.missionId}?organizationId=${organization}`);
    await expect(view.getByText(item.label,{exact:true}).first()).toBeVisible();
    await settleVisualState(view);expect(await view.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
-   expect((await new AxeBuilder({page:view}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);
+   const violations=(await new AxeBuilder({page:view}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations;
+   const diagnostic=violations.map(({id,impact,nodes})=>({id,impact,targets:nodes.flatMap(node=>node.target)}));
+   expect(diagnostic,JSON.stringify({locale,role,diagnostic})).toEqual([]);
   }
  }finally{await client.close();await provider.close();}
 });
