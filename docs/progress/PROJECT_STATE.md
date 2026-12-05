@@ -18,6 +18,16 @@ Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés
 
 Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
 
+## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
+
+- Branche `feat/ux-all-pages-audit` (PR #50 vers `codex/audit-final-2026-09-15`) : refontes prestataire, prédiagnostic par domaine, client, admin (lots 1 à 3) et franchisé fusionnées sur la base à jour, conflits résolus en gardant les deux apports.
+- Pages publiques : titres de bannière unifiés, légendes photo lisibles, bandeau d’appel sans débordement, étapes Entreprises en liste, arabe sans espacement de lettres, Contact (photo après le formulaire), Services en groupes repliables (≈ 9 000 px → 4 500 px à 360 px).
+- Corrections : lien Sécurité des pages organisation vers `/securite/compte` ; fiche client admin redirigée avant rendu (`next.config` redirects) ; redirections attendues déclarées dans les matrices.
+- Preuves : typecheck 0, lint 0 erreur, tests web 4636 passés (1 ignoré), pgTAP 0421 9/9, 0422 15/15, 0423 8/8, prédiagnostic 16/16. Matrice visuelle complète : 683 pages rendues, axe exécuté sur toutes ; rejeu admin/provider/franchise/shared vert ; matrice dynamique verte (admin 72/72, provider 44/44, franchise 40/40, shared 8/8, public 6/6). Échecs transitoires de serveur de dev (expiration, une hydratation AR 360) verts à la relance.
+- Migration `20261205090000` appliquée en local (psql, historique local de migrations incomplet).
+- Reste : publier des offres d’abonnement (proposition + approbation par un second administrateur) ; variantes filtrées du journal d’audit absentes de la matrice (une capture par route).
+- Prochaine étape : revue et fusion de la PR #50.
+
 ## 2026-12-05 — Refonte de l'espace franchisé (contenu, menu, accueil), terminée
 
 - Analyse : `docs/audits/FRANCHISE_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (24 pages auditées : 3 ✅, 9 ⚠️, 12 ❌ ; table de 11 priorités avec statut).
