@@ -12,6 +12,12 @@ import { CommandCenterPanel } from "@/modules/admin/screens/command-center/comma
 import { getCommandCenterMessages } from "@/modules/admin/screens/command-center/messages";
 import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
+import { adminGlobalState, buildLaunchReadiness } from "@/modules/admin/data/command-center/home-state";
+import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
+import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
+import { AdminLaunchReadiness, AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
+import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { PLATFORM_ADMIN_ROLES } from "@/modules/shared/lib/connected-space/workspace-landing";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -50,6 +56,13 @@ export default async function AdminCommandCenterPage({
   const alternate = locale === "fr" ? "ar" : "fr";
   const keyCount = result.status === "success" ? result.dashboard.workItems.length * 2 + result.dashboard.actions.length + 1 : 1;
   const enrichment = supervision.status === "success" ? supervision.value.work_enrichment : {};
+  const nowIso = new Date().toISOString();
+  const globalState = result.status === "success" ? adminGlobalState(summarizeAdminWork(result.dashboard.workItems, nowIso)) : null;
+  const platformAccess = await loadMyPlatformAccess();
+  const preparation = platformAccess.status === "ok" && platformAccess.requirementSatisfied && hasPlatformRole(platformAccess.roles, PLATFORM_ADMIN_ROLES)
+    ? await loadDeliveryPreparationWorkspace(platformAccess.client, {})
+    : null;
+  const readiness = preparation?.status === "success" ? buildLaunchReadiness(preparation.workspace.overview, locale, space.selectedQuery) : null;
   const metrics = buildHubMetrics("home", supervision.status === "success" ? supervision.value : null, locale);
 
   return (
@@ -74,6 +87,8 @@ export default async function AdminCommandCenterPage({
       ) : null}
 
       <div className="client-page admin-command-home">
+        {globalState ? <AdminStateBand state={globalState} locale={locale} /> : null}
+        {readiness ? <AdminLaunchReadiness readiness={readiness} locale={locale} /> : null}
         {result.status === "error" ? (
           <section id="command-today" aria-label={fr ? "File du jour" : "طابور اليوم"}>
             <Alert variant="destructive">
@@ -94,7 +109,7 @@ export default async function AdminCommandCenterPage({
             locale={locale}
             m={m}
             enrichment={enrichment}
-            currentTime={new Date().toISOString()}
+            currentTime={nowIso}
             keys={Array.from({ length: keyCount }, () => crypto.randomUUID())}
           />
         )}
