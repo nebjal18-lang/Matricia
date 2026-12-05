@@ -199,6 +199,11 @@ export function QualificationOverview({
           ) : null}
         </ul>
       ) : null}
+      <nav className="provider-qual-links" aria-label={locale === "ar" ? "عناصر أخرى من ملفي" : "Autres éléments de mon dossier"}>
+        <Link className="client-text-link" href={`/${locale}/sous-traitant/identite${query}`}>{locale === "ar" ? "الهوية القانونية" : "Identité juridique"}</Link>
+        <Link className="client-text-link" href={`/${locale}/sous-traitant/qualification/certifications${query}`}>{locale === "ar" ? "الشهادات" : "Certifications"}</Link>
+        <Link className="client-text-link" href={`/${locale}/sous-traitant/entreprise/contrat${query}`}>{locale === "ar" ? "عقد الشراكة" : "Contrat partenaire"}</Link>
+      </nav>
     </section>
   );
 }

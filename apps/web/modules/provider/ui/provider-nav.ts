@@ -1,13 +1,10 @@
 import { withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
 import {
   Building2,
-  FileText,
   FolderKanban,
   Home,
   Landmark,
-  Megaphone,
   MessageSquare,
-  ShieldCheck,
   Wallet,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -35,16 +32,13 @@ export type ProviderNavKey =
   | "company"
   | "settings";
 
-/** Menu-level key: the nine entries of the provider menu. */
+/** Menu-level key: the six entries of the provider menu. */
 export type ProviderSectionKey =
   | "home"
   | "opportunities"
   | "missions"
   | "billing"
-  | "documents"
   | "messages"
-  | "profile"
-  | "marketing"
   | "company";
 
 export type ProviderNavItem = {
@@ -88,13 +82,13 @@ export const providerSectionOf: Record<ProviderNavKey, ProviderSectionKey> = {
   planning: "missions",
   disputes: "missions",
   billing: "billing",
-  documents: "documents",
+  documents: "company",
   messages: "messages",
-  qualify: "profile",
-  questionnaires: "profile",
-  services: "profile",
-  reputation: "profile",
-  marketing: "marketing",
+  qualify: "company",
+  questionnaires: "company",
+  services: "company",
+  reputation: "company",
+  marketing: "company",
   company: "company",
   settings: "company",
   modeClient: "company",
@@ -104,23 +98,22 @@ export const providerSectionOf: Record<ProviderNavKey, ProviderSectionKey> = {
 const labels = {
   fr: {
     home: "Accueil",
-    opportunities: "Opportunités",
+    opportunities: "Demandes & devis",
     missions: "Missions",
-    billing: "Facturation",
-    documents: "Documents",
+    billing: "Argent",
     messages: "Messages",
-    profile: "Mon profil professionnel",
-    marketing: "Marketing",
     company: "Mon entreprise",
     tabs: {
-      consult: "Consultations",
+      consult: "Demandes reçues",
       quotes: "Mes devis",
       missions: "Missions et livrables",
       contracts: "Contrats et avenants",
       planning: "Planning",
       disputes: "Litiges",
-      qualify: "Qualification",
-      services: "Services et capacité",
+      qualify: "Mon dossier",
+      services: "Services et disponibilité",
+      documents: "Documents",
+      marketing: "Marketing",
       certifications: "Certifications",
       identity: "Identité juridique",
       reputation: "Réputation",
@@ -132,23 +125,22 @@ const labels = {
   },
   ar: {
     home: "الرئيسية",
-    opportunities: "الفرص",
+    opportunities: "الطلبات والعروض",
     missions: "المهام",
-    billing: "الفوترة",
-    documents: "المستندات",
+    billing: "المال",
     messages: "الرسائل",
-    profile: "ملفي المهني",
-    marketing: "التسويق",
     company: "مؤسستي",
     tabs: {
-      consult: "الاستشارات",
+      consult: "الطلبات الواردة",
       quotes: "عروضي",
       missions: "المهام والتسليمات",
       contracts: "العقود والملاحق",
       planning: "التخطيط",
       disputes: "النزاعات",
-      qualify: "التأهيل",
-      services: "الخدمات والقدرة",
+      qualify: "ملفي",
+      services: "الخدمات والتوفر",
+      documents: "المستندات",
+      marketing: "التسويق",
       certifications: "الشهادات",
       identity: "الهوية القانونية",
       reputation: "السمعة",
@@ -173,11 +165,8 @@ export function buildProviderNav(locale: Locale, selectedQuery: string): Provide
     { key: "opportunities", href: href("consult"), label: l.opportunities, icon: FolderKanban },
     { key: "missions", href: href("missions"), label: l.missions, icon: Landmark },
     { key: "billing", href: href("billing"), label: l.billing, icon: Wallet },
-    { key: "documents", href: href("documents"), label: l.documents, icon: FileText },
     { key: "messages", href: href("messages"), label: l.messages, icon: MessageSquare },
-    { key: "profile", href: href("qualify"), label: l.profile, icon: ShieldCheck },
-    { key: "marketing", href: href("marketing"), label: l.marketing, icon: Megaphone },
-    { key: "company", href: href("company"), label: l.company, icon: Building2 },
+    { key: "company", href: href("qualify"), label: l.company, icon: Building2 },
   ];
 }
 
@@ -208,19 +197,15 @@ export function buildProviderSectionTabs(
         { path: "sous-traitant/planning", href: p("planning"), label: t.planning },
         { path: "sous-traitant/litiges", href: p("litiges"), label: t.disputes },
       ] };
-    case "profile":
-      return { label: l.profile, tabs: [
-        { path: "sous-traitant/qualification", href: p("qualification"), label: t.qualify },
-        { path: "sous-traitant/services", href: p("services"), label: t.services },
-        { path: "sous-traitant/qualification/certifications", href: p("qualification/certifications"), label: t.certifications },
-        { path: "sous-traitant/identite", href: p("identite"), label: t.identity },
-        { path: "sous-traitant/reputation", href: p("reputation"), label: t.reputation },
-      ] };
     case "company":
       return { label: l.company, tabs: [
+        { path: "sous-traitant/qualification", href: p("qualification"), label: t.qualify },
+        { path: "sous-traitant/services", href: p("services"), label: t.services },
+        { path: "sous-traitant/documents", href: p("documents"), label: t.documents },
+        { path: "sous-traitant/reputation", href: p("reputation"), label: t.reputation },
+        { path: "sous-traitant/marketing", href: p("marketing"), label: t.marketing },
         { path: "sous-traitant/entreprise", href: p("entreprise"), label: t.company },
         { path: "sous-traitant/parametres", href: p("parametres"), label: t.settings },
-        { path: "sous-traitant/entreprise/contrat", href: p("entreprise/contrat"), label: t.partner },
         { path: "sous-traitant/mode-client", href: p("mode-client"), label: t.modeClient },
       ] };
     default:
@@ -231,6 +216,8 @@ export function buildProviderSectionTabs(
 /** Picks the tab of the rendered page: exact path first, then the page's own route. */
 export function currentProviderTabPath(tabs: readonly ProviderSectionTab[], active: ProviderNavKey, currentPath: string | undefined): string | null {
   const bare = (currentPath ?? "").split(/[?#]/)[0]?.replace(/^\/(fr|ar)\//, "") ?? "";
+  const dossier = ["sous-traitant/identite", "sous-traitant/entreprise/contrat"];
+  if (dossier.some((path) => bare === path || bare.startsWith(`${path}/`)) && tabs.some((tab) => tab.path === "sous-traitant/qualification")) return "sous-traitant/qualification";
   const byPath = [...tabs].sort((a, b) => b.path.length - a.path.length).find((tab) => bare === tab.path || bare.startsWith(`${tab.path}/`));
   if (byPath) return byPath.path;
   return tabs.find((tab) => tab.path === pagePath[active])?.path ?? null;

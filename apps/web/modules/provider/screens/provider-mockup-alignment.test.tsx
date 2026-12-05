@@ -42,8 +42,8 @@ describe("provider dashboard mockups", () => {
     );
     expect(shell).not.toContain(c.brandFooter);
     expect(shell).toContain("Votre activité, en toute clarté");
-    expect(shell).toContain("À traiter maintenant");
-    expect(shell).toContain("Mes indicateurs");
+    expect(shell).toContain("À faire maintenant");
+    expect(shell).toContain("Mon travail");
     expect(shell).not.toContain("Votre parcours professionnel");
     expect(shell).not.toMatch(/exemple illustratif/i);
     const css = readFileSync(join(providerUiDir, "provider-experience.css"), "utf8");
@@ -53,12 +53,11 @@ describe("provider dashboard mockups", () => {
 
   it("aligne buildProviderNav sur le menu à 9 entrées", () => {
     const nav = buildProviderNav("fr", "");
-    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Opportunités", "Missions", "Facturation", "Documents", "Messages", "Mon profil professionnel", "Marketing", "Mon entreprise"]);
+    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Argent", "Messages", "Mon entreprise"]);
     expect(nav.find((item) => item.key === "opportunities")?.href).toContain("/sous-traitant/consultations");
     expect(nav.find((item) => item.key === "missions")?.href).toContain("/sous-traitant/missions");
-    expect(nav.find((item) => item.key === "profile")?.href).toContain("/sous-traitant/qualification");
+    expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/qualification");
     expect(nav.find((item) => item.key === "messages")?.href).toContain("/sous-traitant/messages");
-    expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/entreprise");
     expect(nav.some((item) => item.href.includes("/achats") || item.href.includes("/questionnaires"))).toBe(false);
   });
 
@@ -68,8 +67,8 @@ describe("provider dashboard mockups", () => {
     expect(demo.quotes[0]?.href).toContain("/sous-traitant/devis");
     expect(demo.missions[0]?.href).toContain("/sous-traitant/missions");
     const lists = renderToStaticMarkup(<ConsultationsBoard locale="fr" query="" />) + renderToStaticMarkup(<QuotesBoard locale="fr" query="" />);
-    expect(lists).toContain("Aucune consultation dans votre périmètre.");
-    expect(lists).toContain("Aucun devis enregistré.");
+    expect(lists).toContain("Aucune demande pour le moment.");
+    expect(lists).toContain("Pas encore de devis.");
     expect(lists).toContain("/sous-traitant/devis/nouveau");
     expect(lists).not.toContain("/sous-traitant/consultations/cr1");
     expect(lists).not.toContain("/sous-traitant/devis/d1");
