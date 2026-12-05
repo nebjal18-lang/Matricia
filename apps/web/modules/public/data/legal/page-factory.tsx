@@ -1,4 +1,4 @@
-import { loadLegalPublication } from "./publication";
+import { loadLegalPublication } from "./publication-loader";
 import { legalPublicationLabel } from "./publication-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
