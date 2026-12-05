@@ -124,7 +124,7 @@ describe("CommandCenterPanel", () => {
     expect(html).toContain("client-space-table");
     expect(html).toContain("admin-treat-rail");
     expect(html).toContain("Approbation");
-    expect(html).toContain("File");
+    expect(html).toContain("Exceptions");
   });
 
   it("rend l’arabe RTL dans un conteneur mobile sans largeur fixe", () => {
@@ -169,7 +169,7 @@ it("surfaces SLA breach and opens claim in the contextual rail for the selected 
       currentTime="2026-11-13T12:00:00.000Z"
     />,
   );
-  expect(html).toContain("SLA dépassé");
+  expect(html).toContain("Délai dépassé");
   expect(html).toContain('data-overdue="true"');
   expect(html).toContain("Prendre en charge");
   expect(html).toContain('data-selected="true"');

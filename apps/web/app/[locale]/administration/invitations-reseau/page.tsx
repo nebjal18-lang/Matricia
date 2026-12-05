@@ -52,7 +52,7 @@ export default async function AdminNetworkInvitationsPage({
           ? "Étapes 3–4 — lecture seule. Le franchisé invite ; l’admin surveille l’état puis confirme les dossiers à l’étape 5."
           : "الخطوتان 3–4 — قراءة فقط. يدعو صاحب الامتياز؛ وتشرف الإدارة ثم تؤكد الملفات في الخطوة 5."
       }
-      kicker={fr ? "Pont réseau" : "جسر الشبكة"}
+      kicker={fr ? "Suite du parcours" : "جسر الشبكة"}
     >
       <section className="admin-panel mb-4 space-y-3" data-tone="mint">
         <p className="text-sm">

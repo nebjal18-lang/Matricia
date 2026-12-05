@@ -67,19 +67,19 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
                 <h2 id="anti-abuse-work-title">{ar ? "القواعد والحالات المفتوحة" : "Règles et cas ouverts"}</h2>
                 <p>
                   {ar
-                    ? "مراجعة بشرية قبل أي قرار. لا تُعرض قائمة فارغة مصطنعة عند فشل التحميل."
-                    : "Revue humaine avant toute décision. Aucune liste vide artificielle en cas d’échec de chargement."}
+                    ? "مراجعة بشرية قبل أي قرار."
+                    : "Revue humaine avant toute décision. "}
                 </p>
               </div>
             </div>
             <AntiAbusePanel locale={locale} rules={ruleRows as never} cases={caseRows as never} canMutate={canMutate && !demoOn} />
           </section>
           <details id="rls" className="client-card scroll-mt-24 p-4">
-            <summary className="min-h-11 cursor-pointer font-semibold">{ar ? "الصفوف والتحكم في الوصول" : "RLS et contrôle des accès"}</summary>
+            <summary className="min-h-11 cursor-pointer font-semibold">{ar ? "الصفوف والتحكم في الوصول" : "Isolation des données et contrôle des accès"}</summary>
           <section className="mt-4 space-y-3" aria-labelledby="anti-abuse-rls-title">
             <div className="admin-section-head">
               <div>
-                <h2 id="anti-abuse-rls-title">{ar ? "الصفوف والتحكم في الوصول" : "RLS et contrôle des accès"}</h2>
+                <h2 id="anti-abuse-rls-title">{ar ? "الصفوف والتحكم في الوصول" : "Isolation des données et contrôle des accès"}</h2>
                 <p>
                   {ar
                     ? "الإدارة لا تتجاوز سياسات الصفوف. القواعد والحالات أعلاه تُقرأ بالدور الحالي فقط."

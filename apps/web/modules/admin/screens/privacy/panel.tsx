@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { managePrivacy, type PrivacyState } from "./actions";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
+import { actorOrganizationLabel } from "@/modules/admin/data/spaces/actor-presentation";
+import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 export type PrivacyRequest = { id: string; organization_id: string; request_type: string; status: string; due_at: string; row_version: number;export_reference?:string|null };
 export type RetentionPolicy = { id: string; organization_id: string; disposition: string; retention_days: number };
@@ -33,8 +34,8 @@ export function PrivacyPanel({ locale, requests, policies, organizations, keys, 
  const [state, action, pending] = useActionState(managePrivacy, { status: "idle" } as PrivacyState);
  const t = (fr: string, ar: string) => locale === "ar" ? ar : fr;
  const hidden = (intent: string, key: string) => <><input type="hidden" name="locale" value={locale}/><input type="hidden" name="intent" value={intent}/><input type="hidden" name="idempotencyKey" value={key}/></>;
- const visibleOrganizations = organizations.filter((o) => !isAdminOrgDirectoryFixture(o.display_name));
- const orgSelect = <label>{t("Organisation", "المؤسسة")}<select name="organizationId" required defaultValue=""><option value="" disabled>{t("Choisir explicitement", "اختر صراحة")}</option>{(visibleOrganizations.length ? visibleOrganizations : organizations).map((o) => <option key={o.id} value={o.id}>{actorOrganizationLabel(o.display_name, locale)}</option>)}</select></label>;
+ const visibleOrganizations = selectAdminOrganizations(organizations, { id: (o) => o.id, name: (o) => o.display_name }).visible;
+ const orgSelect = <label>{t("Organisation", "المؤسسة")}<select name="organizationId" required defaultValue=""><option value="" disabled>{t("Choisir une organisation", "اختر مؤسسة")}</option>{visibleOrganizations.map((o) => <option key={o.id} value={o.id}>{actorOrganizationLabel(o.display_name, locale)}</option>)}</select></label>;
  return <div className="client-stack">
  <p role={state.status === "error" ? "alert" : "status"} aria-live="polite">{state.status === "error" ? t(`Action refusée : ${state.message}. Vérifiez vos droits, la MFA et l’état du dossier.`, `تعذر تنفيذ الإجراء: ${state.message}. تحققوا من الصلاحيات والمصادقة وحالة الملف.`) : state.status === "success" ? state.message === "RETENTION_REQUESTED" ? t("Demande de rétention enregistrée, exécution en attente.", "تم تسجيل طلب الاحتفاظ، التنفيذ معلق.") : state.message === "GATE_CHECKED" ? t("Contrôles du registre satisfaits à cet instant. La validation juridique externe reste nécessaire.", "فحوصات السجل مستوفاة حالياً. تبقى المصادقة القانونية الخارجية ضرورية.") : t("Opération enregistrée.", "تم تسجيل العملية.") : ""}</p>
  <a href={`/${locale}/administration/confidentialite/effacement`} className="admin-soft-cta">{t("Préparer et exécuter les dispositions d’effacement gouvernées", "إعداد وتنفيذ تصرفات الحذف المحكومة")}</a><a href={`/${locale}/administration/confidentialite/restrictions`} className="admin-soft-cta">{t("Appliquer une restriction prouvée et suivre sa remise", "تطبيق قيد مثبت وتتبع تسليمه")}</a><a href={`/${locale}/administration/confidentialite/remise`} className="admin-soft-cta">{t("Revoir le périmètre et remettre la réponse au titulaire", "مراجعة النطاق وتسليم الرد لصاحب الطلب")}</a><section className="client-card"><h2>{t("Demandes d’exercice des droits", "طلبات ممارسة الحقوق")}</h2>

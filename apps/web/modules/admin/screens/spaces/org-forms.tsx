@@ -35,7 +35,7 @@ function Field({
 
 function Feedback({ state, locale }: { state: AdminActionState; locale: Locale }) {
   const c = adminCopy(locale);
-  if (state.status === "success") return <p role="status">{locale === "ar" ? "تم تسجيل الطلب للمصادقة." : "Demande enregistrée pour validation à quatre yeux."}</p>;
+  if (state.status === "success") return <p role="status">{locale === "ar" ? "تم تسجيل الطلب للمصادقة." : "Demande enregistrée pour double validation."}</p>;
   if (state.status !== "error") return null;
   if (state.reason === "CONFLICT") return <p role="alert" className="admin-error">{c.conflictLead}</p>;
   return <p role="alert" className="admin-error">{state.reason}</p>;

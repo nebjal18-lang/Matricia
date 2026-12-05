@@ -361,7 +361,7 @@ export function EditUserRolesForm({
           <button type="submit" name="intent" value="SAVE_DRAFT" className="admin-soft-cta" disabled={pending}>{c.saveDraft}</button>
           <button type="submit" name="intent" value="CHANGE_CONFIGURATION" className="admin-primary-cta" disabled={pending}>{pending ? "…" : a.submitChange}</button>
         </div>
-        <Feedback state={state} locale={locale} success={locale === "ar" ? "طلب التعديل مسجَّل للمصادقة." : "Modification soumise à la validation à quatre yeux."} />
+        <Feedback state={state} locale={locale} success={locale === "ar" ? "طلب التعديل مسجَّل للمصادقة." : "Modification soumise à la double validation."} />
       </div>
     </form>
       <aside className="client-stack admin-revoke">

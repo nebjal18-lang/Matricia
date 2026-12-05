@@ -424,3 +424,20 @@
     padding: 0.85rem;
   }
 }
+
+/* Liens d'action : toujours séparés (aucun lien collé), boutons à gauche en LTR et à droite en RTL. */
+.admin-workspace .client-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Aide « parcours » repliable unique. */
+.admin-workspace .admin-journey-help > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
