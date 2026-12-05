@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, Handshake, LockKeyhole, Route, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { Network, ArrowRight, Building2, Handshake, LockKeyhole, Route, ShieldCheck, Sparkles, Store } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,7 +82,8 @@ export default async function PublicAboutPage({ params }: { params: Promise<{ lo
           </article>
         </div>
         <article className="public-card mt-4 text-center">
-          <h3>{locale === "ar" ? "شبكة الامتيازات" : "Réseau de franchises"}</h3>
+          <Network aria-hidden="true" className="mx-auto text-[var(--mat-violet)]" />
+          <h3 className="mt-2">{locale === "ar" ? "شبكة الامتيازات" : "Réseau de franchises"}</h3>
           <p className="public-muted mt-2">{locale === "ar" ? "ارتكاز محلي لمرافقة المؤسسات على التراب وفق معايير ماتريسيا." : "Un ancrage local pour accompagner les entreprises sur tout le territoire, dans le respect des standards Matricia."}</p>
         </article>
       </section>
