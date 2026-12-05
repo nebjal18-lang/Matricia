@@ -6,6 +6,8 @@ import { formatMinor, type BillingDashboard, type ProviderCommissionReceipt } fr
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getBillingMessages, type BillingMessages } from "@/modules/provider/screens/facturation/messages";
 import { SchedulePlanForm } from "./schedule-plan-form";
+import { SchedulePlanDialog } from "./schedule-plan-dialog";
+import { summarizeMatriciaBalance, type MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
 
 export type LedgerKind = "pre-releve" | "factures" | "echeancier" | "commissions";
 
@@ -14,7 +16,7 @@ function eventLabel(type: string, m: BillingMessages) {
   if (type === "COMMISSION_ACCRUAL") return m.commission;
   if (type === "PENALTY_ACCRUAL") return m.penalty;
   if (type === "ADJUSTMENT") return m.adjustment;
-  return type.replaceAll("_", " ");
+  return m.other;
 }
 
 export function ledgerHref(locale: Locale, kind: LedgerKind, query: string) {
@@ -46,6 +48,7 @@ export function ProviderLedgerBoard({
   dashboard,
   receipts,
   planKey,
+  today,
 }: {
   locale: Locale;
   query: string;
@@ -53,22 +56,44 @@ export function ProviderLedgerBoard({
   dashboard: BillingDashboard;
   receipts?: ProviderCommissionReceipt[];
   planKey?: string | undefined;
+  /** Casablanca calendar date (YYYY-MM-DD) used to flag overdue invoices. */
+  today?: string | undefined;
 }) {
   const m = getBillingMessages(locale);
-  const title = kind === "pre-releve" ? m.preReleve : kind === "factures" ? m.facturesMatricia : kind === "echeancier" ? m.echeancier : m.commissionsTitle;
   const lead = kind === "pre-releve" ? m.preReleveLead : kind === "factures" ? m.facturesMatriciaLead : kind === "echeancier" ? m.echeancierLead : m.commissionsLead;
+  const balance = summarizeMatriciaBalance(dashboard.invoices, today ?? new Date().toISOString().slice(0, 10));
   return (
-    <main className="client-page">
+    <main className="client-page client-stack">
+      <MatriciaBalanceSummary locale={locale} balance={balance} />
       <LedgerCycleNav locale={locale} query={query} active={kind} />
       <article className="client-card">
-        <header><h2>{title}</h2></header>
         <p>{lead}</p>
         {kind === "pre-releve" ? <PayablesTable locale={locale} dashboard={dashboard} m={m} /> : null}
         {kind === "factures" ? <InvoicesTable locale={locale} query={query} dashboard={dashboard} m={m} /> : null}
-        {kind === "echeancier" ? <ScheduleTables locale={locale} query={query} dashboard={dashboard} m={m} planKey={planKey} /> : null}
+        {kind === "echeancier" ? <ScheduleTables locale={locale} query={query} dashboard={dashboard} m={m} planKey={balance.planEligible ? planKey : undefined} /> : null}
         {kind === "commissions" ? <CommissionsTable locale={locale} query={query} receipts={receipts ?? []} m={m} /> : null}
       </article>
     </main>
+  );
+}
+
+function MatriciaBalanceSummary({ locale, balance }: { locale: Locale; balance: MatriciaBalance }) {
+  const ar = locale === "ar";
+  const dateLabel = balance.nextDueOn
+    ? new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${balance.nextDueOn}T00:00:00Z`))
+    : null;
+  return (
+    <section className="client-card provider-balance" aria-label={ar ? "ملخص المستحقات لماتريسيا" : "Résumé de ce que je dois à Matricia"}>
+      <div>
+        <small>{ar ? "المبلغ المستحق" : "Montant dû"}</small>
+        <strong dir="ltr">{balance.due.length === 0 ? formatMinor("0", "MAD", locale) : balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ")}</strong>
+      </div>
+      <div>
+        <small>{ar ? "الاستحقاق القادم" : "Prochaine échéance"}</small>
+        <strong>{dateLabel ?? (ar ? "لا يوجد" : "Aucune")}</strong>
+      </div>
+      {balance.overdue ? <p role="status" className="provider-balance-alert">{getBillingMessages(locale).overdueHold}</p> : null}
+    </section>
   );
 }
 
@@ -144,7 +169,11 @@ function ScheduleTables({ locale, query, dashboard, m, planKey }: { locale: Loca
           </tbody>
         </PagedBillingTable>
       )}
-      {planKey ? <SchedulePlanForm dashboard={dashboard} locale={locale} m={m} keyValue={planKey} /> : null}
+      {planKey ? (
+        <SchedulePlanDialog label={m.requestPlan} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"}>
+          <SchedulePlanForm dashboard={dashboard} locale={locale} m={m} keyValue={planKey} />
+        </SchedulePlanDialog>
+      ) : null}
       <h3>{m.payments}</h3>
       {dashboard.payments.length === 0 ? <p>{m.empty}</p> : (
         <PagedBillingTable locale={locale}>

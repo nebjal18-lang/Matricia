@@ -8,10 +8,10 @@ import type { VolumeDashboard } from "@/modules/shared/lib/volume-procurement/mo
 const copy = {
   fr: {
     title: "Mes achats",
-    lead: "Achats de la même organisation, visibles seulement avec un rôle Client activé. Aucun montant n’est inventé.",
-    needClient: "Activez le Mode Client sur cette organisation pour consulter abonnement, crédits et achats groupés.",
-    activate: "Activer le Mode Client",
-    activeRole: "Rôle actif",
+    lead: "Abonnement et achats groupés de votre entreprise.",
+    needClient: "Activez le Mode Client pour acheter des services et suivre vos achats.",
+    activate: "Ouvrir le Mode Client",
+    activeRole: "Votre rôle actuel",
     providerRole: "Prestataire",
     clientRole: "Client",
     switchClient: "Passer en Mode Client",
@@ -28,10 +28,10 @@ const copy = {
   },
   ar: {
     title: "مشترياتي",
-    lead: "مشتريات المؤسسة نفسها، ظاهرة فقط عند تفعيل دور العميل. لا يُختلق أي مبلغ.",
-    needClient: "فعّلوا وضع العميل على هذه المؤسسة لمعاينة الاشتراك والأرصدة والمشتريات المجمّعة.",
-    activate: "تفعيل وضع العميل",
-    activeRole: "الدور النشط",
+    lead: "اشتراك مؤسستكم ومشترياتها المجمّعة.",
+    needClient: "فعّلوا وضع العميل لشراء خدمات ومتابعة مشترياتكم.",
+    activate: "فتح وضع العميل",
+    activeRole: "دوركم الحالي",
     providerRole: "مقدّم خدمة",
     clientRole: "عميل",
     switchClient: "الانتقال إلى وضع العميل",
@@ -75,22 +75,21 @@ export function ProviderPurchasesBoard({
   const m = getPurchaseMessages(locale);
   if (!hasClientRole) {
     return (
-      <main className="client-page provider-purchases">
+      <section id="achats" className="client-stack provider-purchases">
         <article className="client-card">
           <header><h2>{m.title}</h2></header>
           <p role="status"><strong>{m.activeRole} :</strong> {m.providerRole}</p>
           <p>{m.needClient}</p>
           <Link href={`/${locale}/sous-traitant/mode-client${query}`} className="client-cta">{m.activate}</Link>
         </article>
-      </main>
+      </section>
     );
   }
   const current = subscription?.subscription;
   const plan = current?.currentPlan;
   const clientQuery = clientWorkspaceQuery(query);
   return (
-    <main className="client-page provider-purchases">
-      <p role="status" className="client-card"><strong>{m.activeRole} :</strong> {m.providerRole} · {m.clientRole} — <Link href={`/${locale}/tableau-de-bord${clientQuery}`} className="client-text-link">{m.switchClient}</Link></p>
+    <section id="achats" className="client-stack provider-purchases">
       <section className="client-board client-board-compare">
         <article className="client-card">
           <header className="client-priority-head">
@@ -129,6 +128,6 @@ export function ProviderPurchasesBoard({
           )}
         </article>
       </section>
-    </main>
+    </section>
   );
 }

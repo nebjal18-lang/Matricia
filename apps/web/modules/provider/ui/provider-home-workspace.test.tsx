@@ -6,6 +6,8 @@ vi.mock("next/navigation",()=>({usePathname:()=>mocks.path,useSearchParams:()=>n
 vi.mock("@/modules/shared/ui/workspace-account-menu",()=>({WorkspaceAccountMenu:({returnTo}:{returnTo:string})=><div data-account-return={returnTo}/> }));
 vi.mock("@/modules/provider/data/spaces/context",()=>({resolveProviderSpace:mocks.space}));
 vi.mock("@/app/[locale]/organisation/roles/actions",()=>({listOrganizationRoles:mocks.roles}));
+vi.mock("@/modules/shared/lib/subscriptions/repository",()=>({loadSubscriptionDashboard:async()=>({status:"error",reason:"UNAVAILABLE"})}));
+vi.mock("@/modules/shared/lib/volume-procurement/repository",()=>({loadVolumeProcurement:async()=>({status:"error",reason:"UNAVAILABLE"})}));
 vi.mock("@/modules/provider/screens/mode-client/activate-form",()=>({ActivateClientRoleForm:()=>null}));
 import { ProviderAppShell } from "./provider-app-shell";
 import { buildProviderNav } from "./provider-nav";
@@ -25,7 +27,7 @@ describe("Provider dashboard entry remains explicit for a dual-role member",()=>
   const html=renderToStaticMarkup(shell(locale));
   const homeLinks=links(html).filter(({url})=>/^\/(fr|ar)\/tableau-de-bord$/u.test(url.pathname));
   expect(homeLinks.length).toBeGreaterThanOrEqual(4);for(const {url}of homeLinks){expect(url.searchParams.getAll("workspace")).toEqual(["provider"]);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}
-  expect(html.match(/name="workspace" value="provider"/gu)).toHaveLength(1);
+  expect(html).toContain("provider-org-switch");
  });
  it.each(["fr","ar"] as const)("replaces a wrong workspace in an explicit home languagePath but preserves detail paths in %s",locale=>{
   const home=`/${locale}/tableau-de-bord${query}#priorities`;mocks.path=`/${locale}/tableau-de-bord`;mocks.query=query.slice(1);
@@ -39,8 +41,8 @@ describe("Provider dashboard entry remains explicit for a dual-role member",()=>
   mocks.path=`/${locale}/sous-traitant/mode-client`;mocks.query=query.slice(1);
   const html=renderToStaticMarkup(await ModePage({params:Promise.resolve({locale}),searchParams:Promise.resolve({organizationId:org})}));
   const entries=links(html);
-  const provider=entries.find(({label})=>label.includes(locale==="ar"?"البقاء كمقدّم خدمة":"Rester en mode professionnel"))!.url;
-  const client=entries.find(({label})=>label.includes(locale==="ar"?"متابعة كعميل":"Continuer en Mode Client"))!.url;
+  const provider=entries.find(({label})=>label.includes(locale==="ar"?"البقاء في فضاء مقدم الخدمات":"Rester dans l’espace prestataire"))!.url;
+  const client=entries.find(({label})=>label.includes(locale==="ar"?"فتح وضع العميل":"Ouvrir le Mode Client"))!.url;
   expect(provider.searchParams.getAll("workspace")).toEqual(["provider"]);expect(client.searchParams.getAll("workspace")).toEqual(["client"]);
   for(const url of [provider,client]){expect(url.pathname).toBe(`/${locale}/tableau-de-bord`);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}
  });

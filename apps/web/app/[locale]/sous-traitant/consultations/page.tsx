@@ -4,6 +4,7 @@ import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { loadProviderQuotes } from "@/modules/provider/data/quotes/repository";
+import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { consultationRowsFromInvitations, providerSearchQuery } from "@/modules/provider/data/spaces/list-rows";
@@ -17,7 +18,14 @@ export default async function ProviderConsultationsPage({ params, searchParams }
   const space = await resolveProviderSpace({ locale, organizationId: query.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/consultations` }));
   const contextState = providerContextReadState(space, query.organizationId);
-  const result = contextState ? { status: "error" as const, reason: "NO_ORGANIZATION" as const } : await loadProviderQuotes(space.selectedOrganizationId ?? undefined,{page:Number(query.page)||1,query:query.q,mode:"consultations",tab:query.tab});
+  const [result, qualification] = contextState
+    ? [{ status: "error" as const, reason: "NO_ORGANIZATION" as const }, null]
+    : await Promise.all([
+        loadProviderQuotes(space.selectedOrganizationId ?? undefined,{page:Number(query.page)||1,query:query.q,mode:"consultations",tab:query.tab}),
+        loadProviderDashboard(space.selectedOrganizationId ?? undefined),
+      ]);
+  // Not yet qualified: the useful action is to finish qualification, not to browse criteria.
+  const qualified = qualification?.status === "success" && qualification.dashboard.services.some((service) => service.eligibility.eligible);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/consultations` }));
   const c = providerCopy(locale);
   const boardQuery = providerSearchQuery(space.selectedQuery, { q: query.q, tab: query.tab, page:query.page });
@@ -25,7 +33,7 @@ export default async function ProviderConsultationsPage({ params, searchParams }
     ? consultationRowsFromInvitations(result.dashboard.invitations, locale, space.selectedQuery)
     : [];
   return (
-    <ProviderAppShell languagePath={`/${locale}/sous-traitant/consultations${boardQuery}`} locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" title={c.consultTitle} lead={c.consultLead} kicker={c.kicker} actions={<ProviderActions href={`/${locale}/sous-traitant/services${space.selectedQuery}`} label={c.seeCriteria} />}>
+    <ProviderAppShell languagePath={`/${locale}/sous-traitant/consultations${boardQuery}`} locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" title={c.consultTitle} lead={c.consultLead} actions={qualified ? <ProviderActions href={`/${locale}/sous-traitant/services${space.selectedQuery}`} label={c.seeCriteria} /> : <ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}`} label={locale === "ar" ? "استكمال تأهيلي" : "Compléter ma qualification"} />}>
       {result.status === "success" ? <ConsultationsBoard locale={locale} query={boardQuery} rows={rows} tab={query.tab} /> : <ProviderReadState locale={locale} state={contextState ?? (result.status === "error" && result.reason === "NO_ORGANIZATION" ? "forbidden" : "unavailable")} retryHref={`/${locale}/sous-traitant/consultations${space.selectedQuery}`} unavailableMessage={locale === "ar" ? "تعذر تحميل الاستشارات." : "Impossible de charger les consultations."} reason={space.readError ?? (result.status === "error" ? result.reason : undefined)} />}
       {result.status==="success"?<ProviderQuotePagination locale={locale} path="consultations" query={boardQuery} pagination={result.dashboard.pagination}/>:null}
     </ProviderAppShell>

@@ -1,11 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useTransition } from "react";
+import { type ChangeEvent, useTransition } from "react";
+import { Building2 } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderNavKey } from "@/modules/provider/ui/provider-nav";
-import { providerContextLandHash } from "./provider-context-land";
+import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
 
+/**
+ * Compact organization switcher for the provider top bar.
+ * Changing the value switches immediately: no confirmation button.
+ * With a single organization it shows the commercial name only.
+ */
 export function ProviderOrganizationSelector({
   locale,
   organizations,
@@ -22,56 +28,52 @@ export function ProviderOrganizationSelector({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const base = returnPath.split("?")[0] ?? returnPath;
-  const landHash = providerContextLandHash(active);
-  const ar = locale === "ar";
+  const label = locale === "ar" ? "المؤسسة" : "Organisation";
+  const selected = organizations.find((org) => org.id === selectedOrganizationId) ?? null;
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const organizationId = String(data.get("organizationId") ?? "");
-    if (!organizationId) return;
+  function onChange(event: ChangeEvent<HTMLSelectElement>) {
+    const organizationId = event.currentTarget.value;
+    if (!organizationId || organizationId === selectedOrganizationId) return;
     const params = new URLSearchParams();
     params.set("organizationId", organizationId);
     if (active === "home") params.set("workspace", "provider");
-    const href = `${base}?${params.toString()}${landHash}`;
     startTransition(() => {
-      router.replace(href);
+      router.replace(`${base}?${params.toString()}`);
     });
-    if (!landHash) return;
-    window.setTimeout(() => {
-      const target = document.getElementById(landHash.slice(1));
-      if (!(target instanceof HTMLElement)) return;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      const focusable = target.querySelector<HTMLElement>("input,select,textarea,button,a");
-      focusable?.focus({ preventScroll: true });
-    }, 350);
+  }
+
+  if (organizations.length === 1 && selected) {
+    return (
+      <p className="provider-org-switch" title={organizationDisplayName(selected.name)}>
+        <Building2 className="size-4" aria-hidden />
+        <span className="sr-only">{label} : </span>
+        <span className="provider-org-name">{organizationDisplayName(selected.name)}</span>
+      </p>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="client-card mx-4 flex flex-wrap items-end gap-3">
-      {active === "home" ? <input type="hidden" name="workspace" value="provider" /> : null}
-      <label className="grid gap-2" htmlFor="provider-organization-selector">
-        {ar ? "منظمة مقدم الخدمات" : "Organisation prestataire"}
-        <select
-          id="provider-organization-selector"
-          name="organizationId"
-          defaultValue={selectedOrganizationId ?? ""}
-          required
-          className="min-h-11 rounded-md border px-3"
-        >
+    <div className="provider-org-switch" aria-busy={pending || undefined}>
+      <Building2 className="size-4" aria-hidden />
+      <label className="sr-only" htmlFor="provider-organization-selector">{label}</label>
+      <select
+        id="provider-organization-selector"
+        name="organizationId"
+        value={selectedOrganizationId ?? ""}
+        onChange={onChange}
+        disabled={pending}
+      >
+        {selected ? null : (
           <option value="" disabled>
-            {ar ? "اختر مؤسسة" : "Choisir une organisation"}
+            {locale === "ar" ? "اختر مؤسسة" : "Choisir une organisation"}
           </option>
-          {organizations.map((org) => (
-            <option key={org.id} value={org.id}>
-              {org.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button className="client-cta" type="submit" disabled={pending}>
-        {pending ? (ar ? "جارٍ الفتح…" : "Ouverture…") : ar ? "عرض" : "Afficher"}
-      </button>
-    </form>
+        )}
+        {organizations.map((org) => (
+          <option key={org.id} value={org.id}>
+            {organizationDisplayName(org.name)}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }

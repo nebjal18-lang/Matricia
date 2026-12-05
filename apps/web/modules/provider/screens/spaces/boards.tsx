@@ -9,7 +9,7 @@ import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { providerSearchQuery, type ProviderListRow } from "@/modules/provider/data/spaces/list-rows";
 import { canApplyProviderSpaceDemo, demoProviderSpaces } from "@/modules/provider/data/spaces/demo";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
-import { toProviderPriorityRows, type ProviderPrioritySituation } from "@/modules/provider/data/home/view-model";
+import { toProviderPriorityRows, type ProviderHomeCounts, type ProviderPrioritySituation } from "@/modules/provider/data/home/view-model";
 import type { ProviderDashboard, ProviderDocument, ProviderService } from "@/modules/provider/data/qualification/model";
 import type { ProviderReputationDashboard } from "@/modules/provider/data/reputation/model";
 import { getEligibilityReason, getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
@@ -17,8 +17,10 @@ import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
+import { resolveProviderHomeView, type ProviderHomeView } from "@/modules/provider/data/home/stage";
+import { QualificationOverview } from "@/modules/provider/screens/qualification/qualification-overview";
+import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeRestricted, ProviderHomeUnlocks, ProviderHomeWeek } from "@/modules/provider/screens/home/home-sections";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
-import { ProviderProfileRail } from "@/modules/provider/ui/provider-profile-rail";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const providerServiceDomainCodes: Record<string, readonly [string, string]> = {
@@ -164,18 +166,6 @@ export function ProviderHomeBoard({
     ? (snapshot?.status === "success" ? snapshot.capacity : { status: c.capacityUnset, domains: c.capacityUnset, zones: c.capacityUnset })
     : demo.capacity;
   const capacityStatus = capacityStatusLabel(capacity.status, locale, c.capacityUnset);
-  const profileComplete = snapshot?.status === "success" ? snapshot.profileComplete : false;
-  // Never show "complete your profile" before the snapshot is known, and never alongside "Profil — Complété".
-  const showProfileCallout =
-    snapshot?.status === "success" &&
-    snapshot.stage !== null &&
-    !profileComplete &&
-    snapshot.stage !== "qualified";
-  const showQualificationWait =
-    snapshot?.status === "success" &&
-    snapshot.profileComplete &&
-    snapshot.stage !== null &&
-    snapshot.stage !== "qualified";
   const treatSeeAllHref = (() => {
     const situations = new Set(treatRows.map((row) => row.situation));
     if (situations.has("MILESTONE") || situations.has("DELIVERABLE_REJECTED") || situations.has("CONTRACT")) {
@@ -188,82 +178,31 @@ export function ProviderHomeBoard({
     }
     return `/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "answer" })}`;
   })();
-  const journey = (() => {
-    const fr = locale === "fr";
-    const stage = snapshot?.status === "success" ? snapshot.stage : null;
-    const counts = snapshot?.status === "success" ? snapshot.counts : null;
-    const reputationPublished = snapshot?.status === "success" ? snapshot.reputation.published : null;
-    const pending = fr ? "À venir" : "قادمة";
-    const done = fr ? "Complété" : "مكتمل";
-    const current = fr ? "En cours" : "جارٍ";
-    const unknown = fr ? "Non disponible" : "غير متاح";
-    type JourneyState = "done" | "current" | "todo";
-    const quotesActive = (counts?.quotesInProgress ?? 0) > 0;
-    const missionsActive = (counts?.activeMissions ?? 0) > 0;
-    const reputationReady = (reputationPublished ?? 0) > 0;
-    const opportunitiesOpen = (counts?.consultationsDue ?? 0) > 0 || stage === "qualified";
-    return [
-      {
-        id: "j1",
-        title: fr ? "Profil" : "الملف",
-        detail: snapshot?.status !== "success" || snapshot.stage === null ? unknown : profileComplete ? done : current,
-        state: (snapshot?.status !== "success" || snapshot.stage === null ? "todo" : profileComplete ? "done" : "current") as JourneyState,
-      },
-      {
-        id: "j2",
-        title: fr ? "Qualification" : "التأهيل",
-        detail: stage === "qualified" ? done : stage === "blocked" || stage === "new" ? current : unknown,
-        state: (stage === "qualified" ? "done" : stage ? "current" : "todo") as JourneyState,
-      },
-      {
-        id: "j3",
-        title: fr ? "Opportunités" : "الفرص",
-        detail: stage === "qualified" ? (opportunitiesOpen ? current : done) : pending,
-        state: (stage === "qualified" ? (opportunitiesOpen ? "current" : "done") : "todo") as JourneyState,
-      },
-      {
-        id: "j4",
-        title: fr ? "Devis" : "العروض",
-        detail: counts?.quotesInProgress === null ? unknown : quotesActive ? current : stage === "qualified" ? pending : pending,
-        state: (quotesActive ? "current" : stage === "qualified" && (counts?.quotesInProgress === 0) ? "done" : "todo") as JourneyState,
-      },
-      {
-        id: "j5",
-        title: fr ? "Missions" : "المهام",
-        detail: counts?.activeMissions === null ? unknown : missionsActive ? current : stage === "qualified" ? pending : pending,
-        state: (missionsActive ? "current" : stage === "qualified" && counts?.activeMissions === 0 ? "done" : "todo") as JourneyState,
-      },
-      {
-        id: "j6",
-        title: fr ? "Réputation" : "السمعة",
-        detail: reputationPublished === null ? unknown : reputationReady ? done : pending,
-        state: (reputationReady ? "done" : stage === "qualified" ? "todo" : "todo") as JourneyState,
-      },
-    ];
-  })();
+  const view: ProviderHomeView = snapshot === undefined ? "qualified" : resolveProviderHomeView(snapshot);
+  const progress = snapshot?.status === "success" ? snapshot.qualification ?? null : null;
+  const counts: ProviderHomeCounts = snapshot?.counts ?? { consultationsDue: null, quotesInProgress: null, activeMissions: null, deliverablesDue: null, invoicesOutstanding: null };
+  const unavailable = view === "unavailable" ? (
+    <p role="alert" className="client-card">{locale === "ar" ? "تعذر تحميل ملخص نشاطكم. أعيدوا المحاولة بعد قليل." : "Le résumé de votre activité n’a pas pu être chargé. Réessayez dans un instant."}</p>
+  ) : null;
+  if (view === "unqualified") {
+    return (
+      <main className="client-page provider-home" data-home-view="unqualified">
+        {progress ? <p className="provider-home-badge" role="status">{locale === "ar" ? `الملف مكتمل بنسبة ${progress.percent}٪` : `Profil complet à ${progress.percent} %`}</p> : null}
+        {progress ? <QualificationOverview locale={locale} query={query} progress={progress} /> : null}
+        <ProviderHomeUnlocks locale={locale} />
+      </main>
+    );
+  }
+  if (view === "restricted") {
+    return (
+      <main className="client-page provider-home" data-home-view="restricted">
+        <ProviderHomeRestricted locale={locale} query={query} blockers={snapshot?.blockers ?? []} />
+      </main>
+    );
+  }
   return (
-    <main className="client-page provider-home">{snapshot?.status==="success"&&snapshot.stage===null?<p role="alert" className="client-card">{locale==="ar"?"ملف التأهيل غير متاح. أعيدوا المحاولة من قسم التأهيل.":"Qualification indisponible. Réessayez depuis la rubrique Qualification."}</p>:null}
-      {showProfileCallout ? (
-      <section className="provider-profile-callout" aria-label={c.profileBanner}>
-        <Sprout className="size-5" aria-hidden />
-        <div>
-          <strong>{c.profileBanner}</strong>
-          <p>{c.profileBannerLead}</p>
-        </div>
-        <Link href={`/${locale}/sous-traitant/qualification${query}`} className="client-cta">{c.completeProfile} →</Link>
-      </section>
-      ) : null}
-      {showQualificationWait ? (
-      <section className="provider-profile-callout" aria-label={c.qualificationWaitBanner} data-tone="wait">
-        <Sprout className="size-5" aria-hidden />
-        <div>
-          <strong>{c.qualificationWaitBanner}</strong>
-          <p>{c.qualificationWaitLead}</p>
-        </div>
-        <Link href={`/${locale}/sous-traitant/qualification${query}`} className="client-cta">{c.seeProfile} →</Link>
-      </section>
-      ) : null}
-
+    <main className="client-page provider-home" data-home-view={view}>
+      {unavailable}
       <article className="client-card provider-home-treat" aria-labelledby="provider-treat-now">
         <header className="client-priority-head">
           <div>
@@ -290,27 +229,7 @@ export function ProviderHomeBoard({
         </div>
       </article>
 
-      <article className="client-card provider-journey-card">
-        <header className="client-priority-head">
-          <div>
-            <h2>{c.journey}</h2>
-            <p>{c.journeyLead}</p>
-          </div>
-          <Cta href={`/${locale}/sous-traitant/qualification${query}`} soft>{c.seeProfile}</Cta>
-        </header>
-        <ol className="client-journey">
-          {journey.map((step, index) => (
-            <li key={step.id} data-state={step.state}>
-              <span><JourneyGlyph index={index} /></span>
-              <span>
-                <strong>{step.title}</strong>
-                <small>{step.detail}</small>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </article>
-
+      {live ? <ProviderHomeKpis locale={locale} query={query} counts={counts} /> : null}
       <section className="client-board provider-home-grid">
         <article className="client-card">
           <header className="client-priority-head">
@@ -369,6 +288,12 @@ export function ProviderHomeBoard({
           <Cta href={`/${locale}/sous-traitant/reputation${query}`} soft>{c.seeAll}</Cta>
         </article>
       </section>
+      {live ? (
+        <section className="client-board provider-home-grid">
+          <ProviderHomeWeek locale={locale} query={query} counts={counts} />
+          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} />
+        </section>
+      ) : null}
     </main>
   );
 }
@@ -542,7 +467,6 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
   return (
     <main className="client-page provider-services">
       <div className="provider-settings-layout">
-        <ProviderProfileRail locale={locale} query={query} active="services" />
         <div className="client-stack">
       <p className="client-safety">{c.svcExamined}</p>
       <section className="client-board client-board-compare">
@@ -672,7 +596,7 @@ export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale
               <TabLink href={`/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "done" })}`} current={current === "done"}>{c.done}</TabLink>
             </nav>
           </header>
-          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.consultTitle} id="consultations">
+          <div className="client-table-wrap" id="consultations" role="region" aria-label={c.consultTitle} tabIndex={0}>
             <table className="client-space-table">
               <thead><tr><th>{c.consultation}</th><th>{c.scope}</th><th>{c.deadline}</th><th>{c.status}</th><th>{c.action}</th></tr></thead>
               <tbody>
@@ -760,7 +684,7 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
                     <td>{row.scope}</td>
                     <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
                     <td>{row.next}</td>
-                    <td><Cta href={row.href}>{row.action}</Cta></td>
+                    <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
                   </tr>
                 ))}
               </tbody>
@@ -796,84 +720,49 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
 export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale; query: string; rows?: readonly ProviderListRow[] }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
-  const live = rows !== undefined || !canApplyProviderSpaceDemo();
   const list = rows ?? (canApplyProviderSpaceDemo() ? demo.missions : []);
-  const empty = list.length === 0;
+  const ar = locale === "ar";
   return (
     <main className="client-page">
-      <section className="client-board client-board-compare">
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{c.currentMissions}</h2>
-            <div className="client-table-tools">
-              <SearchForm locale={locale} path="missions" query={query} label={c.searchGlobal} />
-              {!empty ? <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-text-link">{c.seeAllMissions}</Link> : null}
-            </div>
-          </header>
-          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.currentMissions}>
-            <table className="client-space-table">
-              <thead><tr><th>{c.missions}</th><th>{c.stage}</th><th>{c.nextAction}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
-              <tbody>
-                {empty ? (
-                  <tr><td colSpan={5}><p role="status">{locale === "ar" ? "لا مهمة جارية في مؤسستكم." : "Aucune mission en cours pour votre organisation."}</p></td></tr>
-                ) : list.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.title}</td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
-                    <td>{row.next}</td>
-                    <td>{c.open}</td>
-                    <td><Cta href={row.href}>{c.open}</Cta></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <article className="client-card">
+        <header className="client-priority-head">
+          <h2>{c.currentMissions}</h2>
+          <div className="client-table-tools">
+            <SearchForm locale={locale} path="missions" query={query} label={c.searchGlobal} />
           </div>
-          {!empty ? (
-            <>
-              <header><h2>{c.prepareDeliverable}</h2></header>
-              <p>{c.prepareDeliverableLead}</p>
-              <p className="client-access-note" role="status">
-                {locale === "ar"
-                  ? "إيداع الإثبات يتم من ملف المهمة، وليس من منطقة السحب هنا."
-                  : "Le dépôt de preuve se fait depuis le dossier de mission, pas depuis une zone de dépôt ici."}
-              </p>
-              <Cta href={list[0]!.href}>{c.open}</Cta>
-            </>
-          ) : null}
-        </article>
-        {!empty || !live ? (
-        <div className="client-stack">
-          <article className="client-card">
-            <header><h2>{c.follow}</h2></header>
-            {live ? (
-              <>
-                <p>{c.prepareDeliverableLead}</p>
-                {list[0] ? <Cta href={list[0].href}>{c.open}</Cta> : null}
-              </>
-            ) : (
-              <>
-                <ol className="client-journey">
-                  {demo.missionSteps.map((step, index) => (
-                    <li key={step.id} data-state={step.state}><span><JourneyGlyph index={index} /></span><small>{step.title}</small></li>
-                  ))}
-                </ol>
-                <ul className="client-feed">
-                  {demo.missionSteps.map((step) => (
-                    <li key={`${step.id}-d`}><span className="client-feed-icon" data-tone={step.state === "done" ? "mint" : step.state === "current" ? "violet" : "peach"} /><span><strong>{step.title}</strong><small>{step.detail}</small></span></li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <p className="client-access-note">{c.youAre}</p>
-          </article>
-          <article className="client-card">
-            <header><h2>{c.amendments}</h2></header>
-            <p>{c.amendmentsLead}</p>
-            <p className="client-access-note">{c.noAmendment}</p>
-          </article>
+        </header>
+        <div className="client-table-wrap" role="region" aria-label={locale === "ar" ? "المهام" : "Missions"} tabIndex={0}>
+          <table className="client-space-table">
+            <thead>
+              <tr>
+                <th scope="col">{ar ? "المهمة" : "Mission"}</th>
+                <th scope="col">{ar ? "المرحلة القادمة" : "Prochain jalon"}</th>
+                <th scope="col">{ar ? "منجزات للتسليم" : "Livrables à remettre"}</th>
+                <th scope="col">{c.stage}</th>
+                <th scope="col"><span className="sr-only">{c.action}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length === 0 ? (
+                <tr><td colSpan={5}><p role="status">{ar ? "لا توجد مهمة جارية. تظهر مهامكم هنا بعد قبول عرض وتوقيع العقد." : "Aucune mission en cours. Vos missions apparaissent ici après l’acceptation d’un devis et la signature du contrat."}</p></td></tr>
+              ) : list.map((row) => (
+                <tr key={row.id}>
+                  <th scope="row">{row.title}</th>
+                  <td>{row.next}</td>
+                  <td dir="ltr">{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
+                  <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                  <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        ) : null}
-      </section>
+      </article>
+      <details className="client-card provider-help">
+        <summary>{ar ? "كيف أغيّر نطاق مهمة؟" : "Comment modifier le périmètre d’une mission ?"}</summary>
+        <p>{c.amendmentsLead}</p>
+        <Link href={`/${locale}/sous-traitant/contrats${query}`} className="client-text-link">{ar ? "العقود والملاحق" : "Contrats et avenants"}</Link>
+      </details>
     </main>
   );
 }
@@ -979,7 +868,7 @@ export function ProviderDocumentsBoard({
             </div>
           ) : null}
           {rows.length > 0 ? (
-          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale === "ar" ? "الوثائق" : "Documents"} id="docs">
+          <div className="client-table-wrap" id="docs" role="region" aria-label={locale === "ar" ? "الوثائق" : "Documents"} tabIndex={0}>
             <table className="client-space-table">
               <thead><tr><th>{c.document}</th><th>{c.usage}</th><th>{locale === "ar" ? "الاستحقاق" : "Échéance"}</th><th>{c.status}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
               <tbody>
@@ -1125,7 +1014,6 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
           <li data-state="todo"><span><JourneyGlyph index={2} /></span><small>{c.stepChecked}</small></li>
           <li data-state="todo"><span><JourneyGlyph index={3} /></span><small>{c.stepVisible}</small></li>
         </ol>
-        <p>{c.authentic}</p>
       </article>
       <section className="client-board client-board-compare">
         <article className="client-card" id="retours">
@@ -1134,10 +1022,6 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
               <h2>{c.received}</h2>
               <p>{c.receivedLead}</p>
             </div>
-            <nav className="client-tabs" aria-label={c.received}>
-              <a href="#retours" aria-current="page">{c.received}</a>
-              <a href="#badges">{c.badges}</a>
-            </nav>
           </header>
           {reviews.length === 0 && live ? <p role="status">{c.reviewsEmpty}</p> : (
           <ul className="client-feed">
@@ -1164,7 +1048,7 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
       <article className="client-card">
         <header><h2>{c.improve}</h2></header>
         <p>{c.improveLead}</p>
-        <section className="client-space-kpis">
+        <section className="client-space-kpis provider-improve">
           <Link href={`/${locale}/sous-traitant/documents${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.addMissing}</strong><small>{c.addMissingLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.addPiece}</em></Link>
           <Link href={`/${locale}/sous-traitant/services${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.updateCapacity}</strong><small>{c.updateCapacityLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.refresh}</em></Link>
           <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.soigner}</strong><small>{c.soignerLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.seeTips}</em></Link>

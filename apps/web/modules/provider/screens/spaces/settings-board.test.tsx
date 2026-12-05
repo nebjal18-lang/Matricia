@@ -33,9 +33,8 @@ describe("ProviderSettingsBoard", () => {
       />,
     );
     expect(html).toContain("Préférences d’intervention");
-    expect(html).toContain("Notifications de l’entreprise");
-    expect(html).toContain("provider-profile-rail");
-    expect(html).toContain("sous-traitant/parametres");
+    expect(html).toContain("Notifications");
+    expect(html).not.toContain("provider-profile-rail");
   });
 
   it("distingue capacité chargée et notifications indisponibles", () => {
