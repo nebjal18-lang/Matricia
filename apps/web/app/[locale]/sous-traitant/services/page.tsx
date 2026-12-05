@@ -26,7 +26,7 @@ export default async function ProviderServicesPage({ params, searchParams }: { p
     : [];
   const boardQuery = providerSearchQuery(space.selectedQuery, { q: query.q, domain: query.domain });
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="services" title={c.svcTitle} lead={c.svcLead} kicker={c.kicker} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#capacite`} label={c.addService} />}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="services" title={c.svcTitle} lead={c.svcLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#capacite`} label={c.addService} />}>
       {result.status === "success" ? (
         <ServicesBoard regions={result.dashboard.regionCodes} interventionModes={result.dashboard.interventionModes} locale={locale} query={boardQuery} services={services} domain={domain || undefined} />
       ) : (

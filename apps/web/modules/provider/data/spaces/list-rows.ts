@@ -15,6 +15,8 @@ export type ProviderListRow = {
   action: string;
   tone: "peach" | "sky" | "mint" | "violet";
   href: string;
+  /** Missions only: deliverables still to hand over. */
+  pendingDeliverables?: number;
 };
 
 function formatDeadline(iso: string, locale: Locale): string {
@@ -85,24 +87,41 @@ export function quoteRowsFromInvitations(
   });
 }
 
+const MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
+const MILESTONE_DONE = new Set(["DONE", "COMPLETED", "ACCEPTED"]);
+const DELIVERABLE_TO_HAND_OVER = new Set(["PENDING", "IN_PROGRESS", "REJECTED", "CORRECTION_REQUIRED"]);
+
+/**
+ * One row per mission: the mission name (never a milestone name), its next
+ * milestone with due date, and the deliverables still to hand over.
+ */
 export function missionRowsFromDashboard(
   dashboard: ProviderMissionDashboard,
   locale: Locale,
   query: string,
 ): ProviderListRow[] {
   const ar = locale === "ar";
-  return dashboard.missions.map((mission) => {
-    const open = mission.milestones.find((item) => !["DONE", "COMPLETED"].includes(item.status));
-    const title = open?.title || mission.deliverables[0]?.label || (ar ? "مهمة" : "Mission");
+  return dashboard.missions.map((mission, index) => {
+    const nextMilestone = mission.milestones
+      .filter((item) => !item.retired && !MILESTONE_DONE.has(item.status))
+      .sort((left, right) => (left.dueAt ?? "9999").localeCompare(right.dueAt ?? "9999"))[0];
+    const pendingDeliverables = MISSION_DONE.has(mission.status)
+      ? 0
+      : mission.deliverables.filter((item) => !item.retirement && DELIVERABLE_TO_HAND_OVER.has(item.status)).length;
+    const title = mission.title?.trim() || (ar ? `مهمة ${index + 1}` : `Mission ${index + 1}`);
+    const next = nextMilestone
+      ? `${nextMilestone.title}${nextMilestone.dueAt ? ` · ${formatDeadline(nextMilestone.dueAt, locale)}` : ""}`
+      : MISSION_DONE.has(mission.status) ? (ar ? "منتهية" : "Terminée") : (ar ? "لا مرحلة قادمة" : "Aucun jalon à venir");
     return {
       id: mission.id,
       title,
       scope: workflowStatusLabel(mission.status, locale),
       status: workflowStatusLabel(mission.status, locale),
-      next: open?.title ?? (ar ? "متابعة" : "Suivre"),
-      action: ar ? "فتح" : "Ouvrir",
-      tone: mission.status === "COMPLETED" ? "mint" : open ? "violet" : "sky",
-      href: `/${locale}/sous-traitant/missions/${mission.id}${query}`,
+      next,
+      pendingDeliverables,
+      action: pendingDeliverables > 0 ? (ar ? "تسليم منجز" : "Remettre un livrable") : (ar ? "فتح المهمة" : "Ouvrir la mission"),
+      tone: MISSION_DONE.has(mission.status) ? "mint" : pendingDeliverables > 0 ? "peach" : "violet",
+      href: `/${locale}/sous-traitant/missions/${mission.id}${pendingDeliverables > 0 ? "/livraison" : ""}${query}`,
     };
   });
 }

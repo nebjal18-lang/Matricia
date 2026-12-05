@@ -95,19 +95,17 @@ describe("quatre espaces connectés — documentation et nav", () => {
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(true);
     expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المحفظة");
-    expect(buildProviderNav("fr", "")).toHaveLength(19);
+    expect(buildProviderNav("fr", "")).toHaveLength(9);
     for (const locale of ["fr", "ar"] as const) {
       const nav = buildProviderNav(locale, "?organizationId=test");
-      expect(nav.find(item => item.key === "contracts")?.href).toBe(`/${locale}/sous-traitant/contrats?organizationId=test`);
-      expect(nav.find(item => item.key === "questionnaires")?.href).toBe(`/${locale}/sous-traitant/questionnaires?organizationId=test`);
+      expect(nav.find(item => item.key === "missions")?.href).toBe(`/${locale}/sous-traitant/missions?organizationId=test`);
+      expect(nav.find(item => item.key === "profile")?.href).toBe(`/${locale}/sous-traitant/qualification?organizationId=test`);
       for (const item of nav) expect(new URL(item.href, "https://matricia.invalid").searchParams.get("organizationId")).toBe("test");
       expect(new URL(nav.find(item => item.key === "home")!.href, "https://matricia.invalid").searchParams.get("workspace")).toBe("provider");
     }
     expect(buildProviderNav("ar", "").find((item) => item.key === "marketing")).toMatchObject({ label: "التسويق", href: "/ar/sous-traitant/marketing" });
-    expect(buildProviderNav("fr", "").some((item) => item.key === "settings")).toBe(true);
     expect(buildProviderNav("fr", "").some((item) => item.key === "messages")).toBe(true);
-    expect(buildProviderNav("fr", "").some((item) => item.key === "reputation")).toBe(true);
-    expect(buildProviderNav("fr", "").find((item) => item.key === "quotes")?.label).toBe("Mes devis");
+    expect(buildProviderNav("fr", "").find((item) => item.key === "opportunities")?.label).toBe("Opportunités");
   });
 
   it("aligne admin et franchisé sur buildAdminNav / buildFranchiseNav", () => {
@@ -172,7 +170,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
       "sous-traitant/reputation",
       "sous-traitant/planning",
       "sous-traitant/litiges",
-      "sous-traitant/achats",
+      "sous-traitant/mode-client",
       "sous-traitant/marketing",
     ]) {
       expect(source(relative)).toContain("ProviderAppShell");

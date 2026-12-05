@@ -34,7 +34,6 @@ describe("ProviderSettingsBoard", () => {
     );
     expect(html).toContain("Préférences d’intervention");
     expect(html).toContain("Notifications");
-    expect(html).toContain("provider-profile-rail");
-    expect(html).toContain("sous-traitant/parametres");
+    expect(html).not.toContain("provider-profile-rail");
   });
 });

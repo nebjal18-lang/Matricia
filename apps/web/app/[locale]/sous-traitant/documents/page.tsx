@@ -20,7 +20,7 @@ export default async function ProviderDocumentsPage({ params, searchParams }: { 
   const c = providerCopy(locale);
   const view = query.vue === "qualification" ? "qualification" as const : "all" as const;
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} kicker={c.kicker} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
       {result.status === "success" ? <ProviderDocumentsBoard page={result.dashboard.documentPage} hasMore={result.dashboard.documentsHasMore} locale={locale} query={space.selectedQuery} documents={result.dashboard.documents} search={query.q ?? ""} view={view} /> : <ProviderReadState locale={locale} state={contextState ?? (result.status === "error" && result.reason === "NO_PROVIDER_ORGANIZATION" ? "forbidden" : "unavailable")} retryHref={`/${locale}/sous-traitant/documents${space.selectedQuery}`} unavailableMessage={c.docsLoadError} reason={space.readError ?? (result.status === "error" ? result.reason : undefined)} />}
     </ProviderAppShell>
   );

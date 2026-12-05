@@ -13,9 +13,6 @@ describe("Version A scene hero on identity hubs", () => {
     const files = await Promise.all([
       readFile(new URL("../../../app/[locale]/organisation/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../../../app/[locale]/client/demandes/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/sous-traitant/identite/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/sous-traitant/missions/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/sous-traitant/devis/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../../../app/[locale]/franchise/accueil/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../../../app/[locale]/franchise/perimetre/page.tsx", import.meta.url), "utf8"),
       readFile(new URL("../../../app/[locale]/franchise/finance/page.tsx", import.meta.url), "utf8"),
@@ -26,8 +23,8 @@ describe("Version A scene hero on identity hubs", () => {
     for (const source of files) {
       expect(source).toMatch(/sceneHero|SpaceSceneHero/);
     }
-    expect(files[8]).toContain("SpaceSceneHero");
-    expect(files[8]).toContain("client-home-scene-hero");
+    expect(files[5]).toContain("SpaceSceneHero");
+    expect(files[5]).toContain("client-home-scene-hero");
   });
 
   it("expose sceneHero dans les shells partagés", async () => {
@@ -35,7 +32,10 @@ describe("Version A scene hero on identity hubs", () => {
     const provider = await readFile(new URL("../../provider/ui/provider-app-shell.tsx", import.meta.url), "utf8");
     const franchise = await readFile(new URL("../../franchise/ui/franchise-app-shell.tsx", import.meta.url), "utf8");
     const admin = await readFile(new URL("../../admin/ui/admin-app-shell.tsx", import.meta.url), "utf8");
-    for (const shell of [client, provider, franchise, admin]) {
+    // The provider space uses a single header template without scene hero
+    // (PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04, priority 13).
+    expect(provider).not.toContain("SpaceSceneHero");
+    for (const shell of [client, franchise, admin]) {
       expect(shell).toContain("sceneHero");
       expect(shell).toContain("SpaceSceneHero");
       expect(shell).toContain("/scenes/arch-city.png");

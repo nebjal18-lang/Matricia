@@ -1931,3 +1931,18 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0410_audit_core_finance_integrity.test.sql` : plan complet `1..41` atteint sans échec signalé.
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
+
+## 2026-12-05 — Refonte de l’espace prestataire (analyse de contenu du 2026-12-04)
+
+Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1 à 4, priorités 1 à 14. Branche `claude/refonte-espace-prestataire-e55a2f`, non commitée.
+
+- États calculés dans la couche données : `data/qualification/progress.ts` (5 étapes, pourcentage, étape suivante, état du dossier, contrat partenaire, services), `data/home/stage.ts` (accueil non qualifié / qualifié / restreint), `data/billing/matricia-balance.ts` (solde en unités mineures, BigInt), `data/missions/contract-card.ts`.
+- Menu à 9 entrées et onglets de section ; sous-menu « Mon espace professionnel » supprimé ; anciennes URL redirigées (`questionnaires` → qualification#questionnaire, `achats` → mode-client, `litiges/nouveau` → litiges) via `data/spaces/legacy-routes.ts`.
+- Sélecteur d’organisation dans la barre supérieure, nom commercial sans suffixe technique ; un seul gabarit d’en-tête ; actions proposées seulement quand elles sont possibles (devis, consultations) ; actions secondaires neutres.
+- Réputation, missions, facturation Matricia (résumé, étalement en fenêtre conditionnelle), contrat partenaire, marketing en assistant 3 étapes, litiges sans « Nouveau litige », messagerie sans doublon, Mon entreprise corrigée, vocabulaire défensif/technique retiré en FR et AR.
+- Accueil par étape (§3.2) avec badge « Profil complet à X % » affiché une seule fois ; accueil prestataire ajouté à `scripts/visual/route-inventory.mjs` et à `tests/e2e/visual-route-matrix.spec.ts`.
+- Fichiers partagés modifiés : `modules/admin/screens/marketing-autopilot/marketing-panel.tsx` (exports, libellés), tests `modules/shared/testing/workspace-four-spaces.test.ts`, `modules/shared/ui/space-scene-hubs.test.tsx`, `modules/admin/screens/marketing-autopilot/marketing-workspace.test.tsx`.
+- Résultats : `pnpm typecheck` vert, `pnpm lint` vert (0 erreur), `pnpm test` vert (apps/web : 710 fichiers, 4407 tests ; tests prestataire ciblés 515/515 après les dernières retouches).
+- Audit visuel local prestataire (Supabase Docker, Node 22, axe) : matrice statique FR/AR 360/1280 sans défaut ni violation axe (25 routes rendues, 2 redirections attendues, 11 gabarits dynamiques) ; matrice dynamique 44/44 rendus, 0 anomalie. Corrections issues de l’audit : tableaux défilants focalisables (`scrollable-region-focusable`), redirections historiques déclarées dans `tests/e2e/visual-route-matrix.spec.ts`, `await` manquant dans `linksOn` de `tests/e2e/visual-dynamic-matrix.spec.ts`.
+- Exécution locale sous Windows : `C:\Windows\System32` doit précéder Git Bash dans le PATH (`whoami.exe /user`) ; `.env.local` racine copié depuis le checkout principal (ignoré par Git).
+- Prochaine étape : revue indépendante qualité/sécurité de la branche, puis commit sur demande.

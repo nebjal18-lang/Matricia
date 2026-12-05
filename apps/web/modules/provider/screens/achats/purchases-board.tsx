@@ -8,8 +8,8 @@ import type { VolumeDashboard } from "@/modules/shared/lib/volume-procurement/mo
 const copy = {
   fr: {
     title: "Mes achats",
-    lead: "Achats de la même organisation, visibles seulement avec un rôle Client activé. Aucun montant n’est inventé.",
-    needClient: "Activez le Mode Client sur ce passeport pour consulter abonnement, crédits et achats groupés.",
+    lead: "Abonnement et achats groupés de votre entreprise.",
+    needClient: "Activez le Mode Client pour acheter des services et suivre vos achats.",
     activate: "Ouvrir le Mode Client",
     subscription: "Abonnement Matricia",
     noSubscription: "Aucun abonnement n’est encore créé pour cette organisation.",
@@ -24,8 +24,8 @@ const copy = {
   },
   ar: {
     title: "مشترياتي",
-    lead: "مشتريات المؤسسة نفسها، ظاهرة فقط عند تفعيل دور العميل. لا يُختلق أي مبلغ.",
-    needClient: "فعّلوا وضع العميل على هذا الجواز لمعاينة الاشتراك والأرصدة والمشتريات المجمّعة.",
+    lead: "اشتراك مؤسستكم ومشترياتها المجمّعة.",
+    needClient: "فعّلوا وضع العميل لشراء خدمات ومتابعة مشترياتكم.",
     activate: "فتح وضع العميل",
     subscription: "اشتراك ماتريسيا",
     noSubscription: "لم يُنشأ اشتراك لهذه المؤسسة بعد.",

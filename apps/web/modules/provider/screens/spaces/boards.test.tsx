@@ -26,7 +26,6 @@ describe("provider space boards", () => {
     expect(html).toContain("À traiter maintenant");
     expect(html).toContain("Aucune action à traiter pour le moment.");
     expect(html).not.toContain("Répondre à une consultation");
-    expect(html).toContain("Complétez votre profil");
     expect(html).toContain("Checklist de qualification");
     expect(html).toContain("Informations de l’activité");
     expect(html).toContain("Vos services déclarés");

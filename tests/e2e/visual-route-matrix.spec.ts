@@ -25,8 +25,15 @@ const routeFilter = (process.env.E2E_VISUAL_MATRIX_ROUTES ?? "").split(",").map(
 const inventory = visualRouteInventory();
 const evidenceRoot = resolve(".tmp/visual-route-matrix", process.env.E2E_VISUAL_MATRIX_RUN_ID ?? "manual");
 
-async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string) {
+/** Legacy URLs kept only as server redirects (provider menu merges). */
+const legacyRedirects: Record<string, string> = {
+  "sous-traitant/achats": "sous-traitant/mode-client",
+  "sous-traitant/questionnaires": "sous-traitant/qualification",
+};
+
+async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string, query: Record<string, string> = {}) {
   const url = new URL(`/${locale}/${route}`, baseURL);
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
   if (space === "provider" || space === "franchise") {
     const organizationId = process.env.E2E_ROLE_ORGANIZATION_ID;
     if (organizationId) url.searchParams.set("organizationId", organizationId);
@@ -57,8 +64,9 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       fatal: /Application error|Internal Server Error|ChunkLoadError/u.test(document.body.innerText),
     }));
     const rendered = observed.pathname === url.pathname.replace(/\/$/u, "") && (response?.status() ?? 500) < 400;
-    const expectedRedirect = route === "administration/gouvernance-franchise"
-      && observed.pathname === `/${locale}/administration/gouvernance`;
+    const expectedRedirect = (route === "administration/gouvernance-franchise"
+      && observed.pathname === `/${locale}/administration/gouvernance`)
+      || (route in legacyRedirects && observed.pathname === `/${locale}/${legacyRedirects[route]}`);
     const issues = [
       !rendered && !expectedRedirect && "not-rendered",
       rendered && !observed.heading && "missing-h1",
@@ -113,7 +121,7 @@ if (process.env.E2E_VISUAL_MATRIX_RUN_ID) for (const space of spaces) for (const
         }
         const screenshotPath = resolve(evidenceRoot, "screenshots", `${space}-${locale}-${mobile ? "360" : "1280"}-${entry.route.replaceAll("/", "-") || "home"}.png`);
         mkdirSync(resolve(evidenceRoot, "screenshots"), { recursive: true });
-        rows.push(await capture(page, locale, space, entry.route, screenshotPath));
+        rows.push(await capture(page, locale, space, entry.route, screenshotPath, "query" in entry && entry.query ? entry.query : {}));
       }
     } finally {
       await context.close();

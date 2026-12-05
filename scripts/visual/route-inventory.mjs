@@ -11,8 +11,17 @@ function collect(directory) {
   });
 }
 
+/**
+ * Shared pages rendered per workspace. The provider home is the shared
+ * dashboard opened with workspace=provider, so it is audited in the provider
+ * space as well as in the shared one.
+ */
+const workspaceRoutes = [
+  { route: "tableau-de-bord", space: "provider", dynamic: false, query: { workspace: "provider" }, file: "apps/web/app/[locale]/tableau-de-bord/page.tsx" },
+];
+
 export function visualRouteInventory() {
-  return collect(pageRoot).map((file) => {
+  const pages = collect(pageRoot).map((file) => {
     const segments = relative(pageRoot, file).split(sep).slice(0, -1)
       .filter((segment) => !/^\(.+\)$/.test(segment));
     const route = segments.join("/");
@@ -23,12 +32,13 @@ export function visualRouteInventory() {
       : route.startsWith("franchise/") ? "franchise"
       : file.includes(`${sep}(public)${sep}`) || ["connexion", "indisponible", "rejoindre-reseau"].includes(route) ? "public" : "shared";
     return { route, space, dynamic, file: relative(resolve(pageRoot, "../../../.."), file).split(sep).join("/") };
-  }).sort((left, right) => left.route.localeCompare(right.route));
+  });
+  return [...pages, ...workspaceRoutes].sort((left, right) => left.route.localeCompare(right.route) || left.space.localeCompare(right.space));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const routes = visualRouteInventory();
-  const duplicates = routes.map(({ route }) => route).filter((route, index, all) => all.indexOf(route) !== index);
+  const duplicates = routes.map(({ route, space }) => `${space}:${route}`).filter((route, index, all) => all.indexOf(route) !== index);
   console.log(JSON.stringify({ total: routes.length, static: routes.filter((row) => !row.dynamic).length,
     dynamic: routes.filter((row) => row.dynamic).length, duplicates,
     bySpace: Object.fromEntries(["public", "shared", "client", "provider", "franchise", "admin"]

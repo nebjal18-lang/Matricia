@@ -68,7 +68,7 @@ describe("espace Marketing prestataire et franchisé", () => {
     for (const relative of ["sous-traitant/marketing/page.tsx", "franchise/marketing/page.tsx"]) {
       const code = readFileSync(join(process.cwd(), "app", "[locale]", relative), "utf8");
       expect(code).toContain("loadWorkspaceMarketingDashboard(space.selectedOrganizationId)");
-      expect(code).toContain("<MarketingPanel workspace");
+      expect(code).toMatch(relative.startsWith("sous-traitant/") ? /<ProviderMarketingWizard/ : /<MarketingPanel workspace/);
       expect(code).not.toContain("getSupabaseAdminClient");
     }
   });

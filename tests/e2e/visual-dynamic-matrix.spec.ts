@@ -59,7 +59,7 @@ async function linksOn(page: Page, url: URL) {
   try {
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 15_000 }).catch(() => undefined);
-    return page.locator("a[href]:not([download])").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")).filter((href): href is string => Boolean(href)));
+    return await page.locator("a[href]:not([download])").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")).filter((href): href is string => Boolean(href)));
   } catch {
     return [];
   }

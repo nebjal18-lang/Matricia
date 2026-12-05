@@ -7,6 +7,8 @@ import { loadProviderDashboard } from "@/modules/provider/data/qualification/rep
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
 import { loadProviderReputation } from "@/modules/provider/data/reputation/repository";
 import { consultationRowsFromInvitations } from "@/modules/provider/data/spaces/list-rows";
+import { computeProviderQualificationProgress, type ProviderQualificationProgress } from "@/modules/provider/data/qualification/progress";
+import { summarizeMatriciaBalance, type MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
 import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
 import {
   buildProviderBlockers,
@@ -28,8 +30,20 @@ export type ProviderHomeSnapshot =
       consultations: Array<{ id: string; title: string; status: string; href: string; tone: "sky" | "peach" | "mint" | "violet" }>;
       capacity: { status: string; domains: string; zones: string; modalities?:string };
       reputation: { published: number | null; latest: string | null };
+      /** Qualification progress (5 steps) computed in the data layer; null when unavailable. */
+      qualification?: ProviderQualificationProgress | null;
+      /** Amount owed to Matricia; null when billing is unavailable. */
+      matriciaBalance?: MatriciaBalance | null;
     }
   | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "NO_PROVIDER_ORGANIZATION"; counts: ProviderHomeCounts; blockers: ProviderBlocker[] };
+
+const MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
+
+function casablancaDate(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
 
 const emptyUnavailable: ProviderHomeCounts = {
   consultationsDue: null,
@@ -165,9 +179,26 @@ export async function loadProviderHomeSnapshot(input: {
         : null,
     };
 
+    const qualificationProgress = qualOk
+      ? computeProviderQualificationProgress({
+          profileExists: qualification.dashboard.profile !== null,
+          overallStatus: qualification.dashboard.profile?.overallStatus ?? null,
+          serviceCount: qualification.dashboard.services.length,
+          documentCount: qualification.dashboard.documents.length,
+          requiredDocumentsComplete: qualification.dashboard.requiredDocumentsComplete,
+          capacityDeclared: qualification.dashboard.services.length > 0 && qualification.dashboard.services.every((service) => service.capacityStatus !== "NOT_DECLARED"),
+          questionnaire: null,
+          partnerContractStatus: qualification.dashboard.profile?.partnerContractStatus ?? null,
+          activeMissions: missionsOk ? missions.dashboard.missions.filter((mission) => !MISSION_DONE.has(mission.status)).length : 0,
+        })
+      : null;
+    const matriciaBalance = billingOk ? summarizeMatriciaBalance(billing.dashboard.invoices, casablancaDate(input.now)) : null;
+
     return {
       status: "success",
       stage,
+      qualification: qualificationProgress,
+      matriciaBalance,
       counts: safeCounts,
       blockers,
       organizationName: orgName,

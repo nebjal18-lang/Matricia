@@ -10,7 +10,7 @@ export type QuestionnaireActionState = { status: "idle" } | { status: "success";
 
 const identity = z.object({ locale: questionnaireLocale, idempotencyKey: commandKey, correlationId: questionnaireUuid }).strict();
 const text = (form: FormData, name: string) => form.get(name);
-function refresh(locale: "fr" | "ar", sessionId?: string) { revalidatePath(`/${locale}/sous-traitant/qualification`); revalidatePath(`/${locale}/sous-traitant/questionnaires`); if (sessionId) revalidatePath(`/${locale}/sous-traitant/questionnaires?session=${sessionId}`); }
+function refresh(locale: "fr" | "ar") { revalidatePath(`/${locale}/sous-traitant/qualification`); }
 
 export async function startQuestionnaireAction(_: QuestionnaireActionState, form: FormData): Promise<QuestionnaireActionState> {
   const base = identity.safeParse({ locale: text(form, "locale"), idempotencyKey: text(form, "idempotencyKey"), correlationId: text(form, "correlationId") });
@@ -18,7 +18,7 @@ export async function startQuestionnaireAction(_: QuestionnaireActionState, form
   if (!base.success || !input.success) return { status: "error", reason: "VALIDATION" };
   const result = await (await createServerQuestionnaireSessionsRepository("PROVIDER")).start({ ...input.data, locale: base.data.locale, dueAt: input.data.dueAt || null, siteId: input.data.siteId || null, idempotencyKey: base.data.idempotencyKey, correlationId: base.data.correlationId });
   if (result.status === "error") return { status: "error", reason: result.reason };
-  refresh(base.data.locale, result.value.sessionId); return { status: "success", operation: "STARTED", sessionId: result.value.sessionId };
+  refresh(base.data.locale); return { status: "success", operation: "STARTED", sessionId: result.value.sessionId };
 }
 
 export async function saveQuestionnaireAnswerAction(_: QuestionnaireActionState, form: FormData): Promise<QuestionnaireActionState> {
@@ -35,7 +35,7 @@ export async function saveQuestionnaireAnswerAction(_: QuestionnaireActionState,
   if (!canonical.success) return { status: "error", reason: "VALIDATION" };
   const result = await (await createServerQuestionnaireSessionsRepository("PROVIDER")).save({ sessionId: metadata.data.sessionId, questionVersionId: metadata.data.questionVersionId, expectedSessionRowVersion: metadata.data.expectedSessionRowVersion, expectedAnswerRowVersion: metadata.data.expectedAnswerRowVersion, answerType: metadata.data.answerType, value: canonical.value, idempotencyKey: base.data.idempotencyKey, correlationId: base.data.correlationId });
   if (result.status === "error") return { status: "error", reason: result.reason };
-  refresh(base.data.locale, result.value.sessionId); return { status: "success", operation: "SAVED", sessionId: result.value.sessionId, serverRowVersion: result.value.serverRowVersion, answerRowVersion: result.value.answerRowVersion };
+  refresh(base.data.locale); return { status: "success", operation: "SAVED", sessionId: result.value.sessionId, serverRowVersion: result.value.serverRowVersion, answerRowVersion: result.value.answerRowVersion };
 }
 
 export async function submitQuestionnaireAction(_: QuestionnaireActionState, form: FormData): Promise<QuestionnaireActionState> {
@@ -44,5 +44,5 @@ export async function submitQuestionnaireAction(_: QuestionnaireActionState, for
   if (!base.success || !input.success) return { status: "error", reason: "VALIDATION" };
   const result = await (await createServerQuestionnaireSessionsRepository("PROVIDER")).submit({ ...input.data, idempotencyKey: base.data.idempotencyKey, correlationId: base.data.correlationId });
   if (result.status === "error") return { status: "error", reason: result.reason };
-  refresh(base.data.locale, result.value.sessionId); return { status: "success", operation: "SUBMITTED", sessionId: result.value.sessionId };
+  refresh(base.data.locale); return { status: "success", operation: "SUBMITTED", sessionId: result.value.sessionId };
 }

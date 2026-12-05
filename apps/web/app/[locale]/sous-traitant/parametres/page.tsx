@@ -28,7 +28,7 @@ export default async function ProviderSettingsPage({
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead} kicker={locale === "ar" ? "فضاء المقاول من الباطن" : "Espace prestataire"}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead}>
         <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
@@ -50,7 +50,6 @@ export default async function ProviderSettingsPage({
       active="settings"
       title={title}
       lead={lead}
-      kicker={locale === "ar" ? "فضاء المقاول من الباطن" : "Espace prestataire"}
     >
       {dash.status === "error" && dash.reason !== "UNAUTHENTICATED" ? (
         <WorkspaceFailure locale={locale} reason={workspaceReason(dash.reason)} returnPath={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} />

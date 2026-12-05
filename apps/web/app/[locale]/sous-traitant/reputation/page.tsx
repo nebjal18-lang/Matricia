@@ -22,7 +22,7 @@ export default async function ProviderReputationPage({ params, searchParams }: {
   const c = providerCopy(locale);
   if (contextState) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="reputation" title={c.repTitle} lead={c.repLead} kicker={c.kicker}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="reputation" title={c.repTitle} lead={c.repLead}>
         <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/reputation${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
@@ -30,7 +30,7 @@ export default async function ProviderReputationPage({ params, searchParams }: {
   const result = await loadProviderReputation(space.selectedOrganizationId ?? undefined);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/reputation` }));
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="reputation" title={c.repTitle} lead={c.repLead} kicker={c.kicker}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="reputation" title={c.repTitle} lead={c.repLead}>
       <ReputationBoard locale={locale} query={space.selectedQuery} dashboard={result.status === "success" ? result.dashboard : null} />
       <details className="client-ops">
         <summary>{c.opsRep}</summary>
