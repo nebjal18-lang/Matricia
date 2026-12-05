@@ -71,7 +71,7 @@ for (const locale of ["fr", "ar"] as const) {
 
     await page.goto(`/${locale}`);
     await page.evaluate(() => {
-      localStorage.removeItem("matricia.public-diagnostic.v2");
+      localStorage.removeItem("matricia.public-diagnostic.v3");
       localStorage.removeItem("matricia.public-need");
       localStorage.removeItem("matricia.public-provider-intent.v2");
     });
@@ -94,6 +94,9 @@ for (const locale of ["fr", "ar"] as const) {
 
     const diagnosticNext = page.locator("main").getByRole("button").last();
     await expect(diagnosticNext).toBeDisabled();
+    await page.locator('[data-choice="general"]').click();
+    await expect(diagnosticNext).toBeEnabled();
+    await diagnosticNext.click();
     for (let step = 0; step < 7; step += 1) {
       await page.locator('[role="radiogroup"] [role="radio"], [role="group"] > button').first().click();
       await expect(diagnosticNext).toBeEnabled();

@@ -37,3 +37,41 @@ export async function savePublicDiagnosticIntake(_: SaveIntakeState, formData: F
   revalidatePath(`/${input.data.locale}/client/diagnostics`);
   return { status: "success", intakeId: response.data.intake_id };
 }
+
+const domainOption = z.enum(["YES", "NO", "PARTIAL", "UNKNOWN"]);
+const domainAnswersSchema = z.object({
+  domain: z.enum(["digital", "customers", "finance", "legal_risk", "team", "operations", "quality"]),
+  sector: z.enum(["professional_services", "commerce", "construction", "industry_logistics", "other"]),
+  team_size: z.enum(["solo", "small", "medium", "large"]),
+  responses: z.object({
+    owner: z.enum(["YES", "NO", "UNKNOWN"]),
+    kpi: z.enum(["YES", "NO", "PARTIAL"]),
+    risks: z.enum(["YES", "NO", "PARTIAL"]),
+    tools: domainOption,
+    incidents: z.enum(["YES", "NO"]),
+    documentation: z.enum(["YES", "NO", "PARTIAL"]).optional(),
+    skills: domainOption.optional(),
+  }).strict()
+    .refine((value) => (value.documentation !== undefined) === (value.risks === "NO" || value.risks === "PARTIAL"))
+    .refine((value) => (value.skills !== undefined) === (value.incidents === "YES")),
+}).strict();
+
+/** Enregistre un prédiagnostic par domaine (PUBLIC_INTAKE_V2) ; les priorités sont recalculées côté base. */
+export async function savePublicDomainDiagnosticIntake(_: SaveIntakeState, formData: FormData): Promise<SaveIntakeState> {
+  const input = inputSchema.safeParse({ locale: formData.get("locale"), organizationId: formData.get("organizationId"), answers: formData.get("answers") });
+  if (!input.success) return { status: "error", reason: "VALIDATION" };
+  let raw: unknown;
+  try { raw = JSON.parse(input.data.answers); } catch { return { status: "error", reason: "VALIDATION" }; }
+  const answers = domainAnswersSchema.safeParse(raw);
+  if (!answers.success) return { status: "error", reason: "VALIDATION" };
+  const canonical = JSON.stringify(answers.data);
+  const idempotencyKey = createHash("sha256").update(`${input.data.organizationId}:domain:${canonical}`).digest("hex");
+  const client = await getSupabaseServerClient();
+  const result = await client.rpc("save_public_domain_diagnostic_intake", { p_organization_id: input.data.organizationId, p_answers: answers.data, p_locale: input.data.locale, p_idempotency_key: idempotencyKey, p_correlation_id: randomUUID() });
+  if (result.error) return { status: "error", reason: result.error.code === "42501" ? "FORBIDDEN" : "UNAVAILABLE" };
+  const response = z.object({ outcome: z.literal("PUBLIC_DIAGNOSTIC_INTAKE_SAVED"), intake_id: z.string().uuid(), status: z.literal("INDICATIVE") }).passthrough().safeParse(result.data);
+  if (!response.success) return { status: "error", reason: "UNAVAILABLE" };
+  await recordMarketingFunnelEvent("DIAGNOSTIC_STARTED", response.data.intake_id);
+  revalidatePath(`/${input.data.locale}/client/diagnostics`);
+  return { status: "success", intakeId: response.data.intake_id };
+}

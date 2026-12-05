@@ -280,6 +280,7 @@ export function ResultView({
   locale,
   answers,
   storageAvailable,
+  assistHref: assistHrefOverride,
   onEdit,
   onDetail,
   onSave,
@@ -288,6 +289,7 @@ export function ResultView({
   locale: Locale;
   answers: Stored["answers"];
   storageAvailable: boolean;
+  assistHref?: string;
   onEdit: () => void;
   onDetail: (key: PriorityKey) => void;
   onSave: () => void;
@@ -296,7 +298,7 @@ export function ResultView({
   const copy = getPublicJourneyCopy(locale).diagnostic;
   const priorities = useMemo(() => computePriorities(answers), [answers]);
   const [openKey, setOpenKey] = useState<PriorityKey | null>(priorities[0] ?? null);
-  const assistHref = `/${locale}/besoin?source=diagnostic&priority=${encodeURIComponent(priorities[0] ?? "")}`;
+  const assistHref = assistHrefOverride ?? `/${locale}/besoin?source=diagnostic&priority=${encodeURIComponent(priorities[0] ?? "")}`;
   const priorityTone = (key: PriorityKey, index: number) => {
     if (key === "organization" || kinds[key] === "risk") return { label: locale === "fr" ? "Priorité élevée" : "أولوية مرتفعة", className: styles.priorityBadgeAnalyze };
     if (index === 1) return { label: locale === "fr" ? "Priorité moyenne" : "أولوية متوسطة", className: styles.priorityBadgeMid };
@@ -532,9 +534,12 @@ export function SaveView({
   saveAction,
   onSaved,
   onBack,
+  domainPayload,
 }: {
   locale: Locale;
   answers: Stored["answers"];
+  /** Enregistrement par domaine : réponses sérialisées et titres des priorités déjà calculés. */
+  domainPayload?: { answers: string; priorityTitles: string[] } | undefined;
   organizations: OrganizationOption[];
   authenticated: boolean;
   saveAction?: ((state: SaveState, data: FormData) => Promise<SaveState>) | undefined;
@@ -547,7 +552,8 @@ export function SaveView({
   const [saveState, submitSave, savePending] = useActionState(saveAction ?? (async () => ({ status: "error", reason: "UNAVAILABLE" } as SaveState)), { status: "idle" } as SaveState);
   useEffect(() => { if (saveState.status === "success") onSaved(); }, [saveState.status, onSaved]);
   const selected = organizations.find((item) => item.id === organizationId);
-  const completeAnswers = questionIds.every((id) => answers[id] !== undefined);
+  const completeAnswers = domainPayload ? true : questionIds.every((id) => answers[id] !== undefined);
+  const priorityTitles = domainPayload ? domainPayload.priorityTitles : priorities.map((key) => copy.priorities[key][0]);
 
   if (!authenticated) {
     const resumeHref = `/${locale}/diagnostic?reprendre=enregistrer`;
@@ -592,10 +598,10 @@ export function SaveView({
           <p className={styles.planHead}><ClipboardList size={18} color="#642bef" aria-hidden="true" />{copy.saveReady}</p>
           <p className={styles.cardEyebrow} style={{ marginTop: 18 }}>{copy.savePrioritiesTitle}</p>
           <ol className={styles.priorityMeta} style={{ marginTop: 12 }}>
-            {priorities.map((key, index) => (
-              <li key={key} className={styles.priorityRow}>
+            {priorityTitles.map((title, index) => (
+              <li key={title} className={styles.priorityRow}>
                 <span className={styles.planNum}>{index + 1}</span>
-                <span><strong>{copy.priorities[key][0]}</strong></span>
+                <span><strong>{title}</strong></span>
               </li>
             ))}
           </ol>
@@ -620,7 +626,7 @@ export function SaveView({
           </div>
           <form action={submitSave} className={styles.actions} style={{ marginTop: 22 }}>
             <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="answers" value={JSON.stringify(answers.sector === "health_social" ? { ...answers, sector: "other" } : answers)} />
+            <input type="hidden" name="answers" value={domainPayload ? domainPayload.answers : JSON.stringify(answers.sector === "health_social" ? { ...answers, sector: "other" } : answers)} />
             <input type="hidden" name="organizationId" value={organizationId} />
             <button type="button" className={styles.back} onClick={onBack}><ArrowLeft className="rtl-mirror" size={16} aria-hidden="true" />{copy.backToResult}</button>
             <button type="submit" className={styles.continue} disabled={savePending || !completeAnswers || !organizationId}>

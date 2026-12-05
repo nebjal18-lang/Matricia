@@ -42,7 +42,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
   const historyFilter = query.kind === "complete" || query.kind === "indicative" ? query.kind : "all";
   const historyHref = (kind: string, pageNumber = 1) => `/${locale}/client/diagnostics?${new URLSearchParams({ organizationId: space.selectedOrganizationId, kind, page: String(pageNumber) })}`;
   const client = await getSupabaseServerClient();
-  const intakeResult = await client.from("public_diagnostic_intakes").select("id,organization_id,priorities,created_at").eq("organization_id", space.selectedOrganizationId).order("created_at", { ascending: false }).order("id").range((page - 1) * 20, page * 20);
+  const intakeResult = await client.from("public_diagnostic_intakes").select("id,organization_id,priorities,created_at,projection_version,domain:answers->>domain").eq("organization_id", space.selectedOrganizationId).order("created_at", { ascending: false }).order("id").range((page - 1) * 20, page * 20);
   const intakeIds = (intakeResult.data ?? []).map((intake) => intake.id);
   const promotionResult = intakeIds.length ? await client.from("public_diagnostic_promotions").select("id,intake_id,overall_score,rating").in("intake_id", intakeIds) : { data: [], error: null };
   const promotionIds = (promotionResult.data ?? []).map((promotion) => promotion.id);
@@ -169,7 +169,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
         historyFilter={historyFilter}
         filterHrefs={{ all: historyHref("all"), complete: historyHref("complete"), indicative: historyHref("indicative") }}
         historyFailed={historyResult.status === "error"}
-        indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
+        indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, projectionVersion: intake.projection_version, domain: intake.domain ?? null, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
         cards={hubCards.length ? hubCards : [{
           id: "start",
           title: locale === "fr" ? "Commencer un diagnostic" : "بدء تشخيص",

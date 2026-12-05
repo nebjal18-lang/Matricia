@@ -1931,3 +1931,21 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0410_audit_core_finance_integrity.test.sql` : plan complet `1..41` atteint sans échec signalé.
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
+
+## 2026-12-04 — Prédiagnostic public dynamique par domaine
+
+- **Parcours** : Q1 « Quel est votre souci principal ? » (7 domaines client + « bilan général »), secteur + taille (pondération/formulation), puis 5 questions catalogue du domaine et au plus 2 approfondissements conditionnels (`BASE-06` si risques NO/PARTIAL, `BASE-08` si incidents YES). Le bilan général conserve le tronc transversal v2.
+- **Domaine → bibliothèques** : numérique → IT ; clients → SALES+COM ; finance → ACC ; contrats/assurances → LEGAL+INS ; équipe → HR ; achats/locaux → LOG+BTP ; qualité → QHSE.
+- **Source des questions** : `Q-DIAG-<LIB>-BASE-02/04/05/07/09` (+06/08), libellés FR identiques au catalogue, options et codes ANOM/RISK/REC publiés ; vérifié par test sur `questions_all.jsonl` (chargement filtré `BASE`). AR = traduction fidèle.
+- **Résultat** : 2–3 priorités sans score /100, chaîne constat → risque → recommandation ; passage `/besoin?source=diagnostic&library=<LIB>&q=<priorités>` pré-rempli.
+- **Technique** : `diagnostic-domains.ts` (contrat), `diagnostic-domain-copy.ts` (FR/AR), `computeDomainPriorities`, `diagnostic-handoff.ts`, stockage navigateur v3 (`matricia.public-diagnostic.v3`) avec migration v2 → bilan général et rejet des brouillons invalides. Aucune migration SQL.
+- **Limite connue** : l'enregistrement direct en espace client reste réservé au bilan général (RPC `save_public_diagnostic_intake` au format v2) ; les résultats par domaine sont repris via `/besoin`. Une migration SQL serait nécessaire pour persister directement les réponses de domaine.
+- **Preuves** : `pnpm typecheck`, `pnpm lint`, `pnpm test` verts (web 4402 passed) ; Playwright `prediagnostic-domaines.spec.ts` + `design-premium-public.spec.ts` 64/64 verts (FR/AR, 7 domaines + bilan général, 360/1440 px, clavier, axe WCAG 2.1 AA sans violation) ; `public-forms-runtime` et `refonte-sans-catalogue-public` adaptés.
+- **Prochaine étape** : décider la migration SQL de persistance des réponses par domaine.
+
+## 2026-12-05 — Enregistrement des prédiagnostics par domaine dans l'espace client
+
+- **Migration** `20261205090000_public_domain_diagnostic_intake.sql` : format `PUBLIC_INTAKE_V2` / `PUBLIC_PRIORITY_V2`, RPC `save_public_domain_diagnostic_intake` (rôle client, validation des réponses catalogue et des approfondissements, priorités recalculées côté base avec codes ANOM/RISK/REC, idempotence, audit, Event Outbox `PublicDiagnosticIntakeSavedV2`), garde empêchant la promotion V1 d'un bilan V2.
+- **Application** : action serveur `savePublicDomainDiagnosticIntake` (zod strict), bouton « Enregistrer » sur le résultat par domaine (desktop + barre mobile) réutilisant le parcours d'enregistrement existant, affichage des bilans par domaine (domaine + recommandations) dans `/client/diagnostics`.
+- **Preuves** : `pnpm typecheck`, `pnpm lint`, `pnpm test` verts (web 4412 passed) ; test SQL `20261205_public_domain_diagnostic_intake.test.sql` 16/16 sur Supabase local (migration + test dans une transaction annulée) ; Playwright 72/72 sur les 4 specs publiques du diagnostic (1 échec ponctuel de délai sur `design-premium` 768 px, vert à la relance).
+- **Reste** : test SQL d'enregistrement de bout en bout avec organisation/utilisateur de test ; la base locale n'a pas la migration appliquée.
