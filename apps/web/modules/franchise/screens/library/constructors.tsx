@@ -92,7 +92,7 @@ export function FranchiseServiceConstructor({
       <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
       <header className="franchise-builder-head">
         <div>
-          <h2>{c.serviceConstructorTitle}</h2>
+          <h2>{service ? service.title : c.serviceConstructorTitle}</h2>
           <p>{c.serviceConstructorLead}</p>
         </div>
         {service ? <StatusChip status={service.status} locale={locale} /> : <em className="client-status-chip" data-tone="violet">{c.validationPending}</em>}
@@ -162,6 +162,29 @@ export function FranchiseServiceConstructor({
   );
 }
 
+export function FranchiseServiceSimulation({ locale, workspace, service }: {
+  locale: Locale;
+  workspace: FranchiseLibraryWorkspace;
+  service: FranchiseCatalogRow;
+}) {
+  const c = libraryCopy(locale);
+  return <main className="client-page">
+    <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+    <section className="client-card" aria-labelledby="service-simulation-title">
+      <h2 id="service-simulation-title">{locale === "ar" ? "معاينة الخدمة" : "Simulation du service"} : {service.title}</h2>
+      <p className="mt-2">{locale === "ar" ? "هذه معاينة للنسخة الحالية. لا تغيّر بيانات الخدمة." : "Aperçu de la version actuelle. Cette consultation ne modifie pas le service."}</p>
+      <StatusChip status={service.status} locale={locale} />
+      <dl className="franchise-props mt-5">
+        <div><dt>{c.version}</dt><dd>{service.versionLabel ?? "—"}</dd></div>
+        <div><dt>{c.labelFr}</dt><dd lang="fr">{service.nameFr ?? service.title}</dd></div>
+        <div><dt>{c.labelAr}</dt><dd lang="ar" dir="rtl">{service.nameAr ?? "—"}</dd></div>
+        <div><dt>{c.linked}</dt><dd>{service.category ?? "—"} / {service.subcategory ?? "—"}</dd></div>
+      </dl>
+      <p className="mt-4">{service.description ?? c.servicePreviewFallback}</p>
+    </section>
+  </main>;
+}
+
 export function FranchiseQuestionnaireConstructor({
   locale,
   query,
@@ -183,6 +206,10 @@ export function FranchiseQuestionnaireConstructor({
   const selected = workspace.questionnaires.find((item) => item.id === selectedId) ?? workspace.questionnaires[0] ?? null;
   return <main className="client-page">
     <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+    {createMode && !workspace.mandate.currentReleaseId ? <p className="client-access-note" role="status">
+      {locale === "ar" ? "لا توجد نسخة منشورة نشطة لهذه المكتبة. يجب نشر نسخة من الدليل قبل إنشاء استبيان مرتبط بها." : "Aucune publication active pour cette bibliothèque. Une version du catalogue doit être publiée avant de créer un questionnaire lié à celle-ci."}
+      {" "}<Link href={`/${locale}/franchise/bibliotheque/version${query}`} className="underline">{locale === "ar" ? "عرض إصدار المكتبة" : "Voir la version de la bibliothèque"}</Link>
+    </p> : null}
     {createMode || !selected ? <QuestionnaireBuilder locale={locale} messages={getBuilderMessages(locale)} library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryCode, currentReleaseId: workspace.mandate.currentReleaseId }} commandIdentity={commandIdentity} /> : <QuestionnaireCompositionEditor key={selected.draftVersionId ?? selected.id} workspace={workspace} selected={selected} locale={locale} organizationId={organizationId} />}
     <Link href={`/${locale}/franchise/questionnaires${query}`} className="franchise-tool">{c.cancel}</Link>
   </main>;

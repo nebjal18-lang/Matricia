@@ -31,6 +31,7 @@ import {
   FranchiseQuestionnaireConstructor,
   FranchiseRuleConstructor,
   FranchiseServiceConstructor,
+  FranchiseServiceSimulation,
 } from "@/modules/franchise/screens/library/constructors";
 import { FranchiseQuestionnairesWorkbench, FranchiseRulesWorkbench, FranchiseServicesWorkbench } from "@/modules/franchise/screens/library/library-workbenches";
 import { FranchiseValidationsWorkbench, FRANCHISE_VALIDATION_BUCKETS } from "@/modules/franchise/screens/library/validations-workbench";
@@ -108,6 +109,8 @@ export async function FranchiseNestedPage({
       services: result.workspace.services.map((item) => ({ id: item.id, title: item.title })),
     }
     : { libraryId: null as string | null, organizationId: space.selectedOrganizationId, services: [] as Array<{ id: string; title: string }> };
+  const simulationService = result.status === "success" && nested.kind === "services" && nested.itemId
+    ? result.workspace.services.find((row) => row.id === nested.itemId) ?? null : null;
   const queueBucket = query.bucket === "waiting" || query.bucket === "corrections" || query.bucket === "done" ? query.bucket : "todo";
   const networkBase: FranchiseNetworkBase = slug[0] === "reseau" ? "reseau" : "fournisseurs";
   const networkListBase = `/${locale}/franchise/${networkBase}`;
@@ -304,7 +307,7 @@ export async function FranchiseNestedPage({
       ) : nested.kind === "services" && nested.create ? (
         <FranchiseServiceConstructor locale={locale} query={space.selectedQuery} workspace={result.workspace} service={null} createMode commandIdentity={commandIdentity()} organizationId={space.selectedOrganizationId} />
       ) : nested.kind === "services" && (nested.tool === "simulation" || nested.view === "simulation") && nested.itemId ? (
-        <FranchiseServiceConstructor locale={locale} query={space.selectedQuery} workspace={result.workspace} service={result.workspace.services.find((row) => row.id === nested.itemId) ?? null} createMode={false} commandIdentity={commandIdentity()} organizationId={space.selectedOrganizationId} />
+        simulationService ? <FranchiseServiceSimulation locale={locale} workspace={result.workspace} service={simulationService} /> : <FranchiseAccessState locale={locale} reason="INVALID_RESPONSE" returnPath={`/${locale}/franchise/services${space.selectedQuery}`} />
       ) : nested.kind === "services" ? (
         <FranchiseServicesWorkbench locale={locale} query={space.selectedQuery} workspace={result.workspace} selectedId={nested.itemId} createMode={nested.create} organizationId={space.selectedOrganizationId} commandIdentity={commandIdentity()} />
       ) : nested.kind === "questionnaires" && nested.view === "questions" ? (

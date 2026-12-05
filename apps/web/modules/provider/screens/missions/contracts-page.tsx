@@ -36,16 +36,16 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
   const contextState = providerContextReadState(space, q.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell {...shell}>
+      <ProviderAppShell {...shell}><main className="client-page">
         <ProviderReadState locale={locale} state={contextState} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
-      </ProviderAppShell>
+      </main></ProviderAppShell>
     );
   }
   const organizationId = space.selectedOrganizationId ?? undefined;
   const [result, amendments] = await Promise.all([loadProviderContracts(organizationId, p.contractId, Number(q.page ?? 1)), loadProviderAmendments(organizationId, p.contractId)]);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `${path}${q.organizationId ? `?organizationId=${encodeURIComponent(q.organizationId)}` : ""}` }));
   return (
-    <ProviderAppShell {...shell}>
+    <ProviderAppShell {...shell}><main className="client-page">
       <SignaturePreparationLink locale={locale} />
       {result.status === "error" ? (
         <section role="alert" className="rounded-xl border border-destructive p-5">
@@ -60,6 +60,6 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
           {amendments.status === "success" ? <ProviderAmendmentPanel d={amendments.value} locale={locale} /> : <p role="alert">{ar ? "متابعة الملاحق غير متاحة؛ لم يتم تأكيد عدم وجودها." : "Le suivi des avenants est indisponible ; leur absence n’est pas confirmée."}</p>}
         </>
       )}
-    </ProviderAppShell>
+    </main></ProviderAppShell>
   );
 }

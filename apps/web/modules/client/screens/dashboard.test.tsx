@@ -92,15 +92,17 @@ describe("ClientDashboardHome", () => {
     );
 
     expect(html).toContain("Bonjour, Epitaphe Market.");
-    expect(html).toContain("À traiter maintenant");
+    expect(html).toContain("À reprendre maintenant");
     expect(html).toContain("Déploiement de la marque");
     expect(html).toContain("Comparer ce qui compte");
     expect(html).toContain("Offre A");
     expect(html).toContain("Périmètre");
     expect(html).toContain("Conditions");
-    expect(html).toContain("De l’ambition aux réalisations");
+    expect(html).toContain("Ouvrir le menu");
+    expect(html).toContain("Comparer les offres reçues");
     expect(html).toContain("Propulsons le savoir-faire marocain.");
     expect(html).toContain("Prochain jalon");
+    expect(html).toContain("/fr/client/missions");
     expect(html).toContain("Documents à examiner");
     expect(html).toContain("Messages non lus");
     expect(html).toContain("L’avancement de vos projets");
@@ -116,6 +118,6 @@ describe("ClientDashboardHome", () => {
     expect(html).toContain("/fr/client/favoris");
     expect(html).toContain("/fr/client/recherche");
     expect(html).toContain("À traiter");
-    expect(html).toContain("Portefeuille");
+    expect(html).toContain("Sites, projets et tâches");
   });
 });

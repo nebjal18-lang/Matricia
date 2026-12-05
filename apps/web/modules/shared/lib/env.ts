@@ -31,9 +31,10 @@ export function getDemoPaymentWebhookSecret() {
   return z.string().min(32).parse(process.env.PAYMENT_WEBHOOK_SECRET_DEMO);
 }
 
-export function getPaymentRuntimeConfig(environment: Record<string, string | undefined> = process.env): PaymentRuntimeConfig {
-  const provider = z.enum(["DEMO", "CMI", "PAYPAL"]).parse(environment.PAYMENT_PROVIDER?.toUpperCase());
+export function getPaymentRuntimeConfig(environment: Record<string, string | undefined> = process.env, requestedProvider?: PaymentGatewayCode): PaymentRuntimeConfig {
+  const provider = z.enum(["DEMO", "CMI", "PAYPAL"]).parse(requestedProvider ?? environment.PAYMENT_PROVIDER?.toUpperCase());
   const allowedProviders = parseEnumSet(environment.PAYMENT_PROVIDER_ALLOWLIST, ["DEMO", "CMI", "PAYPAL"] as const);
+  if (!allowedProviders.has(provider)) throw new Error("PAYMENT_PROVIDER_DISABLED");
   const liveEnabled = environment.PAYMENT_LIVE_ENABLED === "true";
   if (provider === "DEMO") {
     if (

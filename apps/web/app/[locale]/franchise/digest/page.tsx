@@ -54,7 +54,7 @@ export default async function FranchiseDigestPage({
       lead={m.subtitle}
       kicker={c.opsDigest}
       mandateName={mandateName}
-    >
+    ><main className="client-page">
       {result.status === "error" ? (
         <Alert variant="destructive">
           <AlertTitle>{result.reason === "FORBIDDEN" ? m.accessDenied : m.queryFailed}</AlertTitle>
@@ -63,6 +63,6 @@ export default async function FranchiseDigestPage({
       ) : (
         <FranchiseDigestPanel dashboard={result.dashboard} locale={locale} m={m} keys={keys} />
       )}
-    </FranchiseAppShell>
+    </main></FranchiseAppShell>
   );
 }

@@ -49,17 +49,29 @@ export default async function AdminNetworkInvitationsPage({
       title={fr ? "Supervision des invitations réseau" : "إشراف دعوات الشبكة"}
       lead={
         fr
-          ? "Les franchisés invitent clients et prestataires. Suivez ici l’état des invitations ; la vérification des inscrits se fait ensuite en conformité ou en qualification."
-          : "يدعو أصحاب الامتياز العملاء ومقدمي الخدمات. تابعوا هنا حالة الدعوات؛ ويتم التحقق من المسجلين بعد ذلك في الامتثال أو التأهيل."
+          ? "Étapes 3–4 — lecture seule. Le franchisé invite ; l’admin surveille l’état puis confirme les dossiers à l’étape 5."
+          : "الخطوتان 3–4 — قراءة فقط. يدعو صاحب الامتياز؛ وتشرف الإدارة ثم تؤكد الملفات في الخطوة 5."
       }
+      kicker={fr ? "Suite du parcours" : "جسر الشبكة"}
     >
-      <nav className="mb-4" aria-label={fr ? "Suite du parcours" : "متابعة المسار"}>
-        <ul className="flex flex-wrap gap-2">
-          <li><Link href={`/${locale}/administration/entreprises${q}`} className="admin-soft-cta">{fr ? "Voir les organisations inscrites" : "عرض المؤسسات المسجّلة"}</Link></li>
-          <li><Link href={`/${locale}/administration/conformite-clients${q}`} className="admin-soft-cta">{fr ? "Vérifier les clients" : "التحقق من العملاء"}</Link></li>
-          <li><Link href={`/${locale}/administration/qualification${q}`} className="admin-soft-cta">{fr ? "Qualifier les prestataires" : "تأهيل مقدمي الخدمات"}</Link></li>
-        </ul>
-      </nav>
+      <section className="admin-panel mb-4 space-y-3" data-tone="mint">
+        <p className="text-sm">
+          {fr
+            ? "Cette page ne remplace pas l’invitation franchise. Prochaine action : ouvrir conformité ou qualification quand un inscrit a déposé ses pièces."
+            : "هذه الصفحة لا تحل محل دعوة الامتياز. الخطوة التالية: فتح الامتثال أو التأهيل عندما يودع المسجّل وثائقه."}
+        </p>
+        <p className="client-actions">
+          <Link href={`/${locale}/administration/entreprises${q}`} className="admin-soft-cta">
+            {fr ? "Organisations inscrites" : "المؤسسات المسجّلة"}
+          </Link>
+          <Link href={`/${locale}/administration/conformite-clients${q}`} className="admin-soft-cta">
+            {fr ? "Étape 5 — conformité" : "الخطوة 5 — الامتثال"}
+          </Link>
+          <Link href={`/${locale}/administration/qualification${q}`} className="admin-soft-cta">
+            {fr ? "Étape 5 — qualification" : "الخطوة 5 — التأهيل"}
+          </Link>
+        </p>
+      </section>
 
       {loaded.status === "error" ? (
         loaded.reason === "MFA_REQUIRED" ? (
@@ -79,7 +91,7 @@ export default async function AdminNetworkInvitationsPage({
             : "لا دعوات شبكة ظاهرة حالياً. ينشئها صاحب الامتياز من مساحته."}
         </p>
       ) : (
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={fr ? "Invitations réseau" : "دعوات الشبكة"}>
+        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={fr ? "Invitations réseau" : "دعوات الشبكة"}>
           <table className="admin-table w-full text-sm">
             <thead>
               <tr>
@@ -87,7 +99,7 @@ export default async function AdminNetworkInvitationsPage({
                 <th>{fr ? "Type" : "النوع"}</th>
                 <th>{fr ? "Contact" : "جهة الاتصال"}</th>
                 <th>{fr ? "État" : "الحالة"}</th>
-                <th>{fr ? "Organisation liée" : "المؤسسة المرتبطة"}</th>
+                <th>{fr ? "Org liée" : "المؤسسة المرتبطة"}</th>
               </tr>
             </thead>
             <tbody>

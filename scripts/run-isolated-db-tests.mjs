@@ -20,7 +20,7 @@ export function execute(command, args, { input, env = process.env, signal, cwd, 
       if (command === process.execPath && !failed) {
         const output = Buffer.concat(chunks).toString('utf8');
         error.safeSummary = output.match(/^database: failed; observations\/assertions=\d+; skipped=\d+; last-sql-pass=(?:none|[A-Za-z0-9_.-]+\.test\.sql)$/m)?.[0];
-        error.safeFailure = output.match(/^DB_TEST_FAILED: file=(?:preflight|[A-Za-z0-9_.-]+\.test\.sql) batch=\d+ sqlstate=(?:NON_SQL|[0-9A-Z]{5}) assertion=(?:none|\d+) position=(?:none|\d+) function=(?:none|[A-Za-z_][A-Za-z0-9_]*) function-line=(?:none|\d+) script-line=(?:none|\d+); raw diagnostics withheld$/m)?.[0];
+        error.safeFailure = output.match(/^DB_TEST_FAILED: file=(?:preflight|[A-Za-z0-9_.-]+\.test\.sql) batch=\d+ sqlstate=(?:NON_SQL|[0-9A-Z]{5}) assertion=(?:none|\d+) position=(?:none|\d+) function=(?:none|[A-Za-z_][A-Za-z0-9_]*) function-line=(?:none|\d+) script-line=(?:none|\d+) reason=(?:none|[A-Z][A-Z0-9_]{2,79}); raw diagnostics withheld$/m)?.[0];
       }
       reject(error);
     });
@@ -95,10 +95,28 @@ export async function runIsolatedDatabase({ env = process.env, run = execute, ro
     onPhase('restore-roles');
     const roles = await docker(['exec', source.id, 'pg_dumpall', '-U', 'postgres', '--roles-only', '--no-role-passwords']);
     await psql('postgres', restoreRoleGrantors(roles, bootstrap));
+    // Legacy SQL fixtures explicitly switch replication mode while preparing
+    // synthetic rows. Grant only that parameter in this disposable clone;
+    // postgres remains non-superuser and application roles receive no grant.
+    await psql('postgres', Buffer.from('GRANT SET ON PARAMETER session_replication_role TO postgres;'));
     onPhase('restore-database');
     await psql('postgres', Buffer.from(`CREATE DATABASE "${database}" TEMPLATE template0;`));
     const dump = await docker(['exec', source.id, 'pg_dump', '-U', 'postgres', '-d', 'postgres', '--format=custom']);
     await exec(['pg_restore', '-h', '/tmp', '-U', bootstrap, '-d', database, '--exit-on-error'], dump);
+    // pg_dump and pg_dumpall --roles-only do not restore role settings scoped
+    // to a database. The live-session request hook must be bound to the clone
+    // itself, using the same verified setting present on the local source.
+    onPhase('restore-request-hook');
+    const sourceHook = (await docker(['exec', source.id, 'psql', '-X', '-U', 'postgres', '-d', 'postgres', '-At', '-c',
+      `select exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid=s.setrole
+       where r.rolname='authenticator' and s.setdatabase=(select oid from pg_database where datname=current_database())
+       and s.setconfig @> array['pgrst.db_pre_request=public.enforce_current_auth_session_v1'])`])).toString().trim();
+    if (sourceHook !== 't') throw new Error('ISOLATED_DB_SOURCE_REQUEST_HOOK_MISSING');
+    await psql('postgres', Buffer.from(`ALTER ROLE authenticator IN DATABASE "${database}" SET pgrst.db_pre_request = 'public.enforce_current_auth_session_v1';`));
+    // SQL acceptance fixtures create rollback-only public tables to exercise
+    // inventory discovery. The API roles keep their production ACLs; only the
+    // clone's non-superuser test identity receives CREATE on public.
+    await psql(database, Buffer.from('GRANT CREATE ON SCHEMA public TO postgres;'));
     onPhase('bind-clone-identity');
     await psql('postgres', Buffer.from(`ALTER DATABASE "${database}" SET matricia.test_clone_id = '${cloneId}';
 ALTER DATABASE "${database}" SET matricia.test_environment = 'reserved-local-clone';

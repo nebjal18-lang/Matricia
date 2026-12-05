@@ -58,6 +58,56 @@ const dashboard = {
 const keys = Array.from({ length: 4 }, (_, i) => `${i + 1}`.padStart(8, "0") + "-0000-4000-8000-000000000000");
 
 describe("CommandCenterPanel", () => {
+  it("clears the action context when the critical filter has no matching dossier", () => {
+    const html = renderToStaticMarkup(
+      <CommandCenterPanel
+        dashboard={{ ...dashboard, workItems: [{ ...dashboard.workItems[0]!, priority: "HIGH" }] }}
+        query="?focus=critical"
+        locale="fr"
+        m={getCommandCenterMessages("fr")}
+        keys={keys}
+        currentTime="2026-09-12T12:00:00.000Z"
+      />,
+    );
+    expect(html).toContain("0 résultat(s)");
+    expect(html).not.toContain('data-work-item-id=');
+    expect(html).not.toContain('data-selected="true"');
+  });
+
+  it("keeps the selected action within the critical filter", () => {
+    const html = renderToStaticMarkup(
+      <CommandCenterPanel dashboard={dashboard} query="?focus=critical" locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
+    );
+    expect(html).toContain("1 résultat(s)");
+    expect(html).toContain(`data-work-item-id="${id}"`);
+    expect(html).toContain('data-selected="true"');
+    expect(html).not.toContain('data-action-request-id=');
+  });
+
+  it("pages a long queue through the URL, twenty dossiers at a time", () => {
+    const workItems = Array.from({ length: 25 }, (_, index) => ({
+      ...dashboard.workItems[0]!,
+      id: `${String(index + 1).padStart(8, "0")}-1111-4111-8111-111111111111`,
+      priority: "HIGH" as const,
+    }));
+    const many = { ...dashboard, workItems, actions: [] };
+    const manyKeys = Array.from({ length: 60 }, (_, i) => `${i + 1}`.padStart(8, "0") + "-0000-4000-8000-000000000000");
+    const render = (query: string) => renderToStaticMarkup(
+      <CommandCenterPanel dashboard={many} query={query} locale="fr" m={getCommandCenterMessages("fr")} keys={manyKeys} currentTime="2026-09-12T12:00:00.000Z" />,
+    );
+    const first = render("");
+    expect(first.match(/<tr[^>]*data-work-item-id=/gu)?.length ?? first.match(/data-kind="work"/gu)?.length).toBe(20);
+    expect(first).toContain("Dossiers 1–20 sur 25");
+    expect(first).toContain("Page 1 sur 2");
+    expect(first).toContain('href="/fr/administration/command-center?page=2#command-work-items"');
+    const second = render("?page=2");
+    expect(second).toContain("Dossiers 21–25 sur 25");
+    expect(second).toContain('rel="prev"');
+    expect(second).not.toContain('rel="next"');
+    const beyond = render("?page=99");
+    expect(beyond).toContain("Page 2 sur 2");
+  });
+
   it("associe chaque champ à un libellé et expose des retours live", () => {
     const html = renderToStaticMarkup(
       <CommandCenterPanel dashboard={dashboard} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
@@ -84,7 +134,7 @@ describe("CommandCenterPanel", () => {
       </div>,
     );
     expect(html).toContain('dir="rtl"');
-    expect(html).toContain("مهام اليوم");
+    expect(html).toContain("الملفات قيد المعالجة");
     expect(html).toContain("w-full sm:w-auto");
     expect(html).not.toMatch(/(?:min-w|max-w|w)-\[(?:[4-9]\d\d|\d{4,})px\]/);
   });
@@ -125,9 +175,79 @@ it("surfaces SLA breach and opens claim in the contextual rail for the selected 
   expect(html).toContain('data-selected="true"');
   expect(html).toContain("admin-triage-forms");
   expect(html).toContain("admin-row-menu");
-  expect(html).toContain("À traiter");
-  expect(html.indexOf("À traiter aujourd")).toBeLessThan(html.indexOf("Balayer les exceptions métier"));
+  expect(html).toContain("Dossiers à traiter");
+  expect(html.indexOf("Dossiers à traiter")).toBeLessThan(html.indexOf("Balayer les exceptions métier"));
+  expect(html).toContain("Consulter la fiche");
+  expect(html).toContain("Traiter la demande");
+  expect(html).toContain("Voir les 11 étapes métier");
   expect(html).not.toContain("admin-work-action-form--primary");
+});
+
+it("keeps distinct identities for two similar attribution requests A and B", () => {
+  const actionA = {
+    ...dashboard.actions[0]!,
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    workItemId: "wa",
+    resourceType: "mission",
+    resourceId: "mission-alpha-1111-4111-8111-111111111111",
+    actionType: "ASSIGN_CASE" as const,
+    reason: "Attribution démo — Atlas Mining (mission).",
+    status: "PENDING_APPROVAL" as const,
+    canDecide: true,
+  };
+  const actionB = {
+    ...dashboard.actions[0]!,
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    workItemId: "wb",
+    resourceType: "organization",
+    resourceId: "org-bravo-2222-4222-8222-222222222222",
+    actionType: "ASSIGN_CASE" as const,
+    reason: "Attribution démo — Coop Tadla (organization).",
+    status: "PENDING_APPROVAL" as const,
+    canDecide: true,
+  };
+  const html = renderToStaticMarkup(
+    <CommandCenterPanel
+      dashboard={{ ...dashboard, workItems: [], actions: [actionA, actionB] }}
+      locale="fr"
+      m={getCommandCenterMessages("fr")}
+      keys={keys}
+      currentTime="2026-11-13T12:00:00.000Z"
+      enrichment={{
+        wa: { organization_name: "Atlas Mining", assignee_label: null },
+        wb: { organization_name: "Coop Tadla", assignee_label: null },
+      }}
+    />,
+  );
+  expect(html).toContain("Atlas Mining");
+  expect(html).toContain("Coop Tadla");
+  expect(html).toContain('data-action-request-id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"');
+  expect(html).toContain('data-resource-id="mission-alpha-1111-4111-8111-111111111111"');
+  expect(html).toContain("Approuver l’attribution");
+  // Default selection is first row (A); panel must bind the same action id.
+  expect(html).toMatch(/admin-treat-rail[\s\S]*data-action-request-id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"/);
+  expect(html).toContain('name="actionRequestId" value="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"');
+});
+
+it("hides Approuver when canDecide is false before any submit", () => {
+  const action = {
+    ...dashboard.actions[0]!,
+    id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    status: "PENDING_APPROVAL" as const,
+    canDecide: false,
+  };
+  const html = renderToStaticMarkup(
+    <CommandCenterPanel
+      dashboard={{ ...dashboard, workItems: [], actions: [action] }}
+      locale="fr"
+      m={getCommandCenterMessages("fr")}
+      keys={keys}
+      currentTime="2026-11-13T12:00:00.000Z"
+    />,
+  );
+  expect(html).not.toContain("Approuver l’attribution");
+  expect(html).toContain("validateur distinct");
+  expect(html).not.toContain('name="actionRequestId"');
 });
 
 it("humanizes executed sensitive actions without dumping raw technical payloads", () => {

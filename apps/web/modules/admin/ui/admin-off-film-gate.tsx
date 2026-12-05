@@ -1,7 +1,10 @@
+import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { AdminJourneyHelp } from "./admin-journey-help";
 
-/** Pages de support hors parcours commercial : rôle de la page dans un panneau repliable unique. */
+/**
+ * Context bar for pages outside the 1→11 business journey: it states what the page
+ * is for and links back to the journey, with the same compact look as the journey bar.
+ */
 export function AdminOffFilmGate({
   locale,
   query = "",
@@ -12,14 +15,20 @@ export function AdminOffFilmGate({
   role: string;
 }) {
   const fr = locale === "fr";
+  const purpose = role.charAt(0).toLocaleUpperCase(fr ? "fr" : "ar") + role.slice(1);
   return (
-    <AdminJourneyHelp
-      locale={locale}
-      summary={fr ? "À quoi sert cette page ?" : "ما دور هذه الصفحة؟"}
-      purpose={fr
-        ? `${role}. Cette page soutient la plateforme ; elle ne fait pas partie des 11 étapes du parcours commercial.`
-        : `${role}. تدعم هذه الصفحة المنصة ولا تدخل ضمن الخطوات الإحدى عشرة للمسار التجاري.`}
-      actions={[{ id: "journey", href: `/${locale}/administration/parcours${query}`, label: fr ? "Voir le parcours commercial" : "عرض المسار التجاري" }]}
-    />
+    <aside className="admin-film-compact mb-4" aria-label={fr ? "Rôle de cette page" : "دور هذه الصفحة"}>
+      <div className="admin-film-compact__body">
+        <p className="admin-film-compact__title">{fr ? "Rôle de cette page" : "دور هذه الصفحة"}</p>
+        <p className="admin-film-compact__why">
+          {fr
+            ? `${purpose}. Cette page complète le parcours métier sans remplacer l’une de ses étapes.`
+            : `${purpose}. تكمّل هذه الصفحة مسار العمل دون أن تحل محل أي من خطواته.`}
+        </p>
+      </div>
+      <Link href={`/${locale}/administration/parcours${query}`} className="admin-soft-cta">
+        {fr ? "Voir le parcours métier" : "عرض مسار العمل"}
+      </Link>
+    </aside>
   );
 }

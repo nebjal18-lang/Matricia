@@ -1,5 +1,6 @@
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { unstable_rethrow } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import {
@@ -27,7 +28,22 @@ function withDemoSupervision(value: AdminSupervisionDashboard): AdminSupervision
   return replaceWithDemoSupervisionDashboard(value);
 }
 
-export async function loadAdminSupervisionDashboard(limit = 50, consistent = false): Promise<AdminSupervisionResult<AdminSupervisionDashboard>> {
+/** Largest page the SQL projection accepts; the full read needs the fewest round trips. */
+const SUPERVISION_PAGE_SIZE = 500;
+
+/**
+ * The paged read returns every row whatever the caller limit, so one request
+ * shares a single read between the admin shell (hub counters) and the page.
+ */
+export function loadAdminSupervisionDashboard(limit = 50, consistent = false): Promise<AdminSupervisionResult<AdminSupervisionDashboard>> {
+  void limit;
+  return consistent ? loadConsistentSupervision() : loadPagedSupervision();
+}
+
+const loadConsistentSupervision = cache(() => readAdminSupervisionDashboard(true));
+const loadPagedSupervision = cache(() => readAdminSupervisionDashboard(false));
+
+async function readAdminSupervisionDashboard(consistent: boolean): Promise<AdminSupervisionResult<AdminSupervisionDashboard>> {
   try {
     const [client, authResult] = await Promise.all([getSupabaseServerClient(), getServerAuthUser()]);
     const { data: auth, error: authError } = authResult;
@@ -43,7 +59,7 @@ export async function loadAdminSupervisionDashboard(limit = 50, consistent = fal
     }
     // Read each projection in bounded server pages; never compute totals from a
     // silently truncated 100-row snapshot. Detail readers remain separate.
-    const pageSize = Math.min(500, Math.max(100, limit));
+    const pageSize = SUPERVISION_PAGE_SIZE;
     let offset = 0;
     let result: AdminSupervisionDashboard | null = null;
     while (true) {

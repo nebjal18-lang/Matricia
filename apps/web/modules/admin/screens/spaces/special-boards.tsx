@@ -122,7 +122,7 @@ export function ConsultationSendBoard({
             {recipients.length === 0 ? (
               <p className="admin-banner" data-tone="warn">{t(locale, "Aucun candidat de matching n’est encore disponible pour cette demande.", "لا يوجد مرشح مطابقة لهذه الطلب بعد.")}</p>
             ) : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Destinataires sélectionnés", "المستلمون المختارون")}>
               <table className="client-space-table">
                 <thead>
                   <tr>
@@ -353,7 +353,7 @@ export function NotificationPreferencesBoard({
             {templates.length === 0 ? (
               <p className="admin-banner" data-tone="warn">{t(locale, "Aucun modèle actif n’est visible avec vos droits actuels.", "لا يظهر أي قالب نشط بصلاحياتك الحالية.")}</p>
             ) : (
-              <div className="client-table-wrap">
+              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Modèles de notification publiés", "قوالب الإشعارات المنشورة")}>
                 <table className="client-space-table">
                   <thead>
                     <tr>

@@ -252,10 +252,10 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
           <div className="diag-conn-meta">
             <div><small>{t.scope}</small><strong>{scopeName??(locale==="fr"?"Nom du questionnaire indisponible":"اسم الاستبيان غير متاح")}</strong></div>
             <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium",timeZone:"Africa/Casablanca" }).format(new Date(detail.completedAt))}</time></strong></div>
-            <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)" }}>{t.understand}</a></strong></div>
+            <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)", textDecoration: "underline" }}>{t.understand}</a></strong></div>
           </div>
         </div>
-        <div className="diag-conn-dims" aria-label={t.dims}>
+        <div className="diag-conn-dims" role="group" aria-label={t.dims}>
           {detail.subscores.map((item) => {
             const value = Math.max(0, Math.min(100, Number(formatExactScore(item.score))));
             return (

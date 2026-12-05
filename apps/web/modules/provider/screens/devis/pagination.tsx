@@ -3,6 +3,7 @@ import {providerSearchQuery} from "@/modules/provider/data/spaces/list-rows";
 export function ProviderQuotePagination({locale,path,query,pagination}:{locale:"fr"|"ar";path:"devis"|"consultations";query:string;pagination?:{page:number;pageSize:number;total:number}|undefined}) {
  if(!pagination)return null;
  const {page,pageSize,total}=pagination,last=Math.max(1,Math.ceil(total/pageSize)),ar=locale==="ar";
+ if(last===1&&page===1)return null;
  const href=(value:number)=>`/${locale}/sous-traitant/${path}${providerSearchQuery(query,{page:String(value)})}`;
  return <nav className="client-card flex min-w-0 flex-wrap items-center gap-4" aria-label={ar?"صفحات الملفات":"Pages des dossiers"}>
   {page>1?<Link className="client-ghost-link" href={href(page-1)}>{ar?"السابق":"Précédent"}</Link>:null}

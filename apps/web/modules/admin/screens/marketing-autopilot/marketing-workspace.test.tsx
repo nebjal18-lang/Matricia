@@ -56,7 +56,11 @@ describe("espace Marketing prestataire et franchisé", () => {
     const html = renderToStaticMarkup(<MarketingPanel workspace dashboard={scopeMarketingDashboard(dashboard, own)} locale="fr" m={getMarketingMessages("fr")} keys={keys} dimensionLabels={{ [own]: "Atlas Services", [library]: "Maintenance", [service]: "Maintenance CVC", [actor]: "Vous" }} brandDefaults={{ source: "PROFILE", primaryColor: "#121d58", tone: "PROFESSIONAL", primaryCta: "DIAGNOSTIC", trackedUrl: "https://matricia.ma/fr/diagnostic", allowedHost: "matricia.ma", hashtags: "#AtlasServices", forbiddenTerms: "" }} />);
     const options = [...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1] ?? "");
     expect(options.some((text) => /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text))).toBe(false);
-    expect(options).toEqual(expect.arrayContaining(["Maintenance", "Maintenance CVC", "Vous", "Rentrée maintenance · LinkedIn · FR", "LinkedIn"]));
+    expect(options).toEqual(expect.arrayContaining(["Atlas Services", "LinkedIn · Français · Approuvé"]));
+    const performanceHtml = renderToStaticMarkup(<MarketingPanel dashboard={scopeMarketingDashboard(dashboard, own)} locale="fr" m={getMarketingMessages("fr")} keys={keys} dimensionLabels={{ [own]: "Atlas Services", [library]: "Maintenance", [service]: "Maintenance CVC", [actor]: "Vous" }} />);
+    const performanceOptions = [...performanceHtml.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1] ?? "");
+    expect(performanceOptions.some((text) => /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text))).toBe(false);
+    expect(performanceOptions).toEqual(expect.arrayContaining(["Maintenance", "Maintenance CVC", "Vous", "Rentrée maintenance · LinkedIn · FR", "LinkedIn"]));
     expect(html).toContain('value="#AtlasServices"');
     expect(html).toContain('value="https://matricia.ma/fr/diagnostic"');
     expect(html).toContain("profil de votre organisation");

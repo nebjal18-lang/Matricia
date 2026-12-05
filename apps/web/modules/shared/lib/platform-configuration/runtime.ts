@@ -12,7 +12,7 @@ export type ActiveConfigurationEnvironment = {
 const sectionKeys = {
   COMPANY: ["PUBLIC_CONTACT_NOTIFICATION_EMAIL"],
   RESEND: ["RESEND_API_KEY", "RESEND_WEBHOOK_SECRET", "RESEND_FROM_EMAIL", "RESEND_FROM_NAME", "EMAIL_RECIPIENT_ALLOWLIST", "EMAIL_DELIVERY_MODE", "EMAIL_LIVE_DELIVERY_ENABLED", "EMAIL_PROVIDER_ENDPOINT", "EMAIL_PROVIDER_ENDPOINT_ALLOWLIST", "EMAIL_PROVIDER_TOKEN"],
-  PAYPAL: ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_ENV", "PAYPAL_WEBHOOK_ID", "PAYPAL_WEBHOOK_CERT_URL", "PAYPAL_WEBHOOK_CERTIFICATE_PEM_BASE64", "PAYPAL_ALLOWED_CURRENCIES", "PAYMENT_PROVIDER", "PAYMENT_PROVIDER_ALLOWLIST", "PAYMENT_LIVE_ENABLED", "PAYMENT_WEBHOOK_SECRET_DEMO"],
+  PAYPAL: ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_ENV", "PAYPAL_WEBHOOK_ID", "PAYPAL_WEBHOOK_CERT_URL", "PAYPAL_WEBHOOK_CERTIFICATE_PEM_BASE64", "PAYPAL_ALLOWED_CURRENCIES", "CMI_ENV", "CMI_MERCHANT_ID", "CMI_STORE_KEY", "CMI_GATEWAY_URL", "CMI_GATEWAY_ALLOWED_HOSTS", "PAYMENT_PROVIDER", "PAYMENT_PROVIDER_ALLOWLIST", "PAYMENT_LIVE_ENABLED", "PAYMENT_WEBHOOK_SECRET_DEMO"],
   YOUSIGN: ["YOUSIGN_API_KEY", "YOUSIGN_WEBHOOK_SECRET", "YOUSIGN_WORKSPACE_ID", "YOUSIGN_ENVIRONMENT", "SIGNATURE_PROVIDER_MODE", "SIGNATURE_PROVIDER_CODE"],
   SCANNER: ["MALWARE_SCANNER_URL", "MALWARE_SCANNER_TOKEN", "MALWARE_SCANNER_ALLOWED_HOSTS", "DELIVERY_PROOF_SCANNER_MODE"],
 } as const;
@@ -49,15 +49,16 @@ export function applyPlatformConfiguration(
     output[key] = value;
   }
   // An active sandbox integration must never become a production shortcut.
+  const paymentProviders = new Set([output.PAYMENT_PROVIDER, ...(output.PAYMENT_PROVIDER_ALLOWLIST ?? "").split(",")].map(value => value?.trim().toUpperCase()).filter(Boolean));
   if (configuration.environment === "PRODUCTION") {
-    if (managed.has("PAYPAL") && output.PAYMENT_LIVE_ENABLED === "true" && output.PAYPAL_ENV !== "live") {
+    if (managed.has("PAYPAL") && output.PAYMENT_LIVE_ENABLED === "true" && ((paymentProviders.size === 0 && output.PAYPAL_ENV !== "live") || (paymentProviders.has("PAYPAL") && output.PAYPAL_ENV !== "live") || (paymentProviders.has("CMI") && output.CMI_ENV !== "live"))) {
       throw new Error("PAYMENT_PRODUCTION_PROVIDER_REQUIRED");
     }
     if (managed.has("YOUSIGN") && output.SIGNATURE_PROVIDER_MODE === "EXTERNAL" && output.YOUSIGN_ENVIRONMENT !== "live") {
       throw new Error("YOUSIGN_PRODUCTION_PROVIDER_REQUIRED");
     }
   } else {
-    if (managed.has("PAYPAL") && output.PAYMENT_LIVE_ENABLED === "true" && output.PAYPAL_ENV !== "sandbox") {
+    if (managed.has("PAYPAL") && output.PAYMENT_LIVE_ENABLED === "true" && ((paymentProviders.size === 0 && output.PAYPAL_ENV !== "sandbox") || (paymentProviders.has("PAYPAL") && output.PAYPAL_ENV !== "sandbox") || (paymentProviders.has("CMI") && output.CMI_ENV !== "demo"))) {
       throw new Error("PAYMENT_SANDBOX_PROVIDER_REQUIRED");
     }
     if (managed.has("YOUSIGN") && output.SIGNATURE_PROVIDER_MODE === "EXTERNAL" && output.YOUSIGN_ENVIRONMENT !== "sandbox") {

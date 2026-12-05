@@ -171,7 +171,7 @@ export function UsersBoard({
             </p>
           ) : null}
           {accounts.length === 0 ? null : (
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale === "ar" ? "قائمة المستخدمين" : "Liste des utilisateurs"}>
               <table className="client-space-table">
                 <thead>
                   <tr>
@@ -891,7 +891,7 @@ export function ComplianceBoard({
             ))}
           </nav>
           {visible.length === 0 ? <p>{messages.empty}</p> : (
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={a.complianceTitle}>
               <table className="client-space-table">
                 <thead>
                   <tr>
@@ -1007,7 +1007,7 @@ export function ComplianceDecisionBoard({
         <div className="client-stack">
           <article className="client-card">
             <header><h2>{a.dossierDocs}</h2></header>
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={a.dossierDocs}>
               <table className="client-space-table">
                 <thead>
                   <tr>

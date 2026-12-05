@@ -308,7 +308,9 @@
 .public-error-cases{display:grid;grid-template-columns:minmax(180px,.8fr) repeat(3,minmax(0,1fr));gap:16px;align-items:start}
 .public-auth-hero{position:relative;min-height:640px;overflow:hidden;border-radius:0 32px 32px 0;box-shadow:none}
 .public-auth-hero img{min-height:640px;object-position:left center}
-.public-auth-hero figcaption{inset:auto auto 72px 36px;display:grid;gap:14px;max-width:22rem;color:var(--mat-navy);text-shadow:none}
+/* The headline sits on the photo: a dark fade keeps it readable. */
+.public-auth-hero::after{content:"";position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(to top,rgba(11,20,46,.82),rgba(11,20,46,0));pointer-events:none}
+.public-auth-hero figcaption{inset:auto auto 72px 36px;z-index:1;display:grid;gap:14px;max-width:22rem;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .public-auth-hero figcaption strong{font-size:clamp(1.8rem,3vw,2.55rem);font-weight:720;line-height:1.12}
 .public-auth-hero figcaption span{max-width:18rem;font-size:1rem;font-weight:500;line-height:1.55}
 .public-auth-band{display:grid;grid-template-columns:minmax(180px,.9fr) minmax(0,2fr);gap:18px;align-items:center;margin-top:8px;padding:26px max(24px,calc((100% - 1180px) / 2));background:var(--mat-navy);color:#fff}
