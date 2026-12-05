@@ -57,8 +57,10 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       fatal: /Application error|Internal Server Error|ChunkLoadError/u.test(document.body.innerText),
     }));
     const rendered = observed.pathname === url.pathname.replace(/\/$/u, "") && (response?.status() ?? 500) < 400;
-    const expectedRedirect = route === "administration/gouvernance-franchise"
-      && observed.pathname === `/${locale}/administration/gouvernance`;
+    const expectedRedirect = (route === "administration/gouvernance-franchise"
+      && observed.pathname === `/${locale}/administration/gouvernance`)
+      // Former franchise network URL, redirected to the professional network page.
+      || (route === "franchise/reseau" && observed.pathname === `/${locale}/franchise/fournisseurs`);
     const issues = [
       !rendered && !expectedRedirect && "not-rendered",
       rendered && !observed.heading && "missing-h1",
@@ -71,19 +73,21 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       ...errors.map(() => "page-error"),
     ].filter(Boolean);
     let accessibility: Array<{ id: string; impact: string | null }> = [];
+    let axeExecuted = false;
     if (rendered) {
       await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled", timeout: 30_000 });
       if (process.env.E2E_VISUAL_MATRIX_AXE === "1") {
         const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         accessibility = audit.violations.map(({ id, impact }) => ({ id, impact }));
+        axeExecuted = true;
         if (accessibility.length) issues.push("accessibility");
       }
     }
     return { route, status: response?.status() ?? null, rendered, expectedRedirect, heading: observed.heading,
-      lang: observed.lang, dir: observed.dir, issues, accessibility, screenshot: rendered ? screenshotPath : null };
+      lang: observed.lang, dir: observed.dir, issues, accessibility, axeExecuted, screenshot: rendered ? screenshotPath : null };
   } catch (error) {
     return { route, status: null, rendered: false, heading: null, lang: null, dir: null,
-      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], screenshot: null };
+      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], axeExecuted: false, screenshot: null };
   } finally {
     page.off("pageerror", onError);
   }

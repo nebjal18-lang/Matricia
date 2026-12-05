@@ -58,7 +58,7 @@ describe("franchise space boards", () => {
     expect(html).toContain("Casablanca-Settat");
     expect(html).toContain("Studio Atlas");
     expect(html).toContain("Conseil stratégique");
-    expect(html).toContain("Vous ne pouvez pas auto-valider");
+    expect(html).toContain("second responsable");
     expect(html).toContain("Couverture du réseau");
     expect(html).toContain("Conseil Anfa");
     expect(html).toContain("Vérification financière indisponible");
@@ -66,7 +66,7 @@ describe("franchise space boards", () => {
     expect(html).toContain("/fr/franchise/clients/inviter");
     expect(html).toContain("/fr/franchise/fournisseurs/accompagnement");
     expect(html).toContain("franchise-workbench");
-    expect(html).toContain("franchise-mandate-banner");
+    expect(html).not.toContain("franchise-mandate-banner");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(/50\s*%|Hatim Ahmitech|Jalil-NEOXA/i);
     expect(html).not.toMatch(/Rabat|Marrakech|Tanger|Fès/i);

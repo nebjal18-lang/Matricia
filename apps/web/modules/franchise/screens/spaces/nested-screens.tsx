@@ -2,6 +2,7 @@ import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-pag
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { franchiseLegacyRedirect } from "@/modules/franchise/ui/franchise-nav";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
@@ -93,6 +94,8 @@ export async function FranchiseNestedPage({
 }) {
   const [{ locale, slug }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !slug?.length) notFound();
+  const legacyTarget = franchiseLegacyRedirect(locale, slug, query);
+  if (legacyTarget) redirect(legacyTarget);
   const nested = resolveFranchiseNestedView(slug);
   if (!nested) notFound();
   const { space, result } = await requireFranchiseLibrary({ returnPath: `/${locale}/franchise/${slug.join("/")}`, returnQuery: query, locale, organizationId: query.organizationId, franchiseId:query.franchiseId,catalog:{kind:nested.kind==="validations"?(query.type==="SERVICE"||query.type==="QUESTIONNAIRE"||query.type==="RULE"?query.type:"ALL"):nested.kind==="rules"?"RULE":nested.kind==="questionnaires"?"QUESTIONNAIRE":(nested.kind==="library"&&nested.view==="questions")?"QUESTION":"SERVICE",page:query.page,search:query.q,categoryId:nested.kind==="validations"?query.category:undefined,objectId:nested.itemId??query.selected,status:nested.kind==="validations"?({brouillons:"DRAFT","en-cours":"REVIEW",corrections:"RETURNS",approuves:"APPROVED",publications:"PUBLISHED",historique:"ALL"}[nested.view??""]??"DRAFT"):"ALL"} });

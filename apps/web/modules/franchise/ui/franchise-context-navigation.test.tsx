@@ -36,7 +36,7 @@ for (const locale of ["fr", "ar"] as const) {
       expect(html).toContain(second);
       expect(html).not.toContain("Autre organisation");
       expect(html).not.toContain('selected="" value="' + first);
-      expect(html).toContain(locale === "ar" ? "فتح السياق" : "Ouvrir le contexte");
+      expect(html).toContain(locale === "ar" ? "تغيير المؤسسة" : "Changer d’organisation");
     });
 
     it("retains the chosen mandate during global search and the exact deep page when changing language", () => {

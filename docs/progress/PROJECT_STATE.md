@@ -1,3 +1,18 @@
+## 2026-12-05 — Refonte de l'espace franchisé (contenu, menu, accueil), terminée
+
+- Analyse : `docs/audits/FRANCHISE_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (24 pages auditées : 3 ✅, 9 ⚠️, 12 ❌ ; table de 11 priorités avec statut).
+- Menu franchisé passé de 17 à 9 entrées, onglets de rubrique (`buildFranchiseSectionTabs`), redirection de `/franchise/reseau` (et sous-pages) vers `/franchise/fournisseurs` en conservant les paramètres.
+- États calculés côté data : droits d'un mandat actif (`mandate-capabilities.ts`), priorités de l'accueil « À faire maintenant » (`home-priorities.ts`), libellés de gravité sans code (`severity-label.ts`).
+- Suppression du bandeau de périmètre répété, des codes affichés (bibliothèque, publication, service, territoire, mandat, méthodologie) et du vocabulaire défensif/technique en FR et AR ; libellés propres au franchisé pour les constructeurs partagés (`builder-messages.ts`, sans modifier `modules/shared/catalogue-builders`).
+- Gabarit d'en-tête unique, couleurs d'action unifiées, pagination masquée sur une seule page, états vides guidés.
+- Fichiers partagés modifiés : `modules/shared/testing/workspace-four-spaces.test.ts` (menu à 9 entrées), `modules/shared/ui/space-scene-hubs.test.tsx` (en-tête unique franchisé).
+- Panneau Marketing partagé (`modules/admin/screens/marketing-autopilot/marketing-panel.tsx`) : libellés techniques remplacés en FR et AR (brouillon, validation Matricia, site autorisé, slogan). Noms de données de recette non modifiés (fixtures E2E partagées).
+- Corrections issues de la relecture des captures : titres courts masqués sur grand écran, titre « À faire maintenant » distinct, bouton « Changer d’organisation », puces de liste mal encodées remplacées par des échappements CSS.
+- Preuves : `pnpm typecheck`, `pnpm lint` et `pnpm test` verts (apps/web : 707 fichiers, 4 400 tests).
+- Audit visuel franchisé (`VISUAL_MATRIX_SPACES=franchise VISUAL_MATRIX_AXE=1`, lancé depuis PowerShell) : FR/AR × 360/1280, 26/37 routes rendues sans défaut ni violation axe ; les 10 restantes sont des routes dynamiques ; `/franchise/reseau` déclarée comme redirection attendue dans `tests/e2e/visual-route-matrix.spec.ts`. Matrice dynamique franchisé : PASS. Rapport : `.tmp/visual-route-matrix/4ab11961-0f61-415d-803c-b018a83b4b6f`. La vérification des liens (`VISUAL_MATRIX_LINK_PROBE`) n’existe pas dans cette version de la matrice.
+- Captures avant/après relues (accueil FR 1280, Mon périmètre AR 360).
+- Prochaine étape : revue du diff puis commit sur demande.
+
 ## 2026-11-22 — Extension des preuves des 68 fonctions, en cours
 
 ## 2026-11-23 — Vérification globale du candidat d5e3cf2c

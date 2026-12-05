@@ -103,8 +103,8 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(html).toContain("/fr/franchise/actions");
     expect(html).toContain("Soumise");
     expect(html).toContain("franchise-tool-primary");
-    expect(html).toContain("franchise-mandate-ok");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("franchise-mandate-ok");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(splitPattern);
   });
@@ -116,7 +116,7 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(html).toContain("Éléments à traiter");
     expect(html).toContain("Filtrer la file de travail");
     expect(html).toContain("Activité récente");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
@@ -127,7 +127,7 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(html).toContain("Couverture du contenu");
     expect(html).toContain("Historique des publications");
     expect(html).toContain("Préparer une nouvelle version");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
@@ -143,15 +143,15 @@ describe("alignement maquettes franchise (00–05)", () => {
       <FranchiseRulesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />,
     );
     expect(services).toContain("franchise-workbench");
-    expect(services).toContain("franchise-pagination");
-    expect(services).toContain("franchise-scope-info");
+    expect(services).not.toContain("franchise-pagination");
+    expect(services).not.toContain("franchise-scope-info");
     expect(services).toContain("Créer une catégorie");
     expect(services).toContain("Créer une sous-catégorie");
     expect(questionnaires).toContain("franchise-mini-pipe");
-    expect(questionnaires).toContain("franchise-mandate-banner");
+    expect(questionnaires).not.toContain("franchise-mandate-banner");
     expect(rules).toContain("#simulation");
     expect(rules).toContain("franchise-workbench");
-    expect(rules).toContain("franchise-mandate-banner");
+    expect(rules).not.toContain("franchise-mandate-banner");
     expect(validationChipLabel("IN_REVIEW", "fr")).toBe("Soumise");
   });
 
@@ -163,13 +163,13 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(shell).toContain("franchise-mandate-chip");
     expect(shell).toContain("WorkspaceAccountMenu");
     expect(shell).toContain("franchise-mobile-dock");
-    expect(shell).toContain("Contenus");
+    expect(shell).toContain("buildFranchiseSectionTabs");
     expect(shell).toContain("BookOpen");
     expect(shell).not.toContain("franchise/finance");
     expect(nav).toContain("fournisseurs");
     expect(nav).toContain("documents");
     expect(nav).toContain("messages");
-    expect(nav).toContain("franchise/finance");
+    expect(nav).toContain("finance");
     expect(css).toContain("franchise-security-panel");
     expect(css).toContain("franchise-mandate-ok");
     expect(css).toContain("franchise-workbench");
@@ -186,7 +186,7 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(shell).toContain("client-lang-switch");
     const homeAr = renderToStaticMarkup(<FranchiseLibraryHomeBoard locale="ar" query="" workspace={catalog} />);
     expect(homeAr).toContain("مسودات للإكمال");
-    expect(homeAr).toContain("Informatique");
+    expect(homeAr).not.toContain("Vous voyez uniquement");
     expect(homeAr).not.toMatch(/exemple illustratif/i);
   });
 });
@@ -217,7 +217,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
     expect(html).toContain("sur le serveur");
     expect(html).toContain("Conditions et actions de la règle");
     expect(html).toContain("Soumettre à Matricia");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
@@ -231,8 +231,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
       renderToStaticMarkup(<PerformanceBoard locale="fr" query="" mandateName="Informatique" board={board} />),
       renderToStaticMarkup(<FollowupsBoard locale="fr" query="" mandateName="Informatique" view="pipeline" board={board} />),
     ].join("\n");
-    expect(html).toContain("franchise-mandate-banner");
-    expect(html).toContain("Vous voyez uniquement votre bibliothèque mandatée");
+    expect(html).not.toContain("Vous voyez uniquement votre bibliothèque mandatée");
     expect(html).toContain("/fr/franchise/fournisseurs");
     expect(html).toContain("/fr/franchise/qualite/revues");
     expect(html).toContain("Panier de consultation");
@@ -245,7 +244,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
     expect(html).toContain("franchise-perf-kpis");
     expect(html).toContain("Volume de demandes");
     expect(html).toContain("Dossiers ouverts");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(splitPattern);
   });
@@ -274,7 +273,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
     expect(html).toContain("Vérification financière indisponible");
     expect(html).toContain("Aucun solde ni absence de données ne peut être certifié");
     expect(html).toContain("Demander une modification");
-    expect(html).toContain("Informatique");
+    expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(splitPattern);
     expect(html).not.toMatch(/exemple illustratif/i);
   });

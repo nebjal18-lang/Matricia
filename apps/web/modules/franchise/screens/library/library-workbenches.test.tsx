@@ -62,7 +62,7 @@ describe("franchise library workbenches", () => {
       <FranchiseQuestionnairesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />,
     );
     expect(html).toContain("Diagnostic SI");
-    expect(html).toContain("Vous voyez uniquement votre bibliothèque mandatée");
+    expect(html).not.toContain("Vous voyez uniquement votre bibliothèque mandatée");
     expect(html).toContain("franchise-mini-pipe");
     expect(html).toContain("Ajouter un questionnaire");
     expect(html).toContain("Soumettre à Matricia");
@@ -89,7 +89,7 @@ describe("franchise library workbenches", () => {
     const html = renderToStaticMarkup(
       <FranchiseServicesWorkbench locale="fr" query="" workspace={approved} selectedId={approved.services[0]!.id} createMode={false} organizationId={null} commandIdentity={command} />,
     );
-    expect(html).toContain("Publier le snapshot validé");
-    expect(html).toContain("publication immuable");
+    expect(html).toContain("Publier la version validée");
+    expect(html).toContain("Je confirme la publication des versions française et arabe approuvées");
   });
 });

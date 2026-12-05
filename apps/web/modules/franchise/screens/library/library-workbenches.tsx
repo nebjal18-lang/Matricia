@@ -2,15 +2,14 @@ import{CatalogServerPagination}from"./server-pagination";
 import Link from "next/link";
 import { Beaker, ClipboardList, Eye, GitBranch, ListOrdered, Lock, Plus, RotateCcw, Send, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { getBuilderMessages } from "@/modules/shared/catalogue-builders/messages";
+import { getFranchiseBuilderMessages } from "@/modules/franchise/data/library/builder-messages";
 import { QuestionBuilder } from "@/modules/shared/catalogue-builders/question-builder";
 import { QuestionnaireBuilder } from "@/modules/shared/catalogue-builders/questionnaire-builder";
 import { RuleBuilder } from "@/modules/shared/catalogue-builders/rule-builder";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import type { FranchiseCatalogRow, FranchiseLibraryWorkspace, FranchiseQuestionRow } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { MandateBanner, StatusChip, kindLabel, nextAction } from "./library-boards";
-import { FranchiseScopeInfo } from "./library-chrome";
+import { StatusChip, kindLabel, nextAction } from "./library-boards";
 import { FranchiseServiceDraftForm, FranchiseServiceCommandForms } from "./service-builder";
 import { FranchiseQuestionnaireSandbox } from "./sandbox-form";
 import { FranchiseArchiveServiceForm, FranchiseCatalogSubmitForm, FranchiseCloneQuestionnaireForm, FranchiseDuplicateServiceForm, FranchisePublishReleaseForm } from "./catalog-commands";
@@ -56,7 +55,7 @@ export function FranchiseServicesWorkbench({
   const selected = workspace.services.find((item) => item.id === selectedId) ?? (createMode ? null : workspace.services[0] ?? null);
   return (
     <main className="client-page">
-      <FranchiseScopeInfo locale={locale} />
+
       <Toolbar>
         <ToolLink href={`/${locale}/franchise/services/nouveau${query}`} label={c.newService} tone="primary" icon={<Plus className="size-4" aria-hidden />} />
         <ToolLink href={selected ? `/${locale}/franchise/services/${selected.id}/simulation${query}` : `/${locale}/franchise/services${query}`} label={c.simulate} tone="mint" />
@@ -100,7 +99,7 @@ function ServiceProperties({ locale, workspace, service, commandIdentity, organi
         <a href="#historique">{c.inspectorHistory}</a>
       </nav>
       <section id="contenu">
-        <p className="client-access-note">{workspace.mandate.libraryName} · {service.code}</p>
+        <p className="client-access-note">{workspace.mandate.libraryName}</p>
         <h3>{c.generalInfo}</h3>
         <dl className="franchise-props">
           <div><dt>{c.labelFr}</dt><dd>{service.nameFr ?? service.title}</dd></div>
@@ -183,10 +182,10 @@ export function FranchiseQuestionnairesWorkbench({
   const questions = workspace.questions.filter((item) => !selected || item.questionnaireId === selected.id || item.questionnaireId === null);
   const selectedQuestion: FranchiseQuestionRow | null = questions[0] ?? null;
   const firstService = workspace.services[0] ?? null;
-  const messages = getBuilderMessages(locale);
+  const messages = getFranchiseBuilderMessages(locale);
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <Toolbar>
         <ToolLink href={`/${locale}/franchise/questionnaires/nouveau${query}`} label={c.createQuestionnaire} tone="primary" icon={<Plus className="size-4" aria-hidden />} />
         <ToolLink href={selected ? `${selected.href}${query}` : `/${locale}/franchise/questionnaires/nouveau${query}`} label={c.reorder} tone="peach" icon={<ListOrdered className="size-4" aria-hidden />} />
@@ -248,7 +247,7 @@ export function FranchiseQuestionnairesWorkbench({
               <summary className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.addQuestion}</summary>
               <QuestionBuilder
                 locale={locale}
-                library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryCode }}
+                library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
                 service={{ id: firstService.id, code: firstService.code }}
                 messages={messages}
                 commandIdentity={commandIdentity}
@@ -299,7 +298,7 @@ export function FranchiseQuestionnairesWorkbench({
             <summary>{c.createQuestionnaire}</summary>
             <QuestionnaireBuilder
               locale={locale}
-              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryCode, currentReleaseId: workspace.mandate.currentReleaseId }}
+              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName, currentReleaseId: workspace.mandate.currentReleaseId }}
               messages={messages}
               commandIdentity={commandIdentity}
             />
@@ -307,7 +306,6 @@ export function FranchiseQuestionnairesWorkbench({
           {selected && !createMode ? (
             <>
               <dl className="franchise-props">
-                <div><dt>{c.technicalKey}</dt><dd dir="ltr">{selected.code}</dd></div>
                 <div><dt>{c.version}</dt><dd>{selected.versionLabel ?? "—"}</dd></div>
                 <div><dt>{c.state}</dt><dd><StatusChip status={selected.status} locale={locale} /></dd></div>
               </dl>
@@ -343,11 +341,11 @@ export function FranchiseRulesWorkbench({
   const c = libraryCopy(locale);
   const listed=workspace.rules;
   const selected = listed.find((item) => item.id === selectedId) ?? workspace.rules.find((item) => item.id === selectedId) ?? listed[0] ?? workspace.rules[0] ?? null;
-  const messages = getBuilderMessages(locale);
+  const messages = getFranchiseBuilderMessages(locale);
   const firstService = workspace.services[0];
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <Toolbar>
         <ToolLink href={selected ? `/${locale}/franchise/regles${query}?ruleId=${selected.id}` : `/${locale}/franchise/regles${query}`} label={c.saveDraft} />
         <ToolLink href={`/${locale}/franchise/regles${query}#simulation`} label={c.simulate} tone="mint" icon={<Beaker className="size-4" aria-hidden />} />
@@ -385,7 +383,7 @@ export function FranchiseRulesWorkbench({
             <summary>{c.createRule}</summary>
             <RuleBuilder
               locale={locale}
-              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryCode }}
+              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
               messages={messages}
               commandIdentity={commandIdentity}
             />
