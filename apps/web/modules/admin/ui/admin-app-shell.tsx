@@ -1,10 +1,10 @@
 ﻿import Link from "next/link";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Activity, Bell, Building2, Landmark, Route, Search, Settings, Shield, Users } from "lucide-react";
+import { Activity, Bell, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { adminActorLinks, adminParcoursLinks } from "@/modules/admin/data/spaces/admin-nav";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
-import { buildAdminFinanceLinks, buildAdminNav, buildAdminPilotLinks, buildAdminSettingsLinks, type AdminNavKey } from "@/modules/admin/ui/admin-nav";
+import { type AdminNavKey } from "@/modules/admin/ui/admin-nav";
+import { buildAdminSections, resolveAdminSection } from "@/modules/admin/ui/admin-sections";
 import { AdminSideGroup } from "@/modules/admin/ui/admin-side-group";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
@@ -66,67 +66,36 @@ export function AdminAppShell({
   const alternate = locale === "fr" ? "ar" : "fr";
   const q = selectedQuery;
   const p = `/${locale}`;
-  const actors = adminActorLinks(locale, q);
-  const parcours = adminParcoursLinks(locale, q);
-  const pilot = buildAdminPilotLinks(locale, q);
-  const settings = buildAdminSettingsLinks(locale, q);
-  const finance = buildAdminFinanceLinks(locale, q);
-  const nav = buildAdminNav(locale, q);
+  const sections = buildAdminSections(locale, q);
+  const currentPath = (alternateHref.split("/administration/")[1] ?? "").split("?")[0] ?? "";
+  const currentSection = resolveAdminSection(active, currentPath);
+  const isCurrentLink = (href: string) => {
+    const linkPath = (href.split("/administration/")[1] ?? "").split("?")[0] ?? "";
+    return linkPath.length > 0 && linkPath === currentPath;
+  };
+  const sectionIcons = { overview: Home, companies: Users, business: Briefcase, subscriptions: Layers, volume: ShoppingCart, finance: Landmark, administration: Settings } as const;
   const Frame = mainLandmark ? "main" : "div";
   const sideNav = (
-    <nav className="client-side-nav" aria-label={active === "home" ? c.commandNav : c.space}>
-      {nav.map((item) => {
-        const Icon = item.icon;
-        if (item.key === "actors") {
+    <nav className="client-side-nav" aria-label={c.space}>
+      {sections.map((section) => {
+        const Icon = sectionIcons[section.key];
+        if (section.links.length === 0) {
           return (
-            <AdminSideGroup key={item.key} label={item.label} active={active === "actors"} icon={<Users aria-hidden className="size-4" />}>
-              {actors.map((link) => (
-                <Link key={link.id} href={link.href} data-current={actorCurrent === link.id ? "true" : undefined}>{link.label}</Link>
-              ))}
-            </AdminSideGroup>
-          );
-        }
-        if (item.key === "parcours") {
-          return (
-            <AdminSideGroup key={item.key} label={item.label} active={active === "parcours"} icon={<Route aria-hidden className="size-4" />}>
-              {parcours.map((link) => (
-                <Link key={link.id} href={link.href} data-current={parcoursCurrent === link.id ? "true" : undefined}>{link.label}</Link>
-              ))}
-            </AdminSideGroup>
-          );
-        }
-        if (item.key === "finance") {
-          return (
-            <AdminSideGroup key={item.key} label={item.label} active={active === "finance"} icon={<Landmark aria-hidden className="size-4" />}>
-              {finance.map((link) => (
-                <Link key={link.id} href={link.href}>{link.label}</Link>
-              ))}
-            </AdminSideGroup>
-          );
-        }
-        if (item.key === "pilot") {
-          return (
-            <AdminSideGroup key={item.key} label={item.label} active={active === "pilot"} icon={<Shield aria-hidden className="size-4" />}>
-              {pilot.map((link) => (
-                <Link key={link.id} href={link.href}>{link.label}</Link>
-              ))}
-            </AdminSideGroup>
-          );
-        }
-        if (item.key === "settings") {
-          return (
-            <AdminSideGroup key={item.key} label={item.label} active={active === "settings"} icon={<Settings aria-hidden className="size-4" />}>
-              {settings.map((link) => (
-                <Link key={link.id} href={link.href}>{link.label}</Link>
-              ))}
-            </AdminSideGroup>
+            <Link key={section.key} href={section.href} data-active={section.key === currentSection ? "true" : undefined} aria-current={section.key === currentSection ? "page" : undefined}>
+              <Icon aria-hidden className="size-4" />
+              {section.label}
+            </Link>
           );
         }
         return (
-          <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined}>
-            <Icon aria-hidden className="size-4" />
-            {item.label}
-          </Link>
+          <AdminSideGroup key={section.key} label={section.label} active={section.key === currentSection} icon={<Icon aria-hidden className="size-4" />}>
+            {section.links.map((link) => {
+              const current = isCurrentLink(link.href) || actorCurrent === link.id || parcoursCurrent === link.id;
+              return (
+                <Link key={link.id} href={link.href} data-current={current ? "true" : undefined} aria-current={current ? "page" : undefined}>{link.label}</Link>
+              );
+            })}
+          </AdminSideGroup>
         );
       })}
     </nav>

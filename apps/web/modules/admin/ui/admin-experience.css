@@ -2807,3 +2807,44 @@
   color: var(--mat-navy, #10213f);
   font-weight: 650;
 }
+
+/* Vue générale : bande d’état (§18) et checklist « Prêt à lancer ? » */
+.admin-state-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #c9d6cf;
+  background: #eef6f1;
+  color: #14321f;
+}
+.admin-state-band[data-tone="warn"] { border-color: #e2c78a; background: #fdf6e3; color: #4a3505; }
+.admin-state-band[data-tone="danger"] { border-color: #e3a5a5; background: #fdeeee; color: #6b1515; }
+.admin-launch-readiness { margin-bottom: 1rem; }
+.admin-launch-progress { height: 0.5rem; accent-color: #1f6f4a; }
+.admin-launch-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+.admin-launch-item[data-done="true"] svg { color: #1f6f4a; }
+.admin-launch-item[data-done="false"] svg { color: #9a5b00; }
+.admin-launch-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  background: #14532d;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .admin-launch-item { grid-template-columns: auto 1fr; }
+  .admin-launch-action { grid-column: 2; justify-self: start; }
+}
