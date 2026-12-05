@@ -24,5 +24,12 @@ describe("ServicesGuide", () => {
     expect(html).toContain("q=Audit");
     expect(html).toContain("الخدمات المطابقة");
   });
-});
 
+  it("regroupe les prestations en sections repliables, la première ouverte", () => {
+    const twoGroups = [{ ...libraries[0], categories: [...libraries[0].categories, { code: "IT-NET", name: "Réseaux", services: [{ code: "IT-LAN", libraryCode: "IT", name: "Câblage LAN", description: "Conception" }] }] }];
+    const html = renderToStaticMarkup(<ServicesGuide locale="fr" libraries={twoGroups} initialQuery="" initialLibrary="IT"/>);
+    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html.match(/<details[^>]*open=""/g)).toHaveLength(1);
+    expect(html).toContain("Réseaux");
+  });
+});

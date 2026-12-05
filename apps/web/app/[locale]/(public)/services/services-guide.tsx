@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Search } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { PublicProviderCategory } from "@/modules/public/data/provider-intent/model";
 import { getPublicServicesGuideMessages } from "@/modules/public/data/provider-intent/messages";
@@ -32,10 +32,10 @@ export function ServicesGuide({ locale, libraries, initialQuery, initialLibrary 
     <fieldset className="mt-6 min-w-0 max-w-full"><legend className="text-sm font-semibold text-slate-700">{copy.domains}</legend><div className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-2">{libraries.map((library) => <button key={library.code} type="button" aria-pressed={library.code === libraryCode} onClick={() => { setLibraryCode(library.code); setQuery(""); }} className="min-h-11 shrink-0 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white">{library.name}</button>)}</div></fieldset>
 
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold text-[var(--mat-navy)]">{copy.results}</h2><p role="status" className="text-sm text-slate-600">{copy.resultCount(resultCount)}</p></div>
-    {resultCount ? <div className="mt-4 space-y-6">{categories.map((category) => <section key={category.code} aria-labelledby={`services-category-${category.code}`}><h3 id={`services-category-${category.code}`} className="text-sm font-semibold text-slate-700" lang={category.code === "SEARCH" ? locale : "fr"}>{category.name}</h3><ul className="mt-2 grid gap-3 sm:grid-cols-2">{category.services.map((service) => {
+    {resultCount ? <div className="mt-4 space-y-3">{categories.map((category, index) => <details key={`${normalizedQuery ? "search" : libraryCode}-${category.code}`} open={index === 0} className="services-group group rounded-2xl border border-slate-200 bg-slate-50/60"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 font-semibold text-[var(--mat-navy)] [&::-webkit-details-marker]:hidden"><span lang={category.code === "SEARCH" ? locale : "fr"}>{category.name}</span><span className="flex shrink-0 items-center gap-2 text-sm font-medium text-slate-600"><span className="rounded-full bg-white px-2.5 py-0.5 ring-1 ring-slate-200">{category.services.length}</span><ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180"/></span></summary><ul className="grid gap-3 px-4 pb-4 sm:grid-cols-2">{category.services.map((service) => {
       const parameters = new URLSearchParams({ serviceCode: service.code, service: service.name, library: service.libraryCode });
       return <li key={service.code} className="rounded-xl border border-slate-200 bg-white p-4"><h4 className="font-semibold text-slate-900" lang={service.lang ?? "fr"}>{service.name}</h4><p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600" lang={service.lang ?? "fr"}>{service.description}</p><Link href={`/${locale}/besoin?${parameters.toString()}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg font-semibold text-blue-700 hover:text-blue-900">{copy.serviceAction}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180"/></Link></li>;
-    })}</ul></section>)}</div> : <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">{copy.noResult}</p>}
+    })}</ul></details>)}</div> : <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">{copy.noResult}</p>}
     <div className="mt-7 flex justify-end"><Link href={customHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800">{query.trim() ? copy.continue : copy.custom}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180"/></Link></div>
   </div>;
 }
