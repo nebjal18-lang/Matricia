@@ -694,79 +694,83 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
   );
 }
 
-export function CompanyBoard({ locale, query, organizationName, people }: { locale: Locale; query: string; organizationName: string | null; alternate: "fr" | "ar"; people?: Array<{ id: string; name: string; role: string }> }) {
+function CompanyFooter({ locale, query }: { locale: Locale; query: string }) {
   const c = spaceCopy(locale);
-  const legalName = organizationName ?? "—";
-  const members = people ?? [];
+  return (
+    <footer className="client-space-footer">
+      <p>Matricia — {c.footerLine}</p>
+      <nav>
+        <Link href={`/${locale}/contact${query}`}>{c.help}</Link>
+        <Link href={`/${locale}/confidentialite`}>{c.privacy}</Link>
+        <Link href={`/${locale}/conditions`}>{c.terms}</Link>
+      </nav>
+    </footer>
+  );
+}
+
+export function CompanySetup({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const c = spaceCopy(locale);
+  return (
+    <main className="client-page" data-client-layout="company">
+      <section className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-setup-title">
+        <p className="text-sm font-semibold text-primary">{c.orgSetupStep}</p>
+        <h2 id="company-setup-title">{c.orgSetupTitle}</h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{c.orgSetupLead}</p>
+        <div className="flex flex-wrap gap-3">
+          <Cta href="#creer" tone="violet">{c.createBusiness}</Cta>
+          <Cta href={`/${locale}/organisation/rattachements`} soft>{c.joinBusiness}</Cta>
+        </div>
+      </section>
+      <section id="creer" className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-create-title">
+        <h2 id="company-create-title">{c.createBusiness}</h2>
+        <p className="text-sm leading-6 text-muted-foreground">{c.createBusinessLead}</p>
+        {children}
+      </section>
+      <CompanyFooter locale={locale} query="" />
+    </main>
+  );
+}
+
+export function CompanyBoard({ locale, query, organizationName, profileHref }: { locale: Locale; query: string; organizationName: string; profileHref?: string }) {
+  const c = spaceCopy(locale);
   return (
     <main className="client-page" data-client-layout="company">
       <OrganizationTabs locale={locale} query={query} active="profile" />
-      <section className="client-board" id="sites">
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.orgInfo}</h2><Cta href={`/${locale}/organisation${query}#modifier`}>{c.modify}</Cta></header>
-          <dl className="client-fact-grid client-org-grid">
-            <div><small>{c.legalName}</small><span>{legalName}</span></div>
-
-              <div>
-                <small>{locale === "ar" ? "الملف" : "Compléter"}</small>
-                <span className="client-access-note">
-                  {locale === "ar" ? "العنوان والنشاط وجهات الاتصال تُدار من تعديل المؤسسة." : "Adresse, activité et contacts se gèrent depuis la modification de l’entreprise."}
-                </span>
-              </div>
-
-          </dl>
+      <section className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-profile-title">
+        <div>
+          <h2 id="company-profile-title">{c.orgProfile}</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{c.orgProfileLead}</p>
+        </div>
+        <dl className="client-fact-grid">
+          <div><dt>{c.orgDisplayName}</dt><dd className="mt-1 break-words font-semibold">{organizationName}</dd></div>
+        </dl>
+        {profileHref ? <Cta href={profileHref} tone="violet">{c.openBusinessFile}</Cta> : null}
+      </section>
+      <section className="client-board" aria-label={c.orgActions}>
+        <article className="client-card space-y-3 p-5">
+          <h2>{c.people}</h2>
+          <p className="text-sm leading-6 text-muted-foreground">{c.peopleLead}</p>
+          <div className="flex flex-wrap gap-3">
+            <Cta href={`/${locale}/organisation/roles${query}`}>{c.manageAccess}</Cta>
+            <Cta href={`/${locale}/organisation/roles${query}#invitations`} soft>{c.invitations}</Cta>
+          </div>
         </article>
-        <article className="client-card">
-          <header><h2>{c.security}</h2></header>
+        <article className="client-card space-y-3 p-5">
+          <h2>{c.accountAndPrefs}</h2>
+          <p className="text-sm leading-6 text-muted-foreground">{c.accountAndPrefsLead}</p>
           <ul className="client-feed">
-            <li><Link href={`/${locale}/confidentialite/demandes`}><span>{locale==="fr"?"Mes demandes de données":"طلباتي المتعلقة بالبيانات"}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/securite/compte${query}`}><span>{c.accountSec}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/securite/sessions${query}`}><span>{c.sessions}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/notifications${query}`}><span>{c.notif}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
+            <li><Link href={`/${locale}/confidentialite/demandes`}><span>{c.dataRequests}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
           </ul>
         </article>
       </section>
-      <section className="client-board">
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{c.people}</h2>
-            <div className="client-offer-actions">
-              <Cta href={`/${locale}/organisation/roles${query}`}>{c.manageAccess}</Cta>
-              <Cta href={`/${locale}/securite/compte${query}#invitation`} soft>{c.invite}</Cta>
-            </div>
-          </header>
-          <ul className="client-feed">
-            {members.length === 0 ? <li><span>{c.emptyPeople}</span></li> : members.map((person) => (
-              <li key={person.id}><span className="client-feed-icon" data-tone="violet" /><span><strong>{person.name}</strong></span><em>{person.role}</em></li>
-            ))}
-          </ul>
-          <p className="client-access-note">{c.accessNote}</p>
-        </article>
-        <article className="client-card">
-          <header><h2>{c.prefs}</h2></header>
-          <div className="client-pref-row">
-            <div>
-              <strong>{c.language}</strong>
-              <p>{locale === "ar" ? "يغيّر هذا الإعداد لغة واجهتكم الشخصية في هذا المتصفح، وليس إعداد المؤسسة بأكملها." : "Ce réglage change votre langue d’interface personnelle dans ce navigateur, pas celle de toute l’organisation."}</p>
-            </div>
-            <div className="client-lang-switch">
-              <Link href={`/fr/organisation${query}`} hrefLang="fr" aria-current={locale === "fr" ? "page" : undefined}>FR</Link>
-              <Link href={`/ar/organisation${query}`} hrefLang="ar" aria-current={locale === "ar" ? "page" : undefined}>AR</Link>
-            </div>
-          </div>
-          <p><strong>{c.commPrefs}</strong></p>
-          <p>{c.newsLead}</p>
-          <Cta href={`/${locale}/notifications${query}`}>{c.openPreferences}</Cta>
-        </article>
+      <section className="client-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <p className="text-sm text-muted-foreground">{c.otherBusinessLead}</p>
+        <Cta href={`/${locale}/organisation/rattachements${query}`} soft>{c.joinBusiness}</Cta>
       </section>
-      <footer className="client-space-footer">
-        <p>Matricia — {c.footerLine}</p>
-        <nav>
-          <Link href={`/${locale}/contact${query}`}>{c.help}</Link>
-          <Link href={`/${locale}/confidentialite`}>{c.privacy}</Link>
-          <Link href={`/${locale}/conditions`}>{c.terms}</Link>
-        </nav>
-      </footer>
+      <CompanyFooter locale={locale} query={query} />
     </main>
   );
 }
