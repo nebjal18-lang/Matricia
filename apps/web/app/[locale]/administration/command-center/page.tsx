@@ -14,6 +14,7 @@ import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
 import { adminGlobalState, buildLaunchReadiness } from "@/modules/admin/data/command-center/home-state";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
+import { filterWorkItemsByKind, parseWorkKindFilter, workKindFilterLabel } from "@/modules/admin/data/command-center/work-kind-filter";
 import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
 import { AdminLaunchReadiness, AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
@@ -32,7 +33,7 @@ export default async function AdminCommandCenterPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string; q?: string; actionPage?: string; actionStatus?: string }>;
+  searchParams: Promise<{ organizationId?: string; q?: string; actionPage?: string; actionStatus?: string; type?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -52,6 +53,8 @@ export default async function AdminCommandCenterPage({
   if (query.q?.trim()) currentParams.set("q", query.q.trim());
   if (query.actionPage) currentParams.set("actionPage", query.actionPage);
   if (query.actionStatus) currentParams.set("actionStatus", query.actionStatus);
+  const kindFilter = parseWorkKindFilter(query.type);
+  if (kindFilter) currentParams.set("type", kindFilter);
   const currentQuery = currentParams.size ? `?${currentParams.toString()}` : "";
   const alternate = locale === "fr" ? "ar" : "fr";
   const keyCount = result.status === "success" ? result.dashboard.workItems.length * 2 + result.dashboard.actions.length + 1 : 1;
@@ -88,7 +91,13 @@ export default async function AdminCommandCenterPage({
 
       <div className="client-page admin-command-home">
         {globalState ? <AdminStateBand state={globalState} locale={locale} /> : null}
-        {readiness ? <AdminLaunchReadiness readiness={readiness} locale={locale} /> : null}
+        {readiness && !kindFilter ? <AdminLaunchReadiness readiness={readiness} locale={locale} /> : null}
+        {kindFilter ? (
+          <p className="client-card admin-kind-filter mb-4 p-4">
+            {workKindFilterLabel(kindFilter, locale)}{" "}
+            <a href={`/${locale}/administration/command-center${space.selectedQuery}`}>{fr ? "Voir tous les dossiers" : "عرض كل الملفات"}</a>
+          </p>
+        ) : null}
         {result.status === "error" ? (
           <section id="command-today" aria-label={fr ? "File du jour" : "طابور اليوم"}>
             <Alert variant="destructive">
@@ -104,7 +113,7 @@ export default async function AdminCommandCenterPage({
           </section>
         ) : (
           <CommandCenterPanel
-            dashboard={result.dashboard}
+            dashboard={kindFilter ? { ...result.dashboard, workItems: filterWorkItemsByKind(result.dashboard.workItems, kindFilter) } : result.dashboard}
             query={currentQuery}
             locale={locale}
             m={m}

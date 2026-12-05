@@ -43,7 +43,7 @@ const PATH_TO_SECTION: Array<[RegExp, AdminSectionKey]> = [
   [/^(finance|facturation-clients|approbations-finance|fiscalite-maroc|classification-fiscale|politiques-contrats)(\/|$)/, "finance"],
   [/^(catalogue|questionnaires|diagnostics|demandes|matching|devis|contrats|avenants|missions|jalons|documents|messagerie|litiges|parcours)(\/|$)/, "business"],
   [/^(entreprises|clients|providers|conformite-clients|revues-capacites|qualification|capacite|franchises|territoires|gouvernance|candidatures-franchise|gouvernance-franchise|relances-franchise|invitations-reseau|fusion-organisations|acteurs)(\/|$)/, "companies"],
-  [/^(utilisateurs|notifications|signatures|configuration|confidentialite|anti-abus|clonage|marketing-autopilot|export|support|assistance)(\/|$)/, "administration"],
+  [/^(audit|utilisateurs|notifications|signatures|configuration|confidentialite|anti-abus|clonage|marketing-autopilot|export|support|assistance)(\/|$)/, "administration"],
 ];
 
 export function resolveAdminSection(active: string, path?: string): AdminSectionKey {
@@ -54,6 +54,12 @@ export function resolveAdminSection(active: string, path?: string): AdminSection
     }
   }
   return LEGACY_TO_SECTION[active as AdminLegacyNavKey] ?? "overview";
+}
+
+function withParam(path: string, query: string, key: string, value: string) {
+  const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
+  params.set(key, value);
+  return `${path}?${params.toString()}`;
 }
 
 export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
@@ -74,7 +80,9 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
       href: `${a}/command-center${q}`,
       links: [
         link("today", "command-center", "À traiter aujourd’hui", "للمعالجة اليوم"),
-        link("exceptions", "operations", "Exceptions et opérations", "الاستثناءات والعمليات"),
+        { id: "exceptions", href: withParam(`${a}/command-center`, q, "type", "exceptions"), label: t("Exceptions", "الاستثناءات") },
+        { id: "risk-flags", href: withParam(`${a}/command-center`, q, "type", "signalements"), label: t("Signalements d’abus", "إشارات إساءة الاستخدام") },
+        link("operations", "operations", "Opérations", "العمليات"),
         link("launch", "preparation", "Prêt à lancer ?", "جاهز للإطلاق؟"),
       ],
     },
@@ -142,6 +150,8 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("approvals", "approbations-finance", "Approbations", "المصادقات"),
         link("commissions", "politiques-contrats", "Commissions", "العمولات"),
         link("rewards", "finance/recompenses", "Récompenses", "المكافآت"),
+        { id: "overdue", href: `${a}/finance${q}#cloture`, label: t("Impayés et clôture", "المتأخرات والإقفال") },
+        { id: "pnl", href: `${a}/finance${q}#pnl`, label: t("P&L bibliothèques", "أرباح وخسائر المكتبات") },
         link("costs", "finance/rapprochements-couts", "Rapprochement des coûts", "مطابقة التكاليف"),
         link("tax", "fiscalite-maroc", "Fiscalité Maroc", "الضرائب بالمغرب"),
         link("tax-classification", "classification-fiscale", "Classification fiscale", "التصنيف الضريبي"),
@@ -158,7 +168,8 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("signatures", "signatures", "Signatures", "التوقيعات"),
         link("configuration", "configuration", "Configuration", "التكوين"),
         link("privacy", "confidentialite", "Confidentialité", "الخصوصية"),
-        link("anti-abuse", "anti-abus", "Signalements d’abus", "إشارات إساءة الاستخدام"),
+        link("audit", "audit", "Journal d’audit", "سجل التدقيق"),
+        link("anti-abuse", "anti-abus", "Règles anti-abus", "قواعد مكافحة الإساءة"),
         { id: "sessions", href: sessionsHref, label: t("Sessions", "الجلسات") },
         link("clone", "clonage", "Outils experts : clonage", "أدوات الخبراء: الاستنساخ"),
         link("marketing", "marketing-autopilot", "Outils experts : marketing", "أدوات الخبراء: التسويق"),
