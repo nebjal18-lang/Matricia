@@ -90,11 +90,11 @@ describe("quatre espaces connectés — documentation et nav", () => {
 
   it("aligne client et prestataire sur buildClientNav / buildProviderNav", () => {
     expect(buildClientPrimaryNav({ locale: "fr", selectedQuery: "" })).toHaveLength(9);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "" })).toHaveLength(18);
+    expect(buildClientNav({ locale: "fr", selectedQuery: "" })).toHaveLength(17);
     expect(buildClientNav({ locale: "fr", selectedQuery: "?organizationId=test" }).find((item) => item.key === "memberBoxes")?.href).toBe("/fr/client/boxes/mon-enveloppe?organizationId=test");
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(true);
-    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمشاريع والمهام");
+    expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(false);
+    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمهام");
     expect(buildProviderNav("fr", "")).toHaveLength(9);
     for (const locale of ["fr", "ar"] as const) {
       const nav = buildProviderNav(locale, "?organizationId=test");
@@ -137,7 +137,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
       "client/recompenses",
       "securite/compte",
       "client/diagnostics/evolution",
-      "client/actions",
+      "organisation/approbations",
       "client/contrats",
       "client/recherche",
       "client/portefeuille",

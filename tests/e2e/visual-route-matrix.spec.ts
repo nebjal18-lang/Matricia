@@ -30,6 +30,8 @@ const checkedLinks = new Map<string, string>();
 const legacyRedirects: Record<string, string> = {
   "sous-traitant/achats": "sous-traitant/mode-client",
   "sous-traitant/questionnaires": "sous-traitant/qualification",
+  // Former client action page: the inbox now lives on the home page (#a-traiter).
+  "client/actions": "tableau-de-bord",
 };
 
 async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string, query: Record<string, string> = {}) {

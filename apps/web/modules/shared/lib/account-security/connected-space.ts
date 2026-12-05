@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 
 /** Account security is available before an organization or a workspace role exists. */
 export async function resolveConnectedSpace(input: { locale: Locale; organizationId?: string | undefined; allowDirectoryFailure?: boolean }) {
@@ -21,5 +22,5 @@ export async function resolveConnectedSpace(input: { locale: Locale; organizatio
   const organization = selectedOrganizationId ? await client.from("organizations").select("display_name").eq("id",selectedOrganizationId).maybeSingle() : null;
   if (organization?.error && !input.allowDirectoryFailure) throw new Error("WORKSPACE_CONTEXT_UNAVAILABLE");
   if (organization?.error) return { status: "success" as const, selectedOrganizationId, selectedQuery: selectedOrganizationId ? `?organizationId=${encodeURIComponent(selectedOrganizationId)}` : "", organizationName: null, userEmail: auth.user.email ?? null, directoryUnavailable: true };
-  return { status: "success" as const, selectedOrganizationId, selectedQuery: selectedOrganizationId ? `?organizationId=${encodeURIComponent(selectedOrganizationId)}` : "", organizationName: organization?.data?.display_name ?? null, userEmail: auth.user.email ?? null, directoryUnavailable: false };
+  return { status: "success" as const, selectedOrganizationId, selectedQuery: selectedOrganizationId ? `?organizationId=${encodeURIComponent(selectedOrganizationId)}` : "", organizationName: organization?.data?.display_name ? organizationDisplayLabel(organization.data.display_name, input.locale) : null, userEmail: auth.user.email ?? null, directoryUnavailable: false };
 }

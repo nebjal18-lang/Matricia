@@ -20,7 +20,7 @@ export function ClientApprovalsPanel({
   result?: ClientApprovalPage;
   organizationId?: string | null;
 }) {
-  const href = (page = 1) => `/${locale}/client/actions?${new URLSearchParams({ ...(organizationId ? { organizationId } : {}), approvalPage: String(page) })}`;
+  const href = (page = 1) => `/${locale}/organisation/approbations?${new URLSearchParams({ ...(organizationId ? { organizationId } : {}), approvalPage: String(page) })}`;
   if (result && result.status !== "success") {
     const text = result.status === "organization_required" ? messages.organizationRequired : result.status === "unauthenticated" ? messages.unauthenticated : result.status === "forbidden" ? messages.forbiddenLoad : messages.unavailable;
     return <section className="client-card space-y-3" aria-labelledby="client-approvals"><h2 id="client-approvals">{messages.title}</h2><p role="alert">{text}</p>

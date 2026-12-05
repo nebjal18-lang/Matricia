@@ -19,7 +19,7 @@ export function EvidenceFields({ m, context, unavailable, locale = "fr" }: { loc
       {groups.map(group => <fieldset key={group.name} className="space-y-2"><legend className="font-medium">{group.title}</legend>
         {group.rows.length ? group.rows.map(row => <label key={row.id} className="flex min-h-11 items-start gap-3 break-words"><input type="checkbox" name={group.name} value={row.id} className="mt-1" /><span dir="auto">{row.name}{"version" in row ? ` · ${ar ? "النسخة" : "Version"} ${row.version}` : ""}</span></label>) : <p className="text-sm text-muted-foreground">{ar ? "لا توجد مصادر قابلة للإرفاق في هذه الفئة." : "Aucune source réutilisable dans cette catégorie."}</p>}
       </fieldset>)}
-      <p className="text-sm">{ar ? "تُستخرج البصمة والنسخة من المصدر في الخادم، دون تغيير المحتوى الأصلي." : "L’empreinte et la version sont déterminées côté serveur à partir de l’original, qui reste inchangé."}</p>
+      <p className="text-sm">{ar ? "تُستخرج البصمة والنسخة من المصدر في الخادم، دون تغيير المحتوى الأصلي." : "Le document original reste inchangé."}</p>
       <Link className="underline" href={`/${locale}/${context.party === "provider" ? "sous-traitant" : "client"}/documents?organizationId=${context.organizationId}`}>{ar ? "فتح الخزنة لإضافة قطعة أو متابعة فحصها" : "Ouvrir le coffre pour déposer une pièce ou suivre sa vérification"}</Link>
       <label className="flex min-h-11 items-start gap-3"><input name="confirmDocumentSharing" type="checkbox" className="mt-1" /><span className="text-sm">{ar ? "أؤكد إرفاق المصادر المختارة وفق مستوى الرؤية المحدد." : "Je confirme le rattachement des sources sélectionnées selon la visibilité choisie."}</span></label>
     </> : null}

@@ -3632,7 +3632,7 @@ button.client-cta {
   padding: 12px 0;
   border-top: 1px solid var(--client-line);
 }
-.diag-hub-history a {
+.diag-hub-history a:not(.client-cta) {
   display: inline-flex;
   align-items: center;
   gap: 6px;

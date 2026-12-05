@@ -86,7 +86,7 @@ export function SecurityBoard({
             </li>
             <li id="telephone">
               <span className="client-feed-icon" data-tone="sky"><Smartphone className="size-4" aria-hidden /></span>
-              <span><strong>{c.recoveryPhone}</strong><small>{locale === "ar" ? "يُدار مع عامل التحقق القوي أدناه" : "Géré avec le second facteur ci-dessous"}</small></span>
+              <span><strong>{c.recoveryPhone}</strong><small>{locale === "ar" ? "يُدار مع عامل التحقق القوي أدناه" : "Géré avec le code de vérification ci-dessous"}</small></span>
               <Link href={`/${locale}/securite/compte${query}`} className="client-text-link">{c.manageMethod}</Link>
             </li>
           </ul>
