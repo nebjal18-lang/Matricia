@@ -60,17 +60,3 @@ export function resolveLegalPublication(input: { company?: { revisionId: string;
   const ref = input.company ? input.company.revisionId : legalPublicationFields.some(key => fromEnv[key]) ? "ENV" : "SAMPLE";
   return { values, missing: [], ready: !usedSample, ref, sample: usedSample };
 }
-
-/** Server loader: never throws; an unreachable configuration falls back to env and the sample. */
-export async function loadLegalPublication(env: Record<string, string | undefined> = process.env): Promise<LegalPublication> {
-  let company: { revisionId: string; settings: Record<string, string> } | null = null;
-  if (env.SUPABASE_SERVICE_ROLE_KEY && env.NEXT_PUBLIC_SUPABASE_URL) {
-    try {
-      const { loadActiveCompanyRevision } = await import("@/modules/shared/lib/platform-configuration/repository");
-      company = await loadActiveCompanyRevision();
-    } catch {
-      company = null;
-    }
-  }
-  return resolveLegalPublication({ company, env });
-}

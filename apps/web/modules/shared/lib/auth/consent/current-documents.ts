@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getLegalDocument } from "@/modules/public/data/legal/documents";
-import { loadLegalPublication, resolveLegalPublication, type LegalPublication } from "@/modules/public/data/legal/publication";
+import { resolveLegalPublication, type LegalPublication } from "@/modules/public/data/legal/publication";
+import { loadLegalPublication } from "@/modules/public/data/legal/publication-loader";
 import { getSupabaseAdminClient } from "@/modules/shared/lib/supabase/admin";
 import { TERMS_VERSION,PRIVACY_VERSION } from "../legal-consent";
 export const currentSetSchema=z.object({id:z.string().uuid(),terms_version:z.string(),privacy_version:z.string(),locale:z.enum(["fr","ar"]),source_hash:z.string().regex(/^[0-9a-f]{64}$/u),publication_ref:z.string().optional()});
