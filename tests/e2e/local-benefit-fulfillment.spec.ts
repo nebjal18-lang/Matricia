@@ -22,9 +22,13 @@ for(const locale of['fr','ar']as const){
    // minute, schedule that minute and wait at most fifteen real seconds.
    const now=Date.now(),minute=Math.floor(now/60_000)*60_000,scheduled=now-minute>45_000?minute+60_000:minute;
    await article.locator('input[name="scheduledFor"]').fill(localMinute(scheduled));await article.locator('textarea[name="reason"]').fill('TEST local appointment agreed for this synthetic service');await confirm(article);
+   await expect(article.locator('input[name="scheduledFor"]')).toHaveValue(localMinute(scheduled));
    await article.getByRole('button',{name:ar?'حفظ الموعد':'Enregistrer le rendez-vous',exact:true}).click();await status(article,ar?'تم حفظ الموعد.':'Le rendez-vous est enregistré.');
-   while(Date.now()<scheduled)await op.waitForTimeout(Math.min(1000,scheduled-Date.now()));
-   await op.reload();article=card(op);await article.locator('textarea[name="reason"]').fill('TEST actual local start of the synthetic execution');await confirm(article);await article.getByRole('button',{name:ar?'بدء التنفيذ':'Commencer l’exécution',exact:true}).click();await status(article,ar?'بدأ التنفيذ.':'L’exécution a commencé.');
+   // A minute-precision appointment becomes eligible only after the server clock crosses it.
+   while(Date.now()<scheduled+1500)await op.waitForTimeout(Math.min(1000,scheduled+1500-Date.now()));
+   await op.reload();article=card(op);await article.locator('textarea[name="reason"]').fill('TEST actual local start of the synthetic execution');await confirm(article);await article.getByRole('button',{name:ar?'بدء التنفيذ':'Commencer l’exécution',exact:true}).click();
+   try{await expect(article.getByRole('button',{name:ar?'تقديم التقرير للعميل':'Soumettre le compte rendu au client',exact:true})).toBeVisible({timeout:20_000});}
+   catch{const alerts=await article.getByRole('alert').allTextContents();throw Error(alerts.length?`BENEFIT_START_UI_ERROR:${alerts.join(' | ')}`:'BENEFIT_START_NOT_ADVANCED');}
    const submitReport=async(label:string)=>{await op.reload();article=card(op);await article.locator('textarea[name="summary"]').fill(`TEST ${label}: synthetic consultation and independent receipt exercise only`);await article.locator('input[name="reference"]').fill(`TEST_${locale.toUpperCase()}_${label}`);await confirm(article);await article.getByRole('button',{name:ar?'تقديم التقرير للعميل':'Soumettre le compte rendu au client',exact:true}).click();await status(article,ar?'تم تقديم التقرير إلى العميل للتأكيد.':'Le compte rendu est soumis à la réception du client.');};
    await submitReport('INITIAL_REPORT');
    await owner.goto(clientUrl);let receipt=card(owner);await expect(receipt).toBeVisible();await receipt.locator('textarea[name="reason"]').fill('TEST independent client requests a correction before acceptance');await confirm(receipt);await receipt.getByRole('button',{name:ar?'طلب استكمال':'Demander un complément',exact:true}).click();await status(receipt,ar?'تم حفظ الرفض؛ تبقى الخدمة قيد التنفيذ.':'Le refus est enregistré ; la prestation reste en cours.');

@@ -32,8 +32,8 @@ describe("Provider notification callers retain authorized organization context",
   it.each(["fr","ar"])("keeps an explicit notification refusal precise and does not render editable preferences in %s",async locale=>{
     mocks.notifications.mockResolvedValue({status:"error",reason:"FORBIDDEN"});
     const html=renderToStaticMarkup(await SettingsPage({params:Promise.resolve({locale}),searchParams:Promise.resolve({organizationId:selected})}));
-    expect(mocks.notifications).toHaveBeenCalledExactlyOnceWith(locale,selected);expect(html).toContain('data-workspace-failure="FORBIDDEN"');
-    expect(html).toContain(locale==="ar"?"الوصول إلى هذه الوظيفة غير مسموح":"Accès non autorisé à cette fonction");expect(html).not.toContain('name="deliveryMode"');
+    expect(mocks.notifications).toHaveBeenCalledExactlyOnceWith(locale,selected);expect(html).toContain('data-error-reason="FORBIDDEN"');
+    expect(html).toContain(locale==="ar"?"الوصول غير مسموح":"Accès non autorisé");expect(html).not.toContain('name="deliveryMode"');
   });
   it.each(["fr","ar"])("does not fall back to the first employer when notification context is absent in %s",async locale=>{
     mocks.space.mockResolvedValue({...space,selectedOrganizationId:null,selectedQuery:""});

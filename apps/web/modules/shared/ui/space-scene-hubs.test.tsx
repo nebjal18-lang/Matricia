@@ -9,22 +9,27 @@ describe("Version A scene hero on identity hubs", () => {
     expect(hero).toContain("/scenes/arch-city.png");
   });
 
-  it("active sceneHero sur les hubs Client / Provider / Franchise prioritaires", async () => {
-    const files = await Promise.all([
-      readFile(new URL("../../../app/[locale]/organisation/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/client/demandes/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/franchise/accueil/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/franchise/perimetre/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/franchise/finance/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../client/screens/dashboard.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/administration/providers/[organizationId]/identite/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../../app/[locale]/administration/conformite-clients/[caseId]/identite/page.tsx", import.meta.url), "utf8"),
+  it("réserve le héros photo aux pages d’accueil et aux fiches identité", async () => {
+    const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+    const withHero = await Promise.all([
+      read("../../../app/[locale]/franchise/accueil/page.tsx"),
+      read("../../client/screens/dashboard.tsx"),
+      read("../../../app/[locale]/administration/providers/[organizationId]/identite/page.tsx"),
+      read("../../../app/[locale]/administration/conformite-clients/[caseId]/identite/page.tsx"),
     ]);
-    for (const source of files) {
-      expect(source).toMatch(/sceneHero|SpaceSceneHero/);
-    }
-    expect(files[5]).toContain("SpaceSceneHero");
-    expect(files[5]).toContain("client-home-scene-hero");
+    for (const source of withHero) expect(source).toMatch(/sceneHero|SpaceSceneHero/);
+    expect(withHero[1]).toContain("client-home-scene-hero");
+    // Working pages share the standard header so every space reads the same way.
+    const standard = await Promise.all([
+      read("../../../app/[locale]/organisation/page.tsx"),
+      read("../../../app/[locale]/client/demandes/page.tsx"),
+      read("../../../app/[locale]/sous-traitant/identite/page.tsx"),
+      read("../../../app/[locale]/sous-traitant/missions/page.tsx"),
+      read("../../../app/[locale]/sous-traitant/devis/page.tsx"),
+      read("../../../app/[locale]/franchise/perimetre/page.tsx"),
+      read("../../../app/[locale]/franchise/finance/page.tsx"),
+    ]);
+    for (const source of standard) expect(source).not.toMatch(/sceneHero/);
   });
 
   it("expose sceneHero dans les shells partagés", async () => {

@@ -16,7 +16,7 @@ function snapshot(overrides: Partial<Extract<ProviderHomeSnapshot, { status: "su
   return {
     status: "success", stage: "new", counts, blockers: [], organizationName: "Studio Atlas", organizationId: "org",
     consultations: [], capacity: { status: "AVAILABLE", domains: "—", zones: "—" }, reputation: { published: 0, latest: null },
-    qualification: null, matriciaBalance: null, ...overrides,
+    qualification: null, matriciaBalance: null, profileComplete: true, treatItems: [], ...overrides,
   };
 }
 const render = (snap: ProviderHomeSnapshot, locale: "fr" | "ar" = "fr") =>

@@ -91,7 +91,7 @@ export default async function AdminNetworkInvitationsPage({
             : "لا دعوات شبكة ظاهرة حالياً. ينشئها صاحب الامتياز من مساحته."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={fr ? "Invitations réseau" : "دعوات الشبكة"}>
           <table className="admin-table w-full text-sm">
             <thead>
               <tr>

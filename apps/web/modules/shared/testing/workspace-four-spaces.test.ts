@@ -94,7 +94,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
     expect(buildClientNav({ locale: "fr", selectedQuery: "?organizationId=test" }).find((item) => item.key === "memberBoxes")?.href).toBe("/fr/client/boxes/mon-enveloppe?organizationId=test");
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(true);
-    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المحفظة");
+    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمشاريع والمهام");
     expect(buildProviderNav("fr", "")).toHaveLength(9);
     for (const locale of ["fr", "ar"] as const) {
       const nav = buildProviderNav(locale, "?organizationId=test");

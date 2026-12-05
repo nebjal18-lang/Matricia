@@ -26,10 +26,11 @@ export function visualRouteInventory() {
       .filter((segment) => !/^\(.+\)$/.test(segment));
     const route = segments.join("/");
     const dynamic = segments.some((segment) => /^\[.+\]$/.test(segment));
-    const space = route.startsWith("administration/") ? "admin"
-      : route.startsWith("client/") ? "client"
-      : route.startsWith("sous-traitant/") ? "provider"
-      : route.startsWith("franchise/") ? "franchise"
+    const space = route === "franchise" || route === "franchise/candidature" ? "public"
+      : route === "administration" || route.startsWith("administration/") ? "admin"
+      : route === "client" || route.startsWith("client/") ? "client"
+      : route === "sous-traitant" || route.startsWith("sous-traitant/") ? "provider"
+      : route === "franchise" || route.startsWith("franchise/") ? "franchise"
       : file.includes(`${sep}(public)${sep}`) || ["connexion", "indisponible", "rejoindre-reseau"].includes(route) ? "public" : "shared";
     return { route, space, dynamic, file: relative(resolve(pageRoot, "../../../.."), file).split(sep).join("/") };
   });

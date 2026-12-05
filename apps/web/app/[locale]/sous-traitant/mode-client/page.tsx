@@ -30,8 +30,8 @@ export default async function ProviderModeClientPage({
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/mode-client` }));
   const ar = locale === "ar";
   const copy = ar
-    ? { title: "شراء خدمات (وضع العميل)", lead: "يمكن لمؤسستكم أيضاً شراء خدمات على ماتريسيا بنفس الحساب ونفس الفريق.", current: "مؤسستكم", switch: "فتح وضع العميل", request: "شراء خدمات لمؤسستكم", pending: "طلب تفعيل وضع العميل قيد الدراسة.", isolated: "تبقى استشاراتكم وعروضكم المهنية في فضاء مقدم الخدمات.", stay: "البقاء في فضاء مقدم الخدمات", none: "لا توجد مؤسسة نشطة لهذا الطلب." }
-    : { title: "Acheter des services (Mode Client)", lead: "Votre entreprise peut aussi acheter des services sur Matricia, avec le même compte et la même équipe.", current: "Votre entreprise", switch: "Ouvrir le Mode Client", request: "Acheter des services pour votre entreprise", pending: "Votre demande d’activation du Mode Client est en cours d’examen.", isolated: "Vos consultations et devis professionnels restent dans l’espace prestataire.", stay: "Rester dans l’espace prestataire", none: "Aucune entreprise active pour cette demande." };
+    ? { title: "شراء خدمات (وضع العميل)", lead: "يمكن لمؤسستكم أيضاً شراء خدمات على ماتريسيا بنفس الحساب ونفس الفريق.", current: "مؤسستكم", switch: "فتح وضع العميل", request: "شراء خدمات لمؤسستكم", pending: "طلب تفعيل وضع العميل قيد الدراسة.", isolated: "تبقى استشاراتكم وعروضكم المهنية في فضاء مقدم الخدمات.", stay: "البقاء في فضاء مقدم الخدمات", none: "لا توجد مؤسسة نشطة لهذا الطلب.", activeRole: "دوركم الحالي", providerRole: "مقدّم خدمة", clientReady: "وضع العميل مفعّل لهذه المؤسسة.", purchases: "فتح مشترياتي", stayOrg: "تبقى المؤسسة نفسها عند التبديل." }
+    : { title: "Acheter des services (Mode Client)", lead: "Votre entreprise peut aussi acheter des services sur Matricia, avec le même compte et la même équipe.", current: "Votre entreprise", switch: "Ouvrir le Mode Client", request: "Acheter des services pour votre entreprise", pending: "Votre demande d’activation du Mode Client est en cours d’examen.", isolated: "Vos consultations et devis professionnels restent dans l’espace prestataire.", stay: "Rester dans l’espace prestataire", none: "Aucune entreprise active pour cette demande.", activeRole: "Votre rôle actuel", providerRole: "Prestataire", clientReady: "Le Mode Client est activé pour cette entreprise.", purchases: "Ouvrir mes achats", stayOrg: "Votre entreprise reste la même quand vous changez de mode." };
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
@@ -59,6 +59,7 @@ export default async function ProviderModeClientPage({
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="modeClient" title={copy.title} lead={copy.lead}>
       <main className="client-page provider-mode-client">
+        <p role="status" className="client-card"><strong>{copy.activeRole} :</strong> {copy.providerRole}{hasClient ? ` · Client` : ""} — {copy.stayOrg}</p>
         <section className="client-board client-board-compare">
           <article className="client-card">
             <header><h2>{copy.current}</h2></header>
@@ -68,7 +69,13 @@ export default async function ProviderModeClientPage({
           <article className="client-card">
             <header><h2>{copy.request}</h2></header>
             {hasClient ? (
-              <Link href={clientHref} className="client-cta">{copy.switch}</Link>
+              <>
+                <p role="status">{copy.clientReady}</p>
+                <div className="client-offer-actions">
+                  <Link href={clientHref} className="client-cta">{copy.switch}</Link>
+                  <Link href="#achats" className="client-ghost-link">{copy.purchases}</Link>
+                </div>
+              </>
             ) : pending ? (
               <p role="status">{copy.pending}</p>
             ) : organizationId ? (

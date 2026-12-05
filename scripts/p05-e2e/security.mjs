@@ -1,12 +1,17 @@
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { chmod, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
+// Resolve Windows tools from System32 so a same-named binary earlier on PATH
+// (Git Bash ships a coreutils `whoami`) can neither break nor spoof ACL checks.
+const windowsTool = (name) => join(process.env.SystemRoot ?? "C:\\Windows", "System32", name);
 const CHILD_ENV_ALLOWLIST = new Set([
   "E2E_LOCAL_AUTO_CONFIG",
   "CI", "E2E_LOCAL_ISOLATED", "E2E_LOCAL_PROJECT_ID", "COREPACK_HOME", "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH", "PLAYWRIGHT_VIDEO", "COLORTERM", "ComSpec", "FORCE_COLOR", "HOME", "HOMEDRIVE", "HOMEPATH", "LANG", "LOCALAPPDATA",
+  "MATRICIA_DEMO_ACCESS_ENABLED",
   "NO_COLOR", "NUMBER_OF_PROCESSORS", "OS", "PATH", "PATHEXT", "ProgramData", "ProgramFiles", "ProgramFiles(x86)",
   "SystemDrive", "SystemRoot", "TEMP", "TERM", "TMP", "USERPROFILE", "windir",
 ]);
@@ -48,7 +53,7 @@ export async function validateFreshManifest(manifest, config, now = Date.now()) 
 }
 
 async function windowsIdentity() {
-  const { stdout } = await execFileAsync("whoami.exe", ["/user", "/fo", "csv", "/nh"], { windowsHide: true });
+  const { stdout } = await execFileAsync(windowsTool("whoami.exe"), ["/user", "/fo", "csv", "/nh"], { windowsHide: true });
   const match = stdout.match(/^"([^"]+)","(S-(?:\d+-)+\d+)"/);
   if (!match) throw new Error("Unable to resolve the Windows owner SID");
   return { name: match[1], sid: match[2] };
@@ -56,8 +61,8 @@ async function windowsIdentity() {
 
 async function setWindowsAcl(path, owner, directory) {
   const inheritance = directory ? "(OI)(CI)F" : "F";
-  await execFileAsync("icacls.exe", [path, "/inheritance:r", "/grant:r", `*${owner.sid}:${inheritance}`, `*S-1-5-18:${inheritance}`], { windowsHide: true });
-  const { stdout } = await execFileAsync("icacls.exe", [path], { windowsHide: true });
+  await execFileAsync(windowsTool("icacls.exe"), [path, "/inheritance:r", "/grant:r", `*${owner.sid}:${inheritance}`, `*S-1-5-18:${inheritance}`], { windowsHide: true });
+  const { stdout } = await execFileAsync(windowsTool("icacls.exe"), [path], { windowsHide: true });
   validateWindowsAclOutput(stdout, owner);
 }
 

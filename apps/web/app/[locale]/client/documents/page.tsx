@@ -15,6 +15,18 @@ import { DocumentVaultPanel } from "@/modules/client/screens/documents/document-
 import { DocumentsBoard, SpaceActions } from "@/modules/client/screens/spaces/boards";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 
+/** Documents not bound to a dossier show their nature, never the raw type code. */
+function documentTypeLabel(type: string, locale: string): string {
+  const fr = locale !== "ar";
+  const labels: Record<string, [string, string]> = {
+    REGISTRATION_DOCUMENT: ["Document d’immatriculation", "وثيقة التسجيل"],
+    REPRESENTATIVE_AUTHORITY: ["Pouvoir du représentant", "تفويض الممثل"],
+    TAX_DOCUMENT: ["Document fiscal", "وثيقة جبائية"],
+  };
+  const label = labels[type];
+  return label ? label[fr ? 0 : 1] : fr ? "Document de l’organisation" : "وثيقة المؤسسة";
+}
+
 export default async function Page({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?:string; q?:string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -46,7 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return {
       id: document.id,
       title: document.fileName,
-      folder: target?.label ?? document.type,
+      folder: target?.label ?? documentTypeLabel(document.type, locale),
       status: !ready ? state : expired ? (locale === "ar" ? "منتهي الصلاحية" : "Expiré") : binding ? (locale === "ar" ? "مشترك" : "Partagé") : value.bindings.some((item)=>item.documentId===document.id&&item.revokedAt) ? (locale==="ar"?"مشاركة ملغاة":"Partage révoqué") : (locale === "ar" ? "خاص" : "Privé"),
       access: locale === "ar" ? "الأشخاص المخوّلون" : "Personnes habilitées",
       href: !ready || expired ? `/${locale}/client/onboarding${space.selectedQuery}` : `/api/client/documents/${document.id}`,
@@ -58,7 +70,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <ClientAppShell languagePath={`/${locale}/client/documents?${new URLSearchParams({organizationId:space.selectedOrganizationId,q:query.q??"",page:String(page)})}`} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="documents" title={c.docsTitle} lead={c.docsLead} kicker={c.kicker} actions={<SpaceActions href={`/${locale}/client/onboarding${space.selectedQuery}`} label={c.addDoc} />}>
       {result.status==='error'?<p role="alert" className="client-card">{locale==='fr'?(result.reason==='FORBIDDEN'?'Vous ne disposez pas des droits pour ce coffre.':'Le coffre est momentanément indisponible. Réessayez.'):(result.reason==='FORBIDDEN'?'لا تملكون صلاحية الوصول إلى الخزنة.':'الخزنة غير متاحة مؤقتاً. حاولوا مجدداً.')}</p>:<>
       {reuseResult.error || !reuse.success ? <p role="alert">{locale === "fr" ? "Les demandes d’autorisation sont momentanément indisponibles. Vérifiez vos droits et votre authentification renforcée." : "طلبات الإذن غير متاحة مؤقتاً. تحققوا من الصلاحيات والمصادقة المعززة."}</p> : <AdminReusePanel locale={locale} requests={pendingReuse} keys={Object.fromEntries(pendingReuse.map(request => [request.id, randomUUID()]))} />}
-      <form method="get" className="flex flex-wrap items-end gap-3"><input type="hidden" name="organizationId" value={space.selectedOrganizationId}/><label>{locale === "fr" ? "Rechercher dans tout le coffre" : "البحث في الخزنة كاملة"}<input name="q" defaultValue={query.q} maxLength={200} className="block min-h-11 border p-2"/></label><button className="min-h-11 rounded-md border px-4">{locale === "fr" ? "Rechercher" : "بحث"}</button><Link href={space.selectedQuery}>{locale === "fr" ? "Réinitialiser" : "إعادة التعيين"}</Link><p>{result.value.total} {locale === "fr" ? "document(s) correspondant(s)" : "مستند مطابق"}</p></form>
+      <form method="get" role="search" className="client-card flex flex-wrap items-end gap-3"><input type="hidden" name="organizationId" value={space.selectedOrganizationId}/><label className="client-field grow">{locale === "fr" ? "Rechercher dans tout le coffre" : "البحث في الخزنة كاملة"}<input type="search" name="q" defaultValue={query.q} maxLength={200} className="block w-full border"/></label><button type="submit" className="client-filter-submit">{locale === "fr" ? "Rechercher" : "بحث"}</button>{query.q ? <Link href={space.selectedQuery} className="client-text-link min-h-11 inline-flex items-center">{locale === "fr" ? "Réinitialiser" : "إعادة التعيين"}</Link> : null}<p className="client-result-count basis-full">{result.value.total} {locale === "fr" ? (result.value.total === 1 ? "document correspondant" : "documents correspondants") : "مستند مطابق"}</p></form>
       <DocumentsBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} documents={documents} toHandle={documents.filter((item) => item.tone === "peach").map((item) => ({ id: item.id, title: item.title, href: item.href, tone: item.tone, action: "examine" as const }))}>
         {value ? <DocumentVaultPanel locale={locale} data={value} keys={{ link: randomUUID(), revoke: Object.fromEntries(value.bindings.map((binding) => [binding.id, randomUUID()])) }} /> : null}
       </DocumentsBoard>

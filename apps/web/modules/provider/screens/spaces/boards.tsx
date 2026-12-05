@@ -20,6 +20,7 @@ import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
 import { resolveProviderHomeView, type ProviderHomeView } from "@/modules/provider/data/home/stage";
 import { QualificationOverview } from "@/modules/provider/screens/qualification/qualification-overview";
 import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeRestricted, ProviderHomeUnlocks, ProviderHomeWeek } from "@/modules/provider/screens/home/home-sections";
+import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const providerServiceDomainCodes: Record<string, readonly [string, string]> = {
@@ -105,7 +106,7 @@ function TabLink({ href, current, children }: { href: string; current: boolean; 
 }
 
 function Cta({ href, children, soft = false }: { href: string; children: ReactNode; soft?: boolean }) {
-  return <Link href={href} className={soft ? "client-soft-link" : "client-ghost-link"}>{children}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>;
+  return <HashAwareLink href={href} className={soft ? "client-soft-link" : "client-ghost-link"}>{children}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></HashAwareLink>;
 }
 
 const treatIcons = [ClipboardList, FileText, Paperclip, CheckSquare] as const;
@@ -140,19 +141,24 @@ export function ProviderHomeBoard({
 }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
-  const live = actionItems !== undefined || !canApplyProviderSpaceDemo();
-  const liveTreat = toProviderPriorityRows((actionItems ?? []).slice(0, 4), locale, query).map((row, index) => ({
+  const live = actionItems !== undefined || snapshot !== undefined || !canApplyProviderSpaceDemo();
+  // Treat-now is exclusively domain-backed (snapshot invitations/quotes). Ignoring actionItems
+  // prevents dual-role demos from injecting admin command-center rows after Suspense resolves.
+  void actionItems;
+  const domainTreatSource = snapshot?.status === "success" ? snapshot.treatItems : [];
+  const liveTreat = toProviderPriorityRows(domainTreatSource.slice(0, 4), locale, query).map((row, index) => ({
     id: row.id,
     title: row.title,
     badge: treatBadge(row.situation, locale),
     detail: row.dossier,
     href: row.href,
+    situation: row.situation,
     tone: treatTone(row.situation),
     icon: treatIcons[index] ?? FileText,
   }));
   const treatRows = live
     ? liveTreat
-    : demo.treat.map((item, index) => ({ ...item, icon: treatIcons[index] ?? FileText }));
+    : demo.treat.map((item, index) => ({ ...item, situation: "CONSULTATION" as const, icon: treatIcons[index] ?? FileText }));
   const consultRows = live
     ? (snapshot?.status === "success" ? snapshot.consultations : [])
     : demo.consultations;
@@ -160,6 +166,18 @@ export function ProviderHomeBoard({
     ? (snapshot?.status === "success" ? snapshot.capacity : { status: c.capacityUnset, domains: c.capacityUnset, zones: c.capacityUnset })
     : demo.capacity;
   const capacityStatus = capacityStatusLabel(capacity.status, locale, c.capacityUnset);
+  const treatSeeAllHref = (() => {
+    const situations = new Set(treatRows.map((row) => row.situation));
+    if (situations.has("MILESTONE") || situations.has("DELIVERABLE_REJECTED") || situations.has("CONTRACT")) {
+      return `/${locale}/sous-traitant/missions${query}`;
+    }
+    if (situations.has("DOCUMENT")) return `/${locale}/sous-traitant/documents${query}`;
+    if (situations.has("INVOICE")) return `/${locale}/sous-traitant/facturation${query}`;
+    if (situations.has("QUOTE_DRAFT") || situations.has("QUOTE_DUE")) {
+      return `/${locale}/sous-traitant/devis${providerSearchQuery(query, { tab: "drafts" })}`;
+    }
+    return `/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "answer" })}`;
+  })();
   const view: ProviderHomeView = snapshot === undefined ? "qualified" : resolveProviderHomeView(snapshot);
   const progress = snapshot?.status === "success" ? snapshot.qualification ?? null : null;
   const counts: ProviderHomeCounts = snapshot?.counts ?? { consultationsDue: null, quotesInProgress: null, activeMissions: null, deliverablesDue: null, invoicesOutstanding: null };
@@ -191,7 +209,7 @@ export function ProviderHomeBoard({
             <h2 id="provider-treat-now"><Zap aria-hidden className="size-4" />{c.treatNow}</h2>
             <p>{c.treatLead}</p>
           </div>
-          <Link href={`/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "answer" })}`} className="client-text-link">{c.seeAll} →</Link>
+          {treatRows.length > 0 ? <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link> : null}
         </header>
         <div className="provider-treat">
           {treatRows.length === 0 ? <p role="status">{c.treatEmpty}</p> : treatRows.map((item) => {
@@ -250,7 +268,7 @@ export function ProviderHomeBoard({
             <li><span><strong>{c.domains}</strong><small>{capacity.domains}</small></span></li>
             <li><span><strong>{c.zones}</strong><small>{capacity.zones}</small></span></li><li><span><strong>{c.modalities}</strong><small>{"modalities"in capacity?String(capacity.modalities??c.capacityUnset):c.capacityUnset}</small></span></li>
           </ul>
-          <Cta href={`/${locale}/sous-traitant/qualification${query}#capacite`} soft>{c.refresh}</Cta>
+          <Cta href={`/${locale}/sous-traitant/qualification${query}#capacite`}>{c.refresh}</Cta>
         </article>
         <article className="client-card provider-reputation-card">
           <header><h2><Star aria-hidden className="size-4" />{c.reputation}</h2></header>
@@ -299,6 +317,7 @@ export function QualificationBoard({ locale, query, dashboard }: { locale: Local
         { id: "services", title: c.checkServices, status: servicesReady ? c.statusSent : c.statusOpen, tone: servicesReady ? "mint" : "peach", href: `/${locale}/sous-traitant/services${query}`, action: "open" as const },
         { id: "capacity", title: c.checkCapacity, status: capacityReady ? c.statusSent : c.statusOpen, tone: capacityReady ? "mint" : "peach", href: `/${locale}/sous-traitant/qualification${query}#capacite`, action: capacityReady ? "open" : "complete" },
         { id: "docs", title: c.checkDocs, status: docsReady ? c.statusSent : c.statusOpen, tone: docsReady ? "mint" : "peach", href: `/${locale}/sous-traitant/documents${query}`, action: docsReady ? "open" : "complete" },
+        { id: "questionnaire", title: c.checkQuestionnaire, status: c.statusWaitPublish, tone: "violet" as const, href: `/${locale}/sous-traitant/questionnaires${query}`, action: "open" as const },
         { id: "decision", title: c.checkDecision, status: c.statusReview, tone: "violet" as const, href: `/${locale}/sous-traitant/qualification${query}`, action: "open" as const },
       ]
     : demo.checklist;
@@ -811,18 +830,53 @@ export function ProviderDocumentsBoard({
               <input id="provider-doc-search" name="q" defaultValue={search} placeholder={c.searchDoc} />
             </form>
           </header>
+          <div className="client-table-tools">
+            <p className="admin-result-count" role="status">
+              {loadError
+                ? c.docsLoadError
+                : locale === "ar"
+                  ? `${rows.length} وثيقة`
+                  : `${rows.length} document${rows.length > 1 ? "s" : ""}`}
+            </p>
+            <nav aria-label={locale === "ar" ? "صفحات الوثائق" : "Pages des documents"}>
+              {page > 1 ? (
+                <Link href={pageHref(page - 1)} className="client-ghost-link">
+                  {locale === "ar" ? "السابق" : "Précédente"}
+                </Link>
+              ) : null}{" "}
+              {page > 1 || hasMore ? (
+                <span>
+                  {locale === "ar" ? "الصفحة" : "Page"} {page}
+                </span>
+              ) : null}{" "}
+              {hasMore ? (
+                <Link href={pageHref(page + 1)} className="client-ghost-link">
+                  {locale === "ar" ? "التالي" : "Suivante"}
+                </Link>
+              ) : null}
+            </nav>
+          </div>
           {loadError ? <p role="alert">{c.docsLoadError}</p> : null}
-          <nav aria-label={locale==="ar"?"صفحات الوثائق":"Pages des documents"}>{page>1?<Link href={pageHref(page-1)} className="client-ghost-link">{locale==="ar"?"السابق":"Précédente"}</Link>:null} <span>{locale==="ar"?"الصفحة":"Page"} {page}</span> {hasMore?<Link href={pageHref(page+1)} className="client-ghost-link">{locale==="ar"?"التالي":"Suivante"}</Link>:null}</nav>
-          {!loadError && rows.length === 0 ? <p role="status">{c.docsEmpty}</p> : null}
+          {!loadError && rows.length === 0 ? (
+            <div role="status" className="admin-empty-card">
+              <p>{needle || view !== "all" ? (locale === "ar" ? "لا نتيجة لهذه التصفية." : "Aucun résultat pour ces filtres.") : c.docsEmpty}</p>
+              {needle || view !== "all" ? (
+                <Link href={tabHref("all")} className="client-text-link">
+                  {locale === "ar" ? "إعادة ضبط التصفية" : "Réinitialiser les filtres"}
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           {rows.length > 0 ? (
           <div className="client-table-wrap" id="docs" role="region" aria-label={locale === "ar" ? "الوثائق" : "Documents"} tabIndex={0}>
             <table className="client-space-table">
-              <thead><tr><th>{c.document}</th><th>{c.usage}</th><th>{c.status}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
+              <thead><tr><th>{c.document}</th><th>{c.usage}</th><th>{locale === "ar" ? "الاستحقاق" : "Échéance"}</th><th>{c.status}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
               <tbody>
                 {rows.map((document) => (
                   <tr key={document.id}>
                     <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{document.code} · v{document.version}</Link></td>
                     <td>{getProviderStatusLabel(locale,document.kind)}</td>
+                    <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn}</time> : (locale === "ar" ? "—" : "—")}</td>
                     <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span></td>
                     <td>{c.docsPrivate}</td>
                     <td>{document.scanStatus === "CLEAN" ? <a href={`/api/provider/documents/${document.id}`} className="client-ghost-link">{c.open}</a> : <span role="status">{document.scanStatus === "PENDING" ? (locale === "ar" ? "الفحص جارٍ" : "Analyse en attente") : (locale === "ar" ? "في الحجر" : "En quarantaine")}</span>} <Cta href={qualifyHref}>{c.replace}</Cta></td>
@@ -865,6 +919,8 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
   const live = dashboard !== undefined || !canApplyProviderSpaceDemo();
+  const hasInvoices = Boolean(live && dashboard && dashboard.invoices.length > 0);
+  const hasPayments = Boolean(live && dashboard && (dashboard.payments.length > 0 || dashboard.allocations.length > 0));
   return (
     <main className="client-page">
       <section className="client-space-kpis">
@@ -875,7 +931,7 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
       <section className="client-board client-board-compare">
         <article className="client-card">
           <header><h2>{c.finDocs}</h2></header>
-          {live && (!dashboard || dashboard.invoices.length === 0) ? <p>{c.finFoot}</p> : (
+          {live && !hasInvoices ? <p role="status">{c.finEmptyInvoices}</p> : (
           <table className="client-space-table">
             <thead><tr><th>{c.document}</th><th>{c.linkedMission}</th><th>{c.status}</th><th>{c.nextAction}</th><th>{c.action}</th></tr></thead>
             <tbody>
@@ -906,7 +962,7 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
       <article className="client-card">
         <header className="client-priority-head"><h2>{c.reconcil}</h2><Cta href={`/${locale}/sous-traitant/facturation/commissions${query}`}>{c.seeDetail}</Cta></header>
         <p>{c.reconcilLead}</p>
-        {live && (!dashboard || (dashboard.payments.length === 0 && dashboard.allocations.length === 0)) ? <p>{c.finFoot}</p> : (
+        {live && !hasPayments ? <p role="status">{c.finEmptyPayments}</p> : (
         <table className="client-space-table">
           <thead><tr><th>{c.document}</th><th>{c.linkedMission}</th><th>{c.recStatus}</th><th>{c.payStatus}</th><th>{c.nextAction}</th></tr></thead>
           <tbody>
@@ -922,7 +978,7 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
           </tbody>
         </table>
         )}
-        <p className="client-access-note">{c.finFoot}</p>
+        {(hasInvoices || hasPayments) ? <p className="client-access-note">{c.finFoot}</p> : null}
       </article>
     </main>
   );
@@ -993,9 +1049,9 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
         <header><h2>{c.improve}</h2></header>
         <p>{c.improveLead}</p>
         <section className="client-space-kpis provider-improve">
-          <Link href={`/${locale}/sous-traitant/documents${query}`} className="client-insight"><span><strong>{c.addMissing}</strong><small>{c.addMissingLead}</small></span><em>{c.addPiece}</em></Link>
-          <Link href={`/${locale}/sous-traitant/services${query}`} className="client-insight"><span><strong>{c.updateCapacity}</strong><small>{c.updateCapacityLead}</small></span><em>{c.refresh}</em></Link>
-          <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-insight"><span><strong>{c.soigner}</strong><small>{c.soignerLead}</small></span><em>{c.seeTips}</em></Link>
+          <Link href={`/${locale}/sous-traitant/documents${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.addMissing}</strong><small>{c.addMissingLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.addPiece}</em></Link>
+          <Link href={`/${locale}/sous-traitant/services${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.updateCapacity}</strong><small>{c.updateCapacityLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.refresh}</em></Link>
+          <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.soigner}</strong><small>{c.soignerLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.seeTips}</em></Link>
         </section>
         <p className="client-access-note">{c.reviewsFoot}</p>
       </article>

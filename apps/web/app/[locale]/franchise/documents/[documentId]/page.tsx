@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { evidenceReference } from "@/modules/franchise/data/documents/model";
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
@@ -32,13 +33,13 @@ export default async function EvidencePage({params,searchParams}:{params:Promise
         {response.error||!result.success
           ? <p role="alert">{ar?"هذه الوثيقة غير متاحة أو أن صلاحية الوصول انتهت.":"Ce document est indisponible ou votre autorisation a expiré."}</p>
           : <article className="client-card space-y-4">
-              <h1>{result.data.code}</h1>
-              <p>{result.data.providerName} · v{result.data.version} · {result.data.status}</p>
+              <h1>{ar?`وثيقة ${result.data.providerName}`:`Document de ${result.data.providerName}`}</h1>
+              <p>{ar?"الإصدار":"Version"} {result.data.version} · {workflowStatusLabel(result.data.status,locale)} · {ar?"المرجع":"Référence"} <bdi dir="ltr">{result.data.code}</bdi></p>
               <dl>
                 <dt>{ar?"تاريخ الانتهاء":"Expiration"}</dt><dd>{result.data.expiresOn??"—"}</dd>
-                <dt>SHA-256</dt><dd dir="ltr" className="break-all font-mono">{result.data.contentHash}</dd>
-                <dt>{ar?"الحجم بالبايت":"Taille en octets"}</dt><dd>{result.data.sizeBytes}</dd>
+                <dt>{ar?"الحجم":"Taille"}</dt><dd>{new Intl.NumberFormat(ar?"ar-MA":"fr-MA",{style:"unit",unit:"kilobyte",maximumFractionDigits:1}).format(Number(result.data.sizeBytes)/1024)}</dd>
               </dl>
+              <details><summary className="min-h-11 cursor-pointer py-2 text-sm text-muted-foreground">{ar?"بصمة التحقق (SHA-256)":"Empreinte de vérification (SHA-256)"}</summary><p dir="ltr" className="break-all font-mono text-xs">{result.data.contentHash}</p></details>
               <div className="flex flex-wrap gap-3">
                 <a className="franchise-tool" href={`/${locale}/franchise/documents/${documentId}/telecharger${suffix}&mode=inline`} target="_blank" rel="noopener noreferrer">{ar?"معاينة خاصة":"Aperçu privé"}</a>
                 <a className="franchise-tool franchise-tool-primary" href={`/${locale}/franchise/documents/${documentId}/telecharger${suffix}`}>{ar?"تنزيل هذه النسخة":"Télécharger cette version"}</a>

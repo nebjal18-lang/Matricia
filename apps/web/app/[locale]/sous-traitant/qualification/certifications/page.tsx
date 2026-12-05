@@ -44,7 +44,7 @@ function Table({
       {rows.length === 0 ? (
         <p role="status">{empty}</p>
       ) : (
-        <div className="client-table-wrap">
+        <div className="client-table-wrap" role="region" tabIndex={0} aria-label={title}>
           <table className="client-space-table">
             <thead>
               <tr>

@@ -68,7 +68,7 @@ export function ProviderMarketingWizard({
     return `${base}?${params.toString()}#assistant`;
   };
   return (
-    <main className="client-page client-stack">
+    <div className="client-stack">
       {dashboard.campaigns.length > 0 ? (
         <section className="client-card" aria-labelledby="provider-campaigns-title">
           <h2 id="provider-campaigns-title">{c.campaigns}</h2>
@@ -104,6 +104,6 @@ export function ProviderMarketingWizard({
           {step < 3 ? <Link href={href((step + 1) as ProviderMarketingStep)} className="client-cta">{c.next}</Link> : null}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

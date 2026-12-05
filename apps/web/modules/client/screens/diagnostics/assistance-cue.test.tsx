@@ -11,7 +11,7 @@ describe("AssistanceCue", () => {
     expect(html).toContain("2");
     expect(html).toContain("proposition");
     expect(html).toContain("changement");
-    expect(html).toContain("Aucune proposition n’exécute une action métier");
+    expect(html).toContain("rien n’est enregistré ni transmis tant que vous n’avez pas confirmé");
     expect(html).toContain("/fr/client/diagnostics/assistance");
   });
 

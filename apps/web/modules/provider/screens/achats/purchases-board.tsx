@@ -11,6 +11,10 @@ const copy = {
     lead: "Abonnement et achats groupés de votre entreprise.",
     needClient: "Activez le Mode Client pour acheter des services et suivre vos achats.",
     activate: "Ouvrir le Mode Client",
+    activeRole: "Votre rôle actuel",
+    providerRole: "Prestataire",
+    clientRole: "Client",
+    switchClient: "Passer en Mode Client",
     subscription: "Abonnement Matricia",
     noSubscription: "Aucun abonnement n’est encore créé pour cette organisation.",
     reservations: "Réservations d’achats groupés",
@@ -27,6 +31,10 @@ const copy = {
     lead: "اشتراك مؤسستكم ومشترياتها المجمّعة.",
     needClient: "فعّلوا وضع العميل لشراء خدمات ومتابعة مشترياتكم.",
     activate: "فتح وضع العميل",
+    activeRole: "دوركم الحالي",
+    providerRole: "مقدّم خدمة",
+    clientRole: "عميل",
+    switchClient: "الانتقال إلى وضع العميل",
     subscription: "اشتراك ماتريسيا",
     noSubscription: "لم يُنشأ اشتراك لهذه المؤسسة بعد.",
     reservations: "حجوزات المشتريات المجمّعة",
@@ -67,20 +75,21 @@ export function ProviderPurchasesBoard({
   const m = getPurchaseMessages(locale);
   if (!hasClientRole) {
     return (
-      <main className="client-page provider-purchases">
+      <section id="achats" className="client-stack provider-purchases">
         <article className="client-card">
           <header><h2>{m.title}</h2></header>
+          <p role="status"><strong>{m.activeRole} :</strong> {m.providerRole}</p>
           <p>{m.needClient}</p>
           <Link href={`/${locale}/sous-traitant/mode-client${query}`} className="client-cta">{m.activate}</Link>
         </article>
-      </main>
+      </section>
     );
   }
   const current = subscription?.subscription;
   const plan = current?.currentPlan;
   const clientQuery = clientWorkspaceQuery(query);
   return (
-    <main className="client-page provider-purchases">
+    <section id="achats" className="client-stack provider-purchases">
       <section className="client-board client-board-compare">
         <article className="client-card">
           <header className="client-priority-head">
@@ -119,6 +128,6 @@ export function ProviderPurchasesBoard({
           )}
         </article>
       </section>
-    </main>
+    </section>
   );
 }

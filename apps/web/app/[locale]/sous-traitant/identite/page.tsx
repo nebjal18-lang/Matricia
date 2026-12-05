@@ -69,8 +69,7 @@ export default async function ProviderIdentityPage({
       languagePath={route}
       title={m.title}
       lead={m.lead}
-
-    >
+    ><main className="client-page">
       {!data ? (
         <ProviderReadState locale={locale} state={failure} retryHref={route} />
       ) : (
@@ -186,6 +185,6 @@ export default async function ProviderIdentityPage({
           </section>
         </div>
       )}
-    </ProviderAppShell>
+    </main></ProviderAppShell>
   );
 }

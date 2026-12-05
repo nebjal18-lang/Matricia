@@ -454,7 +454,7 @@ async function loadFranchiseLibraryWorkspaceUnchecked(input: { locale: "fr" | "a
       rules: ruleRows.map(withReviews),
       questions: questionRows,
       availableMandates,
-      mandates:allowed.map((f)=>({id:f.id,organizationId:f.operator_organization_id,operatorCode:f.operator_code})),
+      mandates:allowed.map((f)=>({id:f.id,organizationId:f.operator_organization_id,operatorCode:f.operator_code,type:f.franchise_type})),
       compositionRules:compositionRules.data.map((r)=>({versionId:r.questionnaire_version_id,ruleVersionId:r.rule_version_id,order:r.evaluation_order})),
       ruleVersionBank:ruleVersions.map((r)=>({id:r.id,title:rules.find((x)=>x.id===r.rule_id)?.rule_key??r.rule_id,status:r.status,version:r.version})),
       questionVersionBank: questionVersions.map((q) => ({id:q.id,questionId:q.question_id,labelFr:q.label_fr,labelAr:q.label_ar,answerType:q.answer_type,status:q.status})),

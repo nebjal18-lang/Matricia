@@ -26,16 +26,16 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead}><main className="client-page">
         <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/marketing${space.selectedQuery}`} reason={space.readError ?? undefined} />
-      </ProviderAppShell>
+      </main></ProviderAppShell>
     );
   }
   const result = await loadWorkspaceMarketingDashboard(space.selectedOrganizationId);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/marketing` }));
   const brandDefaults = result.status === "success" && space.selectedOrganizationId ? await loadMarketingBrandDefaults(space.selectedOrganizationId, locale) : null;
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead}><main className="client-page">
       {result.status === "error" ? (
         <Alert variant={result.reason === "NO_ORGANIZATION" ? "default" : "destructive"}>
           <AlertTitle>{result.reason === "NO_ORGANIZATION" ? m.noOrganization : result.reason === "FORBIDDEN" ? m.accessDenied : m.loadFailed}</AlertTitle>
@@ -44,6 +44,6 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
       ) : (
         <ProviderMarketingWizard locale={locale} query={space.selectedQuery} step={parseProviderMarketingStep(query.etape)} dashboard={result.dashboard} brandDefaults={brandDefaults} m={m} keys={marketingActionKeys(result.dashboard)} />
       )}
-    </ProviderAppShell>
+    </main></ProviderAppShell>
   );
 }

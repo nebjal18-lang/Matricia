@@ -55,7 +55,6 @@ export function ProviderInboxBoard({
   const m = getMessagingMessages(locale);
   const filteredOptions = preferredRfqId ? options.filter((item) => item.rfqId === preferredRfqId) : options;
   const openOptions = filteredOptions.map(item => ({...item,label:item.context === "CONTRACT" ? (locale === "ar" ? "ملف عقد" : "Dossier contractuel") : (locale === "ar" ? "استشارة" : "Consultation")}));
-  const empty = locale === "ar" ? "لا توجد محادثة مرتبطة باستشارة." : "Aucune conversation liée à une consultation.";
   const tr = (fr: string, ar: string) => locale === "ar" ? ar : fr;
   const base = `/${locale}/sous-traitant/messages`;
   const pageHref = (next:number) => {const params=new URLSearchParams(query);params.set("page",String(next));return `${base}?${params}`;};
@@ -89,7 +88,7 @@ export function ProviderInboxBoard({
               ))}
             </ul>
           )}
-          {!inboxError && total !== undefined ? <nav className="flex flex-wrap gap-3" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
+          {!inboxError && total !== undefined && (page > 1 || page*pageSize < total) ? <nav className="flex flex-wrap gap-3" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
             {page > 1 ? <Link href={pageHref(page-1)}>{tr("Précédent", "السابق")}</Link> : null}
             <span>{tr("Page", "الصفحة")} {page}</span>
             {page*pageSize < total ? <Link href={pageHref(page+1)}>{tr("Suivant", "التالي")}</Link> : null}
@@ -137,8 +136,8 @@ export function ProviderInboxBoard({
               />}
               {conversation.thread.status !== "LOCKED" && conversation.thread.can_send === true ? <InternalMessageAttachments threadId={conversation.thread.id} senderOrganizationId={conversation.thread.participant_organization_id} locale={locale} /> : null}
             </>
-          ) : (
-            <p>{inboxError ? tr("Choisissez une conversation après avoir rétabli le chargement.", "اختر محادثة بعد استعادة تحميل البيانات.") : threads.length === 0 ? empty : m.choose}</p>
+          ) : threads.length === 0 ? null : (
+            <p>{inboxError ? tr("Choisissez une conversation après avoir rétabli le chargement.", "اختر محادثة بعد استعادة تحميل البيانات.") : m.choose}</p>
           )}
         </article>
       </section>

@@ -41,10 +41,16 @@ async function accessibility(page: Page, locale: Locale) {
   expect(audit.violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.flatMap((node) => node.target) }))).toEqual([]);
 }
 
-async function tenantDeny(browser: Browser, state: string, locale: Locale, targetId: string, description: string, viewport: { width: number; height: number }) {
+async function tenantDeny(browser: Browser, state: string, locale: Locale, targetId: string, invitationId: string, description: string, viewport: { width: number; height: number }) {
   const context = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173", storageState: state, viewport, locale: locale === "ar" ? "ar-MA" : "fr-MA", timezoneId: "Africa/Casablanca" });
   const page = await context.newPage();
-  try { await page.goto(`/${locale}/sous-traitant/devis?organizationId=${targetId}`); await expect(page.locator("body")).not.toContainText(description); }
+  try {
+    await page.goto(`/${locale}/sous-traitant/devis?organizationId=${targetId}`);
+    await expect(page.locator("body")).not.toContainText(description);
+    await page.goto(`/${locale}/sous-traitant/consultations/${invitationId}?organizationId=${targetId}`);
+    await expect(page.getByRole("heading", { level: 1, name: description, exact: true })).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(description);
+  }
   finally { await context.close(); }
 }
 
@@ -69,7 +75,7 @@ for (const locale of ["fr", "ar"] as const) {
     const viewport = mobile ? { width: 360, height: 800 } : { width: 1280, height: 900 };
     const scenario = config!.cases[`${locale}-${mobile ? "mobile" : "desktop"}`];
     expect(scenario).toBeTruthy();
-    await tenantDeny(browser, config!.foreignState, locale, config!.targetId, scenario.description, viewport);
+    await tenantDeny(browser, config!.foreignState, locale, config!.targetId, scenario.invitationId, scenario.description, viewport);
     const context = await browser.newContext({ baseURL: process.env.E2E_BASE_URL ?? "http://localhost:5173", storageState: config!.providerState, viewport, locale: locale === "ar" ? "ar-MA" : "fr-MA", timezoneId: "Africa/Casablanca" });
     const page = await context.newPage();
     try {

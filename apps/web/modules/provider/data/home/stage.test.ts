@@ -9,7 +9,7 @@ const progress = (folderState: ProviderQualificationProgress["folderState"]): Pr
 });
 const snapshot = (stage: "new" | "qualified" | "blocked" | null, qualification: ProviderQualificationProgress | null): ProviderHomeSnapshot => ({
   status: "success", stage, counts, blockers: [], organizationName: "Atlas", organizationId: "org",
-  consultations: [], capacity: { status: "OPEN", domains: "—", zones: "—" }, reputation: { published: 0, latest: null }, qualification, matriciaBalance: null,
+  consultations: [], capacity: { status: "OPEN", domains: "—", zones: "—" }, reputation: { published: 0, latest: null }, qualification, matriciaBalance: null, profileComplete: true, treatItems: [],
 });
 
 describe("resolveProviderHomeView", () => {

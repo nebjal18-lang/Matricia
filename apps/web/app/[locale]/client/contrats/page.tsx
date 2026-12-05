@@ -16,6 +16,7 @@ import { loadContractMissions } from "@/modules/shared/lib/contracts-missions/re
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { AmendmentPanel } from "@/modules/client/screens/missions/amendment-panel";
 import { ContractSnapshot } from "@/modules/client/screens/missions/contract-snapshot";
+import { loadContractSourceAvailability } from "@/modules/shared/lib/signature-documents/availability";
 import { SignContractForm, SubmitContractForm } from "@/modules/client/screens/missions/contract-actions";
 import { getMissionMessages } from "@/modules/client/screens/missions/messages";
 import { MissionPanel } from "@/modules/client/screens/missions/mission-panel";
@@ -41,6 +42,7 @@ export default async function ClientContractsPage({
   ]);
   const contractAccessIssue = result.status === "error" && (result.reason === "NO_CLIENT_ORGANIZATION" || result.reason === "ORGANIZATION_SELECTION_REQUIRED" || result.reason === "FORBIDDEN_ORGANIZATION");
   const contracts = result.status === "success" ? result.dashboard.contracts : [];
+  const sourceAvailable = await loadContractSourceAvailability(contracts.flatMap((contract) => [contract.versionId, ...contract.history.map((version) => version.id)]));
   const missionsByContract = result.status === "success"
     ? Object.fromEntries(result.dashboard.missions.map((mission) => [mission.contractId, mission.id]))
     : {};
@@ -80,13 +82,13 @@ export default async function ClientContractsPage({
                 <li key={contract.id} id={`contrat-${contract.id}`} className="client-card space-y-4 p-5">
                   <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-mono text-xs text-muted-foreground" dir="ltr">{contract.id}</p>
+                      <p className="text-xs text-muted-foreground">{locale === "ar" ? "مرجع العقد" : "Référence du contrat"} <bdi dir="ltr">{contract.id.slice(0, 8).toUpperCase()}</bdi></p>
                       <h2 className="mt-1 text-lg font-semibold">{contract.title || (locale==="fr"?"Contrat — objet à préciser":"عقد — موضوع يحتاج إلى توضيح")}<span className="block text-sm font-normal">{messages.version} {contract.currentVersion} · {workflowStatusLabel(contract.status,locale)}</span></h2>
                       <p className="mt-1 text-sm text-muted-foreground">{c.contractsSign} {contract.signatureCount}/2</p>
                     </div>
                     <p className="font-semibold" dir="ltr">{formatExactMoney(contract.priceMinor, contract.currency, locale)}</p>
                   </header>
-                  <ContractSnapshot contract={contract} locale={locale} messages={messages} />
+                  <ContractSnapshot contract={contract} locale={locale} messages={messages} sourceAvailable={sourceAvailable} />
                   {result.status==="success"&&["DRAFT","PENDING_SIGNATURE"].includes(contract.status)?<SelectedQuoteIdentity navigationQuery={query} locale={locale} organizationId={result.dashboard.organizationId} quoteVersionId={contract.selectedQuoteVersionId} contract={{id:contract.id,versionId:contract.versionId,contentHash:contract.contentHash,status:contract.status}}/>:null}
                   {result.status === "success" && contract.status === "DRAFT" ? (
                     <SubmitContractForm contract={contract} locale={locale} messages={messages} />

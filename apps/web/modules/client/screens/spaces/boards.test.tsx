@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CompanyBoard, DiagnosticsBoard, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
+import { CompanyBoard, CompanySetup, DiagnosticsBoard, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
 import { DisputesBoard } from "./disputes-board";
 import { FollowBoard } from "./follow-board";
 import { JalonsBoard } from "./milestones-board";
@@ -95,7 +95,7 @@ describe("client space boards", () => {
       renderToStaticMarkup(<MissionsBoard locale="fr" query="" />),
       renderToStaticMarkup(<DocumentsBoard locale="fr" query="" />),
       renderToStaticMarkup(<FinancesBoard locale="fr" query="" />),
-      renderToStaticMarkup(<CompanyBoard locale="fr" query="" organizationName="Client · Communication" alternate="ar" />),
+      renderToStaticMarkup(<CompanyBoard locale="fr" query="" organizationName="Client · Communication" />),
       renderToStaticMarkup(<MessagesBoard locale="fr" query="" threads={[]}><p>conversation réelle</p></MessagesBoard>),
     ].join("\n");
     expect(html).toContain("Vos priorités du moment");
@@ -109,13 +109,12 @@ describe("client space boards", () => {
     expect(html).not.toContain("Conseil stratégique");
     expect(html).toContain("Tous les statuts");
     expect(html).not.toContain("Valider un livrable");
-    expect(html).toContain("Une collaboration en toute confiance");
-    expect(html).toContain("Plus loin aujourd’hui, pour demain.");
+    expect(html).toContain("Aucune mission en cours");
     expect(html).toContain("Documents récents par dossier");
-    expect(html).toContain("Factures à examiner");
+    expect(html).toContain("Factures Matricia");
     expect(html).toContain("client-kpi-cta");
     expect(html).toContain("Voir tous les documents");
-    expect(html).toContain("Inviter une personne");
+    expect(html).toContain("Invitations");
     expect(html).toContain("Profil entreprise");
     expect(html).toContain("Personnes et rôles");
     expect(html).toContain("Client · Communication");
@@ -126,8 +125,27 @@ describe("client space boards", () => {
       <DisputesBoard locale="fr" query="" organizationName="Client · Communication" cases={[]} selected={null} messages={getDisputeMessages("fr")} canOpen />,
     );
     expect(disputes).toContain("Ouvrir un litige");
-    expect(disputes).toContain("Retard de livraison livrables");
-    expect(disputes).not.toMatch(/exemple illustratif/i);
+    expect(disputes).toContain("Aucun litige accessible.");
+    expect(disputes).not.toContain("Retard de livraison livrables");
+  });
+
+  it.each(["fr", "ar"] as const)("explique la première étape sans fausse fiche d’entreprise (%s)", (locale) => {
+    const html = renderToStaticMarkup(<CompanySetup locale={locale}><p>Formulaire de création</p></CompanySetup>);
+    expect(html).toContain(locale === "fr" ? "Ajoutez votre entreprise pour commencer" : "أضيفوا مؤسستكم للبدء");
+    expect(html).toContain(locale === "fr" ? "Rejoindre une entreprise existante" : "الانضمام إلى مؤسسة موجودة");
+    expect(html).toContain("Formulaire de création");
+    expect(html).not.toContain("Raison sociale</small><span>—");
+  });
+
+  it("affiche des actions réelles pour une entreprise sélectionnée sans simuler une modification", () => {
+    const html = renderToStaticMarkup(<CompanyBoard locale="fr" query="?organizationId=org-1" organizationName="Atlas" profileHref="/fr/client/onboarding?organizationId=org-1" />);
+    expect(html).toContain("Atlas");
+    expect(html).toContain("Nom affiché");
+    expect(html).toContain("/fr/client/onboarding?organizationId=org-1");
+    expect(html).toContain("/fr/organisation/roles?organizationId=org-1");
+    expect(html).not.toContain("Modifier les informations");
+    expect(html).not.toContain("Aucun membre visible");
+    expect(html).not.toContain("Sites et centres de coût");
   });
 
   it("pointe le calcul de santé globale vers #analyse et non l’évolution", () => {
@@ -308,13 +326,16 @@ describe("client space boards", () => {
     expect(requests).toContain("Aucun élément à afficher");
     expect(requests).not.toContain("Conseil stratégique");
     const missions = renderToStaticMarkup(<MissionsBoard locale="fr" query="" organizationName="Acme" />);
-    expect(missions).toContain("Vos prochaines validations");
+    expect(missions).toContain("Aucune mission en cours");
     expect(missions).not.toContain("Valider un livrable");
     const documents = renderToStaticMarkup(<DocumentsBoard locale="fr" query="" organizationName="Acme" documents={[]} />);
     expect(documents).toContain("Documents récents par dossier");
     expect(documents).not.toContain("Contrat de prestation");
     const finances = renderToStaticMarkup(<FinancesBoard locale="fr" query="" organizationName="Acme" rows={[]} />);
-    expect(finances).toContain("Factures à examiner");
+    expect(finances).toContain("Factures Matricia");
+    expect(finances).toContain("Factures des prestataires");
+    expect(finances).toContain("Crédits et Boxes");
+    expect(finances).toContain("/fr/client/missions");
     expect(finances).not.toContain("Abonnement Matricia");
     expect(`${requests}${missions}${documents}${finances}`).not.toMatch(/exemple illustratif/i);
   });
