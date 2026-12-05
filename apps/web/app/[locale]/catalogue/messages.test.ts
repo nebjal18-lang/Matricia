@@ -26,6 +26,11 @@ vi.mock("@/modules/shared/ui/card", async () => {
   return { Card: component, CardContent: component, CardDescription: component, CardHeader: component, CardTitle: component };
 });
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }));
+// The connected shell (sidebar, language, account) is covered by its own tests; render its title and content here.
+vi.mock("@/modules/shared/ui/connected-app-shell", async () => {
+  const { createElement } = await import("react");
+  return { ConnectedAppShell: ({ title, lead, children }: { title: string; lead?: string; children: unknown }) => createElement("main", null, createElement("h1", null, title), lead ? createElement("p", null, lead) : null, children as never) };
+});
 
 import CatalogPage from "./page";
 import PublishedServicePage from "./[librarySlug]/[serviceSlug]/page";
@@ -70,7 +75,7 @@ describe("catalogue Client rendu", () => {
     expect(html).toContain('for="catalog-search"');
     expect(html).toContain('id="catalog-search"');
     expect(html).toContain("min-h-11");
-    expect(html).toContain("px-4");
+    expect(html).toMatch(/<h1>[^<]+<\/h1>/u);
     expect(html).not.toMatch(/min-w-\[(?:[3-9]\d\d|\d{4,})px\]/u);
   });
 

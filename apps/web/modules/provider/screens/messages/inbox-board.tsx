@@ -70,12 +70,6 @@ export function ProviderInboxBoard({
   const errorMessage = (reason:MessagingFailure) => reason === "FORBIDDEN" ? tr("Cette conversation n’est pas accessible dans l’organisation sélectionnée.","هذه المحادثة غير متاحة في المؤسسة المختارة.") : m.loadError;
   return (
     <main className="client-page provider-workbench provider-messages">
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{m.title}</h2>
-          <p>{m.description}</p>
-        </div>
-      </header>
       <section className="provider-messages-grid" id="messages">
         <article className="client-card provider-thread-list">
           <header><h2>{m.threads}</h2></header>
@@ -102,7 +96,7 @@ export function ProviderInboxBoard({
               ))}
             </ul>
           )}
-          {!inboxError && total !== undefined ? <nav className="flex flex-wrap gap-3" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
+          {!inboxError && total !== undefined && (page > 1 || page*pageSize < total) ? <nav className="flex flex-wrap gap-3" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
             {page > 1 ? <Link href={pageHref(page-1)}>{tr("Précédent", "السابق")}</Link> : null}
             <span>{tr("Page", "الصفحة")} {page}</span>
             {page*pageSize < total ? <Link href={pageHref(page+1)}>{tr("Suivant", "التالي")}</Link> : null}

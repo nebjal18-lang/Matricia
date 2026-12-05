@@ -1717,8 +1717,8 @@
   cursor: pointer;
 }
 
-.admin-danger-cta { background: #d64545; color: #fff; }
-.admin-primary-cta { background: var(--home-action); color: #fff; box-shadow: 0 16px 34px rgb(231 65 114 / 22%); }
+.admin-danger-cta { background: #b42323; color: #fff; }
+.admin-primary-cta { background: var(--client-cta, #b8373e); color: #fff; box-shadow: 0 16px 34px rgb(231 65 114 / 22%); }
 .admin-soft-cta {
   border: 1px solid color-mix(in srgb, var(--client-cta) 28%, var(--client-line));
   background: #fff;
@@ -2019,7 +2019,8 @@
   font-size: 0.82rem;
 }
 
-.admin-hero-meta strong {
+.admin-hero-meta strong,
+.admin-hero-meta dt {
   display: block;
   color: var(--client-ink);
   font-size: 0.78rem;
@@ -2715,4 +2716,94 @@
   align-items: center;
   justify-content: center;
   text-decoration: none;
+}
+
+.admin-hero-meta dt {
+  font-weight: 700;
+}
+
+.admin-hero-meta dd {
+  margin: 0;
+}
+
+/* Command center counters: one row of filter pills under the heading, not a stacked column. */
+#command-work-items .admin-table-tools {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#command-work-items .admin-result-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0;
+}
+
+#command-work-items .admin-result-count > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--mat-slate, #64748b);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--mat-navy, #10213f);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#command-work-items .admin-result-count > a:hover,
+#command-work-items .admin-result-count > a:focus-visible {
+  border-color: var(--mat-navy, #10213f);
+  background: var(--mat-soft, #f1f5f9);
+}
+
+.admin-triage-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  color: var(--client-muted);
+  font-size: 0.875rem;
+}
+
+.admin-triage-pager p {
+  margin: 0;
+}
+
+.admin-triage-pager div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-triage-pager a,
+.admin-triage-pager span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+}
+
+.admin-triage-pager a {
+  border: 1px solid var(--mat-slate, #64748b);
+  background: #fff;
+  color: var(--mat-navy, #10213f);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.admin-triage-pager a:hover,
+.admin-triage-pager a:focus-visible {
+  border-color: var(--mat-navy, #10213f);
+}
+
+.admin-triage-pager span {
+  color: var(--mat-navy, #10213f);
+  font-weight: 650;
 }

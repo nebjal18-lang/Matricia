@@ -56,7 +56,7 @@ export function FranchiseMandatePerimeter({ locale, name }: { locale: Locale; na
         <CheckCircle2 className="size-5" aria-hidden />
       </header>
       <p><strong>{name}</strong></p>
-      <p className="client-access-note">{c.scope}</p>
+      <p className="client-access-note">{c.mandatePerimeterNote}</p>
     </article>
   );
 }

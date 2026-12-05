@@ -97,7 +97,7 @@ export function RewardsBoard({
             <HashAwareLink href="#parrainages" className="client-text-link">{c.seeHistory}</HashAwareLink>
           </header>
           {conversions.length === 0 ? <p>{locale === "ar" ? "لا إحالات ظاهرة بعد." : "Aucun parrainage visible pour le moment."}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.referralStatus}>
               <table className="client-space-table">
                 <thead><tr><th>{locale === "ar" ? "المرحلة" : "Étape"}</th><th>{c.status}</th></tr></thead>
                 <tbody>

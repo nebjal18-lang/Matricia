@@ -672,7 +672,7 @@ export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale
               <TabLink href={`/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "done" })}`} current={current === "done"}>{c.done}</TabLink>
             </nav>
           </header>
-          <div className="client-table-wrap" id="consultations">
+          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.consultTitle} id="consultations">
             <table className="client-space-table">
               <thead><tr><th>{c.consultation}</th><th>{c.scope}</th><th>{c.deadline}</th><th>{c.status}</th><th>{c.action}</th></tr></thead>
               <tbody>
@@ -810,7 +810,7 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
               {!empty ? <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-text-link">{c.seeAllMissions}</Link> : null}
             </div>
           </header>
-          <div className="client-table-wrap">
+          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.currentMissions}>
             <table className="client-space-table">
               <thead><tr><th>{c.missions}</th><th>{c.stage}</th><th>{c.nextAction}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
               <tbody>
@@ -955,9 +955,11 @@ export function ProviderDocumentsBoard({
                   {locale === "ar" ? "السابق" : "Précédente"}
                 </Link>
               ) : null}{" "}
-              <span>
-                {locale === "ar" ? "الصفحة" : "Page"} {page}
-              </span>{" "}
+              {page > 1 || hasMore ? (
+                <span>
+                  {locale === "ar" ? "الصفحة" : "Page"} {page}
+                </span>
+              ) : null}{" "}
               {hasMore ? (
                 <Link href={pageHref(page + 1)} className="client-ghost-link">
                   {locale === "ar" ? "التالي" : "Suivante"}
@@ -977,7 +979,7 @@ export function ProviderDocumentsBoard({
             </div>
           ) : null}
           {rows.length > 0 ? (
-          <div className="client-table-wrap" id="docs">
+          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale === "ar" ? "الوثائق" : "Documents"} id="docs">
             <table className="client-space-table">
               <thead><tr><th>{c.document}</th><th>{c.usage}</th><th>{locale === "ar" ? "الاستحقاق" : "Échéance"}</th><th>{c.status}</th><th>{c.access}</th><th>{c.action}</th></tr></thead>
               <tbody>
@@ -1163,9 +1165,9 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
         <header><h2>{c.improve}</h2></header>
         <p>{c.improveLead}</p>
         <section className="client-space-kpis">
-          <Link href={`/${locale}/sous-traitant/documents${query}`} className="client-insight"><span><strong>{c.addMissing}</strong><small>{c.addMissingLead}</small></span><em>{c.addPiece}</em></Link>
-          <Link href={`/${locale}/sous-traitant/services${query}`} className="client-insight"><span><strong>{c.updateCapacity}</strong><small>{c.updateCapacityLead}</small></span><em>{c.refresh}</em></Link>
-          <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-insight"><span><strong>{c.soigner}</strong><small>{c.soignerLead}</small></span><em>{c.seeTips}</em></Link>
+          <Link href={`/${locale}/sous-traitant/documents${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.addMissing}</strong><small>{c.addMissingLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.addPiece}</em></Link>
+          <Link href={`/${locale}/sous-traitant/services${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.updateCapacity}</strong><small>{c.updateCapacityLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.refresh}</em></Link>
+          <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-insight client-card"><div className="grid gap-1"><strong>{c.soigner}</strong><small>{c.soignerLead}</small></div><em className="client-text-link shrink-0 not-italic">{c.seeTips}</em></Link>
         </section>
         <p className="client-access-note">{c.reviewsFoot}</p>
       </article>

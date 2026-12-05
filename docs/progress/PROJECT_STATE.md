@@ -1,3 +1,11 @@
+## 2026-12-04 — Audit UX de toutes les pages, passe finale (branche `feat/ux-all-pages-audit`)
+
+- Statique : 692/692 routes rendues (6 espaces, FR/AR, 360/1280 px, sonde de liens). Dynamique : 208/208 vues sans défaut.
+- Corrections : résumé missions de l'accueil client, page d'erreur FR/AR des documents de signature, codes techniques traduits (gouvernance, méthodologie franchise), descriptions arabes du catalogue public, compteurs du centre de pilotage, pages Demandes et Documents client.
+- Portes : typecheck vert, lint 0 erreur, tests web 4 469/4 470 (1 ignoré), worker 183, scripts 33/33.
+- Lot 6 : téléchargement du document source proposé seulement si la source canonique existe (fonction SQL `contract_signature_source_availability_v1`, test 0420 6/6) ; file du centre de pilotage paginée (20 par page). Plus aucun lien cassé ; tests web 4 475/4 476 (1 ignoré).
+- Détail : `docs/audits/UX_ALL_PAGES_2026-12-04_JOURNAL.md`. Prochaine étape : revue humaine des captures puis commit/PR.
+
 ## 2026-11-26 — Audit bout-en-bout (branche `fix/admin-space-finalization-2026-11-25`)
 
 - PR: https://github.com/nebjal18-lang/Matricia/pull/42 — matrice `docs/audit/AUDIT_MATRIX_2026-11-26.md`.

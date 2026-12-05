@@ -73,6 +73,7 @@ export function adminDirectoryGroups(locale: Locale, q: string): AdminDirectoryG
       tone: "amber",
       links: [
         link(`${p}/administration/finance/offres${q}`, fr ? "Offres Box, plans & abonnements" : "عروض Box والخطط والاشتراكات", t(locale, "Créer une offre multi-services et la lier à un plan.", "إنشاء عرض متعدد الخدمات وربطه بخطة.")),
+        link(`${p}/administration/finance/abonnements${q}`, fr ? "Prix des abonnements" : "أسعار الاشتراكات", t(locale, "Fixer les prix Premium, Gold et Platinum avec double validation.", "تحديد أسعار بريميوم وذهبي وبلاتينيوم مع مصادقة مزدوجة.")),
         link(`${p}/administration/finance/credits${q}`, fr ? "Packs crédits & journal" : "حزم الأرصدة والدفتر", t(locale, "Packs, promotions, attributions et journal immuable.", "حزم وعروض ومنح ودفتر غير قابل للتعديل.")),
         link(`${p}/administration/avantages/livraisons${q}`, fr ? "Exécution et preuves des avantages" : "تنفيذ المزايا وأدلتها", t(locale, "Suivre livraisons d’avantages et preuves associées.", "متابعة تسليم المزايا وأدلتها.")),
         link(`${p}/administration/avantages/regles${q}`, fr ? "Admission, quotas et capacités des avantages" : "أهلية المزايا وحصصها وقدراتها", t(locale, "Définir éligibilité, quotas et capacités des avantages.", "تحديد أهلية المزايا وحصصها وقدراتها.")),

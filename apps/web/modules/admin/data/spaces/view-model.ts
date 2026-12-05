@@ -34,6 +34,9 @@ export function localizeStatus(status: string, locale: Locale) {
   const c = adminCopy(locale);
   const key = status.toUpperCase().replace(/\s+/gu, "_");
   const ar = locale === "ar";
+  if (key === "INITIAL_ACTIVATION") return ar ? "تفعيل أولي" : "Activation initiale";
+  if (key === "MANDATE_REVISION") return ar ? "مراجعة التفويض" : "Révision du mandat";
+  if (key === "TERRITORY_REVISION") return ar ? "مراجعة الإقليم" : "Révision du territoire";
   if (key === "ACTIVE") return ar ? "نشطة" : "Active";
   if (key === "PENDING_APPROVAL") return ar ? "قيد الانتظار" : "En attente";
   if (key === "PENDING") return c.statusPending;

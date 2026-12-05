@@ -38,7 +38,8 @@ const businessSpacesOnly = process.argv.includes("--business-spaces-only");
 const functionalControlsOnly = process.argv.includes("--functional-controls-only");
 const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,client,provider,franchise,admin").split(",").filter(Boolean).length;
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
-const visualProjectCount = process.env.VISUAL_MATRIX_PROJECT ? 1 : 2;
+const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
+const visualProjectCount = visualProjects.length || 2;
 const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 40 : 64;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
@@ -618,6 +619,10 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
       E2E_VISUAL_MATRIX_SPACES: process.env.VISUAL_MATRIX_SPACES ?? "public,shared,client,provider,franchise,admin",
       E2E_VISUAL_MATRIX_LOCALES: process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar",
       E2E_VISUAL_MATRIX_AXE: process.env.VISUAL_MATRIX_AXE ?? "0",
+      E2E_VISUAL_ACTION_PROBE: process.env.VISUAL_MATRIX_ACTION_PROBE ?? "0",
+      E2E_VISUAL_LINK_PROBE: process.env.VISUAL_MATRIX_LINK_PROBE ?? "0",
+      E2E_VISUAL_MATRIX_WIDTHS: process.env.VISUAL_MATRIX_WIDTHS ?? "360,1280",
+      E2E_VISUAL_EXTRA_VIEWPORTS: visualProjects.some((project) => project === "chromium-tablet-768" || project === "chromium-desktop-1440") ? "1" : "0",
       E2E_VISUAL_MATRIX_RUN_ID: runToken,
       E2E_VISUAL_MATRIX_ROUTES: process.env.VISUAL_MATRIX_ROUTES ?? "",
       ...(visualSeedPaths ? { E2E_VISUAL_SEED_PATHS: JSON.stringify(visualSeedPaths) } : {}),
@@ -656,7 +661,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     resolve(root, "node_modules", "@playwright", "test", "cli.js"),
     "test",
     ...specifications,
-    ...(localAuthOnly || visualDynamicOnly ? ["--project=chromium-desktop"] : visualOnly && process.env.VISUAL_MATRIX_PROJECT ? [`--project=${process.env.VISUAL_MATRIX_PROJECT}`] : []),
+    ...(localAuthOnly || visualDynamicOnly ? ["--project=chromium-desktop"] : visualOnly ? visualProjects.map((project) => `--project=${project}`) : []),
     "--workers=1",
     "--retries=0",
     ...(process.env.E2E_FAIL_FAST === "1" ? ["--max-failures=1"] : []),

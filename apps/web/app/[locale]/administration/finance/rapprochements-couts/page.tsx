@@ -40,11 +40,11 @@ export default async function FinanceCostReconciliationPage({ params, searchPara
     </form>
     {result.status === "error" ? result.reason === "VALIDATION" ? <section role="alert" className="space-y-3 rounded-xl border p-4"><p>{c.invalidQuery}</p><Link href={`/${locale}/administration/${path}`} className="inline-flex min-h-11 items-center underline">{c.resetQuery}</Link></section> : <WorkspaceFailure locale={locale} reason={result.reason} returnPath={self} supportReference="FINANCE_COST_TARGETS"/> : <>
       {result.value.targets.length ? <FinanceCostProofPanel locale={locale} workspace={{ status: "success", targets: result.value.targets, canUpload: result.value.canUpload }} returnPath={self}/> : <p role="status">{result.value.search ? c.emptyTargetPage : c.emptyPageNoSearch}</p>}
-      <nav className="flex flex-wrap items-center gap-4" aria-label={c.targetPages}>
+      {result.value.page > 1 || result.value.hasMore ? <nav className="flex flex-wrap items-center gap-4" aria-label={c.targetPages}>
         <span>{ar ? "الصفحة" : "Page"} {result.value.page}{result.value.search ? (ar ? " · بحث على المجموعة" : " · recherche sur la collection") : ""}{result.value.hasMore ? (ar ? " · المزيد متاح" : " · suite disponible") : ""}</span>
         {result.value.page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page - 1)}>{c.previous}</Link> : null}
         {result.value.hasMore && result.value.page < 10000 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page + 1)}>{c.next}</Link> : null}
-      </nav>
+      </nav> : null}
       {result.value.hasMore && result.value.page >= 10000 ? <p role="status">{c.refineSearch}</p> : null}
     </>}
   </div>);

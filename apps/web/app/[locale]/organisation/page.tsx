@@ -80,7 +80,6 @@ export default async function OrganizationPage({ params, searchParams }: { param
       clientActive="company"
       providerActive="company"
       franchiseActive="governance"
-      sceneHero
     >
       {!space.selectedOrganizationId ? (
         <CompanySetup locale={locale}>

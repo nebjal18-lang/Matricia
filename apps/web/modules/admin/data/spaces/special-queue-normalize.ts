@@ -15,6 +15,19 @@ export type QueueSpaceRow = {
   extras?: Record<string, string>;
 };
 
+/** Franchise governance request types read from SQL; unknown codes fall back to a readable form. */
+const governanceRequestTypes: Record<string, [string, string]> = {
+  INITIAL_ACTIVATION: ["Activation initiale", "تفعيل أولي"],
+  MANDATE_REVISION: ["Révision du mandat", "مراجعة التفويض"],
+  TERRITORY_REVISION: ["Révision du territoire", "مراجعة الإقليم"],
+  MANDATE_APPROVAL: ["Approbation de mandat", "اعتماد التفويض"],
+};
+function governanceRequestLabel(code: string, locale: Locale): string {
+  const known = governanceRequestTypes[code.trim().toUpperCase()];
+  if (known) return locale === "ar" ? known[1] : known[0];
+  return /^[A-Z0-9_]+$/u.test(code) ? humanizeTechnicalCode(code, locale) : code;
+}
+
 function base(locale: Locale, space: AdminSpaceId, query: string, row: QueueSpaceRow, cells: string[]): QueueSpaceRow {
   return {
     ...row,
@@ -65,10 +78,11 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
   if (space === "gouvernance") {
     // legacy: id, franchise/library, requestType, territory, version, status, status, decision
     const territory = humanizeTechnicalCode(cells[3] ?? "", locale) || (cells[3] ?? "—");
-    return base(locale, space, query, row, [
+    const requestLabel = governanceRequestLabel(cells[2] ?? row.title, locale);
+    return base(locale, space, query, { ...row, title: governanceRequestLabel(row.title, locale) }, [
       cells[0] ?? row.id.slice(0, 8),
       cells[1] ?? "—",
-      cells[2] ?? row.title,
+      requestLabel,
       territory,
       cells[4] ?? "—",
       "—",

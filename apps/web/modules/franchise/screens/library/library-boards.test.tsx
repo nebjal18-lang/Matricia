@@ -28,7 +28,7 @@ describe("franchise library boards", () => {
   it("affiche la bibliothèque mandatée réelle, sans exemple illustratif", () => {
     const html = renderToStaticMarkup(<FranchiseLibraryHomeBoard locale="fr" query="" workspace={workspace} />);
     expect(html).toContain("Informatique");
-    expect(html).toContain("Vous voyez uniquement votre bibliothèque mandatée");
+    expect(html).toContain("Ce périmètre détermine les contenus que vous pouvez créer");
     expect(html).toContain("Diagnostic SI");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(/Hatim|Jalil|NEOXA|Asma/);

@@ -54,7 +54,7 @@ function CandidateTable({
   }
 
   return (
-    <div className="client-table-wrap admin-prep-table-wrap">
+    <div className="client-table-wrap admin-prep-table-wrap" role="region" tabIndex={0} aria-label={ar ? "الملفات المصدر المؤهلة" : "Dossiers sources éligibles"}>
       <table className="client-space-table admin-queue-table">
         <thead>
           <tr>

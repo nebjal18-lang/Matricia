@@ -84,6 +84,30 @@ describe("CommandCenterPanel", () => {
     expect(html).not.toContain('data-action-request-id=');
   });
 
+  it("pages a long queue through the URL, twenty dossiers at a time", () => {
+    const workItems = Array.from({ length: 25 }, (_, index) => ({
+      ...dashboard.workItems[0]!,
+      id: `${String(index + 1).padStart(8, "0")}-1111-4111-8111-111111111111`,
+      priority: "HIGH" as const,
+    }));
+    const many = { ...dashboard, workItems, actions: [] };
+    const manyKeys = Array.from({ length: 60 }, (_, i) => `${i + 1}`.padStart(8, "0") + "-0000-4000-8000-000000000000");
+    const render = (query: string) => renderToStaticMarkup(
+      <CommandCenterPanel dashboard={many} query={query} locale="fr" m={getCommandCenterMessages("fr")} keys={manyKeys} currentTime="2026-09-12T12:00:00.000Z" />,
+    );
+    const first = render("");
+    expect(first.match(/<tr[^>]*data-work-item-id=/gu)?.length ?? first.match(/data-kind="work"/gu)?.length).toBe(20);
+    expect(first).toContain("Dossiers 1–20 sur 25");
+    expect(first).toContain("Page 1 sur 2");
+    expect(first).toContain('href="/fr/administration/command-center?page=2#command-work-items"');
+    const second = render("?page=2");
+    expect(second).toContain("Dossiers 21–25 sur 25");
+    expect(second).toContain('rel="prev"');
+    expect(second).not.toContain('rel="next"');
+    const beyond = render("?page=99");
+    expect(beyond).toContain("Page 2 sur 2");
+  });
+
   it("associe chaque champ à un libellé et expose des retours live", () => {
     const html = renderToStaticMarkup(
       <CommandCenterPanel dashboard={dashboard} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
