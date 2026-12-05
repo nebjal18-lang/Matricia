@@ -620,6 +620,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
       E2E_VISUAL_MATRIX_LOCALES: process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar",
       E2E_VISUAL_MATRIX_AXE: process.env.VISUAL_MATRIX_AXE ?? "0",
       E2E_VISUAL_ACTION_PROBE: process.env.VISUAL_MATRIX_ACTION_PROBE ?? "0",
+      E2E_VISUAL_LINK_PROBE: process.env.VISUAL_MATRIX_LINK_PROBE ?? "0",
       E2E_VISUAL_MATRIX_WIDTHS: process.env.VISUAL_MATRIX_WIDTHS ?? "360,1280",
       E2E_VISUAL_EXTRA_VIEWPORTS: visualProjects.some((project) => project === "chromium-tablet-768" || project === "chromium-desktop-1440") ? "1" : "0",
       E2E_VISUAL_MATRIX_RUN_ID: runToken,

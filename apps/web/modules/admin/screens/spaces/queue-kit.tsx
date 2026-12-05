@@ -205,7 +205,7 @@ export function SpaceQueueBoard({
           ) : null}
           <p role="status">{truncated ? `${visibleRows.length} / ${filteredRows.length}` : visibleRows.length} {t(locale,"résultats filtrés","نتائج مصفاة")}{truncated ? ` · ${t(locale, "affiche les 25 premiers — affinez les filtres pour réduire la liste", "يعرض أول 25 — ضيّقوا عوامل التصفية لتقليص القائمة")}` : ""}</p>
           {visibleRows.length === 0 ? null : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={spec.title(locale)}>
               <table className="client-space-table admin-queue-table">
                 <thead>
                   <tr>
@@ -566,7 +566,7 @@ function DocumentLayout({ locale, query, space, row }: { locale: Locale; query: 
       <article className="client-card">
         <header><h2>{t(locale, "Aperçu et versions", "المعاينة والنسخ")}</h2></header>
         <div className="admin-doc-preview">{row.title}</div>
-        <div className="client-table-wrap">
+        <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Aperçu et versions", "المعاينة والنسخ")}>
           <table className="client-space-table">
             <thead>
               <tr>
@@ -841,7 +841,7 @@ export function SpaceCompareBoard({
         <strong>{t(locale, "La décision appartient au client.", "القرار يعود للعميل.")}</strong>
         <p>{t(locale, "Cette comparaison est un support d’aide. Vérifiez l’équivalence des périmètres avant de conclure.", "هذه المقارنة أداة مساعدة. تحقق من تكافؤ النطاقات قبل الحسم.")}</p>
       </article>
-      <div className="client-table-wrap">
+      <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Résumé", "ملخص")}>
         <table className="client-space-table">
           <thead>
             <tr>

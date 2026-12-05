@@ -1,7 +1,10 @@
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
-/** Bandeau V4 — pages hors film 1→11, avec retour explicite vers le parcours. */
+/**
+ * Context bar for pages outside the 1→11 business journey: it states what the page
+ * is for and links back to the journey, with the same compact look as the journey bar.
+ */
 export function AdminOffFilmGate({
   locale,
   query = "",
@@ -12,19 +15,20 @@ export function AdminOffFilmGate({
   role: string;
 }) {
   const fr = locale === "fr";
+  const purpose = role.charAt(0).toLocaleUpperCase(fr ? "fr" : "ar") + role.slice(1);
   return (
-    <aside className="admin-panel mb-4 space-y-2" data-tone="sky" aria-label={fr ? "Page hors film métier" : "صفحة خارج فيلم العمل"}>
-      <p className="text-sm text-[var(--ad-muted)]">
-        <span className="font-semibold text-[var(--ad-ink)]">{fr ? "Hors film 1→11" : "خارج الفيلم 1←11"}.</span>{" "}
-        {fr
-          ? `Rôle de cette page : ${role}. Elle ne remplace aucune étape du parcours commercial.`
-          : `دور هذه الصفحة: ${role}. لا تحل محل أي خطوة من المسار التجاري.`}
-      </p>
-      <p>
-        <Link href={`/${locale}/administration/parcours${query}`} className="admin-soft-cta">
-          {fr ? "Retour au film métier" : "العودة إلى فيلم العمل"}
-        </Link>
-      </p>
+    <aside className="admin-film-compact mb-4" aria-label={fr ? "Rôle de cette page" : "دور هذه الصفحة"}>
+      <div className="admin-film-compact__body">
+        <p className="admin-film-compact__title">{fr ? "Rôle de cette page" : "دور هذه الصفحة"}</p>
+        <p className="admin-film-compact__why">
+          {fr
+            ? `${purpose}. Cette page complète le parcours métier sans remplacer l’une de ses étapes.`
+            : `${purpose}. تكمّل هذه الصفحة مسار العمل دون أن تحل محل أي من خطواته.`}
+        </p>
+      </div>
+      <Link href={`/${locale}/administration/parcours${query}`} className="admin-soft-cta">
+        {fr ? "Voir le parcours métier" : "عرض مسار العمل"}
+      </Link>
     </aside>
   );
 }

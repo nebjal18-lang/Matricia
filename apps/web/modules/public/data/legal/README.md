@@ -1,6 +1,14 @@
 # Publication juridique
 
-Les coordonnées ne sont jamais déduites de la marque Matricia. L’éditeur doit fournir et valider les paramètres publics suivants dans la configuration serveur :
+Les coordonnées ne sont jamais déduites de la marque Matricia. Elles sont résolues champ par champ, dans cet ordre (`loadLegalPublication`) :
+
+1. la configuration **Votre entreprise** active et approuvée par un second administrateur (Administration → Configuration ; champs raison sociale, adresse, RC/ICE/IF, forme juridique, responsable de publication, hébergeur, email données personnelles, durées de conservation FR/AR, référence de validation) ;
+2. les variables serveur ci-dessous ;
+3. un exemple **fictif** intégré (`legalPublicationSample` : « Matricia Exemple SARL (identité fictive) », adresses fictives, domaine `.invalid`).
+
+Tant qu’un champ provient de l’exemple fictif, `ready` reste faux et chaque page légale l’annonce explicitement. Le formulaire d’administration est pré-rempli avec les mêmes valeurs fictives et affiche un avertissement jusqu’à la première approbation.
+
+Variables serveur reconnues :
 
 - `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_FORM`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_REGISTRATION_ID`
 - `LEGAL_PUBLICATION_DIRECTOR`
@@ -14,5 +22,7 @@ Les coordonnées ne sont jamais déduites de la marque Matricia. L’éditeur do
 Les acceptations de l’inscription portent les versions `2026-10-31` de conditions et confidentialité. Toute modification de version nécessite un nouvel accord côté formulaire et la mise à jour de la validation SQL. Les reçus sont associés à l’adresse confirmée par OTP et la preuve est persistée après authentification. La rétention et l’archivage de cette preuve doivent être inclus dans la politique approuvée.
 
 Les cookies publics ne portent plus de faux consentement de recontact local. Les paramètres de courriel et notification sont liés au compte depuis `/fr/notifications` ou `/ar/notifications`.
+
+Les jeux de documents de consentement sont identifiés par la source de l’identité publiée (`publication_ref` : identifiant de la révision Votre entreprise approuvée, `ENV` ou `SAMPLE`, RPC `register_legal_consent_documents_v2`). Approuver une nouvelle identité crée donc un nouveau jeu à réaccepter au lieu d’une collision. Limite connue : revenir à une identité déjà publiée réutilise son ancien jeu, qui n’est plus le plus récent ; il faut alors approuver une nouvelle révision.
 
 La page connectée `/[locale]/connexion/consentements`, accessible depuis la sécurité du compte, propose une réacceptation explicite et conserve chaque ancienne preuve. Le serveur enregistre un snapshot immuable des conditions, de la confidentialité et des informations publiées ; PostgreSQL calcule son SHA-256. Un texte ou une configuration modifié sous le même couple de versions est refusé (`LEGAL_TEXT_VERSION_COLLISION`) : modifier explicitement `TERMS_VERSION` et `PRIVACY_VERSION` après validation des textes concernés, puis déployer le même jeu FR/AR. Une instance ancienne ne peut pas rétablir une version dépassée. La réacceptation reste proposée ; aucune règle de blocage juridique global n’est déduite automatiquement. Les preuves initiales d’inscription sont conservées séparément et ne sont jamais antidatées.

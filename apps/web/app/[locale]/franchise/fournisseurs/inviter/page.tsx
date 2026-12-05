@@ -24,7 +24,7 @@ export default async function FranchiseInvitePage({ params, searchParams }: { pa
     <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="network" title={c.inviteTitle} lead={c.inviteLead} kicker={c.inviteHint} mandateName={mandateName}>
       <main className="client-page">
         <MandateBanner locale={locale} name={mandateName ?? c.mandate} />
-        <section className="franchise-workbench">
+        <section className="franchise-home-grid">
           <article className="client-card">
             <header><h2>{c.inviteTitle}</h2></header>
             {crm.status === "error" ? (

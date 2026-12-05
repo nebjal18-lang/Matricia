@@ -19,11 +19,11 @@ export default async function ProviderNewDisputePage({ params, searchParams }: {
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `${path}/nouveau` }));
   const messages = getProviderDisputeMessages(locale);
   const blocked = providerContextReadState(space, query.organizationId);
-  return <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={messages.title} lead={messages.intro}>
+  return <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={messages.title} lead={messages.intro}><main className="client-page">
     {blocked ? <ProviderReadState locale={locale} state={blocked} retryHref={`${path}${space.selectedQuery}`} /> : <section className="client-card" role="status">
       <h2>{locale === "ar" ? "فتح نزاع جديد" : "Ouvrir un nouveau litige"}</h2>
       <p>{locale === "ar" ? "يفتح العميل النزاع المرتبط بالمهمة. إذا فُتح ملف، يمكنكم الرد عليه من قائمة النزاعات." : "L’ouverture d’un litige lié à une mission revient au client. Lorsqu’un dossier est ouvert, vous pouvez y répondre depuis la liste des litiges."}</p>
       <Link href={`${path}${space.selectedQuery}`} className="client-cta">{locale === "ar" ? "العودة إلى النزاعات" : "Retour aux litiges"}</Link>
     </section>}
-  </ProviderAppShell>;
+  </main></ProviderAppShell>;
 }

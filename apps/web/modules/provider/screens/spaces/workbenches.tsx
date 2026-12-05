@@ -696,10 +696,6 @@ export function CompanySecurityWorkbench({
       <div className="client-stack">
       <p className="provider-breadcrumb"><span>{w.companyTitle}</span><span aria-hidden>›</span><span>{w.tabSecurity}</span></p>
       <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.companyTitle}</h2>
-          <p>{w.companyLead}</p>
-        </div>
         <p className="client-access-note">{locale === "ar" ? "تابعوا حالة حماية الحساب والفريق المصرح به أدناه." : "Consultez ci-dessous la protection du compte et l’équipe autorisée."}</p>
       </header>
       <nav className="client-tabs" aria-label={w.companyTitle}>
@@ -753,7 +749,7 @@ export function CompanySecurityWorkbench({
           <article className="client-card" id="sessions">
             <header className="client-priority-head"><h3>{w.activeSessions}</h3><Link href={`/${locale}/securite/sessions${query}`} className="client-text-link">{w.seeHistory}</Link></header>
             {sessionsUnavailable ? <p role="alert">{locale === "ar" ? "تعذر تحميل الجلسات. راجعوا سجل الجلسات أو أعيدوا المحاولة." : "Chargement des sessions indisponible. Consultez leur historique ou réessayez."}</p> : sessions.length === 0 ? <p role="status">{w.sessionsEmpty}</p> : (
-              <div className="client-table-wrap">
+              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={w.activeSessions}>
                 <table className="client-space-table">
                   <thead><tr><th>{w.sessionDevice}</th><th>{w.sessionLast}</th><th>{w.sessionStatus}</th></tr></thead>
                   <tbody>

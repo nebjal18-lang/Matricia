@@ -60,9 +60,9 @@ export default async function RequestDetailPage({
             <Badge>{messages.statuses[q.status]}</Badge>
           </header>
           <dl className="client-fact-grid">
-            <div><small>{messages.budget}</small><span dir="ltr">{q.budgetMinor === null ? messages.unavailable : formatMinorExact(q.budgetMinor, q.currency, locale)}</span></div>
-            <div><small>{messages.deadline}</small><span>{q.rfqDeadline ?? messages.unavailable}</span></div>
-            <div><small>{messages.quotes}</small><span>{q.quoteCount}</span></div>
+            <div><dt>{messages.budget}</dt><dd dir="ltr">{q.budgetMinor === null ? messages.unavailable : formatMinorExact(q.budgetMinor, q.currency, locale)}</dd></div>
+            <div><dt>{messages.deadline}</dt><dd>{q.rfqDeadline ?? messages.unavailable}</dd></div>
+            <div><dt>{messages.quotes}</dt><dd>{q.quoteCount}</dd></div>
           </dl>
           {q.rfqId ? <Link href={compareHref} className="client-cta mt-4 inline-flex">{messages.comparison}</Link> : null}
         </article>

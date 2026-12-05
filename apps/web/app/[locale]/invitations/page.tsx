@@ -11,6 +11,7 @@ import { cn } from "@/modules/shared/lib/utils";
 import { listInvitations, type SafeInvitation } from "./actions";
 import { InvitationDecisionForm } from "./invitation-decision-form";
 import { InviteForm } from "./invite-form";
+import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { getInvitationMessages, type InvitationMessages } from "./messages";
 
 function dateLabel(value: string, locale: Locale): string {
@@ -64,7 +65,6 @@ export default async function InvitationsPage({ params }: { params: Promise<{ lo
   const result = await listInvitations();
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/invitations` }));
   const messages = getInvitationMessages(locale);
-  const alternate = locale === "fr" ? "ar" : "fr";
 
   if (result.status === "error") {
     return (
@@ -85,19 +85,8 @@ export default async function InvitationsPage({ params }: { params: Promise<{ lo
   const received = result.invitations.filter((invitation) => invitation.direction === "RECEIVED");
   const managed = result.invitations.filter((invitation) => invitation.direction === "MANAGED");
   return (
-    <main className="min-h-dvh bg-muted/40 px-4 py-6 sm:px-6 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <header className="space-y-4">
-          <nav aria-label={messages.navigationLabel} className="flex flex-wrap items-center justify-between gap-3">
-            <Link href={`/${locale}/tableau-de-bord`} className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>{messages.backToDashboard}</Link>
-            <Link href={`/${alternate}/invitations`} hrefLang={alternate} className="rounded-md px-3 py-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.language}</Link>
-          </nav>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{messages.eyebrow}</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{messages.title}</h1>
-            <p className="mt-3 max-w-3xl leading-7 text-muted-foreground">{messages.description}</p>
-          </div>
-        </header>
+    <ConnectedAppShell locale={locale} currentPath={`/${locale}/invitations`} title={messages.title} lead={messages.description} kicker={messages.eyebrow} clientActive="company" providerActive="company" franchiseActive="governance">
+      <div className="space-y-8">
 
         <Card className="shadow-lg">
           <CardHeader><CardTitle>{messages.createTitle}</CardTitle><CardDescription>{messages.createDescription}</CardDescription></CardHeader>
@@ -118,6 +107,6 @@ export default async function InvitationsPage({ params }: { params: Promise<{ lo
           )}
         </section>
       </div>
-    </main>
+    </ConnectedAppShell>
   );
 }

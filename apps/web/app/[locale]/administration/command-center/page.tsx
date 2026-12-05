@@ -61,7 +61,7 @@ export default async function AdminCommandCenterPage({
       active="home"
       alternateHref={`/${alternate}/administration/command-center${currentQuery}`}
       title={m.title}
-      lead={fr ? "File unifiée et panneau de décision. La ligne sélectionnée contrôle l’action." : "طابور موحّد ولوحة قرار. السطر المحدد يتحكم في الإجراء."}
+      lead={fr ? "Retrouvez ici tous les dossiers qui attendent une décision de Matricia, classés par priorité." : "تجدون هنا جميع الملفات التي تنتظر قرار ماتريسيا، مرتبة حسب الأولوية."}
       kicker={c.kicker}
     >
       {query.q?.trim() ? (

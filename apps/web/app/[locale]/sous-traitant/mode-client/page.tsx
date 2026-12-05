@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
+import { actorRolesLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ActivateClientRoleForm } from "@/modules/provider/screens/mode-client/activate-form";
@@ -57,7 +58,7 @@ export default async function ProviderModeClientPage({
           <article className="client-card">
             <header><h2>{copy.current}</h2></header>
             <p><strong>{current?.displayName ?? space.organizationName ?? "—"}</strong></p>
-            <p>{current?.currentRoles.join(" · ") || (ar ? "دور مهني" : "Rôle professionnel")}</p>
+            <p>{current?.currentRoles.length ? actorRolesLabel(current.currentRoles, locale) : (ar ? "دور مهني" : "Rôle professionnel")}</p>
             <Link href={providerHref} className="client-ghost-link">{ar ? "البقاء كمقدّم خدمة" : "Rester en mode professionnel"}</Link>
           </article>
           <article className="client-card">

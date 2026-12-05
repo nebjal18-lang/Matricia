@@ -10,7 +10,7 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5173";
 if (!["localhost", "127.0.0.1", "::1"].includes(new URL(baseURL).hostname)) {
   throw new Error("Visual dynamic matrix requires a local application URL");
 }
-const states: Partial<Record<Space, string>> = {
+const states: Partial<Record<Space, string | undefined>> = {
   public: process.env.E2E_CLIENT_STORAGE_STATE,
   shared: process.env.E2E_CLIENT_STORAGE_STATE,
   client: process.env.E2E_CLIENT_STORAGE_STATE,
@@ -105,7 +105,7 @@ async function inspect(page: Page, url: URL, template: string, space: Space, loc
       if (process.env.E2E_VISUAL_MATRIX_AXE === "1") {
         axeExecuted = true;
         const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-        if (audit.violations.length) issues.push(...audit.violations.map(({ id }) => `axe:${id}`));
+        if (audit.violations.length) issues.push(...audit.violations.map(({ id, nodes }) => `axe:${id}@${nodes.flatMap((node) => node.target).slice(0, 3).join(" | ")}`));
       }
     }
     return { template, locale, width, status: response?.status() ?? null, heading: observed.heading, redirectedTo: expectedAlias ? observed.pathname : null, readReason: issues.length ? observed.readReason : null, issues, axeExecuted, screenshot: screenshotCaptured ? screenshot : null };

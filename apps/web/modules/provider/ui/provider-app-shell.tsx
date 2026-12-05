@@ -166,15 +166,6 @@ export function ProviderAppShell({
             label={c.space}
           />
         </div>
-        {organizations.length ? (
-          <ProviderOrganizationSelector
-            locale={locale}
-            organizations={organizations}
-            selectedOrganizationId={selectedOrganizationId}
-            returnPath={languagePath ?? `/${locale}/${route}`}
-            active={active}
-          />
-        ) : null}
         {title && sceneHero ? (
           <div className="client-scene-mast">
             <SpaceSceneHero
@@ -203,6 +194,16 @@ export function ProviderAppShell({
               ) : null}
             </div>
           </header>
+        ) : null}
+        {/* Organisation context sits under the page title, as in every other space; one organisation needs no switch. */}
+        {organizations.length > 1 ? (
+          <ProviderOrganizationSelector
+            locale={locale}
+            organizations={organizations}
+            selectedOrganizationId={selectedOrganizationId}
+            returnPath={languagePath ?? `/${locale}/${route}`}
+            active={active}
+          />
         ) : null}
         <div className="provider-page-standard">{children}</div>
       </div>

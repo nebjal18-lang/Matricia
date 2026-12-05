@@ -396,7 +396,7 @@
 }
 
 .franchise-tool-primary {
-  background: var(--home-action);
+  background: var(--client-cta, #b8373e);
   border-color: transparent;
   color: #fff;
   box-shadow: 0 16px 34px rgb(231 65 114 / 22%);
@@ -703,7 +703,7 @@
 
 .franchise-mini-pipe {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
   gap: 0.4rem;
   margin: 0 0 1rem;
   padding: 0.6rem 0.4rem;
@@ -2590,3 +2590,9 @@
     grid-row: 1;
   }
 }
+
+/* Invitation: the note sits above the form, and fields wrap instead of overflowing the card. */
+.franchise-invite-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
+.franchise-invite-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.franchise-invite-form > * { min-width: 0; }
+.franchise-invite-form > :has(> button[type="submit"]), .franchise-invite-form > :has(> input[type="checkbox"]) { grid-column: 1 / -1; }

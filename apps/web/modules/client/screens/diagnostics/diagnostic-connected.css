@@ -10,7 +10,7 @@
   --diag-coral: var(--mat-canvas);
   --diag-coral-ink: #c2410c;
   --diag-amber: #fff7e8;
-  --diag-amber-ink: #b45309;
+  --diag-amber-ink: #92400e;
   --diag-grad: var(--mat-gradient);
   display: grid;
   min-width: 0;
@@ -240,7 +240,6 @@
 .diag-conn-col-head p {
   margin-top: 6px;
   font-size: 0.82rem;
-  opacity: 0.9;
   line-height: 1.4;
 }
 
@@ -364,6 +363,9 @@
   font-size: 0.86rem;
   line-height: 1.45;
 }
+
+/* Without a leading icon, the text uses the full width. */
+.diag-conn-callout:not(:has(> svg)) { grid-template-columns: 1fr; }
 
 .diag-conn-callout[data-tone="amber"] { background: var(--diag-amber); color: var(--diag-amber-ink); }
 .diag-conn-callout[data-tone="mint"] { background: var(--diag-mint); color: var(--diag-mint-ink); }
@@ -605,4 +607,9 @@
   .diag-conn-sol-grid,
   .diag-conn-meta,
   .diag-conn-metrics { grid-template-columns: 1fr; }
+}
+
+/* Links inherit the workspace link colour; keep the filled action readable. */
+.client-workspace .diag-conn-btn {
+  color: #fff;
 }

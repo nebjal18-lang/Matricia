@@ -1,0 +1,21 @@
+import { notFound, redirect } from "next/navigation";
+import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+/** `/[locale]/client/boxes` n’a pas de hub propre : renvoyer vers l’enveloppe Box de l’organisation. */
+export default async function ClientBoxesIndexPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const query = await searchParams;
+  const paramsOut = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === "string" && value) paramsOut.set(key, value);
+  }
+  const suffix = paramsOut.size > 0 ? `?${paramsOut}` : "";
+  redirect(`/${locale}/client/boxes/mon-enveloppe${suffix}`);
+}

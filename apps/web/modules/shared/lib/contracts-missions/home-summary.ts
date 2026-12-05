@@ -23,8 +23,8 @@ const missionRow = z.object({
 const contractRow = z.object({
   id,
   status: z.string(),
-  contract_signatures: z.array(z.object({ id })).nullable().optional(),
 });
+const signatureRow = z.object({ contract_id: id });
 
 export type ClientHomeMissionSummary =
   | {
@@ -69,7 +69,7 @@ export async function loadClientHomeMissionSummary(locale: "fr" | "ar", requeste
       .limit(80),
     client
       .from("contracts")
-      .select("id,status,contract_signatures(id)")
+      .select("id,status")
       .eq("client_organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(80),
@@ -78,6 +78,17 @@ export async function loadClientHomeMissionSummary(locale: "fr" | "ar", requeste
   const missions = z.array(missionRow).safeParse(missionsResult.data);
   const contracts = z.array(contractRow).safeParse(contractsResult.data);
   if (!missions.success || !contracts.success) return { status: "error", reason: "INVALID_RESPONSE" };
+  // contract_signatures references contract_versions through a composite key, not contracts,
+  // so PostgREST cannot embed it from contracts: count signatures in a second scoped read.
+  const contractIds = contracts.data.map((contract) => contract.id);
+  const signatureCounts = new Map<string, number>();
+  if (contractIds.length) {
+    const signaturesResult = await client.from("contract_signatures").select("contract_id").in("contract_id", contractIds).limit(1000);
+    if (signaturesResult.error) return { status: "error", reason: "QUERY_FAILED" };
+    const signatures = z.array(signatureRow).safeParse(signaturesResult.data);
+    if (!signatures.success) return { status: "error", reason: "INVALID_RESPONSE" };
+    for (const { contract_id: contractId } of signatures.data) signatureCounts.set(contractId, (signatureCounts.get(contractId) ?? 0) + 1);
+  }
 
   return {
     status: "success",
@@ -93,7 +104,7 @@ export async function loadClientHomeMissionSummary(locale: "fr" | "ar", requeste
     })),
     contracts: contracts.data.map((contract) => ({
       status: contract.status,
-      signatureCount: (contract.contract_signatures ?? []).length,
+      signatureCount: signatureCounts.get(contract.id) ?? 0,
     })),
   };
 }

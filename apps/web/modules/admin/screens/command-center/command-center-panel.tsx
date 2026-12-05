@@ -27,6 +27,8 @@ import Link from "next/link";
 import { claimAdminWork, decideAdminAction, requestActionFromCenter, resolveAdminWork, sweepExceptionsFromCenter, type AdminActionState } from "./actions";
 import { getCommandCenterCodeLabel, type CommandCenterMessages, type CommandCodeGroup } from "./messages";
 
+/** Rows per page in the triage queue: enough to scan, short enough to read. */
+const TRIAGE_PAGE_SIZE = 20;
 const idle: AdminActionState = { status: "idle" };
 const control = "min-h-11 w-full rounded-md border border-[var(--client-line,var(--mat-border))] bg-background px-3 text-base";
 type WorkEnrichment = Record<string, { organization_name: string | null; assignee_label: string | null }>;
@@ -332,18 +334,33 @@ export function CommandCenterPanel({
         : focusFilter === "critical" ? rows.filter((row) => row.kind === "work" && row.item.priority === "CRITICAL")
           : focusFilter === "approvals" ? rows.filter((row) => row.kind === "action" && row.action.status === "PENDING_APPROVAL")
             : rows;
-  const activeKey = selectedKey && filteredRows.some((row) => row.key === selectedKey)
+  // The queue is paged through the URL so it stays usable without JavaScript and shareable.
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / TRIAGE_PAGE_SIZE));
+  const pageNumber = Math.min(pageCount, Math.max(1, Number.parseInt(context.get("page") ?? "1", 10) || 1));
+  const pageRows = filteredRows.slice((pageNumber - 1) * TRIAGE_PAGE_SIZE, pageNumber * TRIAGE_PAGE_SIZE);
+  const activeKey = selectedKey && pageRows.some((row) => row.key === selectedKey)
     ? selectedKey
-    : (filteredRows[0]?.key ?? null);
-  const selected = filteredRows.find((row) => row.key === activeKey) ?? null;
+    : (pageRows[0]?.key ?? null);
+  const selected = pageRows.find((row) => row.key === activeKey) ?? null;
   const totalCount = filteredRows.length;
   const filterHref = (value: string | null) => {
     const params = new URLSearchParams(context);
     if (value) params.set("focus", value);
     else params.delete("focus");
+    params.delete("page");
     const qs = params.toString();
     return `/${locale}/administration/command-center${qs ? `?${qs}` : ""}`;
   };
+
+  const pageHref = (value: number) => {
+    const params = new URLSearchParams(context);
+    if (value > 1) params.set("page", String(value));
+    else params.delete("page");
+    const qs = params.toString();
+    return `/${locale}/administration/command-center${qs ? `?${qs}` : ""}#command-work-items`;
+  };
+  const firstShown = (pageNumber - 1) * TRIAGE_PAGE_SIZE + 1;
+  const lastShown = Math.min(filteredRows.length, pageNumber * TRIAGE_PAGE_SIZE);
 
   return (
     <div className="admin-command-center space-y-6">
@@ -399,7 +416,7 @@ export function CommandCenterPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRows.map((row) => {
+                  {pageRows.map((row) => {
                     if (row.kind === "work") {
                       const item = row.item;
                       const title = locale === "ar" ? item.titleAr : item.titleFr;
@@ -563,6 +580,16 @@ export function CommandCenterPanel({
               </table>
             </div>
           )}
+          {pageCount > 1 ? (
+            <nav className="admin-triage-pager" aria-label={locale === "ar" ? "صفحات الملفات" : "Pages des dossiers"}>
+              <p>{locale === "ar" ? `الملفات ${firstShown}–${lastShown} من ${filteredRows.length}` : `Dossiers ${firstShown}–${lastShown} sur ${filteredRows.length}`}</p>
+              <div>
+                {pageNumber > 1 ? <Link href={pageHref(pageNumber - 1)} rel="prev">{locale === "ar" ? "السابق" : "Précédent"}</Link> : null}
+                <span aria-current="page">{locale === "ar" ? `صفحة ${pageNumber} من ${pageCount}` : `Page ${pageNumber} sur ${pageCount}`}</span>
+                {pageNumber < pageCount ? <Link href={pageHref(pageNumber + 1)} rel="next">{locale === "ar" ? "التالي" : "Suivant"}</Link> : null}
+              </div>
+            </nav>
+          ) : null}
         </article>
 
         <aside className="client-card admin-treat-rail" aria-label={m.focusToday}>

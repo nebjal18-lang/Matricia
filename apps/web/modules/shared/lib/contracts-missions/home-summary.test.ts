@@ -52,8 +52,11 @@ describe("loadClientHomeMissionSummary", () => {
           error: null,
         });
       }
+      if (table === "contract_signatures") {
+        return chain({ data: [{ contract_id: "44444444-4444-4444-8444-444444444444" }], error: null });
+      }
       return chain({
-        data: [{ id: "44444444-4444-4444-8444-444444444444", status: "ACTIVE", contract_signatures: [{ id: "55555555-5555-4555-8555-555555555555" }] }],
+        data: [{ id: "44444444-4444-4444-8444-444444444444", status: "ACTIVE" }],
         error: null,
       });
     });

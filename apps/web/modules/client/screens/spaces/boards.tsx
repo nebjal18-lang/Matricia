@@ -356,7 +356,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
         {kpis.map((kpi) => (
           <Link key={kpi.id} href={kpi.href} className="client-card client-insight">
             <span className="client-feed-icon" data-tone={kpi.tone}><FileText className="size-4" aria-hidden /></span>
-            <div><h3>{kpi.title}{kpi.id !== "k3" ? <small className="block">{locale === "fr" ? "Résultat filtré" : "نتيجة مُصفّاة"}</small> : null}</h3><p>{kpi.detail}</p></div>
+            <div><h3>{kpi.title}{kpi.id !== "k3" && (searchQuery || statusFilter) ? <small className="block">{locale === "fr" ? "Résultat filtré" : "نتيجة مُصفّاة"}</small> : null}</h3><p>{kpi.detail}</p></div>
             <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
           </Link>
         ))}
@@ -385,7 +385,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
           {list.length === 0 ? (
             <p>{c.emptyBoard}</p>
           ) : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.allRequests}>
               <table className="client-space-table">
                 <thead><tr><th>{c.need}</th><th>{c.status}</th><th>{c.lastAction}</th><th>{c.nextStep}</th><th /></tr></thead>
                 <tbody>
@@ -559,7 +559,7 @@ export function DocumentsBoard({ locale, query, children, documents, toHandle, r
       <section className="client-board client-board-compare">
         <article className="client-card">
           {rows.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.docsTitle}>
               <table className="client-space-table">
                 <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{locale === "ar" ? "الوصول" : "Accès"}</th><th>{c.actionCol}</th></tr></thead>
                 <tbody>
@@ -654,7 +654,7 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
           <header className="client-priority-head"><h2>{c.finDocs}</h2><Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{c.seeAllToHandle}</Link></header>
           <p>{c.finDocsLead}</p>
           {list.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.finDocs}>
               <table className="client-space-table">
                 <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{c.nextAction}</th><th>{c.actionCol}</th></tr></thead>
                 <tbody>
