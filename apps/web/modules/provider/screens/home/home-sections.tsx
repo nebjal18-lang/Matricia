@@ -9,20 +9,25 @@ import { providerSearchQuery } from "@/modules/provider/data/spaces/list-rows";
 
 const copy = {
   fr: {
-    kpis: "Mes indicateurs",
+    kpis: "Mon travail",
     kpi: {
-      consultationsDue: "Consultations ouvertes",
-      quotesInProgress: "Devis en cours",
-      activeMissions: "Missions actives",
+      consultationsDue: "Demandes à répondre",
+      quotesInProgress: "Devis en attente",
+      activeMissions: "Missions en cours",
       deliverablesDue: "Livrables à remettre",
     },
+    money: "Mon argent",
+    toReceive: "Factures clients en attente",
+    toReceiveNone: "Aucune facture client en attente.",
+    toPay: "À payer à Matricia",
+    openMoney: "Voir mon argent",
     unknown: "—",
     week: "Ma semaine",
     weekLead: "Ce qui arrive à échéance dans vos consultations et vos missions.",
     weekConsultations: (n: number) => (n === 0 ? "Aucune réponse attendue" : `${n} consultation${n > 1 ? "s" : ""} à répondre`),
     weekDeliverables: (n: number) => (n === 0 ? "Aucun livrable attendu" : `${n} livrable${n > 1 ? "s" : ""} à remettre`),
     openPlanning: "Ouvrir mon planning",
-    matricia: "Ce que je dois à Matricia",
+    matricia: "À payer à Matricia",
     matriciaNothing: "Aucun montant dû à Matricia.",
     matriciaNext: (date: string) => `Prochaine échéance : ${date}`,
     matriciaOverdue: "Un montant est en retard de paiement.",
@@ -46,20 +51,25 @@ const copy = {
     noBlocker: "Matricia vous indiquera dans vos messages les points à régulariser.",
   },
   ar: {
-    kpis: "مؤشراتي",
+    kpis: "عملي",
     kpi: {
-      consultationsDue: "استشارات مفتوحة",
-      quotesInProgress: "عروض جارية",
-      activeMissions: "مهام نشطة",
+      consultationsDue: "طلبات للرد",
+      quotesInProgress: "عروض في الانتظار",
+      activeMissions: "مهام جارية",
       deliverablesDue: "مخرجات للتسليم",
     },
+    money: "مالي",
+    toReceive: "فواتير عملاء في الانتظار",
+    toReceiveNone: "لا توجد فاتورة عميل في الانتظار.",
+    toPay: "للأداء لماتريسيا",
+    openMoney: "عرض مالي",
     unknown: "—",
     week: "أسبوعي",
     weekLead: "ما يحل أجله في استشاراتكم ومهامكم.",
     weekConsultations: (n: number) => (n === 0 ? "لا رد منتظر" : `${n} استشارة للرد`),
     weekDeliverables: (n: number) => (n === 0 ? "لا مخرجات منتظرة" : `${n} مخرجات للتسليم`),
     openPlanning: "فتح جدولي",
-    matricia: "ما أدين به لماتريسيا",
+    matricia: "للأداء لماتريسيا",
     matriciaNothing: "لا يوجد مبلغ مستحق لماتريسيا.",
     matriciaNext: (date: string) => `الأجل القادم: ${date}`,
     matriciaOverdue: "يوجد مبلغ متأخر الأداء.",
@@ -98,10 +108,10 @@ export function ProviderHomeKpis({ locale, query, counts }: { locale: Locale; qu
     { key: "consultationsDue", href: `${base}/consultations${providerSearchQuery(query, { tab: "answer" })}` },
     { key: "quotesInProgress", href: `${base}/devis${query}` },
     { key: "activeMissions", href: `${base}/missions${query}` },
-    { key: "deliverablesDue", href: `${base}/missions${query}` },
   ];
   return (
     <section className="provider-home-kpis" aria-label={c.kpis}>
+      <h2 className="sr-only">{c.kpis}</h2>
       {items.map((item) => {
         const value = counts[item.key];
         return (
@@ -132,13 +142,17 @@ export function ProviderHomeWeek({ locale, query, counts }: { locale: Locale; qu
   );
 }
 
-export function ProviderHomeMatricia({ locale, query, balance }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined }) {
+export function ProviderHomeMatricia({ locale, query, balance, counts }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined; counts?: ProviderHomeCounts }) {
   const c = copy[locale];
+  const outstanding = counts?.invoicesOutstanding ?? null;
   return (
     <article className="client-card provider-home-matricia" aria-labelledby="provider-home-matricia">
       <header>
-        <h2 id="provider-home-matricia"><ReceiptText className="size-4" aria-hidden />{c.matricia}</h2>
+        <h2 id="provider-home-matricia"><ReceiptText className="size-4" aria-hidden />{c.money}</h2>
       </header>
+      <h3>{c.toReceive}</h3>
+      <p>{outstanding === null ? c.unknown : outstanding === 0 ? c.toReceiveNone : <strong className="provider-home-amount">{outstanding}</strong>}</p>
+      <h3>{c.toPay}</h3>
       {balance === null || balance === undefined ? (
         <p role="status">{c.matriciaUnavailable}</p>
       ) : balance.due.length === 0 ? (
@@ -152,7 +166,7 @@ export function ProviderHomeMatricia({ locale, query, balance }: { locale: Local
           {balance.overdue ? <p role="alert" className="provider-home-overdue">{c.matriciaOverdue}</p> : null}
         </>
       )}
-      <Link href={`/${locale}/sous-traitant/facturation/pre-releve${query}`} className="client-ghost-link">{c.matriciaOpen}</Link>
+      <Link href={`/${locale}/sous-traitant/facturation${query}`} className="client-ghost-link">{c.openMoney}</Link>
     </article>
   );
 }
