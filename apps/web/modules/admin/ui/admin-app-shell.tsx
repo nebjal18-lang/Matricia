@@ -69,9 +69,12 @@ export function AdminAppShell({
   const sections = buildAdminSections(locale, q);
   const currentPath = (alternateHref.split("/administration/")[1] ?? "").split("?")[0] ?? "";
   const currentSection = resolveAdminSection(active, currentPath);
+  const typeOf = (href: string) => new URLSearchParams(href.split("?")[1]?.split("#")[0] ?? "").get("type");
+  const currentType = typeOf(alternateHref);
   const isCurrentLink = (href: string) => {
+    if (href.includes("#")) return false;
     const linkPath = (href.split("/administration/")[1] ?? "").split("?")[0] ?? "";
-    return linkPath.length > 0 && linkPath === currentPath;
+    return linkPath.length > 0 && linkPath === currentPath && typeOf(href) === currentType;
   };
   const sectionIcons = { overview: Home, companies: Users, business: Briefcase, subscriptions: Layers, volume: ShoppingCart, finance: Landmark, administration: Settings } as const;
   const Frame = mainLandmark ? "main" : "div";

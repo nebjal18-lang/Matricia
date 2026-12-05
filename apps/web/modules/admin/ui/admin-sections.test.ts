@@ -27,6 +27,17 @@ describe("buildAdminSections (Gold Master §22.1)", () => {
     );
   });
 
+  it("expose exceptions, signalements, audit, impayés et P&L", () => {
+    const sections = buildAdminSections("fr", "?organizationId=abc");
+    const links = sections.flatMap((section) => section.links);
+    expect(links.find((link) => link.id === "exceptions")?.href).toBe("/fr/administration/command-center?organizationId=abc&type=exceptions");
+    expect(links.find((link) => link.id === "risk-flags")?.href).toBe("/fr/administration/command-center?organizationId=abc&type=signalements");
+    expect(links.find((link) => link.id === "audit")?.href).toBe("/fr/administration/audit?organizationId=abc");
+    expect(links.find((link) => link.id === "overdue")?.href).toBe("/fr/administration/finance?organizationId=abc#cloture");
+    expect(links.find((link) => link.id === "pnl")?.href).toBe("/fr/administration/finance?organizationId=abc#pnl");
+    expect(resolveAdminSection("pilot", "audit")).toBe("administration");
+  });
+
   it("propage la requête sélectionnée et traduit en arabe", () => {
     const sections = buildAdminSections("ar", "?organizationId=abc");
     expect(sections[0]?.label).toBe("نظرة عامة");
