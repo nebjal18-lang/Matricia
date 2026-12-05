@@ -44,6 +44,7 @@ test("le changement de langue conserve la route, les paramètres et le brouillon
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.goto("/ar/diagnostic?source=design-test");
   await expect(page).toHaveURL(/\/ar\/diagnostic\?source=design-test/);
+  await page.getByRole("button", { name: "متابعة تقييمي" }).click();
   await expect(page.locator('p[aria-live="polite"]')).toHaveText(/2.*8/);
 });
 
