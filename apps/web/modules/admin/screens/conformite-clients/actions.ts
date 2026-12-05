@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isDirectoryOrgFixture } from "@/modules/shared/lib/directory-presentation";
+import { isAdminLabOrganizationName } from "@/modules/admin/data/spaces/selectable-organizations";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -330,7 +330,7 @@ export async function listClientComplianceReviews(options: {page?: number; filte
     });
   const operational = input.data.includeFixtures
     ? mapped
-    : mapped.filter((item) => !isDirectoryOrgFixture(item.organizationName ?? ""));
+    : mapped.filter((item) => !isAdminLabOrganizationName(item.organizationName ?? ""));
   const hiddenOnPage = mapped.length - operational.length;
   return {
     status: "success",

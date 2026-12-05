@@ -151,7 +151,7 @@ export function QualificationDecisionForm({
       </article>
       <aside className="client-stack">
         <article className="admin-banner" data-tone="warn">
-          <strong>{ar ? "تحقق بأربعة أعين" : "Contrôle à quatre yeux"}</strong>
+          <strong>{ar ? "تحقق بتحقق مزدوج" : "Contrôle à double validation"}</strong>
           <p>{ar ? "لا يمكن للمستخدم أن يصادق على ملفه. تتطلب الموافقة مراجعة الاستبيان." : "Un utilisateur ne peut pas approuver son propre dossier. L’approbation exige la revue du questionnaire."}</p>
         </article>
         {organizationId ? (

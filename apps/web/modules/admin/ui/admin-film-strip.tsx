@@ -3,7 +3,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { AdminProcessStrip } from "@/modules/shared/shell/admin-process-strip";
 import type { AdminFilmContext } from "@/modules/admin/data/spaces/admin-film";
 
-/** Bandeau film 1→11 dans le shell admin existant (sans AdminModuleChrome). */
+/** Bandeau parcours dans le shell admin existant (sans AdminModuleChrome). */
 export function AdminFilmStrip({
   locale,
   film,

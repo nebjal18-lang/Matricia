@@ -33,10 +33,10 @@ export function buildAdminPilotLinks(locale: Locale, q: string): AdminNavChild[]
   const p = `/${locale}`;
   const fr = locale === "fr";
   return [
-    { id: "command", href: `${p}/administration/command-center${q}`, label: fr ? "Centre de commandement" : "مركز القيادة" },
-    { id: "marketing", href: `${p}/administration/marketing-autopilot${q}`, label: fr ? "Marketing Autopilot" : "التسويق الآلي" },
-    { id: "analytics", href: `${p}/administration/questionnaires/analytique${q}`, label: fr ? "Analytics" : "التحليلات" },
-    { id: "anti-abus", href: `${p}/administration/anti-abus${q}`, label: fr ? "Anti-abus" : "مكافحة الإساءة" },
+    { id: "command", href: `${p}/administration/command-center${q}`, label: fr ? "Centre de pilotage" : "مركز القيادة" },
+    { id: "marketing", href: `${p}/administration/marketing-autopilot${q}`, label: fr ? "Marketing assisté" : "التسويق المساعد" },
+    { id: "analytics", href: `${p}/administration/questionnaires/analytique${q}`, label: fr ? "Analyses des questionnaires" : "تحليلات الاستبيانات" },
+    { id: "anti-abus", href: `${p}/administration/anti-abus${q}`, label: fr ? "Contrôle des abus" : "مراقبة إساءة الاستخدام" },
     { id: "privacy", href: `${p}/administration/confidentialite${q}`, label: fr ? "Confidentialité" : "الخصوصية" },
     { id: "sessions", href: `${p}/securite/sessions${q}${q.includes("?") ? "&" : "?"}workspace=administration`, label: fr ? "Sessions" : "الجلسات" },
     { id: "operations", href: `${p}/administration/operations${q}`, label: fr ? "Opérations" : "العمليات" },

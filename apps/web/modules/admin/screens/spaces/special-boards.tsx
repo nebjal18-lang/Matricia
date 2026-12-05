@@ -118,7 +118,7 @@ export function ConsultationSendBoard({
               <Link href={`/${locale}/administration/capacite${query}`} className="admin-soft-cta">{t(locale, "Capacité & documents", "القدرة والوثائق")}</Link>
               <Link href={`/${locale}/administration/providers${query}`} className="admin-soft-cta"><Plus className="size-4" aria-hidden />{t(locale, "Annuaire prestataires", "دليل مقدمي الخدمات")}</Link>
             </header>
-            <p>{t(locale, "Prestataires issus du matching explicable. L’envoi ouvre une demande à quatre yeux. Après approbation, seuls les destinataires approuvés et encore éligibles sont invités.", "مقدمو الخدمات من المطابقة القابلة للتفسير. الإرسال يطلب تحققاً بأربعة أعين. بعد الموافقة تتم دعوة الجهات المعتمدة والتي لا تزال مؤهلة فقط.")}</p>
+            <p>{t(locale, "Prestataires issus du matching explicable. L’envoi ouvre une demande à double validation. Après approbation, seuls les destinataires approuvés et encore éligibles sont invités.", "مقدمو الخدمات من المطابقة القابلة للتفسير. الإرسال يطلب تحققاً بتحقق مزدوج. بعد الموافقة تتم دعوة الجهات المعتمدة والتي لا تزال مؤهلة فقط.")}</p>
             {recipients.length === 0 ? (
               <p className="admin-banner" data-tone="warn">{t(locale, "Aucun candidat de matching n’est encore disponible pour cette demande.", "لا يوجد مرشح مطابقة لهذه الطلب بعد.")}</p>
             ) : (

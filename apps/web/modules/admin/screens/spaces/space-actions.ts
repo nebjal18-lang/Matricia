@@ -41,7 +41,7 @@ function prepareFourEyes(form: FormData) {
   if (!value(form, "resourceId")) form.set("resourceId", value(form, "itemId") || randomUUID());
   if (!value(form, "idempotencyKey")) form.set("idempotencyKey", randomUUID());
   if (!value(form, "targetEnvironment")) form.set("targetEnvironment", process.env.APP_ENV === "production" ? "PRODUCTION" : process.env.APP_ENV === "staging" ? "STAGING" : "DEVELOPMENT");
-  if (!value(form, "reason")) form.set("reason", value(form, "justification") || value(form, "note") || "Action d’administration soumise au contrôle à quatre yeux.");
+  if (!value(form, "reason")) form.set("reason", value(form, "justification") || value(form, "note") || "Action d’administration soumise au contrôle à double validation.");
 }
 
 function touch(locale: string) {

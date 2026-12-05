@@ -1931,3 +1931,14 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0410_audit_core_finance_integrity.test.sql` : plan complet `1..41` atteint sans échec signalé.
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
+
+## 2026-12-05 — Refonte contenu espace administration (branche `claude/refonte-espace-admin-ba0a2f`, non commitée)
+
+- Analyse complète : `docs/audits/ADMIN_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (55 pages, constats transverses, captures FR/AR 360/1280, glossaire, priorités).
+- Fait : filtre unique test/démo + archivées (`modules/admin/data/spaces/selectable-organizations.ts`) appliqué aux sélecteurs crédits, offres, finance prestataires, confidentialité, invitation, fusion, incitations, classification fiscale, clonage et aux annuaires ; libellés lisibles des codes (`technical-labels.ts` : notifications, décisions, environnements, points de base, récompenses) ; glossaire (44 remplacements FR/AR) ; aide « parcours » unique et repliable (`admin-journey-help.tsx`) pour les 6 bandeaux d'étape ; hub Acteurs refait ; liens séparés ; erreurs d'accès précises (`admin-access-issue.tsx`) ; Centre de pilotage paginé (20/page), colonne Type = file, noms d'organisation nettoyés, slogan retiré ; formulaire anti-abus replié ; libellés de menu.
+- Tests : `pnpm typecheck` 0 erreur ; `pnpm lint` 0 erreur ; `pnpm test` : 4396 réussis, 2 échecs corrigés puis relancés verts (147 fichiers admin + client, 911 tests).
+- Audit visuel admin (run `78dccbb0`, FR/AR 360/1280, axe + sondes de liens) : 53/72 rendues par passe, 0 défaut, 0 violation axe, 0 lien cassé ; les 19 autres = 18 routes dynamiques + 1 redirection attendue. Corrigé pendant l'audit : région défilable d'Invitations réseau, contraste du message d'accès.
+- Audit dynamique admin (run `0ae7b0f2`) : 72/72, 0 défaut, 0 violation axe, après correction de `definition-list`, des tables défilables (dossier de conformité) et du contraste `.admin-danger-cta` (#d64545 → #b42323). Le rapport dynamique liste désormais les éléments axe (`axeTargets`).
+- Captures relues (Acteurs FR 1280, Centre de pilotage AR 360) : empreintes hexadécimales retirées des noms de dossier, « SLA » et « film » retirés en AR ; ces derniers textes n'ont pas été recapturés.
+- Non fait : revue des questionnaires (composant franchise), formulaires experts restants en fenêtre, unification des couleurs d'action, alignement du titre « Entrée dans le réseau », chevauchement du pied du menu latéral.
+- Prochaine étape : revue de code, puis commit sur demande.

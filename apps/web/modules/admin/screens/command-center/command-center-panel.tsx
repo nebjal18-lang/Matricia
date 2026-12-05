@@ -28,6 +28,8 @@ import { claimAdminWork, decideAdminAction, requestActionFromCenter, resolveAdmi
 import { getCommandCenterCodeLabel, type CommandCenterMessages, type CommandCodeGroup } from "./messages";
 
 const idle: AdminActionState = { status: "idle" };
+/** File du centre de pilotage : 20 dossiers par page, triés par priorité. */
+export const COMMAND_CENTER_PAGE_SIZE = 20;
 const control = "min-h-11 w-full rounded-md border border-[var(--client-line,var(--mat-border))] bg-background px-3 text-base";
 type WorkEnrichment = Record<string, { organization_name: string | null; assignee_label: string | null }>;
 
@@ -302,6 +304,10 @@ export function CommandCenterPanel({
   const summary = summarizeAdminWork(dashboard.workItems, currentTime);
   const context = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   const rows = useMemo(() => buildTriageRows(dashboard, currentTime), [dashboard, currentTime]);
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(rows.length / COMMAND_CENTER_PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(currentPage * COMMAND_CENTER_PAGE_SIZE, (currentPage + 1) * COMMAND_CENTER_PAGE_SIZE);
   const defaultKey = rows[0]?.key ?? null;
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const activeKey = selectedKey && rows.some((row) => row.key === selectedKey) ? selectedKey : defaultKey;
@@ -357,7 +363,7 @@ export function CommandCenterPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => {
+                  {pageRows.map((row) => {
                     if (row.kind === "work") {
                       const item = row.item;
                       const title = locale === "ar" ? item.titleAr : item.titleFr;
@@ -395,8 +401,7 @@ export function CommandCenterPanel({
                             </button>
                           </td>
                           <td>
-                            <span className="client-status-chip" data-tone="violet">{m.typeFile}</span>
-                            <small className="mt-1 block text-muted-foreground">{queue}</small>
+                            <span className="client-status-chip" data-tone="violet">{queue}</span>
                           </td>
                           <td>
                             {overdue ? <span className="client-status-chip" data-tone="coral">{m.overdue}</span> : null}{" "}
@@ -500,6 +505,21 @@ export function CommandCenterPanel({
               </table>
             </div>
           )}
+          {pageCount > 1 ? (
+            <nav className="client-actions mt-3" aria-label={locale === "ar" ? "ترقيم الملفات" : "Pagination des dossiers"}>
+              <button type="button" className="admin-soft-cta" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+                {locale === "ar" ? "السابق" : "Précédent"}
+              </button>
+              <span aria-live="polite">
+                {locale === "ar"
+                  ? `الصفحة ${currentPage + 1} من ${pageCount} · ${rows.length} ملفاً`
+                  : `Page ${currentPage + 1} sur ${pageCount} · ${rows.length} dossiers`}
+              </span>
+              <button type="button" className="admin-soft-cta" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>
+                {locale === "ar" ? "التالي" : "Suivant"}
+              </button>
+            </nav>
+          ) : null}
         </article>
 
         <aside className="client-card admin-treat-rail" aria-label={m.focusToday}>

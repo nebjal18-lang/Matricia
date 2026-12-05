@@ -2,7 +2,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const fr = {
   nav: "Navigation des publications", back: "Retour au catalogue", language: "العربية", eyebrow: "Catalogue gouverné", title: "Publications et versions",
-  description: "Consultez l’historique borné des releases et préparez un retour arrière reproductible. Aucun contenu de question n’est chargé sur cet écran.",
+  description: "Consultez les dernières publications et préparez, si besoin, le retour à une version précédente. Aucun contenu de question n’est chargé sur cet écran.",
   unavailable: "Publications indisponibles", forbidden: "Ce module est réservé aux gestionnaires du catalogue.", retry: "Réessayer", noLibraries: "Aucune bibliothèque accessible.",
   releases: "releases visibles", current: "Version active", history: "Historique des versions", noReleases: "Aucune release visible pour cette bibliothèque.",
   truncated: "L’historique est limité aux 200 releases les plus récentes. Affinez par bibliothèque si nécessaire.", snapshot: "Empreinte", effective: "Prise d’effet", approval: "Approbation centrale",

@@ -1,7 +1,7 @@
 export const financeCostProofCopy = {
   fr: {
     routeTitle: "Rapprochement des coûts et justificatifs", openReconciliation: "Examiner les justificatifs de coûts", backFinance: "Retour à la finance", searchTargets: "Rechercher un encaissement ou une prestation reçue", search: "Rechercher", targetPages: "Pages des dossiers de rapprochement", previous: "Précédent", next: "Suivant", emptyTargetPage: "Aucun dossier ne correspond à cette recherche sur cette page.", invalidQuery: "Vérifiez la recherche (100 caractères maximum) et le numéro de page.", resetQuery: "Reprendre la recherche", refineSearch: "D’autres dossiers existent. Affinez la recherche pour les consulter dans la limite de pagination.",
-    title: "Justifier une absence de frais", lead: "Un coût nul exige une pièce justificative et une décision Finance indépendante. L’absence de données ne vaut jamais zéro.",
+    title: "Justifier une absence de frais", lead: "Un coût nul exige une pièce justificative et une décision Finance indépendante.",
     target: "Dossier concerné", choose: "Choisir un dossier autorisé", component: { PSP_FEE: "Frais de paiement", FULFILLMENT_COST: "Coût de réalisation" },
     file: "Pièce justificative", fileHelp: "PDF, JPEG ou PNG, 10 Mo maximum. Le document reste privé et doit être contrôlé avant son utilisation.",
     upload: "Déposer le justificatif", phases: { HASHING: "Préparation du document…", RESERVING: "Préparation du dépôt…", UPLOADING: "Téléversement…", VERIFYING: "Vérification du dépôt…" },

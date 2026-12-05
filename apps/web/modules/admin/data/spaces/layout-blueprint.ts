@@ -192,7 +192,7 @@ export function decisionChoices(locale: Locale, space: AdminSpaceId): Array<{ va
 
 export function decisionGuards(locale: Locale, space: AdminSpaceId): Array<{ title: string; body: string; tone: "warn" | "danger" | "ok" }> {
   const four = {
-    title: t(locale, "Contrôle à quatre yeux", "تحقق بأربعة أعين"),
+    title: t(locale, "Contrôle à double validation", "تحقق بتحقق مزدوج"),
     body: t(locale, "Vous ne pouvez pas valider votre propre dossier.", "لا يمكنكم المصادقة على ملفكم."),
     tone: "warn" as const,
   };
@@ -256,7 +256,7 @@ export function detailNote(locale: Locale, space: AdminSpaceId) {
     return t(locale, "Le classement est explicable et soumis à revue humaine avant invitation.", "الترتيب قابل للتفسير ويخضع لمراجعة بشرية قبل الدعوة.");
   }
   if (space === "litiges") {
-    return t(locale, "La réaffectation n’est possible qu’après décision motivée, auditée et à quatre yeux.", "إعادة التعيين ممكنة فقط بعد قرار معلل ومُدقق وبأربعة أعين.");
+    return t(locale, "La réaffectation n’est possible qu’après décision motivée, auditée et à double validation.", "إعادة التعيين ممكنة فقط بعد قرار معلل ومُدقق وبتحقق مزدوج.");
   }
   return t(locale, "Chaque page applique le périmètre, les permissions et la traçabilité correspondant à l’utilisateur connecté.", "تطبّق كل صفحة النطاق والصلاحيات والتتبع الخاص بالمستخدم المتصل.");
 }

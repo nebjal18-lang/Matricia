@@ -1,8 +1,8 @@
+import { isAdminLabOrganizationName } from "./selectable-organizations";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
   fixturesHiddenLabel,
   isDirectoryFixture,
-  isDirectoryOrgFixture,
   organizationDisplayLabel,
   personAvatarInitial,
   personContactLine,
@@ -69,7 +69,7 @@ export function isAdminDirectoryFixture(row: Pick<ActorUserRow, "email" | "displ
 }
 
 export function isAdminOrgDirectoryFixture(name: string, legalName = ""): boolean {
-  return isDirectoryOrgFixture(name, legalName);
+  return isAdminLabOrganizationName(name, legalName);
 }
 
 export function adminFixturesHiddenLabel(count: number, locale: Locale): string {

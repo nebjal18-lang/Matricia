@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { AdminJourneyHelp, normalizeAdminQuery } from "./admin-journey-help";
 
-/** Porte étape 5 — confirmation avant commerce. */
+/** Étape 5 du parcours — confirmer clients et prestataires avant le commerce. */
 export function AdminStep5Gate({
   locale,
   query = "",
@@ -12,37 +12,25 @@ export function AdminStep5Gate({
   current: "conformite" | "qualification" | "capacite" | "providers" | "clients" | "entreprises";
 }) {
   const fr = locale === "fr";
-  const q = query.startsWith("?") || query === "" ? query : `?${query}`;
-  const steps = [
-    { id: "conformite" as const, href: `/${locale}/administration/conformite-clients${q}`, label: fr ? "Conformité clients" : "امتثال العملاء" },
-    { id: "providers" as const, href: `/${locale}/administration/providers${q}`, label: fr ? "Prestataires" : "مقدمو الخدمات" },
-    { id: "qualification" as const, href: `/${locale}/administration/qualification${q}`, label: fr ? "Qualification" : "التأهيل" },
-    { id: "capacite" as const, href: `/${locale}/administration/capacite${q}`, label: fr ? "Capacité" : "القدرة" },
-  ];
-
+  const q = normalizeAdminQuery(query);
   return (
-    <section className="admin-panel mb-4 space-y-3" data-tone="mint" aria-label={fr ? "Étape 5 sur 11" : "الخطوة 5 من 11"}>
-      <p className="text-sm font-semibold">{fr ? "Étape 5/11 — Confirmer les acteurs" : "الخطوة 5/11 — تأكيد الفاعلين"}</p>
-      <p className="text-sm">
-        {fr
-          ? "Pourquoi : vérifier identité et preuves avant le commerce. Un client non confirmé (ou un prestataire non qualifié par service) ne doit pas ouvrir diagnostics / demandes."
-          : "لماذا: التحقق من الهوية والأدلة قبل التجارة. عميل غير مؤكد (أو مزوّد غير مؤهل حسب الخدمة) لا يفتح التشخيصات / الطلبات."}
-      </p>
-      <nav className="client-tabs" aria-label={fr ? "Chaîne confirmation" : "سلسلة التأكيد"}>
-        {steps.map((step) => (
-          <Link key={step.id} href={step.href} aria-current={step.id === current ? "page" : undefined}>
-            {step.label}
-          </Link>
-        ))}
-      </nav>
-      <p className="client-actions">
-        <Link href={`/${locale}/administration/invitations-reseau${q}`} className="admin-soft-cta">
-          {fr ? "Étape précédente : réseau / inscriptions" : "الخطوة السابقة: الشبكة / التسجيل"}
-        </Link>
-        <Link href={`/${locale}/administration/diagnostics${q}`} className="admin-soft-cta">
-          {fr ? "Ensuite : diagnostics (si confirmé)" : "بعدها: التشخيصات (بعد التأكيد)"}
-        </Link>
-      </p>
-    </section>
+    <AdminJourneyHelp
+      locale={locale}
+      current={current}
+      summary={fr ? "Parcours · étape 5 sur 11 : confirmer les clients et prestataires" : "المسار · الخطوة 5 من 11: تأكيد العملاء ومقدمي الخدمات"}
+      purpose={fr
+        ? "Vérifiez l’identité et les justificatifs. Un client doit être vérifié, et un prestataire qualifié pour le service, avant tout diagnostic ou demande."
+        : "تحققوا من الهوية والوثائق. يجب التحقق من العميل وتأهيل مقدم الخدمة للخدمة المعنية قبل أي تشخيص أو طلب."}
+      links={[
+        { id: "conformite", href: `/${locale}/administration/conformite-clients${q}`, label: fr ? "Conformité clients" : "امتثال العملاء" },
+        { id: "providers", href: `/${locale}/administration/providers${q}`, label: fr ? "Prestataires" : "مقدمو الخدمات" },
+        { id: "qualification", href: `/${locale}/administration/qualification${q}`, label: fr ? "Qualification" : "التأهيل" },
+        { id: "capacite", href: `/${locale}/administration/capacite${q}`, label: fr ? "Capacité" : "القدرة" },
+      ]}
+      actions={[
+        { id: "prev", href: `/${locale}/administration/invitations-reseau${q}`, label: fr ? "Étape précédente : invitations et inscriptions" : "الخطوة السابقة: الدعوات والتسجيل" },
+        { id: "next", href: `/${locale}/administration/diagnostics${q}`, label: fr ? "Étape suivante : diagnostics" : "الخطوة التالية: التشخيصات" },
+      ]}
+    />
   );
 }

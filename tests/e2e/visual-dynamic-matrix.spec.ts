@@ -92,15 +92,17 @@ async function inspect(page: Page, url: URL, template: string, space: Space, loc
       observed.dir !== (locale === "ar" ? "rtl" : "ltr") && "wrong-direction",
       observed.fatal && "fatal-error",
     ].filter(Boolean);
+    const axeTargets: string[] = [];
     if (!issues.length) {
       mkdirSync(resolve(evidenceRoot, "screenshots"), { recursive: true });
       await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled", timeout: 30_000 });
       if (process.env.E2E_VISUAL_MATRIX_AXE === "1") {
         const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         if (audit.violations.length) issues.push(...audit.violations.map(({ id }) => `axe:${id}`));
+        for (const violation of audit.violations) for (const node of violation.nodes.slice(0, 3)) axeTargets.push(`${violation.id} ${node.target.join(" ")}`.slice(0, 200));
       }
     }
-    return { template, locale, width, status: response?.status() ?? null, redirectedTo: expectedAlias ? observed.pathname : null, readReason: issues.length ? observed.readReason : null, issues, screenshot: issues.length ? null : screenshot };
+    return { template, locale, width, status: response?.status() ?? null, redirectedTo: expectedAlias ? observed.pathname : null, readReason: issues.length ? observed.readReason : null, issues, axeTargets, screenshot: issues.length ? null : screenshot };
   } catch (error) {
     return { template, locale, width, status: null, issues: [String(error).split("\n")[0]?.slice(0, 160) ?? "capture-error"], screenshot: null };
   }

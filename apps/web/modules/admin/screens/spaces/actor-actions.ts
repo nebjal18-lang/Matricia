@@ -46,7 +46,7 @@ function prepareFourEyes(form: FormData, resourceType: string) {
   if (!value(form, "resourceId")) form.set("resourceId", value(form, "userId") || value(form, "invitationId") || value(form, "organizationId") || randomUUID());
   if (!value(form, "idempotencyKey")) form.set("idempotencyKey", randomUUID());
   if (!value(form, "targetEnvironment")) form.set("targetEnvironment", process.env.APP_ENV === "production" ? "PRODUCTION" : process.env.APP_ENV === "staging" ? "STAGING" : "DEVELOPMENT");
-  if (!value(form, "reason")) form.set("reason", value(form, "note") || "Demande d’accès administrateur soumise au contrôle à quatre yeux.");
+  if (!value(form, "reason")) form.set("reason", value(form, "note") || "Demande d’accès administrateur soumise au contrôle à double validation.");
 }
 
 export async function requestActorMutation(previous: AdminActionState, form: FormData): Promise<AdminActionState> {

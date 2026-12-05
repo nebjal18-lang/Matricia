@@ -82,8 +82,8 @@ const SPACE_FILM: Partial<Record<AdminSpaceId, SpaceFilmSpec>> = {
   },
   gouvernance: {
     step: 2,
-    whyFr: "Valider les mandats jusqu’à activation — quatre yeux si exigé.",
-    whyAr: "المصادقة على التفويضات حتى التفعيل — بأربعة أعين عند اللزوم.",
+    whyFr: "Valider les mandats jusqu’à activation — double validation si exigée.",
+    whyAr: "المصادقة على التفويضات حتى التفعيل — بتحقق مزدوج عند اللزوم.",
     ownerFr: "Administration Matricia",
     ownerAr: "إدارة ماتريسيا",
     nextFr: "Voir les franchises actives",

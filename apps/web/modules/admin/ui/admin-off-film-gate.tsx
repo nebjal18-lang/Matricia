@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { AdminJourneyHelp } from "./admin-journey-help";
 
-/** Bandeau V4 — pages hors film 1→11, avec retour explicite vers le parcours. */
+/** Pages de support hors parcours commercial : rôle de la page dans un panneau repliable unique. */
 export function AdminOffFilmGate({
   locale,
   query = "",
@@ -13,18 +13,13 @@ export function AdminOffFilmGate({
 }) {
   const fr = locale === "fr";
   return (
-    <aside className="admin-panel mb-4 space-y-2" data-tone="sky" aria-label={fr ? "Page hors film métier" : "صفحة خارج فيلم العمل"}>
-      <p className="text-sm text-[var(--ad-muted)]">
-        <span className="font-semibold text-[var(--ad-ink)]">{fr ? "Hors film 1→11" : "خارج الفيلم 1←11"}.</span>{" "}
-        {fr
-          ? `Rôle de cette page : ${role}. Elle ne remplace aucune étape du parcours commercial.`
-          : `دور هذه الصفحة: ${role}. لا تحل محل أي خطوة من المسار التجاري.`}
-      </p>
-      <p>
-        <Link href={`/${locale}/administration/parcours${query}`} className="admin-soft-cta">
-          {fr ? "Retour au film métier" : "العودة إلى فيلم العمل"}
-        </Link>
-      </p>
-    </aside>
+    <AdminJourneyHelp
+      locale={locale}
+      summary={fr ? "À quoi sert cette page ?" : "ما دور هذه الصفحة؟"}
+      purpose={fr
+        ? `${role}. Cette page soutient la plateforme ; elle ne fait pas partie des 11 étapes du parcours commercial.`
+        : `${role}. تدعم هذه الصفحة المنصة ولا تدخل ضمن الخطوات الإحدى عشرة للمسار التجاري.`}
+      actions={[{ id: "journey", href: `/${locale}/administration/parcours${query}`, label: fr ? "Voir le parcours commercial" : "عرض المسار التجاري" }]}
+    />
   );
 }

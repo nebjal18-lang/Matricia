@@ -1,3 +1,4 @@
+import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { z } from "zod";
 import { notFound, redirect } from "next/navigation";
@@ -37,7 +38,7 @@ export default async function ProviderFinanceAdminPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string }>;
+  searchParams: Promise<{ organizationId?: string; fixtures?: string }>;
 }) {
   const [{ locale }, q] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -64,6 +65,7 @@ export default async function ProviderFinanceAdminPage({
     return <p role="alert">{tr("Dossiers financiers indisponibles.", "الملفات المالية غير متاحة.")}</p>;
   }
   const c = parsed.data;
+  const providerOptions = selectAdminOrganizations(c.organizations, { id: (row) => row.id, name: (row) => row.name, selectedId: org, includeFixtures: q.fixtures === "1" }).visible.map((row) => ({ id: row.id, label: row.name }));
   const workspace = org ? await loadBillingWorkspace(org) : null;
   const account = (name: string, label: string, type: string) => (
     <label>
@@ -105,7 +107,7 @@ export default async function ProviderFinanceAdminPage({
             <ContextUnlockForm
               locale={locale}
               selectedId={org}
-              options={c.organizations.map((row) => ({ id: row.id, label: row.name }))}
+              options={providerOptions}
               landHash="#allocation"
               labels={{
                 field: tr("Prestataire", "مقدم الخدمة"),
@@ -197,7 +199,7 @@ export default async function ProviderFinanceAdminPage({
             <ContextUnlockForm
               locale={locale}
               selectedId={org}
-              options={c.organizations.map((row) => ({ id: row.id, label: row.name }))}
+              options={providerOptions}
               landHash="#allocation"
               labels={{
                 field: tr("Prestataire", "مقدم الخدمة"),

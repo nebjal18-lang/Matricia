@@ -1,3 +1,4 @@
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import type { AdminWorkItem } from "./model";
 
@@ -66,7 +67,7 @@ const motifFr: Record<string, string> = {
   EXCEPTION: "Exception opérationnelle",
   MANUAL_REVIEW: "Revue manuelle requise",
   APPROVAL: "Approbation en attente",
-  SLA: "Échéance ou SLA dépassé",
+  SLA: "Échéance ou délai dépassé",
   COMPLIANCE: "Conformité à traiter",
   QUALIFICATION: "Qualification prestataire",
 };
@@ -76,7 +77,7 @@ const motifAr: Record<string, string> = {
   EXCEPTION: "استثناء تشغيلي",
   MANUAL_REVIEW: "مراجعة يدوية مطلوبة",
   APPROVAL: "موافقة معلّقة",
-  SLA: "تجاوز الموعد أو اتفاقية الخدمة",
+  SLA: "تجاوز الموعد أو المهلة",
   COMPLIANCE: "امتثال يجب معالجته",
   QUALIFICATION: "تأهيل مقدم الخدمة",
 };
@@ -104,18 +105,27 @@ export function workItemNextAction(item: AdminWorkItem, locale: "fr" | "ar") {
 }
 
 /** Prefer enrichment, then a title segment after · / —, never a vague “Plateforme”. */
+/** Nom d'organisation sans identifiant technique (uuid ou empreinte hexadécimale). */
+export function readableWorkOrganization(name: string, locale: "fr" | "ar"): string {
+  const label = organizationDisplayLabel(name, locale)
+    .replace(/\b[0-9a-f]{16,}\b/giu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+  return label.length >= 2 ? label : (locale === "ar" ? "مؤسسة غير مبيّنة" : "Organisation à préciser");
+}
+
 export function workItemOrganizationLabel(
   item: AdminWorkItem,
   locale: "fr" | "ar",
   enrichmentName?: string | null,
 ) {
   const named = enrichmentName?.trim();
-  if (named) return named;
+  if (named) return readableWorkOrganization(named, locale);
   const title = (locale === "ar" ? item.titleAr : item.titleFr).trim();
   const parts = title.split(/\s*[·|—–-]\s*/u).map((part) => part.trim()).filter(Boolean);
   if (parts.length >= 2) {
     const tail = parts[parts.length - 1]!;
-    if (tail.length > 2) return tail;
+    if (tail.length > 2) return readableWorkOrganization(tail, locale);
   }
   return locale === "ar" ? "منظمة غير مبيّنة" : "Organisation à préciser";
 }

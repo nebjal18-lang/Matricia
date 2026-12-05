@@ -171,7 +171,7 @@ export function UsersBoard({
             </p>
           ) : null}
           {accounts.length === 0 ? null : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
               <table className="client-space-table">
                 <thead>
                   <tr>
@@ -891,7 +891,7 @@ export function ComplianceBoard({
             ))}
           </nav>
           {visible.length === 0 ? <p>{messages.empty}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
               <table className="client-space-table">
                 <thead>
                   <tr>
@@ -992,9 +992,9 @@ export function ComplianceDecisionBoard({
           <Link href={`/${locale}/administration/conformite-clients/${item.id}/identite${query}`} className="admin-soft-cta">{a.seeDossier}</Link>
         </div>
         <dl className="admin-hero-meta">
-          <div><strong>{locale === "ar" ? "أُنشئ" : "Créé le"}</strong>{formatDateTimeCasablanca(item.createdAt, locale)}</div>
-          <div><strong>{messages.updated}</strong>{formatDateTimeCasablanca(item.updatedAt, locale)}</div>
-          <div><strong>{locale === "ar" ? "المرحلة" : "Étape actuelle"}</strong>{messages.statuses[item.status]}</div>
+          <div><dt>{locale === "ar" ? "أُنشئ" : "Créé le"}</dt><dd>{formatDateTimeCasablanca(item.createdAt, locale)}</dd></div>
+          <div><dt>{messages.updated}</dt><dd>{formatDateTimeCasablanca(item.updatedAt, locale)}</dd></div>
+          <div><dt>{locale === "ar" ? "المرحلة" : "Étape actuelle"}</dt><dd>{messages.statuses[item.status]}</dd></div>
         </dl>
       </article>
       {item.anomalies.some((anomaly) => anomaly.severity === "CRITICAL") ? (
@@ -1007,7 +1007,7 @@ export function ComplianceDecisionBoard({
         <div className="client-stack">
           <article className="client-card">
             <header><h2>{a.dossierDocs}</h2></header>
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={locale === "ar" ? "جدول قابل للتمرير" : "Tableau défilant"}>
               <table className="client-space-table">
                 <thead>
                   <tr>

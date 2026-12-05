@@ -1,12 +1,10 @@
-import Link from "next/link";
+import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
+import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
-import { buttonVariants } from "@/modules/shared/ui/button";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { applyDemoCatalogQuestionsWorkspace } from "@/modules/admin/data/spaces/demo-catalog-questions";
 import { createServerRuleValidationRepository } from "@/modules/shared/lib/rule-validation/server-repository";
-import { cn } from "@/modules/shared/lib/utils";
 import { getRuleValidationMessages } from "@/modules/admin/screens/catalogue/validation/messages";
 import { RuleValidationPanel } from "@/modules/admin/screens/catalogue/validation/rule-validation-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
@@ -47,12 +45,7 @@ export default async function RuleValidationPage({
     >
       <AdminStep1Gate locale={locale} current="validation" />
       {result.status === "error" ? (
-        <Alert variant="destructive">
-          <AlertTitle>{result.reason === "FORBIDDEN" ? messages.forbiddenPage : messages.unavailable}</AlertTitle>
-          <AlertDescription>
-            <Link href={`/${locale}/administration/catalogue/validation`} className={cn(buttonVariants({ variant: "outline" }), "mt-3 min-h-11")}>{messages.retry}</Link>
-          </AlertDescription>
-        </Alert>
+        <AdminAccessIssue locale={locale} kind={adminAccessIssueFromReason(result.reason)} retryHref={`/${locale}/administration/catalogue/validation`} requiredRole={locale === "fr" ? "Gestionnaire du catalogue" : "مدير الدليل"} />
       ) : workspace ? (
         <RuleValidationPanel workspace={workspace} locale={locale} messages={messages} />
       ) : null}
