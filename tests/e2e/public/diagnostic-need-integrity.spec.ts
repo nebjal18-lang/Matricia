@@ -20,10 +20,13 @@ for (const locale of ["fr", "ar"] as const) {
 
     await page.goto(`/${locale}/diagnostic`);
     await page.evaluate(() => {
+      localStorage.removeItem("matricia.public-diagnostic.v3");
       localStorage.removeItem("matricia.public-diagnostic.v2");
       localStorage.removeItem("matricia.public-need");
     });
     await page.reload();
+    await page.locator('[data-choice="general"]').click();
+    await page.getByRole("button", { name: copy.diagnostic.next, exact: true }).click();
     const choices = [3, 1, 1, 2, 1, 4, 1] as const;
     for (const [index, choice] of choices.entries()) {
       const question = copy.diagnostic.questions[index]!;
@@ -42,7 +45,10 @@ for (const locale of ["fr", "ar"] as const) {
       await expect(row).toContainText(expectedAnswers[index]!);
     }
     await page.getByRole("button", { name: copy.diagnostic.analyze, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/diagnostic/resultat$`));
     await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.resultTitle })).toBeVisible({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.resultTitle })).toBeVisible();
     await expect(page.getByText(copy.diagnostic.priorities.security[0], { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: copy.diagnostic.viewDetail, exact: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.priorities.organization[0] })).toBeVisible();
@@ -77,7 +83,7 @@ for (const locale of ["fr", "ar"] as const) {
     if (locale === "ar") await page.goto("/ar/besoin");
     await expect(page.locator("#need-service")).toHaveValue("BTP-RENOV");
     if (locale === "ar") {
-      await expect(page.locator('#need-service option[value="BTP-RENOV"]')).toContainText("الاسم العربي غير متاح");
+      await expect(page.locator('#need-service option[value="BTP-RENOV"]')).toHaveText("تجديد مبنى أو محل");
       await expect(page.getByRole("note")).toContainText("أسماء عربية معتمدة");
     }
     await expect(page.getByText(originalNeed, { exact: true })).toBeVisible();

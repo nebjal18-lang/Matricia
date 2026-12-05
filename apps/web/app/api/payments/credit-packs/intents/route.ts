@@ -8,16 +8,18 @@ import {getSupabaseServerClient} from "@/modules/shared/lib/supabase/server";
 import {paymentOriginAllowed,paymentResponseHeaders,readPaymentJson} from "@/modules/shared/lib/payment-http/request";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-const inputSchema=z.object({organizationId:z.string().uuid(),packVersionId:z.string().uuid(),idempotencyKey:z.string().uuid(),locale:z.enum(["fr","ar"])}).strict();
+const inputSchema=z.object({organizationId:z.string().uuid(),packVersionId:z.string().uuid(),idempotencyKey:z.string().uuid(),locale:z.enum(["fr","ar"]),gateway:z.enum(["PAYPAL","CMI"]).optional()}).strict();
 const captureSchema=z.object({outcome:z.literal("CREDIT_PACK_CAPTURED"),payment_intent_id:z.string().uuid()}).passthrough();
 const preparedSchema=z.object({preparation_id:z.string().uuid(),amount_minor:z.string().regex(/^[1-9]\d*$/),currency:z.string().regex(/^[A-Z]{3}$/),gateway:z.enum(["PAYPAL","DEMO","CMI"]),provider_environment:z.enum(["LIVE","SANDBOX","DEMO"]),purchase_kind:z.literal("CREDIT_PACK"),pack_version_id:z.string().uuid(),create_authorized:z.boolean(),provider_intent_id:z.string().min(8).max(200).nullable().optional(),payment_intent_id:z.string().uuid().nullable().optional(),capture_result:captureSchema.nullable().optional()});
 const respond=(body:unknown,status:number)=>Response.json(body,{status,headers:paymentResponseHeaders});
 export async function POST(request:Request){
- let config:ReturnType<typeof getServerEnvironment>;let gateway:ReturnType<typeof createPaymentGateway>;
- try{config=getServerEnvironment();gateway=createPaymentGateway(getPaymentRuntimeConfig(await getPlatformRuntimeEnvironment(process.env, ["PAYPAL"])));}catch{return respond({error:"PAYMENT_CONFIGURATION_UNAVAILABLE"},503);}
+ let config:ReturnType<typeof getServerEnvironment>;
+ try{config=getServerEnvironment();}catch{return respond({error:"PAYMENT_CONFIGURATION_UNAVAILABLE"},503);}
  if(!paymentOriginAllowed(request,config.NEXT_PUBLIC_APP_URL))return respond({error:"REQUEST_ORIGIN_DENIED"},403);
  const body=await readPaymentJson(request,32768);if(!body.ok)return respond({error:body.status===413?"REQUEST_TOO_LARGE":"INVALID_REQUEST"},body.status);
  const input=inputSchema.safeParse(body.body);if(!input.success)return respond({error:"INVALID_REQUEST"},400);
+ let gateway:ReturnType<typeof createPaymentGateway>;
+ try{gateway=createPaymentGateway(getPaymentRuntimeConfig(await getPlatformRuntimeEnvironment(process.env, ["PAYPAL"]),input.data.gateway));}catch{return respond({error:"PAYMENT_CONFIGURATION_UNAVAILABLE"},503);}
  const client=await getSupabaseServerClient();const{data:auth}=await client.auth.getUser();if(!auth.user)return respond({error:"UNAUTHENTICATED"},401);
  const result=await client.rpc("prepare_credit_pack_payment_intent_v1",{p_organization_id:input.data.organizationId,p_pack_version_id:input.data.packVersionId,p_gateway:gateway.code,p_provider_environment:gateway.providerEnvironment,p_idempotency_key:input.data.idempotencyKey});
  if(result.error)return respond({error:result.error.message==="PAYMENT_CUSTOMER_MFA_REQUIRED"?"PAYMENT_CUSTOMER_MFA_REQUIRED":result.error.code==="42501"?"FORBIDDEN":"CREDIT_PACK_PREPARATION_UNAVAILABLE"},result.error.code==="42501"?403:409);

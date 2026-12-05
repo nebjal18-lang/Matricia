@@ -49,9 +49,9 @@ export async function renderProviderLedgerPage(
   const workspace=kind==="pre-releve"?await loadBillingWorkspace(result.dashboard.organizationId):null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}>
-      {kind==="pre-releve"?(workspace?<ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/>:<p role="alert">{locale==="ar"?"تعذر تحميل الكشف الأولي.":"Impossible de charger le pré-relevé."}</p>):null}
-      <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation/${kind==="factures"?"factures-matricia":kind==="commissions"?"commissions":kind}`} query={space.selectedQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreInvoices)}/>
       <ProviderLedgerBoard locale={locale} query={space.selectedQuery} kind={kind} dashboard={result.dashboard} receipts={commissions?.status === "success" ? commissions.receipts : []} planKey={kind === "echeancier" ? crypto.randomUUID() : undefined} />
+      <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation/${kind==="factures"?"factures-matricia":kind==="commissions"?"commissions":kind}`} query={space.selectedQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreInvoices)}/>
+      {kind==="pre-releve"?(workspace?<section className="client-card"><ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/></section>:<p role="alert" className="client-card">{locale==="ar"?"تعذر تحميل الكشف الأولي.":"Impossible de charger le pré-relevé."}</p>):null}
     </ProviderAppShell>
   );
 }

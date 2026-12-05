@@ -1,13 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), register:vi.fn(),create: vi.fn(),lookup:vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), register:vi.fn(),create: vi.fn(),lookup:vi.fn(),config:vi.fn() }));
 vi.mock("@matricia/infrastructure", () => ({ createPaymentGateway: () => ({ code: "PAYPAL",providerEnvironment:"SANDBOX", createIntent: mocks.create,lookupOrder:mocks.lookup }), PaymentGatewayError: class extends Error {} }));
-vi.mock("@/modules/shared/lib/env", () => ({ getServerEnvironment: () => ({ NEXT_PUBLIC_APP_URL: "https://app.example.com" }), getPaymentRuntimeConfig: () => ({}) }));
+vi.mock("@/modules/shared/lib/env", () => ({ getServerEnvironment: () => ({ NEXT_PUBLIC_APP_URL: "https://app.example.com" }), getPaymentRuntimeConfig: mocks.config }));
 vi.mock("@/modules/shared/lib/supabase/server", () => ({ getSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "11111111-1111-4111-8111-111111111111" } } }) }, rpc: mocks.rpc }) }));
 vi.mock("@/modules/shared/lib/supabase/admin",()=>({getSupabaseAdminClient:()=>({rpc:mocks.register})}));
 import { POST } from "./route";
 const input = { organizationId: "22222222-2222-4222-8222-222222222222", planVersionId: "33333333-3333-4333-8333-333333333333", billingInterval: "MONTHLY", idempotencyKey: "44444444-4444-4444-8444-444444444444", locale: "fr" };
 const request = () => new Request("https://app.example.com/api/payments/intents", { method: "POST", headers: { origin: "https://app.example.com", "content-type": "application/json" }, body: JSON.stringify(input) });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {vi.clearAllMocks();mocks.config.mockReturnValue({});});
+it("passes the selected provider to server configuration before preparing payment",async()=>{mocks.rpc.mockResolvedValueOnce({data:null,error:{code:"42501"}});const selected=new Request("https://app.example.com/api/payments/intents",{method:"POST",headers:{origin:"https://app.example.com","content-type":"application/json"},body:JSON.stringify({...input,gateway:"CMI"})});expect((await POST(selected)).status).toBe(403);expect(mocks.config).toHaveBeenCalledWith(expect.any(Object),"CMI");});
 it("refuses another organization before any external payment effect", async () => {
   mocks.rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
   expect((await POST(request())).status).toBe(403); expect(mocks.create).not.toHaveBeenCalled();

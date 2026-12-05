@@ -8,21 +8,22 @@ import { getSupabaseAdminClient } from "@/modules/shared/lib/supabase/admin";
 import { paymentOriginAllowed, readPaymentJson } from "@/modules/shared/lib/payment-http/request";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
-const inputSchema=z.object({organizationId:z.string().uuid(),planVersionId:z.string().uuid(),billingInterval:z.enum(["MONTHLY","ANNUAL"]),idempotencyKey:z.string().uuid(),locale:z.enum(["fr","ar"]),upgrade:z.object({quoteId:z.string().uuid(),acceptedHash:z.string().regex(/^[a-f0-9]{64}$/u),consent:z.literal(true)}).optional()});
+const inputSchema=z.object({organizationId:z.string().uuid(),planVersionId:z.string().uuid(),billingInterval:z.enum(["MONTHLY","ANNUAL"]),idempotencyKey:z.string().uuid(),locale:z.enum(["fr","ar"]),gateway:z.enum(["PAYPAL","CMI"]).optional(),upgrade:z.object({quoteId:z.string().uuid(),acceptedHash:z.string().regex(/^[a-f0-9]{64}$/u),consent:z.literal(true)}).optional()});
 const maximumBodyBytes=32_768;
 
 export async function POST(request:Request){
   let environment: ReturnType<typeof getServerEnvironment>;
-  let gateway: ReturnType<typeof createPaymentGateway>;
   try {
     environment=getServerEnvironment();
-    gateway=createPaymentGateway(getPaymentRuntimeConfig(await getPlatformRuntimeEnvironment(process.env, ["PAYPAL"])));
   } catch {
     return NextResponse.json({error:"PAYMENT_CONFIGURATION_UNAVAILABLE"},{status:503});
   }
   if(!paymentOriginAllowed(request,environment.NEXT_PUBLIC_APP_URL))return NextResponse.json({error:"REQUEST_ORIGIN_DENIED"},{status:403});
   const body=await readPaymentJson(request,maximumBodyBytes);if(!body.ok)return NextResponse.json({error:body.status===413?"REQUEST_TOO_LARGE":"INVALID_REQUEST"},{status:body.status});
   const parsed=inputSchema.safeParse(body.body);if(!parsed.success)return NextResponse.json({error:"INVALID_REQUEST"},{status:400});
+  let gateway: ReturnType<typeof createPaymentGateway>;
+  try { gateway=createPaymentGateway(getPaymentRuntimeConfig(await getPlatformRuntimeEnvironment(process.env, ["PAYPAL"]),parsed.data.gateway)); }
+  catch { return NextResponse.json({error:"PAYMENT_CONFIGURATION_UNAVAILABLE"},{status:503}); }
   const client=await getSupabaseServerClient();const{data:auth}=await client.auth.getUser();if(!auth.user)return NextResponse.json({error:"UNAUTHENTICATED"},{status:401});
   const preparation = parsed.data.upgrade ? await client.rpc("prepare_client_subscription_upgrade_payment_v1",{p_organization_id:parsed.data.organizationId,p_quote_id:parsed.data.upgrade.quoteId,p_accepted_hash:parsed.data.upgrade.acceptedHash,p_consent:true,p_gateway:gateway.code,p_provider_environment:gateway.providerEnvironment,p_idempotency_key:parsed.data.idempotencyKey}) : await client.rpc("prepare_subscription_payment_intent_v2", {
     p_organization_id: parsed.data.organizationId, p_plan_version_id: parsed.data.planVersionId,

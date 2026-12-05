@@ -134,6 +134,12 @@ export async function loadActiveCompanyProfile():Promise<Record<string,string>|n
   if(data.environment!==process.env.APP_ENV?.trim().toUpperCase())throw new ConfigurationError("DEPLOYMENT_ENVIRONMENT_MISMATCH");
   const row=data.sections.find(s=>s.section==="COMPANY");return row?parseConfigurationValues("COMPANY",row.settings,{}).settings:null;
 }
+/** Active approved COMPANY revision with its id, used to bind published legal identity to consent document sets. */
+export async function loadActiveCompanyRevision():Promise<{revisionId:string;settings:Record<string,string>}|null>{
+  const data=await activeConfiguration();
+  if(data.environment!==process.env.APP_ENV?.trim().toUpperCase())throw new ConfigurationError("DEPLOYMENT_ENVIRONMENT_MISMATCH");
+  const row=data.sections.find(s=>s.section==="COMPANY");return row?{revisionId:row.id,settings:parseConfigurationValues("COMPANY",row.settings,{}).settings}:null;
+}
 export function configurationFailure(error:unknown):string{
   if(error instanceof ConfigurationError)return error.code;
   if(error instanceof z.ZodError)return "VALIDATION";

@@ -31,7 +31,7 @@ for(const locale of ["fr","ar"] as const)describe(`question bank and detail reco
  it("keeps an explicit denial distinct from an unavailable question",async()=>{
   mocks.rpc.mockResolvedValue({data:null,error:{code:"42501"}});
   const html=renderToStaticMarkup(await Detail({params:Promise.resolve({locale,questionId:id}),searchParams:Promise.resolve({franchiseId})}));
-  expect(html).not.toContain("QUESTION_EDITOR");expect(html).toContain('data-workspace-failure="FORBIDDEN"');expect(html).not.toContain('data-workspace-failure="QUERY_FAILED"');
+  expect(html).not.toContain("QUESTION_EDITOR");expect(html).toContain(locale==="ar"?"ولوج محدود لهذا الحساب الامتيازي":"Accès limité pour ce compte franchisé");expect(html).not.toContain('data-workspace-failure="QUERY_FAILED"');
  });
  it("keeps search, paging and selected mandate while changing language",async()=>{
   const html=renderToStaticMarkup(await Bank({params:Promise.resolve({locale}),searchParams:Promise.resolve({q:"recherche arabe",page:"3",franchiseId})}));

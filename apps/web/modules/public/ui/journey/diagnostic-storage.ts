@@ -1,6 +1,9 @@
 import { diagnosticOptionIds, diagnosticQuestionIds, type DiagnosticAnswer, type DiagnosticAnswers, type DiagnosticQuestionId } from "@/modules/public/data/journey/diagnostic-contract";
 import { activeDomainQuestions, isDiagnosticDomain, isSpecificDomain, type DiagnosticDomainId, type DomainTemplateKey, domainTemplateKeys } from "@/modules/public/data/journey/diagnostic-domains";
+import type { PriorityKey } from "@/modules/public/data/journey/diagnostic-priorities";
 export { diagnosticQuestionIds, type DiagnosticAnswer, type DiagnosticQuestionId } from "@/modules/public/data/journey/diagnostic-contract";
+
+const parsePriority = (value: unknown): PriorityKey | undefined => value === "organization" || value === "sales" || value === "security" || value === "verify" ? value : undefined;
 
 export const diagnosticStorageKey = "matricia.public-diagnostic.v3";
 export const legacyDiagnosticStorageKeyV2 = "matricia.public-diagnostic.v2";
@@ -16,6 +19,8 @@ export type StoredDiagnostic = {
   answers: DiagnosticAnswers;
   /** Réponses aux questions catalogue du domaine choisi. */
   domainAnswers: Partial<Record<DomainTemplateKey, string>>;
+  /** Priorité du bilan général choisie pour la suite (reprise dans /besoin). */
+  selectedPriority?: PriorityKey;
 };
 /** Ancien format v2, accepté uniquement pour migration. */
 export type StoredDiagnosticV2 = { version: 2; expiresAt: number; step: number; answers: DiagnosticAnswers };
@@ -70,7 +75,8 @@ export function migrateDiagnosticV2(value: Record<string, unknown>, now = Date.n
   if (value.version !== 2 || typeof value.expiresAt !== "number" || value.expiresAt <= now || !Number.isInteger(value.step)) return null;
   const step = value.step as number;
   if (step < 0 || step > diagnosticQuestionIds.length) return null;
-  return { version: 3, expiresAt: value.expiresAt, step: step + 1, domain: "general", answers: cleanAnswers(value.answers), domainAnswers: {} };
+  const selectedPriority = parsePriority(value.selectedPriority);
+  return { version: 3, expiresAt: value.expiresAt, step: step + 1, domain: "general", answers: cleanAnswers(value.answers), domainAnswers: {}, ...(selectedPriority ? { selectedPriority } : {}) };
 }
 
 export function parseStoredDiagnostic(raw: string | null, now = Date.now()): StoredDiagnostic | null {
@@ -83,6 +89,8 @@ export function parseStoredDiagnostic(raw: string | null, now = Date.now()): Sto
     if (domain === undefined) return null;
     const state: StoredDiagnostic = { version: 3, expiresAt: value.expiresAt, step: value.step as number, domain, answers: cleanAnswers(value.answers), domainAnswers: cleanDomainAnswers(domain, value.domainAnswers) };
     if (state.step > diagnosticSteps(state).length) return null;
+    const selectedPriority = state.domain === "general" ? parsePriority(value.selectedPriority) : undefined;
+    if (selectedPriority) state.selectedPriority = selectedPriority;
     return state;
   } catch { return null; }
 }

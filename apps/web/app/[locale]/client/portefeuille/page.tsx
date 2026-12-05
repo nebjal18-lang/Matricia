@@ -26,9 +26,9 @@ export default async function ClientPortfolioPage({
   const m = getMessages(locale);
   if (result.status === "error") {
     return (
-      <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="portfolio" title={m.title} lead={m.intro} kicker={spaceCopy(locale).kicker}>
+      <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="portfolio" title={m.title} lead={m.intro} kicker={spaceCopy(locale).kicker}><main className="client-page">
         <WorkspaceFailure locale={locale} reason={result.reason === "FORBIDDEN" ? "FORBIDDEN" : "UNAVAILABLE"} returnPath={`/${locale}/client/portefeuille${space.selectedQuery}`} supportReference="CLIENT-PORTFOLIO" />
-      </ClientAppShell>
+      </main></ClientAppShell>
     );
   }
   return (
@@ -41,7 +41,7 @@ export default async function ClientPortfolioPage({
       title={m.title}
       lead={m.intro}
       kicker={spaceCopy(locale).kicker}
-    >
+    ><main className="client-page">
       <PortfolioPanel
         locale={locale}
         data={result.value}
@@ -49,6 +49,6 @@ export default async function ClientPortfolioPage({
         embedded
         keys={{ site: randomUUID(), project: randomUUID(), task: randomUUID(), contract: randomUUID(), budget: randomUUID(), center: randomUUID(), allocation: randomUUID(), event: randomUUID() }}
       />
-    </ClientAppShell>
+    </main></ClientAppShell>
   );
 }

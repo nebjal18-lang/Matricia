@@ -92,7 +92,7 @@ export type FranchiseLibraryWorkspace = {
   };
   serverPage?:CatalogServerPage;
   availableMandates?:Array<{id:string;organizationId:string;libraryId:string;label:string}>;
-  mandates?:Array<{id:string;organizationId:string;operatorCode:string}>;
+  mandates?:Array<{id:string;organizationId:string;operatorCode:string;type:"IT"|"STANDARD"}>;
   counts: { drafts: number; inReview: number; published: number; returns: number };
   categories: FranchiseCategoryNode[];
   services: FranchiseCatalogRow[];

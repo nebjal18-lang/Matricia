@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -134,7 +135,7 @@ export function AccountSecurityPanel({ locale, security, messages, nextPath }: {
           ) : null}
           {verification.status === "success" ? <p role="status">{messages.mfaVerified}</p> : null}
           <section aria-labelledby="configured-factors"><h2 id="configured-factors" className="text-lg font-semibold">{messages.existingFactors}</h2>
-            {security.factors.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{messages.noFactors}</p> : <ul className="mt-3 grid gap-4">{security.factors.map((factor) => <li key={factor.id} className="space-y-3 rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">{factor.friendlyName}</p><p className="text-sm text-muted-foreground">{messages.createdAt} {new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", { dateStyle: "medium" }).format(new Date(factor.createdAt))}</p></div><Badge variant={factor.status === "verified" ? "default" : "secondary"}>{factor.status === "verified" ? messages.verified : messages.unverified}</Badge></div>{factor.status === "verified" ? <FactorChallenge factorId={factor.id} locale={locale} messages={messages} nextPath={nextPath} /> : null}<FactorRemoval factorId={factor.id} locale={locale} messages={messages} /></li>)}</ul>}
+            {security.factors.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{messages.noFactors}</p> : <ul className="mt-3 grid gap-4">{security.factors.map((factor) => <li key={factor.id} className="space-y-3 rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">{factor.friendlyName}</p><p className="text-sm text-muted-foreground">{messages.createdAt} {formatDateTimeCasablanca(factor.createdAt, locale === "ar" ? "ar" : "fr")}</p></div><Badge variant={factor.status === "verified" ? "default" : "secondary"}>{factor.status === "verified" ? messages.verified : messages.unverified}</Badge></div>{factor.status === "verified" ? <FactorChallenge factorId={factor.id} locale={locale} messages={messages} nextPath={nextPath} /> : null}<FactorRemoval factorId={factor.id} locale={locale} messages={messages} /></li>)}</ul>}
           </section>
         </CardContent>
       </Card>

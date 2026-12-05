@@ -91,7 +91,7 @@ export default async function ClientComplianceAdministrationPage({
         ) : (
         <ComplianceBoard locale={locale} query={space.selectedQuery} cases={cases} filter={filter} serverCounts={serverCounts} fixtureCount={fixtureCount} includeFixtures={includeFixtures} />
       )}
-      {result.status === "success" ? <nav className="client-page flex gap-4" aria-label={locale === "ar" ? "صفحات الامتثال" : "Pages de conformité"}>{page>1?<Link href={`/${locale}/administration/conformite-clients${space.selectedQuery ? `${space.selectedQuery}&` : "?"}filter=${filter}&page=${page-1}`}>{locale === "ar" ? "السابق" : "Précédent"}</Link>:null}<span>{page}</span>{result.hasNext?<Link href={`/${locale}/administration/conformite-clients${space.selectedQuery ? `${space.selectedQuery}&` : "?"}filter=${filter}&page=${page+1}`}>{locale === "ar" ? "التالي" : "Suivant"}</Link>:null}</nav>:null}
+      {result.status === "success" ? <nav className="client-page flex gap-4" aria-label={locale === "ar" ? "صفحات الامتثال" : "Pages de conformité"}>{page>1?<Link href={`/${locale}/administration/conformite-clients${space.selectedQuery ? `${space.selectedQuery}&` : "?"}filter=${filter}&page=${page-1}`}>{locale === "ar" ? "السابق" : "Précédent"}</Link>:null}{page>1||result.hasNext?<span>{page}</span>:null}{result.hasNext?<Link href={`/${locale}/administration/conformite-clients${space.selectedQuery ? `${space.selectedQuery}&` : "?"}filter=${filter}&page=${page+1}`}>{locale === "ar" ? "التالي" : "Suivant"}</Link>:null}</nav>:null}
     </AdminAppShell>
   );
 }

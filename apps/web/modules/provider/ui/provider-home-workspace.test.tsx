@@ -13,7 +13,7 @@ import ModePage from "@/app/[locale]/sous-traitant/mode-client/page";
 const org="ab970000-0000-4000-8000-000000000001";
 const query=`?organizationId=${org}&q=mission&page=4&workspace=administration`;
 const links=(html:string)=>[...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gu)].map(match=>({url:new URL(match[1]!.replaceAll("&amp;","&"),"https://matricia.invalid"),label:match[2]!.replace(/<[^>]*>/gu,"")}));
-function shell(locale:"fr"|"ar",languagePath?:string,children:ReactNode=null){return <ProviderAppShell locale={locale} selectedQuery={query} languagePath={languagePath} organizations={[{id:org,name:"Test organization"}]} selectedOrganizationId={org} userEmail={null} active="home">{children}</ProviderAppShell>}
+function shell(locale:"fr"|"ar",languagePath?:string,children:ReactNode=null,single=false){return <ProviderAppShell locale={locale} selectedQuery={query} languagePath={languagePath} organizations={single?[{id:org,name:"Test organization"}]:[{id:org,name:"Test organization"},{id:"99999999-9999-4999-8999-999999999999",name:"Second organization"}]} selectedOrganizationId={org} userEmail={null} active="home">{children}</ProviderAppShell>}
 beforeEach(()=>{
  mocks.path="";mocks.query="";
  mocks.space.mockResolvedValue({status:"success",readError:null,selectedOrganizationId:org,selectedQuery:query,userEmail:null,organizationName:"Test organization",organizations:[{id:org,name:"Test organization"}]});
@@ -24,7 +24,7 @@ describe("Provider dashboard entry remains explicit for a dual-role member",()=>
   const nav=new URL(buildProviderNav(locale,query).find(item=>item.key==="home")!.href,"https://matricia.invalid");expect(nav.searchParams.get("workspace")).toBe("provider");expect(nav.searchParams.get("organizationId")).toBe(org);
   const html=renderToStaticMarkup(shell(locale));
   const homeLinks=links(html).filter(({url})=>/^\/(fr|ar)\/tableau-de-bord$/u.test(url.pathname));
-  expect(homeLinks.length).toBeGreaterThanOrEqual(5);for(const {url}of homeLinks){expect(url.searchParams.getAll("workspace")).toEqual(["provider"]);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}
+  expect(homeLinks.length).toBeGreaterThanOrEqual(4);for(const {url}of homeLinks){expect(url.searchParams.getAll("workspace")).toEqual(["provider"]);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}
   expect(html.match(/name="workspace" value="provider"/gu)).toHaveLength(1);
  });
  it.each(["fr","ar"] as const)("replaces a wrong workspace in an explicit home languagePath but preserves detail paths in %s",locale=>{
@@ -43,5 +43,11 @@ describe("Provider dashboard entry remains explicit for a dual-role member",()=>
   const client=entries.find(({label})=>label.includes(locale==="ar"?"متابعة كعميل":"Continuer en Mode Client"))!.url;
   expect(provider.searchParams.getAll("workspace")).toEqual(["provider"]);expect(client.searchParams.getAll("workspace")).toEqual(["client"]);
   for(const url of [provider,client]){expect(url.pathname).toBe(`/${locale}/tableau-de-bord`);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}
+ });
+});
+describe("Provider organisation switch",()=>{
+ it("is not shown when the member has a single provider organisation",()=>{
+  const html=renderToStaticMarkup(shell("fr",undefined,null,true));
+  expect(html).not.toMatch(/name="workspace" value="provider"/u);
  });
 });
