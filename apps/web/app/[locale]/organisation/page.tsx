@@ -91,7 +91,7 @@ export default async function OrganizationPage({ params, searchParams }: { param
             <Link href={selfHref} aria-current="page" data-active="true">{locale === "fr" ? "Profil et personnes" : "الملف والأشخاص"}</Link>
             <Link href={`/${locale}/organisation/approbations${space.selectedQuery}`}>{locale === "fr" ? "Règles d’approbation" : "قواعد الموافقة"}</Link>
             <Link href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale === "fr" ? "Rattachements" : "الانتماءات"}</Link>
-            <Link href={`/${locale}/securite${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
+            <Link href={`/${locale}/securite/compte${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
           </nav>
           {roles?.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
           <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} {...(profileHref ? { profileHref } : {})} />

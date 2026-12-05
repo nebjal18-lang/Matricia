@@ -32,6 +32,8 @@ const legacyRedirects: Record<string, string> = {
   "sous-traitant/questionnaires": "sous-traitant/qualification",
   // Former client action page: the inbox now lives on the home page (#a-traiter).
   "client/actions": "tableau-de-bord",
+  // Former franchise network page: providers now live under fournisseurs.
+  "franchise/reseau": "franchise/fournisseurs",
 };
 
 async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string, query: Record<string, string> = {}) {
