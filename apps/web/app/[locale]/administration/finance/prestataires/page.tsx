@@ -118,7 +118,7 @@ export default async function ProviderFinanceAdminPage({
             />
           </div>
         </details>
-          <section id="allocation" className="scroll-mt-24 space-y-4">
+          <section id="allocation" tabIndex={-1} className="scroll-mt-24 space-y-4">
             <div className="admin-section-head">
               <div>
                 <h2>{tr("Allouer les paiements aux factures", "تخصيص المدفوعات للفواتير")}</h2>
@@ -191,7 +191,7 @@ export default async function ProviderFinanceAdminPage({
       ) : (
         <>
           <AdminStep11Gate locale={locale} current="prestataires" />
-          <section className="admin-panel space-y-3" aria-labelledby="provider-finance-context">
+          <section id="allocation" tabIndex={-1} className="admin-panel scroll-mt-24 space-y-3" aria-labelledby="provider-finance-context">
             <h2 id="provider-finance-context">{tr("1. Choisir le prestataire", "1. اختيار مقدّم الخدمة")}</h2>
             <p className="text-sm text-muted-foreground">{tr("Confirmez le prestataire pour ouvrir l’allocation.", "أكّدوا مقدّم الخدمة لفتح التخصيص.")}</p>
             <ContextUnlockForm

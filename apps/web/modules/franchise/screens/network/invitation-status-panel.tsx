@@ -14,7 +14,7 @@ const copy = {
 export function NetworkInvitationStatusPanel({ locale, franchiseId }: { locale: Locale; franchiseId: string }) {
   const [state, action, pending] = useActionState(loadFranchiseNetworkInvitationStatus, { status: "idle" } as NetworkInvitationStatusState);
   const c = copy[locale];
-  return <section className="space-y-4 rounded-xl border bg-card p-5 lg:col-span-2">
+  return <section className="space-y-4 rounded-xl border bg-card p-5">
     <h2 className="text-lg font-semibold">{c.title}</h2>
     <form action={action} className="flex flex-wrap gap-3"><input type="hidden" name="franchiseId" value={franchiseId} />
       <Button type="submit" name="page" value={state.status === "success" ? state.page : 1} disabled={pending}>{pending ? c.pending : c.load}</Button>

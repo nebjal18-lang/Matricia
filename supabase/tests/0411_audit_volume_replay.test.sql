@@ -1,4 +1,4 @@
-﻿begin;
+begin;
 set local search_path=public,extensions,pg_temp;
 grant usage on schema extensions to authenticated;
 select no_plan();

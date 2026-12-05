@@ -151,7 +151,7 @@ export function ClientOfferDetailView({
             {detail.lines.length === 0 ? (
               <p>{copy.emptyList}</p>
             ) : (
-              <div className="client-table-wrap">
+              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={copy.conditions}>
                 <table>
                   <thead>
                     <tr>

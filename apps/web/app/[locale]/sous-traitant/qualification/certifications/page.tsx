@@ -43,7 +43,7 @@ function Table({
       {rows.length === 0 ? (
         <p role="status">{empty}</p>
       ) : (
-        <div className="client-table-wrap">
+        <div className="client-table-wrap" role="region" tabIndex={0} aria-label={title}>
           <table className="client-space-table">
             <thead>
               <tr>
@@ -102,7 +102,7 @@ export default async function ProviderCertificationsPage({
       lead={copy.lead}
       kicker={result.status === "error" ? copy.error : undefined}
     >
-      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<><nav aria-label={locale==="ar"?"صفحات الشهادات":"Pages des certifications"}>{(result.dashboard.documentPage??1)>1?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)-1}`}>{locale==="ar"?"السابق":"Précédente"}</Link>:null}<span>{result.dashboard.documentPage??1}</span>{result.dashboard.documentsHasMore?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)+1}`}>{locale==="ar"?"التالي":"Suivante"}</Link>:null}</nav>
+      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<>{(result.dashboard.documentPage??1)>1||result.dashboard.documentsHasMore?<nav aria-label={locale==="ar"?"صفحات الشهادات":"Pages des certifications"}>{(result.dashboard.documentPage??1)>1?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)-1}`}>{locale==="ar"?"السابق":"Précédente"}</Link>:null}<span>{result.dashboard.documentPage??1}</span>{result.dashboard.documentsHasMore?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)+1}`}>{locale==="ar"?"التالي":"Suivante"}</Link>:null}</nav>:null}
         <Table locale={locale} title={copy.certs} empty={copy.emptyCerts} rows={documents.filter((item) => CERT_KINDS.has(item.kind))} query={space.selectedQuery} />
         <Table locale={locale} title={copy.refs} empty={copy.emptyRefs} rows={documents.filter((item) => REF_KINDS.has(item.kind))} query={space.selectedQuery} />
       </>}</main>

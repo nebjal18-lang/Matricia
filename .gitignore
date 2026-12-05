@@ -34,6 +34,9 @@ supabase/.branches/
 .DS_Store
 *.pem
 *-debug.log*
+/debug.log
+# Local manual credential script; never include demo passwords in a commit.
+/supabase/manual/demo_account_passwords.sql
 next-env.d.ts
 
 # Dependency links in isolated validation worktrees are local, too.

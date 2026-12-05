@@ -86,9 +86,9 @@ export function FranchiseInviteForms({
   const n = networkInvitationCopy(locale);
   const submitLabel = n.submit;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="lg:col-span-2 rounded-md border p-4"><p>{n.explanation}</p><Link className="underline" href={`/${locale}/securite/compte?next=${encodeURIComponent(`/${locale}/franchise/${prospectType === "CLIENT" ? "clients" : "fournisseurs"}/inviter${organizationId ? `?organizationId=${organizationId}` : ""}`)}`}>{n.security}</Link></div>
-      <form action={inviteAction} className="franchise-props-form">
+    <div className="franchise-invite-stack">
+      <div className="rounded-md border p-4"><p>{n.explanation}</p><Link className="underline" href={`/${locale}/securite/compte?next=${encodeURIComponent(`/${locale}/franchise/${prospectType === "CLIENT" ? "clients" : "fournisseurs"}/inviter${organizationId ? `?organizationId=${organizationId}` : ""}`)}`}>{n.security}</Link></div>
+      <form action={inviteAction} className="franchise-props-form franchise-invite-form client-card min-w-0">
         <Hidden locale={locale} organizationId={organizationId} franchiseId={franchiseId} territoryVersionId={territoryVersionId} ownerUserId={ownerUserId} idempotencyKey={keys.invite} prospectType={prospectType} />
         <div>
           <Label htmlFor={`${prefix}-name`}>{nameLabel}</Label>
@@ -119,7 +119,7 @@ export function FranchiseInviteForms({
           <Feedback state={inviteState} locale={locale} />
         </div>
       </form>
-      <form action={csvAction} className="franchise-props-form">
+      <form action={csvAction} className="franchise-props-form franchise-invite-form client-card min-w-0">
         <Hidden locale={locale} organizationId={organizationId} franchiseId={franchiseId} territoryVersionId={territoryVersionId} ownerUserId={ownerUserId} idempotencyKey={keys.csv} prospectType={prospectType} />
         <div className="sm:col-span-2">
           <Label htmlFor={`${prefix}-csv`}>{c.csvLabel}</Label>

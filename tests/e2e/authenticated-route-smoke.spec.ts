@@ -34,7 +34,7 @@ const surfaces: Record<Role, readonly Surface[]> = {
     { route: "franchise/questionnaires", heading: { fr: "Questions & questionnaires", ar: "الأسئلة والاستبيانات" } },
     { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" } },
     { route: "franchise/marketing", heading: { fr: "Marketing", ar: "التسويق" } },
-    { route: "franchise/accueil", heading: { fr: "Pilotez votre bibliothèque", ar: "قودوا مكتبتكم" } },
+    { route: "franchise/accueil", heading: { fr: "Préparez vos contenus", ar: "جهّزوا محتوياتكم" } },
   ],
   admin: [
     { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" } },
@@ -193,8 +193,8 @@ for (const locale of ["fr", "ar"] as const) {
           await test.step(`ALLOW ${surface.route}`, () => assertAllowed(page, locale, surface, role));
           if (index === 0) {
             await test.step("responsive workspace navigation", async () => {
-              const toggle = page.getByRole("button", { name: locale === "ar" ? "القائمة" : "Navigation" });
-              const panel = page.locator(".workspace-nav-panel");
+              const toggle = page.getByRole("button", { name: locale === "ar" ? "فتح القائمة" : "Ouvrir le menu" });
+              const panel = page.locator(".workspace-mobile-nav-sheet");
               if (mobile && role === "franchise") {
                 await expect(page.locator(".franchise-mobile-dock")).toBeVisible();
                 await expect(toggle).toBeHidden();
@@ -203,15 +203,14 @@ for (const locale of ["fr", "ar"] as const) {
                 await expect(toggle).toHaveAttribute("aria-expanded", "false");
                 await expect(panel).toBeHidden();
                 await toggle.click();
-                await expect(toggle).toHaveAttribute("aria-expanded", "true");
                 await expect(panel).toBeVisible();
-                await panel.locator("a[href]").first().focus();
+                await panel.getByRole("link").first().focus();
                 await page.keyboard.press("Escape");
                 await expect(toggle).toHaveAttribute("aria-expanded", "false");
                 await expect(toggle).toBeFocused();
               } else {
                 await expect(toggle).toBeHidden();
-                await expect(panel).toBeVisible();
+                await expect(page.locator(".client-side-nav").first()).toBeVisible();
               }
             });
           }

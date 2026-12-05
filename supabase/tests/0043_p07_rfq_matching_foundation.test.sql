@@ -1,6 +1,6 @@
 begin;
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT',configuration_reference='transactional-scan-fixture-0043',configured_at=clock_timestamp()where singleton;
-set local search_path=public,extensions;select plan(42);
+set local search_path=public,extensions;select plan(44);
 grant usage on schema extensions to authenticated;
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT',configuration_reference='TEST/RFQ-AUTHORITY-0043',configured_at=clock_timestamp()where singleton;
 grant execute on all functions in schema extensions to authenticated;
@@ -108,7 +108,17 @@ select is(private.provider_service_eligibility_snapshot('fb100000-0000-0000-0000
 
 -- Declared historical Client publication source; fiscal approvals below use
 -- real commands and never update a rate or reviewed mapping directly.
-set local session_replication_role=replica;
+-- Historical publication fixture: bypass only the owned tables' user guards.
+-- Foreign-key and other internal constraint triggers remain active.
+-- Earlier questionnaire writes queue deferred trigger events. Flush them before
+-- ALTER TABLE, which PostgreSQL rejects while those events are pending.
+set constraints all immediate;
+alter table public.catalog_service_versions disable trigger user;
+alter table public.catalog_services disable trigger user;
+alter table public.catalog_releases disable trigger user;
+alter table public.questionnaire_versions disable trigger user;
+alter table public.questionnaires disable trigger user;
+alter table public.catalog_release_items disable trigger user;
 insert into public.catalog_service_versions(id,service_id,library_id,version,status,name_fr,name_ar,short_description_fr,short_description_ar,long_description_fr,long_description_ar,service_type,unit_label_fr,unit_label_ar,sort_order,change_reason,content_hash,created_by,published_at,primary_subcategory_id,code,slug)values('fb331000-0000-4000-8000-000000000001','fb330000-0000-0000-0000-000000000001','fb300000-0000-0000-0000-000000000001',1,'PUBLISHED','Service publié P07_FISCAL','خدمة منشورة P07_FISCAL','Précondition de recette locale','شرط اختبار محلي','Référence publiée historique de recette locale','مرجع منشور تاريخي للاختبار المحلي','CONSULTING','mission','مهمة',1,'Précondition historique publiée',repeat('a',64),'fb000000-0000-0000-0000-000000000001',now()-interval'1 day','fb320000-0000-0000-0000-000000000001','P07_FISCAL_PUBLISHED','p07-fiscal-published');
 update public.catalog_services set status='PUBLISHED',current_published_version_id='fb331000-0000-4000-8000-000000000001'where id='fb330000-0000-0000-0000-000000000001';
 -- This reference publication is already effective when the batch starts.
@@ -117,7 +127,15 @@ update public.catalog_releases set status='PUBLISHED',snapshot_hash=repeat('a',6
 update public.questionnaire_versions set status='PUBLISHED',snapshot_hash=repeat('b',64),translation_review_status='APPROVED',translation_reviewer_user_id='f0439000-0000-4000-8000-000000000001',translation_reviewed_at=now()-interval'1 day',translation_review_proof_hash=repeat('b',64),translation_review_version=1,published_at=now()-interval'1 day'where id='fb360000-0000-0000-0000-000000000001';
 update public.questionnaires set status='PUBLISHED',current_published_version_id='fb360000-0000-0000-0000-000000000001'where id='fb350000-0000-0000-0000-000000000001';
 insert into public.catalog_release_items(release_id,library_id,object_type,object_id,version_id,content_hash,sort_order)values('fb340000-0000-0000-0000-000000000001','fb300000-0000-0000-0000-000000000001','SERVICE','fb330000-0000-0000-0000-000000000001','fb331000-0000-4000-8000-000000000001',repeat('a',64),1);
-set local session_replication_role=origin;
+-- Validate the synthetic publication and clear its deferred events before
+-- changing trigger state again. The final ROLLBACK restores all trigger states.
+set constraints all immediate;
+alter table public.catalog_release_items enable trigger user;
+alter table public.questionnaires enable trigger user;
+alter table public.questionnaire_versions enable trigger user;
+alter table public.catalog_releases enable trigger user;
+alter table public.catalog_services enable trigger user;
+alter table public.catalog_service_versions enable trigger user;
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT',configuration_reference='TEST/0043/FISCAL',configured_at=clock_timestamp()where singleton;
 insert into public.platform_user_roles(user_id,role_code)values('fb000000-0000-0000-0000-000000000001','FINANCE_MANAGER');
 insert into public.organization_memberships(id,organization_id,user_id,status)values('f0439001-0000-4000-8000-000000000001','fb100000-0000-0000-0000-000000000001','f0439000-0000-4000-8000-000000000001','ACTIVE');
@@ -159,6 +177,19 @@ insert into p07_obs values('open_replay',public.open_service_request_rfq((select
 reset role;
 select is((select value from p07_obs where key='opened'),(select value from p07_obs where key='open_replay'),'opening replay does not duplicate invitations');
 select is((select(value->>'invited_count')::integer from p07_obs where key='opened'),1,'only the current eligible panel is invited');
+-- Even a privileged or faulty caller cannot insert an invitation that lets an
+-- organization bid on its own Client request. The real BEFORE INSERT guard
+-- must reject it; the test transaction rolls back the synthetic attempt.
+select throws_ok(
+ format('insert into public.rfq_providers(id,rfq_id,provider_organization_id,matching_candidate_id) values (%L,%L,%L,%L)',
+  'f0439030-0000-4000-8000-000000000001',
+  (select value->>'rfq_id' from p07_obs where key='opened'),
+  'fb100000-0000-0000-0000-000000000001',
+  (select id::text from public.matching_candidates where matching_run_id=(select(value->>'matching_run_id')::uuid from p07_obs where key='matched') and eligible limit 1)),
+ '23514'::char(5),'RFQ_PROVIDER_NOT_CURRENTLY_ELIGIBLE',
+ 'an organization cannot be invited to its own request even through a privileged insert');
+select is((select count(*)::integer from public.rfq_providers where rfq_id=(select(value->>'rfq_id')::uuid from p07_obs where key='opened') and provider_organization_id='fb100000-0000-0000-0000-000000000001'),0,
+ 'a rejected self-invitation creates no persistent invitation');
 select ok((select competitor_offers_visible is null from(select confidentiality_settings->'competitor_offers_visible' competitor_offers_visible from public.rfqs where id=(select(value->>'rfq_id')::uuid from p07_obs where key='opened'))x)or(select confidentiality_settings->>'competitor_offers_visible'='false'from public.rfqs where id=(select(value->>'rfq_id')::uuid from p07_obs where key='opened')),'RFQ confidentiality forbids competitor-offer visibility');
 
 set local role authenticated;select set_config('request.jwt.claims','{"sub":"fb000000-0000-0000-0000-000000000004","role":"authenticated","aal":"aal2"}',true);

@@ -12,6 +12,119 @@
 - Audit visuel franchisé (`VISUAL_MATRIX_SPACES=franchise VISUAL_MATRIX_AXE=1`, lancé depuis PowerShell) : FR/AR × 360/1280, 26/37 routes rendues par rapport, `axeExecuted=true` sur les 26 lignes rendues des 4 rapports, 0 violation axe ; les 10 restantes sont des routes dynamiques ; `/franchise/reseau` déclarée comme redirection attendue dans `tests/e2e/visual-route-matrix.spec.ts`, qui trace désormais `axeExecuted` par ligne. Matrice dynamique franchisé : PASS. Rapport : `.tmp/visual-route-matrix/ee9cc32a-3580-49e9-978d-9dbb3b5a08b4`. La vérification des liens (`VISUAL_MATRIX_LINK_PROBE`) n’existe pas dans cette version de la matrice.
 - Captures avant/après relues (accueil FR 1280, Mon périmètre AR 360).
 - Prochaine étape : revue du diff puis commit sur demande.
+## 2026-12-04 — Audit UX de toutes les pages, passe finale (branche `feat/ux-all-pages-audit`)
+
+- Statique : 692/692 routes rendues (6 espaces, FR/AR, 360/1280 px, sonde de liens). Dynamique : 208/208 vues sans défaut.
+- Corrections : résumé missions de l'accueil client, page d'erreur FR/AR des documents de signature, codes techniques traduits (gouvernance, méthodologie franchise), descriptions arabes du catalogue public, compteurs du centre de pilotage, pages Demandes et Documents client.
+- Portes : typecheck vert, lint 0 erreur, tests web 4 469/4 470 (1 ignoré), worker 183, scripts 33/33.
+- Lot 6 : téléchargement du document source proposé seulement si la source canonique existe (fonction SQL `contract_signature_source_availability_v1`, test 0420 6/6) ; file du centre de pilotage paginée (20 par page). Plus aucun lien cassé ; tests web 4 475/4 476 (1 ignoré).
+- Détail : `docs/audits/UX_ALL_PAGES_2026-12-04_JOURNAL.md`. Prochaine étape : revue humaine des captures puis commit/PR.
+
+## 2026-11-26 — Audit bout-en-bout (branche `fix/admin-space-finalization-2026-11-25`)
+
+- PR: https://github.com/nebjal18-lang/Matricia/pull/42 — matrice `docs/audit/AUDIT_MATRIX_2026-11-26.md`.
+- **PUB-01**: ranking besoin — plus de flood BTP 7,14 % via nom de bibliothèque ; vitest need-intent 10/10.
+- **PUB-02**: diagnostic — gate reprise brouillon local vs nouveau (origine explicite).
+- **PUB-03**: abonnements — hero aligné si aucune formule publiée ; mentions = liste `LEGAL_*` manquants (éditorial).
+- **ADM-02**: fiche conformité absente → shell admin + retour liste (plus 404 publique trompeuse).
+- **ADM-01**: libellé org = `Organisation {ref}` si enrichissement absent ; test A/B panel conserve A≠B.
+- **CAT**: fallback IT démo plus injecté dans shell COM ; titre « simulation de secours » + `demoFallback`. Inventaire CSV hors IT : 9 libs (`lot3-non-it-libraries.json`). Cycle DB native hors IT **bloqué** (libs absentes DB locale).
+- **FIN-01**: preuve locale antérieure PASSED (`lot2-mat-func-032.json`) ; rejoue session en échec sans `E2E_LOCAL_ISOLATED=1`.
+- **FIN-02**: panel billing distingue politique absente vs source absente (tests panel).
+- Prochaine étape: importer libs hors IT en base test ; rejouer film CLI/ST + A/B admin sur démo déployée après merge.
+
+## 2026-11-25 — Audit prestataire (retest file + régional)
+
+- File « À traiter » : **uniquement** `snapshot.treatItems` (invitations/devis). L’action-center n’est plus fusionné ni attendu sur l’accueil prestataire — plus de flash vide puis 4 tâches `/administration/command-center` après Suspense.
+- Bannière profil : affichée seulement si snapshot connu et profil incomplet (plus de « Complétez » à côté de « Profil — Complété » pendant le stream).
+- Raccourci régional (Détroit Soft / Nour Atlas) : cause = `auth.admin.listUsers` page ≥3 → `Database error finding users` → ancien `throw DEMO_IDENTITY_UNAVAILABLE` (digest serveur). Correctif seed-first `getUserById(UUID déterministe)` + ensure/load sans throw ; connexion via `loadDemoRegionalIdentity` (plus de re-scan listUsers).
+- Vitest : `demo-identity` (création si pagination Auth en panne), `boards` (ignore WORK_ITEM command-center même après chargement).
+- Reste live à retester : Détroit Soft → tableau prestataire + org après reload ; file globale après fin de chargement ; coffre + préférences encore en erreur côté live.
+
+## 2026-11-25 — Audit Client COM (suite complète UI)
+
+- Accueil / litiges / missions : overlays inventés retirés ; brouillon → « Reprendre ma demande ».
+- Achats groupés : `0` calculé vs **accès limité** vs **vide** ; « Groupes d’achat ».
+- Détail demande : compléments + workflow en tête pour brouillon ; consultation/historique après.
+- Bilans : état vide unifié (plus de triple « aucun… ») ; abonnement : **Mon abonnement** avant changements payés.
+- Missions / messages / favoris / crédits / langue perso clarifiés.
+- Contrat film : `client-film-continuity.ts` (même `requestId`, pas de litige inventé).
+- Seed SQL : `ensure_demo_client_com_film_v1` + branchement connexion régionale Client (providers A/B) — DRAFT + 2 devis + mission ACTIVE, 0 litige. Preuve locale smoke + vitest continuity/ensure.
+- Vitest ciblés home/boards/dashboard/crédits/continuity/diagnostics/film-ensure.
+
+## 2026-11-25 — Admin finalisation (branche `fix/admin-space-finalization-2026-11-25`)
+
+Commit de départ : `da7bcb6c` (`version-2`). Suivi unique ci-dessous (pas de second système documentaire).
+
+### Inventaire recalculé (code)
+
+| Couche | Nombre | Notes |
+| --- | ---: | --- |
+| Entrées répertoire (`directory` + acteurs + parcours) | ~80 | 14 acteurs + 11 parcours + ~55 liens explicites |
+| Ancres distinctes | 22 | `#domaines` … `#archives` |
+| Routes `page.tsx` administration | 73 | dont catch-all `[space]` |
+| Espaces file génériques | 17 | `ADMIN_SPACE_IDS` |
+
+Distinction : entrée menu ≠ chemin unique ≠ ancre ≠ fiche dynamique ≠ action.
+
+### Baseline tests avant lots métier
+
+| Contrôle | Résultat |
+| --- | --- |
+| `vitest run modules/admin` | **895 PASS** (144 fichiers) au démarrage Lot 0 |
+| Centre de pilotage ciblé (après Lot 1) | **133 PASS** |
+| Cible 2026-11-25 soir (catalogue démo + org + coûts) | **29 PASS** (fichiers touchés) |
+
+### Tableau de suivi par lot (honnête — reprise 2026-11-25 nuit)
+
+| Lot | Objet | Statut | Preuve / lacune |
+| --- | --- | --- | --- |
+| 0 | Inventaire code | Corrigé (code) | ~80 / 22 / 73 — inventaire navigateur encore partiel |
+| 1 | Centre de pilotage | Code PR ; **reproduit** local | Nav mobile + titre onglet. UI A/B + binding formulaire B OK. Persist : **FORBIDDEN** sur `demo.admin` (rôle). Menu ligne sélectionne désormais le dossier |
+| 2 | Catalogue | Partiel → avancé | Builder OK avec bibliothèque IT + service. Validation native **indisponible** sur demo → fallback démo questions en PR. Matrice multi-domaines = **1 lib visible (IT)** |
+| 3 | Acteurs / capacité / franchise | Avancé | Capacité `/capacite` données visibles + lien fiche prestataire. Colonnes Compte/Conformité/Offre clarifiées. Franchisés ↔ Candidatures déjà reliés |
+| 4 | Parcours commercial | Avancé | Chaîne **Hôtel Bayt Al Bahar** locale : diagnostic → demande → matching **62 %** → devis (Détroit Soft) → contrat → mission. Facturation clients : politique absente + « aucune source » clarifiée |
+| 5 | Finance | Avancé (local) | Recherche coûts : portée collection clarifiée + reset page 1. MAT-FUNC-032 navigateur→DB = **PASSED** local (`local-mat-func-032-reconciliation-run.mjs` → `artifacts/test-results/local-acceptance/lot2-mat-func-032.json`) ; non déployé sur tip demo public |
+| 6 | Pilotage / privacy | Avancé | Ancres ops `#archives` etc. présentes. ALL → « inventaire exhaustif » ; staff ≠ « votre personne » |
+| 7 | Design FR/AR mobile | Avancé | Nav mobile collapsée (CSS admin) : file visible à 390 px. Titre onglet CC. Captures 390 FR/AR RTL, 768, 1440 sur `:5180` |
+| 8 | PR #38 | Mergée dans `version-2` | https://github.com/nebjal18-lang/Matricia/pull/38 — **demo public ≠ branche** |
+
+### Inventaire navigateur (demo public, Admin)
+
+- Capacité & documents : **données visibles** (dossiers qualification multi-territoires)
+- Catalogue : context IT + service → formulaires Builder ouverts ; validation = message indisponible (corrigé en PR via overlay démo)
+- Ops `#archives` : section « Archives et restauration » présente
+- Franchisés : texte « Pas de création libre… Candidatures franchise » + CTA Candidatures
+
+### Bibliothèques (matrice — état observé)
+
+| Domaine | Couverture | Anomalies | Corrections | Décision métier |
+| --- | --- | --- | --- | --- |
+| IT (demo) | 1 bibliothèque, ≥1 service publié | Validation native indisponible | Fallback démo 5 questions | — |
+| Autres domaines (BTP, etc.) | **Non listés** pour le rôle demo | — | — | Seed / droits multi-bibliothèques |
+| Contenu FR/AR exhaustif | Non audité question par question | — | — | **Décision métier requise** |
+
+**Branche corrigée** ≠ **site demo déployé**.
+
+## 2026-11-25 — MAT-FINAL lot 05, contexte des liens Client
+
+Le [reçu du lot 05](../mat-final/LOT05_CONTEXTE_CLIENT_2026-11-25.md) et le [registre](../mat-final/REGISTRE_376.md) consignent C01 et C03 **EN COURS**. Les liens d'action, messagerie et échéance gardent une seule organisation active et le dossier exact ; les liens externes ne reçoivent pas son identifiant. Preuves locales : 7 fichiers/102 tests ciblés PASS, TypeScript web PASS, ESLint ciblé PASS, `git diff --check` PASS. La classification des quatre états de C01 et le parcours connecté multi-organisations restent à faire. Node local 24.11.0, aucune production, aucun visa.
+
+## 2026-11-25 — MAT-FINAL lot 04, conservation des précisions du besoin
+
+Le [reçu du lot 04](../mat-final/LOT04_SAUVEGARDE_SANS_TRONCATURE_2026-11-25.md) et le [registre](../mat-final/REGISTRE_376.md) consignent D08, D14 et D18 **EN COURS**. Le besoin long reste visible dans le brouillon ; l'UI bloque la confirmation et l'enregistrement et l'action serveur refuse le dépassement, y compris après ajout de la classification. Preuves locales : sélection Vitest 102 fichiers/838 tests PASS, TypeScript PASS, lint PASS, `git diff --check` PASS ; Node 24.11.0, pas de preuve Node 22 ou de sauvegarde distante. Aucun déploiement ni visa.
+
+## 2026-11-25 — MAT-FINAL lot 03, questions BTP et commerciales
+
+Le [reçu du lot 03](../mat-final/LOT03_BTP_PRECISIONS_2026-11-25.md) et le [registre](../mat-final/REGISTRE_376.md) sont actualisés pour D06, D07, D08, D14 et D18, tous **EN COURS**. Les champs de contexte restent disponibles avant choix d'un service ; les questions complémentaires sur devis et coûts chantier n'apparaissent qu'avec les réponses déclarées correspondantes. Validation locale : 56/56 tests ciblés, 10/10 E2E FR/AR ordinateur/360 px, TypeScript, lint et build synthétique PASS. La CI Node 22 du commit précédent a `quality` et `browser-public` PASS mais `database` FAIL au test SQL 0043, ligne 111, SQLSTATE 42501. Aucun déploiement ou visa.
+
+## 2026-11-25 — MAT-FINAL lot 02, parcours prédiagnostic → besoin
+
+Le [registre des 376 points](../mat-final/REGISTRE_376.md) et le [reçu du lot 02](../mat-final/LOT02_DIAGNOSTIC_BESOIN_2026-11-25.md) sont actualisés pour D02, D04, D05, D08, D09, D10, D13, D14 et D18, tous **EN COURS**. Le bouton d'accompagnement utilise la priorité choisie, le formulaire reprend le texte libre et les réponses du diagnostic, et le cas BTP signale que la rentabilité chantier reste à mesurer. Un ancien brouillon est conservé jusqu'au choix de l'utilisateur. Test ciblé : 53/53 unitaires et 10/10 E2E FR/AR ordinateur/360 px ; TypeScript, lint et build synthétique PASS. Serveur local factice, sans soumission ni déploiement. Node local 24.11.0 ; gate Node 22 et flux connecté non prouvés. Le programme MAT-FINAL complet reste ouvert.
+
+## 2026-11-25 — MAT-FINAL lot 01, candidat en cours
+
+Source figée pour l'inventaire : `ec09db5de9de8289fbc177994891a5ff695f5898` sur `codex/mat-final-01-candidate` ; aucune fusion ni production. [Registre des 376 points](../mat-final/REGISTRE_376.md) initialisé sans clôture automatique et [matrice V01–V12](../mat-final/LOT01_CANDIDATE_2026-11-25.md) actualisée : 223 pages, 377 actions serveur, 2 388 interactions recensées statiquement, 648 dettes de validation runtime. Scanner `--check` PASS et tests de preuve 3/3 PASS sous Node 24.11.0, sans valeur de gate Node 22. CI du SHA source : navigateur public et qualité PASS, SQL FAIL `0043`/`42501` sur un `session_replication_role=replica` du test. Docker local indisponible pour rejouer le clone. Lot et release NO-GO ; prochaine étape : corriger la fixture SQL sans désactiver les triggers, puis recette commune au même SHA.
 
 ## 2026-11-22 — Extension des preuves des 68 fonctions, en cours
 
@@ -1946,3 +2059,23 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0410_audit_core_finance_integrity.test.sql` : plan complet `1..41` atteint sans échec signalé.
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
+
+## 2026-12-01 — Lots E2E publics et frontières anonymes validés localement
+
+- Inventaire : 224 routes localisées, dont 172 statiques et 52 dynamiques ; zéro doublon. Les 19 pages publiques autonomes ont été contrôlées en FR/AR, mobile 360 px et bureau.
+- Matrice de contrôles et refus anonymes : 92/92 tests passés, zéro échec/ignoré ; puis 4/4 sur les routes communes. Les deux reçus totalisent 608 accès anonymes à 152 routes privées statiques redirigés vers la connexion. Parcours publics avec clics et validations : 26/26 passés, zéro échec/ignoré. Reçus et limites dans `docs/audits/E2E_MATRIX_2026-12-01.md`.
+- Correction du bilan diagnostic : la route de résultat affiche le bilan déjà calculé, même après rechargement ; le test ciblé passe 4/4 en FR/AR, mobile/bureau.
+- `test:e2e:local-config` échoue avant création de fixtures : GoTrue local répond 200 sur `/auth/v1/settings`, mais 500 sur `/auth/v1/admin/users` avec la clé locale `service_role`. Les parcours authentifiés, routes dynamiques, créations/décisions et les 26 scénarios complets du Gold Master restent non exécutés sur ce candidat. Aucun accès ni mutation de production.
+- Prochaine étape : rétablir une configuration locale Supabase isolée vérifiée, puis exécuter les lots authentifiés, dynamiques et métier et joindre leurs preuves sur un candidat Git figé.
+
+## 2026-12-02 — Lot 06 paiement, sélection explicite du prestataire
+
+- MAT-FINAL M24 reste **EN COURS**. Les chemins de capture, revue native et remboursement PayPal choisissent désormais PayPal explicitement quand CMI est le prestataire par défaut. Reçu : [lot 06](../mat-final/LOT06_PAYMENT_PROVIDER_ROUTING_2026-12-02.md).
+- Node 22.23.5 : 5 fichiers / 51 tests ciblés PASS, TypeScript web et lint ciblé PASS, `git diff --check` PASS. `pnpm verify` et build synthétique PASS après correctif ; le build du candidat figé reste à rejouer.
+- Arbre local non figé ; preuves PSP signées, scénarios Gold Master en staging et visas indépendants toujours ouverts. Aucune production modifiée.
+
+## 2026-12-02 — Lot 07, rejeu SQL et validation Node 22
+
+- [Reçu du lot 07](../mat-final/LOT07_LOCAL_BASELINE_2026-12-02.md) : 634 migrations, 403 tests SQL, 9 820 assertions et quatre scénarios de concurrence PASS sur deux bases neuves isolées ; nettoyage confirmé. Le test 0043 de la CI antérieure passe 44/44 et le test du garde démo 0416 passe 7/7.
+- `pnpm verify` sous Node 22 PASS avec configuration publique fictive ; le test Storage optionnel ignoré dans cette commande a été exécuté séparément et passe 1/1 sur le Storage local.
+- Copie de la base locale existante bloquée par deux lignes d'historique de scan sans livrable parent. Base source intacte. Candidat Git, staging, PSP et visas de release encore ouverts.

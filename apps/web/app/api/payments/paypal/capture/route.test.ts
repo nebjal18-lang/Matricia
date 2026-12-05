@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requestCapture: vi.fn(), rpc: vi.fn(), getUser: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requestCapture: vi.fn(), rpc: vi.fn(), getUser: vi.fn(), config: vi.fn() }));
 vi.mock("@matricia/infrastructure", () => ({
   PaymentGatewayError: class PaymentGatewayError extends Error { constructor(readonly code: string) { super(code); } },
   createPaymentGateway: () => ({ code: "PAYPAL",providerEnvironment:"SANDBOX", requestCapture: mocks.requestCapture }),
 }));
 vi.mock("@/modules/shared/lib/env", () => ({
-  getPaymentRuntimeConfig: () => ({}),
+  getPaymentRuntimeConfig: mocks.config,
   getServerEnvironment: () => ({ NEXT_PUBLIC_APP_URL: "https://app.matricia.test" }),
 }));
 vi.mock("@/modules/shared/lib/supabase/server", () => ({
@@ -30,6 +30,7 @@ describe("POST /api/payments/paypal/capture", () => {
     expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ paymentIntentId, status: "PENDING_WEBHOOK" });
     expect(mocks.rpc).toHaveBeenCalledWith("prepare_subscription_payment_capture_v2", { p_payment_intent_id: paymentIntentId,p_provider_environment:"SANDBOX" });
+    expect(mocks.config).toHaveBeenCalledWith(expect.any(Object), "PAYPAL");
     expect(mocks.requestCapture).toHaveBeenCalledWith("ORDER-12345678", paymentIntentId);
   });
 

@@ -60,6 +60,7 @@ export function buildAdminFinanceLinks(locale: Locale, q: string): AdminNavChild
   return [
     { id: "finance-hub", href: `${p}/administration/finance${q}`, label: fr ? "Finance du jour" : "مالية اليوم" },
     { id: "offers", href: `${p}/administration/finance/offres${q}`, label: fr ? "Offres Box" : "عروض Box" },
+    { id: "subscriptions", href: `${p}/administration/finance/abonnements${q}`, label: fr ? "Abonnements" : "الاشتراكات" },
     { id: "credits", href: `${p}/administration/finance/credits${q}`, label: fr ? "Packs crédits" : "حزم الأرصدة" },
     { id: "client-billing", href: `${p}/administration/facturation-clients${q}`, label: fr ? "Facturation clients" : "فوترة العملاء" },
     { id: "provider-billing", href: `${p}/administration/finance/prestataires${q}`, label: fr ? "Facturation prestataires" : "فوترة مقدمي الخدمات" },

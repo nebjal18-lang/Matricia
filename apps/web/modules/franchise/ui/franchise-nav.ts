@@ -149,8 +149,16 @@ function sectionLabel(locale: Locale, section: FranchiseSectionKey): string {
   return labels[section];
 }
 
-export function buildFranchiseNav(locale: Locale, selectedQuery: string): FranchiseNavItem[] {
-  return SECTION_ORDER.map((section) => ({
+/** Sections kept when the mandate is not ready: only surfaces that explain or regularize access. */
+const MANDATE_PENDING_SECTIONS: readonly FranchiseSectionKey[] = ["home", "mandate"];
+
+export function buildFranchiseNav(
+  locale: Locale,
+  selectedQuery: string,
+  options?: { mandateReady?: boolean },
+): FranchiseNavItem[] {
+  const sections = options?.mandateReady === false ? SECTION_ORDER.filter((section) => MANDATE_PENDING_SECTIONS.includes(section)) : SECTION_ORDER;
+  return sections.map((section) => ({
     key: section,
     href: `/${locale}/franchise/${FRANCHISE_ROUTE_BY_PAGE[FRANCHISE_SECTION_PAGES[section][0]!]}${selectedQuery}`,
     label: sectionLabel(locale, section),
@@ -159,8 +167,15 @@ export function buildFranchiseNav(locale: Locale, selectedQuery: string): Franch
 }
 
 /** Tabs shown under the page header when the active section groups several pages. */
-export function buildFranchiseSectionTabs(locale: Locale, selectedQuery: string, active: FranchiseNavKey): FranchiseSectionTab[] {
-  const pages = FRANCHISE_SECTION_PAGES[franchiseSectionOf(active)];
+export function buildFranchiseSectionTabs(
+  locale: Locale,
+  selectedQuery: string,
+  active: FranchiseNavKey,
+  options?: { mandateReady?: boolean },
+): FranchiseSectionTab[] {
+  const section = franchiseSectionOf(active);
+  const allPages = FRANCHISE_SECTION_PAGES[section];
+  const pages = options?.mandateReady === false && section === "mandate" ? allPages.filter((page) => page === "perimeter" || page === "governance") : allPages;
   if (pages.length < 2) return [];
   return pages.map((page) => ({
     key: page,

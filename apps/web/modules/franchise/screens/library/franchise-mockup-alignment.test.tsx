@@ -9,6 +9,7 @@ import {
   FranchiseQuestionnaireConstructor,
   FranchiseRuleConstructor,
   FranchiseServiceConstructor,
+  FranchiseServiceSimulation,
 } from "./constructors";
 import { FranchiseValidationsWorkbench } from "./validations-workbench";
 import {
@@ -192,6 +193,21 @@ describe("alignement maquettes franchise (00–05)", () => {
 });
 
 describe("alignement maquettes constructeurs et espaces (06–20)", () => {
+  it("explains the missing active release before creating a questionnaire", () => {
+    const workspace = { ...catalog, mandate: { ...catalog.mandate, currentReleaseId: null } };
+    const html = renderToStaticMarkup(<FranchiseQuestionnaireConstructor locale="fr" query="" workspace={workspace} selectedId={null} createMode commandIdentity={command} />);
+    expect(html).toContain("Aucune publication active pour cette bibliothèque");
+    expect(html).toContain("/fr/franchise/bibliotheque/version");
+  });
+
+  it("shows the selected service in read-only simulation", () => {
+    const html = renderToStaticMarkup(<FranchiseServiceSimulation locale="fr" workspace={catalog} service={catalog.services[0]!} />);
+    expect(html).toContain("Simulation du service");
+    expect(html).toContain("Sauvegarde gérée");
+    expect(html).toContain("v1");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("Créer un service");
+  });
   it("compose les constructeurs service, questionnaire, règle et aperçu branches", () => {
     const html = [
       renderToStaticMarkup(
@@ -208,7 +224,8 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
       ),
     ].join("\n");
     expect(html).toContain("franchise-stepper");
-    expect(html).toContain("Créer un service");
+    expect(html).toContain("Sauvegarde gérée");
+    expect(html).not.toContain("Créer un service");
     expect(html).toContain("Aperçu Client");
     expect(html).toContain("Livrables inclus");
     expect(html).toContain("Composition et version du questionnaire");

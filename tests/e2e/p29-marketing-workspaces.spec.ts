@@ -12,7 +12,7 @@ const workspaces: Workspace[] = [
 ];
 
 const copy = {
-  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis la dernière version de votre Brand Kit.", campaign: "Campagne P24", adminOnly: ["Revue des preuves Matricia", "Templates commerciaux"] },
+  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis votre dernier kit de marque.", campaign: "Campagne P24", adminOnly: ["Revue des preuves Matricia", "Templates commerciaux"] },
   ar: { heading: "التسويق", prefilled: "القيم مملوءة مسبقاً من آخر إصدار لعلامتكم.", campaign: "حملة P24", adminOnly: ["مراجعة أدلة Matricia", "القوالب التجارية"] },
 } as const;
 
@@ -51,7 +51,7 @@ test.describe("P29 Marketing workspaces", () => {
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
           await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
           await expect(page.getByRole("heading", { level: 1, name: copy[locale].heading })).toBeVisible();
-          await expect(page.getByRole("heading", { name: locale === "ar" ? "علامة تجارية" : "Brand Kit", exact: true })).toBeVisible();
+          await expect(page.getByRole("heading", { name: locale === "ar" ? "مجموعة العلامة" : "Kit de marque", exact: true })).toBeVisible();
           await expect(page.getByText(copy[locale].prefilled, { exact: true })).toBeVisible();
           await expect(page.locator('input[name="trackedUrl"]')).toHaveValue(/^https:\/\//);
           await expect(page.getByRole("heading", { level: 3, name: copy[locale].campaign, exact: true })).toBeVisible();

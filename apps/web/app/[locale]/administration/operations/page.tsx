@@ -18,7 +18,7 @@ export default async function AdminOperationsPage({ params }: { params: Promise<
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/administration/operations` }));
 
   return (
-    <AdminModulePage locale={locale} active="settings" path="operations" title={messages.title} lead={messages.description} hubGroup="ops">
+    <AdminModulePage locale={locale} active="settings" path="operations" title={messages.title} lead={messages.description} hubGroup="ops" hubMode="strip">
       <AdminOffFilmGate
         locale={locale}
         role={locale === "ar" ? "إشراف الإشعارات والتدقيق وطابور الأحداث" : "Supervision notifications, audit et file d’événements"}

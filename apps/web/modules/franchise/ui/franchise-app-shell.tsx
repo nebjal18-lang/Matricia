@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, BookOpen, Lock, Search } from "lucide-react";
@@ -8,7 +8,7 @@ import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { buildFranchiseNav, buildFranchiseSectionTabs, FRANCHISE_ROUTE_BY_PAGE, franchiseSectionOf, type FranchiseNavKey } from "@/modules/franchise/ui/franchise-nav";
 import { HashAwareLink, WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
-import { WorkspaceMobileNavigation } from "@/modules/shared/ui/workspace-mobile-navigation";
+import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 import { FranchiseMandateSelector } from "./franchise-access-state";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import "@/modules/client/ui/client-experience.css";
@@ -30,6 +30,8 @@ export function FranchiseAppShell({
   actions,
   mandateName,
   mandates,
+  sceneHero = false,
+  mandateReady = true,
   children,
 }: {
   locale: Locale;
@@ -38,24 +40,26 @@ export function FranchiseAppShell({
   selectedOrganizationId: string | null;
   userEmail: string | null;
   active: FranchiseNavKey;
-  title?: string | undefined;
-  lead?: string | undefined;
-  kicker?: string | undefined;
+  title?: string;
+  lead?: string;
+  kicker?: string;
   actions?: ReactNode;
   mandateName?: string | null;
   mandates?: Array<{id:string;organizationId:string;label:string}> | undefined;
   /** Accepted for compatibility; every franchise page uses the same header template. */
   sceneHero?: boolean;
+  /** When false, only surfaces that explain or regularize access stay in the menu. */
+  mandateReady?: boolean;
   children: ReactNode;
 }): ReactNode {
   const c = franchiseCopy(locale);
   const n = libraryCopy(locale);
   const currentPath = safeReturnPath(languagePath, locale);
   const selectedFranchiseId = new URLSearchParams(selectedQuery.replace(/^\?/, "")).get("franchiseId");
-  const nav = buildFranchiseNav(locale, selectedQuery);
+  const nav = buildFranchiseNav(locale, selectedQuery, { mandateReady });
   const routeByActive = FRANCHISE_ROUTE_BY_PAGE;
   const activeSection = franchiseSectionOf(active);
-  const sectionTabs = buildFranchiseSectionTabs(locale, selectedQuery, active);
+  const sectionTabs = buildFranchiseSectionTabs(locale, selectedQuery, active, { mandateReady });
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace franchise-workspace">
@@ -73,7 +77,6 @@ export function FranchiseAppShell({
             <small>{n.brandSpace}</small>
           </span>
         </Link>
-        <WorkspaceMobileNavigation locale={locale}>
         <nav className="client-side-nav">
           {nav.map((item) => {
             const Icon = item.icon;
@@ -85,7 +88,6 @@ export function FranchiseAppShell({
             );
           })}
         </nav>
-        </WorkspaceMobileNavigation>
         <p className="client-side-foot"><span aria-hidden>◆</span>{n.sideFoot}</p>
       </aside>
       <div className="client-frame">
@@ -142,7 +144,7 @@ export function FranchiseAppShell({
           />
         </div>
         <nav className="franchise-mobile-dock" aria-label={n.navHome}>
-          {nav.filter((item) => item.key === "home" || item.key === "library" || item.key === "network" || item.key === "requests").map((item) => {
+          {nav.filter((item) => (mandateReady ? ["home", "library", "network", "requests"] : ["home", "mandate"]).includes(item.key)).map((item) => {
             const Icon = item.icon;
             return (
               <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
@@ -151,13 +153,31 @@ export function FranchiseAppShell({
               </Link>
             );
           })}
-          <Link
-            href={`/${locale}/franchise/perimetre${selectedQuery}`}
-            data-active={activeSection === "submissions" || activeSection === "supervision" || activeSection === "marketing" || activeSection === "messages" || activeSection === "mandate" ? "true" : undefined}
+          <WorkspaceMobileNav
+            locale={locale}
+            title={locale === "ar" ? "كل الأقسام" : "Tous les menus"}
+            description={c.space}
+            triggerLabel={locale === "ar" ? "المزيد" : "Plus"}
+            triggerClassName="franchise-dock-more"
+            triggerContent={
+              <>
+                <span aria-hidden>⋯</span>
+                <span>{locale === "ar" ? "المزيد" : "Plus"}</span>
+              </>
+            }
           >
-            <span aria-hidden>⋯</span>
-            <span>{locale === "ar" ? "المزيد" : "Plus"}</span>
-          </Link>
+            <nav className="client-side-nav" aria-label={c.space}>
+              {nav.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
+                    <Icon aria-hidden className="size-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </WorkspaceMobileNav>
         </nav>
         {title ? (
           <header className="client-mast franchise-mast">

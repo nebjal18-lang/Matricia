@@ -3,9 +3,12 @@ import type { NextConfig } from "next";
 import { resolve } from "node:path";
 import { resolvePublicSupabaseEnvironment } from "./modules/shared/lib/public-supabase-environment";
 import { paymentFormActionPolicy } from "./modules/shared/lib/payment-form-policy";
-import { assertPreviewIsolation, assertProductionAppOrigin } from "./modules/shared/lib/preview-isolation";
+import { applyPreviewIsolationDefaults, assertPreviewIsolation, assertProductionAppOrigin } from "./modules/shared/lib/preview-isolation";
 
 loadEnvConfig(resolve(import.meta.dirname, "../.."), process.env.NODE_ENV !== "production", console, true);
+
+// Preview inherits Production APP_ENV / URL / missing isolation refs on Vercel.
+applyPreviewIsolationDefaults(process.env);
 
 const {
   NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
@@ -40,7 +43,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
-  paymentFormActionPolicy({PAYMENT_PROVIDER:process.env.PAYMENT_PROVIDER,CMI_GATEWAY_URL:process.env.CMI_GATEWAY_URL,CMI_GATEWAY_ALLOWED_HOSTS:process.env.CMI_GATEWAY_ALLOWED_HOSTS}),
+  paymentFormActionPolicy({PAYMENT_PROVIDER:process.env.PAYMENT_PROVIDER,PAYMENT_PROVIDER_ALLOWLIST:process.env.PAYMENT_PROVIDER_ALLOWLIST,CMI_GATEWAY_URL:process.env.CMI_GATEWAY_URL,CMI_GATEWAY_ALLOWED_HOSTS:process.env.CMI_GATEWAY_ALLOWED_HOSTS}),
   "object-src 'none'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -99,6 +102,7 @@ const nextConfig: NextConfig = {
       { source: "/_next/static/:path*", headers: [...assetCache] },
       { source: "/home-v2/:path*", headers: [...longLivedAssetCache] },
       { source: "/scenes/:path*", headers: [...longLivedAssetCache] },
+      { source: "/favicon.ico", headers: [...longLivedAssetCache] },
       { source: "/favicon.svg", headers: [...longLivedAssetCache] },
       { source: "/social-card.svg", headers: [...longLivedAssetCache] },
       {
