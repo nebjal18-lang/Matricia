@@ -56,8 +56,18 @@ export function DisputesBoard({
   if (!preferDemo && cases.length === 0) {
     return (
       <main className="client-page">
-        <p className="client-card">{messages.empty}</p>
-        {canOpen ? <Link href={newHref} className="client-cta">{messages.newCase}</Link> : null}
+        {providerSpace ? <><p className="client-card">{messages.empty}</p>{canOpen ? <Link href={newHref} className="client-cta">{messages.newCase}</Link> : null}</> : <section className="client-card" aria-labelledby="dispute-process-title">
+          <h2 id="dispute-process-title">{locale === "ar" ? "لا يوجد نزاع جارٍ" : "Aucun litige en cours"}</h2>
+          <p>{locale === "ar"
+            ? "إذا لم تحترم مهمة أو تسليم ما تم الاتفاق عليه، افتحوا نزاعاً من الزر أعلاه. نتبع المسار التالي:"
+            : "Si une mission ou une livraison ne respecte pas ce qui était convenu, ouvrez un litige avec le bouton en haut de page. Voici comment il est traité :"}</p>
+          <ol className="client-steps-list">
+            <li>{locale === "ar" ? "تصفون المشكل وتضيفون الأدلة (مستندات، رسائل، صور)." : "Vous décrivez le problème et joignez vos preuves (documents, échanges, photos)."}</li>
+            <li>{locale === "ar" ? "يُبلَّغ المورد ويُمنح أجلاً للرد." : "Le prestataire est informé et dispose d’un délai pour répondre."}</li>
+            <li>{locale === "ar" ? "إن لم يتم التوصل إلى اتفاق، يتولى فريق الوساطة في ماتريسيا الملف ويقترح حلاً." : "Sans accord, l’équipe de médiation Matricia reprend le dossier et propose une solution."}</li>
+          </ol>
+          <p>{locale === "ar" ? "لسؤال قبل فتح نزاع، " : "Une question avant d’ouvrir un litige ? "}<Link href={helpHref} className="client-text-link">{locale === "ar" ? "تواصلوا مع المساعدة" : "Contactez l’assistance"}</Link></p>
+        </section>}
       </main>
     );
   }

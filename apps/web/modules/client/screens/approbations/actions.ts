@@ -52,6 +52,6 @@ export async function decideClientApproval(_previous: ApprovalActionState, form:
     row_version: z.number().int().positive(),
   }).safeParse(result.data);
   if (!completed.success) return { status: "error", reason: "FAILED" };
-  revalidatePath(`/${String(form.get("locale"))}/client/actions`);
+  revalidatePath(`/${String(form.get("locale"))}/organisation/approbations`);
   return { status: "success" };
 }

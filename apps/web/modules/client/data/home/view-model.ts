@@ -55,6 +55,24 @@ const OPEN_REQUEST = new Set([
   "CONTRACT_PENDING",
 ]);
 
+/**
+ * Same definitions as the client "Projets & missions" screen: a milestone is open while
+ * PENDING, IN_PROGRESS or SUBMITTED; a client decision is a SUBMITTED deliverable or a
+ * SUBMITTED milestone awaiting acceptance.
+ */
+export const OPEN_MILESTONE_STATUSES: ReadonlySet<string> = new Set(["PENDING", "IN_PROGRESS", "SUBMITTED"]);
+
+export function isOpenMilestone(status: string): boolean {
+  return OPEN_MILESTONE_STATUSES.has(status);
+}
+
+export function countMissionDecisions(mission: {
+  milestones: ReadonlyArray<{ status: string }>;
+  deliverables: ReadonlyArray<{ status: string }>;
+}): number {
+  return mission.deliverables.filter((item) => item.status === "SUBMITTED").length
+    + mission.milestones.filter((item) => item.status === "SUBMITTED").length;
+}
 
 export function computeClientHomeCounts(input: {
   requests?: Array<{ status: string; quoteCount: number }> | null;
@@ -77,11 +95,13 @@ export function computeClientHomeCounts(input: {
   const quotesToReview = requests.reduce((sum, item) => sum + (item.quoteCount > 0 && ["RFQ_OPEN", "QUOTES_RECEIVED", "CLIENT_REVIEW"].includes(item.status) ? item.quoteCount : 0), 0);
   const activeMissions = missions.filter((item) => !["COMPLETED", "CANCELLED", "CLOSED"].includes(item.status)).length;
   const pendingSignatures = contracts.filter((item) => item.status !== "SIGNED" && item.status !== "ACTIVE" && item.signatureCount === 0).length;
-  const pendingDeliverables = missions.reduce((sum, mission) => sum + mission.deliverables.filter((item) => ["SUBMITTED", "IN_REVIEW"].includes(item.status)).length, 0);
+  const pendingDeliverables = missions
+    .filter((mission) => !["COMPLETED", "CANCELLED", "CLOSED"].includes(mission.status))
+    .reduce((sum, mission) => sum + countMissionDecisions(mission), 0);
   const pendingDecisions = pendingSignatures + pendingDeliverables + input.actionItems.filter((item) => item.requiresHumanReview || item.kind === "APPROVAL").length;
   const upcomingDue = [
     ...input.actionItems.filter((item) => item.dueAt && Date.parse(item.dueAt) >= now && Date.parse(item.dueAt) <= week),
-    ...missions.flatMap((mission) => mission.milestones.filter((item) => item.dueAt && !["DONE", "COMPLETED"].includes(item.status) && Date.parse(item.dueAt) >= now && Date.parse(item.dueAt) <= week)),
+    ...missions.flatMap((mission) => mission.milestones.filter((item) => item.dueAt && isOpenMilestone(item.status) && Date.parse(item.dueAt) >= now && Date.parse(item.dueAt) <= week)),
   ].length;
 
   return { openRequests, quotesToReview, activeMissions, pendingDecisions, upcomingDue };
@@ -227,7 +247,8 @@ export function toClientDeadlineRows(input: {
       href: input.organizationQuery ? `${item.href}${item.href.includes("?") ? "&" : "?"}${input.organizationQuery.replace(/^\?/, "")}` : item.href,
       dueAt: item.dueAt,
     }));
-  const extra = input.milestone?.title && input.milestone.dueAt && !fromActions.some((row) => row.title === input.milestone?.title)
+  // An open milestone without a due date is still the next milestone: it sorts last.
+  const extra = input.milestone?.title && !fromActions.some((row) => row.title === input.milestone?.title)
     ? [{ id: "milestone", title: input.milestone.title, href: input.missionsHref, dueAt: input.milestone.dueAt }]
     : [];
   return [...fromActions, ...extra]
@@ -300,7 +321,7 @@ export function toClientHomeInsights(input: {
   }
   const now = Date.parse(input.now);
   const next = [...input.milestones]
-    .filter((item) => !["DONE", "COMPLETED", "CANCELLED"].includes(item.status))
+    .filter((item) => isOpenMilestone(item.status))
     .sort((left, right) => Date.parse(left.dueAt ?? "9999-12-31") - Date.parse(right.dueAt ?? "9999-12-31"))[0] ?? null;
   return {
     documentsToReview: input.actionItems.filter((item) => inferClientSituation(item) === "DOCUMENT").length,

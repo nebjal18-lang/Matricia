@@ -1,3 +1,4 @@
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
@@ -65,11 +66,12 @@ export default async function OrganizationPage({ params, searchParams }: { param
   const c = spaceCopy(locale);
   const roles = await listOrganizationRoles();
   const roleMessages = getRoleMessages(locale);
-  const selectedOrgName = space.selectedOrganizationId
+  const rawSelectedOrgName = space.selectedOrganizationId
     ? roles.status === "success"
       ? roles.organizations.find((org) => org.id === space.selectedOrganizationId)?.displayName ?? space.organizationName
       : space.organizationName
     : null;
+  const selectedOrgName = rawSelectedOrgName ? organizationDisplayLabel(rawSelectedOrgName, locale) : null;
   const people = roles.status === "success"
     ? roles.memberships
         .filter((member) => !selectedOrgName || member.organizationName === selectedOrgName)
@@ -93,7 +95,12 @@ export default async function OrganizationPage({ params, searchParams }: { param
       sceneHero
       actions={<SpaceActions href="#modifier" label={c.editInfo} />}
     >
-      <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale==="fr"?"Rejoindre une entreprise et traiter les demandes":"الانضمام إلى مؤسسة ومعالجة الطلبات"}</Link>
+      <nav className="client-section-tabs" aria-label={locale === "fr" ? "Rubriques de Mon entreprise" : "أقسام مؤسستي"}>
+        <Link href={selfHref} aria-current="page" data-active="true">{locale === "fr" ? "Profil et personnes" : "الملف والأشخاص"}</Link>
+        <Link href={`/${locale}/organisation/approbations${space.selectedQuery}`}>{locale === "fr" ? "Règles d’approbation" : "قواعد الموافقة"}</Link>
+        <Link href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale === "fr" ? "Rattachements" : "الانتماءات"}</Link>
+        <Link href={`/${locale}/securite${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
+      </nav>
       {roles.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
       <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} alternate={alternate} people={people} />
       <details id="modifier" className="client-ops" open={returnTo ? true : undefined}>

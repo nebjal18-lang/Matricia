@@ -71,7 +71,8 @@ describe("client space boards", () => {
     const disputes = renderToStaticMarkup(
       <DisputesBoard locale="fr" query="" organizationName="Acme" cases={[]} selected={null} messages={getDisputeMessages("fr")} canOpen />,
     );
-    expect(disputes).toContain("Aucun litige accessible.");
+    expect(disputes).toContain("Aucun litige en cours");
+    expect(disputes).toContain("équipe de médiation");
     expect(disputes).not.toContain("Retard de livraison livrables");
   });
 
@@ -102,15 +103,15 @@ describe("client space boards", () => {
     expect(html).toContain("Ce que Matricia a compris");
     expect(html).toContain("Reprendre le bilan");
     expect(html).toContain("Mes bilans");
-    expect(html).toContain("Avancez à votre rythme");
+    expect(html).not.toContain("Avancez à votre rythme");
     expect(html).not.toContain("Structurer votre organisation");
     expect(html).toContain("Toutes vos demandes");
     expect(html).not.toContain("Demande de démonstration à ignorer");
     expect(html).not.toContain("Conseil stratégique");
     expect(html).toContain("Tous les statuts");
     expect(html).not.toContain("Valider un livrable");
-    expect(html).toContain("Une collaboration en toute confiance");
-    expect(html).toContain("Plus loin aujourd’hui, pour demain.");
+    expect(html).not.toContain("Une collaboration en toute confiance");
+    expect(html).not.toContain("Plus loin aujourd’hui, pour demain.");
     expect(html).toContain("Documents récents par dossier");
     expect(html).toContain("Factures à examiner");
     expect(html).toContain("client-kpi-cta");
@@ -305,7 +306,7 @@ describe("client space boards", () => {
     vi.stubEnv("APP_ENV", "production");
     const requests = renderToStaticMarkup(<RequestsBoard locale="fr" query="" compareHref="/fr/client/demandes" rows={[]} organizationName="Acme" />);
     expect(requests).toContain("Toutes vos demandes");
-    expect(requests).toContain("Aucun élément à afficher");
+    expect(requests).toContain("Décrire un besoin");
     expect(requests).not.toContain("Conseil stratégique");
     const missions = renderToStaticMarkup(<MissionsBoard locale="fr" query="" organizationName="Acme" />);
     expect(missions).toContain("Vos prochaines validations");

@@ -1,3 +1,23 @@
+## 2026-12-05 — Refonte de l'espace client (analyse de contenu du 2026-12-04)
+
+Référence : `docs/audits/CLIENT_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, priorités 1 à 11.
+
+1. Accueil aligné sur Projets & missions (couche données) : migration `20261204090000_client_home_snapshot_mission_alignment_v1.sql` (décision = livrable ou jalon SUBMITTED non retiré ; jalon ouvert = PENDING/IN_PROGRESS/SUBMITTED) ; `view-model.ts` (`isOpenMilestone`, `countMissionDecisions`, jalon sans échéance conservé). Appliquée sur Supabase local.
+2. Bilans : bouton d'historique lisible (CSS `.diag-hub-history a:not(.client-cta)`), carte unique « Reprendre votre diagnostic — Brouillon du … », action d'en-tête Reprendre/Commencer, « Calculer la santé globale » en tête, panneau « À faire » masqué si vide, ressources expliquées.
+3. Nom commercial lisible partout via `organizationDisplayLabel` à la source (`resolveClientSpace`, `resolveConnectedSpace`, accueil, Mon entreprise).
+4. Vocabulaire technique remplacé FR/AR (ledger, côté serveur, versionné, AAL1/AAL2, second facteur, Matching, ROI, unités mineures…).
+5. Menu client à 9 entrées + « Plus » (Récompenses, Favoris) ; onglets Projets (Missions & jalons, Contrats, Sites et tâches) et Finances (Factures, Abonnement, Crédits & Box, Achats groupés) ; `/client/actions` redirigé (permanent) vers l'accueil `#a-traiter` ou `/organisation/approbations` ; règles d'approbation dans Mon entreprise.
+6. Contrats : non modifié — `client/contrats/page.tsx` et `contract-snapshot.tsx` réservés à une autre session. Reste : carte métier (objet, prestataire, montant, statut lisible, échéance, mission) et repli « Détails techniques » pour identifiants/empreintes/motif de version.
+7. Sites et tâches : formulaires en fenêtre (`FormDialog`), codes et motif calculés côté serveur (`derived-fields.ts`), champs internes retirés.
+8. Gabarit d'en-tête unique (sur-titre = rubrique, titre, objectif, action) ; cartes de slogan supprimées.
+9. États vides guidés : Litiges (processus + assistance, bouton unique), Favoris (doublon supprimé), Demandes (action « Décrire un besoin », statuts regroupés en 5 états).
+10. Couleurs d'action : primaire unique, style secondaire unique, rouge réservé (`.client-danger-action`).
+11. Accueil cible : À faire maintenant (3 actions triées par urgence), 4 indicateurs, santé de l'entreprise, calendrier (5 échéances + renouvellement), activité récente, ligne abonnement/crédits, écran d'accueil unique si tout est vide. Limite : l'indicateur « montant à régler » est remplacé par « Décisions attendues » faute d'agrégat de solde dû ; le solde de crédits est un lien vers Crédits & Box.
+
+Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés, 1 ignoré). Nouveaux tests : `mission-alignment.test.ts`, `extras-model.test.ts`, `client-nav.test.ts`, `client-legacy-routes.test.ts`, `derived-fields.test.ts`, `status-groups.test.ts`, accueil vide (`dashboard.test.tsx`).
+
+Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
+
 ## 2026-11-22 — Extension des preuves des 68 fonctions, en cours
 
 ## 2026-11-23 — Vérification globale du candidat d5e3cf2c

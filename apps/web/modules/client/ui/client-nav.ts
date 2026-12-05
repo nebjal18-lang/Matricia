@@ -1,19 +1,13 @@
 import {
-  Briefcase,
   Building2,
   ClipboardList,
-  CreditCard,
   FileText,
   FolderKanban,
   Gift,
   Home,
   Landmark,
-  ListTodo,
+  LifeBuoy,
   MessageSquare,
-  Package,
-  Receipt,
-  Scale,
-  ScrollText,
   Star,
   Wallet,
 } from "lucide-react";
@@ -47,57 +41,151 @@ export type ClientNavItem = {
   label: string;
   icon: ComponentType<{ className?: string }>;
   badge?: boolean;
-  group: "primary" | "utility";
+  group: "primary" | "utility" | "section";
 };
+
+export type ClientSectionTab = { key: ClientNavKey; href: string; label: string };
+
+/** The 9 top-level entries of the client menu (analysis 2026-12-04, section 3.1). */
+export const CLIENT_PRIMARY_NAV_KEYS = [
+  "home",
+  "needs",
+  "requests",
+  "missions",
+  "documents",
+  "messages",
+  "finance",
+  "company",
+  "disputes",
+] as const satisfies readonly ClientNavKey[];
+
+/** Pages reached through a section tab or the home inbox, mapped to their menu entry. */
+const PARENT_ENTRY: Partial<Record<ClientNavKey, ClientNavKey>> = {
+  actions: "home",
+  contracts: "missions",
+  portfolio: "missions",
+  subscription: "finance",
+  credits: "finance",
+  memberBoxes: "finance",
+  volume: "finance",
+};
+
+/** Section tabs: Projets (missions, contrats, sites) and Finances (factures, abonnement, crédits & Box, achats groupés). */
+const SECTION_TABS: Partial<Record<ClientNavKey, readonly ClientNavKey[]>> = {
+  missions: ["missions", "contracts", "portfolio"],
+  finance: ["finance", "subscription", "credits", "volume"],
+};
+
+export function clientNavEntryFor(active: ClientNavKey | undefined): ClientNavKey | undefined {
+  if (!active) return undefined;
+  return PARENT_ENTRY[active] ?? active;
+}
+
+function paths(locale: Locale): Record<ClientNavKey, string> {
+  return {
+    home: `/${locale}/tableau-de-bord`,
+    needs: `/${locale}/client/diagnostics`,
+    requests: `/${locale}/client/demandes`,
+    missions: `/${locale}/client/missions`,
+    documents: `/${locale}/client/documents`,
+    messages: `/${locale}/messagerie`,
+    finance: `/${locale}/client/finances`,
+    rewards: `/${locale}/client/recompenses`,
+    company: `/${locale}/organisation`,
+    actions: `/${locale}/tableau-de-bord`,
+    contracts: `/${locale}/client/contrats`,
+    disputes: `/${locale}/client/litiges`,
+    portfolio: `/${locale}/client/portefeuille`,
+    credits: `/${locale}/client/credits`,
+    memberBoxes: `/${locale}/client/boxes/mon-enveloppe`,
+    volume: `/${locale}/client/achats-groupes`,
+    subscription: `/${locale}/client/abonnement`,
+    favorites: `/${locale}/client/favoris`,
+  };
+}
+
+function labels(locale: Locale): Record<ClientNavKey, string> {
+  const c = clientDashboardCopy[locale];
+  return {
+    home: c.navHome,
+    needs: c.navNeeds,
+    requests: c.navRequests,
+    missions: c.navMissions,
+    documents: c.navDocuments,
+    messages: c.navMessages,
+    finance: c.navFinance,
+    rewards: c.navRewards,
+    company: c.navCompany,
+    actions: c.navActions,
+    contracts: c.navContracts,
+    disputes: c.navDisputes,
+    portfolio: c.navPortfolio,
+    credits: c.navCredits,
+    memberBoxes: c.navMemberBox,
+    volume: c.navVolume,
+    subscription: c.navSubscription,
+    favorites: c.navFavorites,
+  };
+}
+
+const ICONS: Partial<Record<ClientNavKey, ComponentType<{ className?: string }>>> = {
+  home: Home,
+  needs: ClipboardList,
+  requests: FolderKanban,
+  missions: Landmark,
+  documents: FileText,
+  messages: MessageSquare,
+  finance: Wallet,
+  company: Building2,
+  disputes: LifeBuoy,
+  rewards: Gift,
+  favorites: Star,
+};
+
+function item(locale: Locale, q: string, key: ClientNavKey, group: ClientNavItem["group"], badge?: boolean): ClientNavItem {
+  return { key, href: `${paths(locale)[key]}${q}`, label: labels(locale)[key], icon: ICONS[key] ?? FileText, group, ...(badge ? { badge } : {}) };
+}
 
 export function buildClientPrimaryNav(input: {
   locale: Locale;
   selectedQuery: string;
   messagesUnread?: boolean;
 }): ClientNavItem[] {
-  const c = clientDashboardCopy[input.locale];
-  const q = input.selectedQuery;
-  return [
-    { key: "home", href: `/${input.locale}/tableau-de-bord${q}`, label: c.navHome, icon: Home, group: "primary" },
-    { key: "needs", href: `/${input.locale}/client/diagnostics${q}`, label: c.navNeeds, icon: ClipboardList, group: "primary" },
-    { key: "requests", href: `/${input.locale}/client/demandes${q}`, label: c.navRequests, icon: FolderKanban, group: "primary" },
-
-    { key: "missions", href: `/${input.locale}/client/missions${q}`, label: c.navMissions, icon: Landmark, group: "primary" },
-    { key: "documents", href: `/${input.locale}/client/documents${q}`, label: c.navDocuments, icon: FileText, group: "primary" },
-    {
-      key: "messages",
-      href: `/${input.locale}/messagerie${q}`,
-      label: c.navMessages,
-      icon: MessageSquare,
-      badge: input.messagesUnread,
-      group: "primary",
-    },
-    { key: "finance", href: `/${input.locale}/client/finances${q}`, label: c.navFinance, icon: Wallet, group: "primary" },
-    { key: "rewards", href: `/${input.locale}/client/recompenses${q}`, label: c.navRewards, icon: Gift, group: "primary" },
-    { key: "company", href: `/${input.locale}/organisation${q}`, label: c.navCompany, icon: Building2, group: "primary" },
-  ];
+  return CLIENT_PRIMARY_NAV_KEYS.map((key) =>
+    item(input.locale, input.selectedQuery, key, "primary", key === "messages" ? input.messagesUnread : undefined),
+  );
 }
 
+/** "Plus": secondary pages that are not part of a daily workflow. */
 export function buildClientUtilityNav(input: { locale: Locale; selectedQuery: string }): ClientNavItem[] {
-  const c = clientDashboardCopy[input.locale];
-  const q = input.selectedQuery;
-  return [
-    { key: "actions", href: `/${input.locale}/client/actions${q}`, label: c.navActions, icon: ListTodo, group: "utility" },
-    { key: "contracts", href: `/${input.locale}/client/contrats${q}`, label: c.navContracts, icon: ScrollText, group: "utility" },
-    { key: "disputes", href: `/${input.locale}/client/litiges${q}`, label: c.navDisputes, icon: Scale, group: "utility" },
-    { key: "portfolio", href: `/${input.locale}/client/portefeuille${q}`, label: c.navPortfolio, icon: Briefcase, group: "utility" },
-    { key: "credits", href: `/${input.locale}/client/credits${q}`, label: c.navCredits, icon: CreditCard, group: "utility" },
-    { key: "memberBoxes", href: `/${input.locale}/client/boxes/mon-enveloppe${q}`, label: input.locale === "ar" ? "مخصصاتي في الصندوق" : "Mon enveloppe Box", icon: Gift, group: "utility" },
-    { key: "volume", href: `/${input.locale}/client/achats-groupes${q}`, label: c.navVolume, icon: Package, group: "utility" },
-    { key: "subscription", href: `/${input.locale}/client/abonnement${q}`, label: c.navSubscription, icon: Receipt, group: "utility" },
-    { key: "favorites", href: `/${input.locale}/client/favoris${q}`, label: c.navFavorites, icon: Star, group: "utility" },
-  ];
+  return (["rewards", "favorites"] as const).map((key) => item(input.locale, input.selectedQuery, key, "utility"));
 }
 
+/** Tabs shown under the page header when the active page belongs to a merged section. */
+export function buildClientSectionTabs(input: { locale: Locale; selectedQuery: string; active?: ClientNavKey }): ClientSectionTab[] {
+  const entry = clientNavEntryFor(input.active);
+  const keys = entry ? SECTION_TABS[entry] : undefined;
+  if (!keys) return [];
+  const c = clientDashboardCopy[input.locale];
+  const tabLabel = (key: ClientNavKey) => key === "finance" ? c.navInvoices : key === "missions" ? c.navMissionsTab : labels(input.locale)[key];
+  return keys.map((key) => ({ key, href: `${paths(input.locale)[key]}${input.selectedQuery}`, label: tabLabel(key) }));
+}
+
+/** Tab that should be marked current: Mon enveloppe Box lives under "Crédits & Box". */
+export function clientSectionTabFor(active: ClientNavKey | undefined): ClientNavKey | undefined {
+  return active === "memberBoxes" ? "credits" : active;
+}
+
+/** Every client destination (menu, "Plus" and section tabs), used for language switching. */
 export function buildClientNav(input: {
   locale: Locale;
   selectedQuery: string;
   messagesUnread?: boolean;
 }): ClientNavItem[] {
-  return [...buildClientPrimaryNav(input), ...buildClientUtilityNav(input)];
+  const listed = [...buildClientPrimaryNav(input), ...buildClientUtilityNav(input)];
+  const listedKeys = new Set(listed.map((entry) => entry.key));
+  const sections = (Object.keys(paths(input.locale)) as ClientNavKey[])
+    .filter((key) => !listedKeys.has(key) && key !== "actions")
+    .map((key) => item(input.locale, input.selectedQuery, key, "section"));
+  return [...listed, ...sections];
 }

@@ -139,3 +139,144 @@
     gap: 0.95rem;
   }
 }
+
+/* Section tabs (Projets, Finances): one row of tabs under the page header. */
+.client-section-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--client-line, #d9dee8);
+  scrollbar-width: thin;
+}
+.client-section-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  white-space: nowrap;
+  color: var(--client-ink, #1b2333);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+}
+.client-section-tabs a:hover { color: var(--client-cta); }
+.client-section-tabs a:focus-visible { outline: 2px solid var(--client-cta); outline-offset: -2px; }
+.client-section-tabs a[aria-current="page"] {
+  color: var(--client-cta);
+  border-bottom-color: var(--client-cta);
+}
+
+/* Modal forms (FormDialog). */
+.client-form-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 1.25rem;
+  border: 1px solid var(--client-line, #d9dee8);
+  border-radius: 16px;
+  background: var(--client-surface, #fff);
+  color: var(--client-ink, #1b2333);
+  overflow-y: auto;
+}
+.client-form-dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+.client-form-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.client-form-dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.client-form-dialog .client-card, .client-form-dialog [data-slot="card"] { box-shadow: none; border: 0; padding: 0; }
+.client-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+/*
+ * Action colour contract (analysis 2026-12-04 §1.7): one primary colour for every main
+ * action, one secondary style, red reserved for risky or destructive actions.
+ */
+.client-workspace .client-cta,
+.client-workspace button.client-cta,
+.client-workspace .client-kpi-cta,
+.client-workspace .client-kpi-cta[data-tone],
+.client-workspace .client-cta-chip,
+.client-workspace .client-cta-chip[data-tone] {
+  background: var(--client-cta);
+  color: var(--client-cta-ink);
+  box-shadow: none;
+}
+.client-workspace .client-cta:hover,
+.client-workspace .client-kpi-cta:hover { filter: brightness(0.92); }
+.client-workspace .client-cta:focus-visible,
+.client-workspace .client-secondary-action:focus-visible { outline: 3px solid var(--mat-navy, #10284a); outline-offset: 3px; }
+.client-workspace .client-secondary-action,
+.client-workspace .client-priority-card .client-soft-link[data-tone],
+.client-workspace .client-priority-card .client-ghost-link[data-tone] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--client-cta);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--client-cta);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.client-workspace .client-danger-action {
+  background: var(--mat-color-danger, #a12828);
+  color: #fff;
+}
+
+.client-steps-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding-inline-start: 1.25rem;
+  list-style: decimal;
+}
+
+.client-empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1rem 0;
+}
+
+/* Client home (analysis 2026-12-04 §3.2). */
+.client-home-section { display: grid; gap: 0.75rem; min-width: 0; }
+.client-home-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.client-home-section-head h2 { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.1rem; }
+.client-home-section h3 { margin: 0.25rem 0 0; font-size: 0.95rem; }
+.client-home-todo, .client-home-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.client-home-todo li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.75rem; border: 1px solid var(--client-line, #d9dee8); border-radius: 12px;
+}
+.client-home-todo li > div { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 14rem; }
+.client-home-todo small, .client-home-list small, .client-home-kpi small { color: var(--client-muted, #4b5565); }
+.client-home-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; border-bottom: 1px solid var(--client-line, #d9dee8); }
+.client-home-list li:last-child { border-bottom: 0; }
+.client-home-list a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.client-home-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.client-home-kpi { display: grid; gap: 0.25rem; color: inherit; text-decoration: none; min-height: 44px; }
+.client-home-kpi strong { font-size: 1.75rem; line-height: 1.1; }
+.client-home-kpi:hover, .client-home-kpi:focus-visible { border-color: var(--client-cta); }
+.client-home-kpi:focus-visible { outline: 3px solid var(--client-cta); outline-offset: 2px; }
+.client-home-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem; }
+.client-home-health-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; margin: 0; }
+.client-home-health-score strong { font-size: 1.5rem; }
+.client-home-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.client-home-plan > span { flex: 1 1 14rem; }
+.client-home-welcome ol { display: grid; gap: 0.75rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.client-home-welcome li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--client-line, #d9dee8); border-radius: 12px; }
+.client-home-welcome li > span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--client-soft, #eef2ff); color: var(--client-cta); font-weight: 700; }
+.client-home-welcome li > div { flex: 1 1 12rem; }
+.client-home-welcome p { margin: 0; }

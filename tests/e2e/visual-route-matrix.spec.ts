@@ -57,8 +57,10 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       fatal: /Application error|Internal Server Error|ChunkLoadError/u.test(document.body.innerText),
     }));
     const rendered = observed.pathname === url.pathname.replace(/\/$/u, "") && (response?.status() ?? 500) < 400;
-    const expectedRedirect = route === "administration/gouvernance-franchise"
-      && observed.pathname === `/${locale}/administration/gouvernance`;
+    const expectedRedirect = (route === "administration/gouvernance-franchise"
+      && observed.pathname === `/${locale}/administration/gouvernance`)
+      // Former client action page: the inbox now lives on the home page (#a-traiter).
+      || (route === "client/actions" && observed.pathname === `/${locale}/tableau-de-bord`);
     const issues = [
       !rendered && !expectedRedirect && "not-rendered",
       rendered && !observed.heading && "missing-h1",

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import{describe,expect,it,vi}from"vitest";
 vi.mock("next/image",()=>({default:()=>null}));
 vi.mock("@/modules/shared/ui/workspace-account-menu",()=>({WorkspaceAccountMenu:()=>null}));
-vi.mock("./client-workspace-nav",()=>({ClientWorkspaceNav:()=>null}));
+vi.mock("./client-workspace-nav",()=>({ClientWorkspaceNav:()=>null,ClientSectionTabs:()=>null}));
 import{ClientAppShell}from"./client-app-shell";
 function html(path:string){return renderToStaticMarkup(<ClientAppShell locale="fr" selectedQuery="?organizationId=own" selectedOrganizationId="own" userEmail={null} active="requests" languagePath={path}>Contenu</ClientAppShell>);}
 describe("Client language context",()=>{

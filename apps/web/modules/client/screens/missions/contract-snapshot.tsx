@@ -14,12 +14,18 @@ export function ContractSnapshot({ contract, locale, messages }: { contract: Con
   return <section aria-labelledby={`snapshot-${contract.id}`} className="mt-5 rounded-xl border bg-muted/30 p-4">
     <h4 id={`snapshot-${contract.id}`} className="font-semibold">{messages.snapshot}</h4>
     <dl className="mt-3 grid min-w-0 gap-3 text-sm sm:grid-cols-2">
-      <SnapshotDatum label={messages.contractVersionId} value={contract.versionId} mono/>
-      <SnapshotDatum label={messages.selectedQuote} value={contract.selectedQuoteVersionId} mono/>
-      <SnapshotDatum label={messages.contractHash} value={contract.contentHash} mono/>
-      <SnapshotDatum label={messages.changeReason} value={contract.changeReason}/>
+      <SnapshotDatum label={messages.version} value={String(contract.currentVersion)}/>
       <SnapshotDatum label={messages.snapshotDate} value={serializedDateLabel(contract.createdAt,contract.createdAtLabel,locale)}/>
     </dl>
+    <details className="mt-3">
+      <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{locale === "ar" ? "التفاصيل التقنية" : "Détails techniques"}</summary>
+      <dl className="mt-2 grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+        <SnapshotDatum label={messages.contractVersionId} value={contract.versionId} mono/>
+        <SnapshotDatum label={messages.selectedQuote} value={contract.selectedQuoteVersionId} mono/>
+        <SnapshotDatum label={messages.contractHash} value={contract.contentHash} mono/>
+        <SnapshotDatum label={messages.changeReason} value={contract.changeReason}/>
+      </dl>
+    </details>
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
       <ItemList title={messages.acceptedDeliverables} items={deliverables} empty={messages.none}/>
       <ItemList title={messages.acceptedExclusions} items={exclusions} empty={messages.none}/>

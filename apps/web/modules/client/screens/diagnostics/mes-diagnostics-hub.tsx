@@ -16,14 +16,13 @@ type DiagnosticCard = {
 };
 
 type TodoItem = { id: string; title: string; description: string; href: string; tone: "coral" | "violet" | "lavender" };
-type ResourceItem = { id: string; title: string; href: string };
+type ResourceItem = { id: string; title: string; description?: string; href: string };
 
 const copy = {
   fr: {
     title: "Mes diagnostics",
     lead: "Comprenez vos priorités, puis passez à l’action.",
-    quote: "Mieux se connaître pour aller plus loin.",
-    completed: "Diagnostic complet versionné",
+    completed: "Diagnostic terminé",
     inProgress: "Diagnostic en cours",
     draft: "Brouillon enregistré",
     seeAnalysis: "Voir mon analyse",
@@ -31,7 +30,7 @@ const copy = {
     history: "Historique de mes diagnostics",
     all: "Tous",
     complete: "Diagnostic complet",
-    indicative: "Prédiagnostic importé",
+    indicative: "Prédiagnostic en ligne",
     sort: "Plus récent en premier",
     view: "Voir",
     todo: "À faire maintenant",
@@ -45,8 +44,7 @@ const copy = {
   ar: {
     title: "تشخيصاتي",
     lead: "افهموا أولوياتكم ثم انتقلوا إلى التنفيذ.",
-    quote: "معرفة أفضل بالنفس للمضي أبعد.",
-    completed: "تشخيص كامل بإصدار",
+    completed: "تشخيص مكتمل",
     inProgress: "تشخيص جارٍ",
     draft: "مسودة محفوظة",
     seeAnalysis: "عرض تحليلي",
@@ -54,7 +52,7 @@ const copy = {
     history: "سجل تشخيصاتي",
     all: "الكل",
     complete: "تشخيص كامل",
-    indicative: "تقييم أولي مستورد",
+    indicative: "تقييم أولي عبر الإنترنت",
     sort: "الأحدث أولاً",
     view: "عرض",
     todo: "للقيام الآن",
@@ -98,7 +96,6 @@ export function MesDiagnosticsHub({
           <h1>{t.title}</h1>
           <p>{t.lead}</p>
         </div>
-        <p className="diag-hub-quote" aria-hidden="true">« {t.quote} »</p>
       </header>
 
       <div className="diag-hub-layout">
@@ -170,7 +167,7 @@ export function MesDiagnosticsHub({
         </div>
 
         <aside className="diag-hub-side">
-          <section className="diag-hub-panel">
+          {todos.length ? <section className="diag-hub-panel">
             <h2><ListChecks size={16} aria-hidden />{t.todo}</h2>
             <ol>
               {todos.map((item, index) => (
@@ -186,7 +183,7 @@ export function MesDiagnosticsHub({
                 </li>
               ))}
             </ol>
-          </section>
+          </section> : null}
 
           <section className="diag-hub-panel diag-hub-assist">
             <h2><Headset size={16} aria-hidden />{t.assist}</h2>
@@ -201,7 +198,7 @@ export function MesDiagnosticsHub({
                 <li key={item.id}>
                   <Link href={item.href}>
                     <Target size={15} aria-hidden />
-                    <span>{item.title}</span>
+                    <span><strong>{item.title}</strong>{item.description ? <small className="block">{item.description}</small> : null}</span>
                     <ArrowRight className="rtl-mirror" size={14} aria-hidden />
                   </Link>
                 </li>

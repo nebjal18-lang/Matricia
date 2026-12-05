@@ -36,7 +36,7 @@ export async function proposeClientApprovalPolicy(_previous: PolicyActionState, 
     const response = await client.rpc("propose_client_approval_policy_v1", { p_organization_id: v.organizationId, p_resource_type: v.resourceType, p_minimum_approvals: v.minimumApprovals, p_required_role_codes: v.roles, p_minimum_amount_minor: threshold, p_currency: v.currency, p_buyer_limit_minor: buyerLimit, p_effective_from: v.effectiveFrom, p_change_reason: v.reason, p_idempotency_key: v.idempotencyKey });
     if (response.error) return { status: "error", reason: errorReason(response.error.code) };
     if (!z.object({ outcome: z.literal("BUSINESS_APPROVAL_POLICY_PROPOSED"), policy_version_id: z.string().uuid() }).safeParse(response.data).success) return { status: "error", reason: "FAILED" };
-    revalidatePath(`/${locale}/client/actions`);
+    revalidatePath(`/${locale}/organisation/approbations`);
     return { status: "proposed" };
   } catch { return { status: "error", reason: "FAILED" }; }
 }
@@ -57,7 +57,7 @@ export async function activateClientApprovalPolicy(_previous: PolicyActionState,
     const response = await client.rpc("activate_business_approval_policy", { p_policy_version_id: parsed.data.policyVersionId, p_expected_hash: parsed.data.contentHash, p_idempotency_key: parsed.data.idempotencyKey });
     if (response.error) return { status: "error", reason: errorReason(response.error.code) };
     if (!z.object({ outcome: z.literal("BUSINESS_APPROVAL_POLICY_ACTIVATED") }).safeParse(response.data).success) return { status: "error", reason: "FAILED" };
-    revalidatePath(`/${locale}/client/actions`);
+    revalidatePath(`/${locale}/organisation/approbations`);
     return { status: "activated" };
   } catch { return { status: "error", reason: "FAILED" }; }
 }
