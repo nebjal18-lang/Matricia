@@ -27,8 +27,8 @@ const workspace: FranchiseLibraryWorkspace = {
 describe("franchise library boards", () => {
   it("affiche la bibliothèque mandatée réelle, sans exemple illustratif", () => {
     const html = renderToStaticMarkup(<FranchiseLibraryHomeBoard locale="fr" query="" workspace={workspace} />);
-    expect(html).toContain("Informatique");
-    expect(html).toContain("Ce périmètre détermine les contenus que vous pouvez créer");
+    expect(html).not.toContain("Vous voyez uniquement");
+    expect(html).not.toContain("Vous voyez uniquement votre bibliothèque mandatée");
     expect(html).toContain("Diagnostic SI");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(/Hatim|Jalil|NEOXA|Asma/);
@@ -39,7 +39,7 @@ describe("franchise library boards", () => {
       <FranchiseCatalogListBoard locale="fr" title="Questions & questionnaires" empty="Aucun" rows={workspace.questionnaires} createHref="/fr/franchise/questionnaires#nouveau" createLabel="Ajouter un questionnaire" />,
     );
     expect(html).toContain("Diagnostic SI");
-    expect(html).toContain("IT-DIAG");
+    expect(html).not.toContain("IT-DIAG");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
@@ -54,7 +54,7 @@ describe("franchise library boards", () => {
     expect(html).toContain("franchise-tool-peach");
     expect(html).toContain("franchise-tool-mint");
     expect(html).toContain("1. Préparer les services");
-    expect(html).toContain("Périmètre du mandat");
+    expect(html).not.toContain("Périmètre du mandat");
     expect(html).toContain("Versions publiées");
   });
 

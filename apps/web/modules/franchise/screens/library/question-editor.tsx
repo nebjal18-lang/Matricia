@@ -2,7 +2,7 @@
 import { FranchiseDuplicateQuestionForm } from "./question-duplicate";
 import { editorialFailureMessage } from "./command-errors";
 import{useActionState,useState,useRef}from"react";
-import{getBuilderMessages}from"@/modules/shared/catalogue-builders/messages";
+import{getFranchiseBuilderMessages}from"@/modules/franchise/data/library/builder-messages";
 import{getRuleValidationMessages}from"@/modules/admin/screens/catalogue/validation/messages";
 import type{FranchiseQuestionDetail}from"@/modules/franchise/data/library/question-detail";
 import{saveFranchiseQuestion,type QuestionEditorState}from"./question-editor-actions";
@@ -10,7 +10,7 @@ import{QuestionScoreFields}from"./question-score-fields";
 import{useUnsavedChanges}from"./use-unsaved-changes";
 import{useDraftAutosave,DraftAutosaveControl}from"./use-draft-autosave";
 const answerTypes=["YES_NO","SINGLE_CHOICE","MULTIPLE_CHOICE","SHORT_TEXT","LONG_TEXT","INTEGER","DECIMAL","PERCENTAGE","MONEY","CURRENCY","DATE","DATE_RANGE","TIME","EMAIL","PHONE","URL","ADDRESS","GEO_AREA","RATING_5","RATING_10","QUANTITY","UNIT_VALUE","FILE","MULTI_FILE","IMAGE","TABLE","REPEATER","CONTACT","ORGANIZATION","PRODUCT_LIST","SITE_LIST","MILESTONE_LIST","BUDGET_BREAKDOWN"];
-export function FranchiseQuestionEditor({detail,franchiseId,locale}:{detail:FranchiseQuestionDetail;franchiseId:string;locale:"fr"|"ar"}){const ar=locale==="ar";const messages=getRuleValidationMessages(locale);const builderMessages=getBuilderMessages(locale);const[payload,setPayload]=useState(detail.payload);const[raw,setRaw]=useState(JSON.stringify(detail.payload,null,2));const[reason,setReason]=useState("");const[dirty,setDirty]=useState(false);const[key,setKey]=useState(()=>crypto.randomUUID());const[savedAt,setSavedAt]=useState<string|null>(null);const[operation,setOperation]=useState("SAVE");useUnsavedChanges(dirty,locale);
+export function FranchiseQuestionEditor({detail,franchiseId,locale}:{detail:FranchiseQuestionDetail;franchiseId:string;locale:"fr"|"ar"}){const ar=locale==="ar";const messages=getRuleValidationMessages(locale);const builderMessages=getFranchiseBuilderMessages(locale);const[payload,setPayload]=useState(detail.payload);const[raw,setRaw]=useState(JSON.stringify(detail.payload,null,2));const[reason,setReason]=useState("");const[dirty,setDirty]=useState(false);const[key,setKey]=useState(()=>crypto.randomUUID());const[savedAt,setSavedAt]=useState<string|null>(null);const[operation,setOperation]=useState("SAVE");useUnsavedChanges(dirty,locale);
  const[revision,setRevision]=useState({versionId:detail.versionId,identityRowVersion:detail.identityRowVersion,versionRowVersion:detail.versionRowVersion,versionNumber:detail.version,archived:detail.identityStatus==="ARCHIVED"});
  const[state,action,pending]=useActionState(async(previous:QuestionEditorState,form:FormData)=>{let result:QuestionEditorState;try{result=await saveFranchiseQuestion(previous,form);}catch{result={status:"error",reason:"UNAVAILABLE"};}if(result.status==="success"){setRevision(previous=>({...result,versionNumber:result.versionNumber??previous.versionNumber}));setDirty(false);setKey(crypto.randomUUID());setSavedAt(new Date().toISOString());}return result;},{status:"idle"}as QuestionEditorState);
  const archived=revision.archived;const formRef=useRef<HTMLFormElement>(null);const autosave=useDraftAutosave({formRef,dirty,pending,signature:JSON.stringify({raw,reason}),allowed:!archived&&operation==="SAVE"&&(detail.versionStatus==="DRAFT"||state.status==="success"),failed:state.status==="error"});

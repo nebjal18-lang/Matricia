@@ -40,7 +40,10 @@ describe("Version A scene hero on identity hubs", () => {
     // The provider space uses a single header template without scene hero
     // (PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04, priority 13).
     expect(provider).not.toContain("SpaceSceneHero");
-    for (const shell of [client, franchise, admin]) {
+    // Franchise space uses one header template on every page (franchise content analysis 2026-12-04, priority 6).
+    expect(franchise).not.toContain("SpaceSceneHero");
+    expect(franchise).toContain("franchise-mast");
+    for (const shell of [client, admin]) {
       expect(shell).toContain("sceneHero");
       expect(shell).toContain("SpaceSceneHero");
       expect(shell).toContain("/scenes/arch-city.png");

@@ -166,7 +166,7 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       lang: observed.lang, dir: observed.dir, issues, accessibility, axeExecuted, controls, actionCandidates, actionResults, text, screenshot: rendered ? screenshotPath : null };
   } catch (error) {
     return { route, status: null, rendered: false, heading: null, lang: null, dir: null,
-      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], screenshot: null };
+      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], axeExecuted: false, screenshot: null };
   } finally {
     page.off("pageerror", onError);
   }

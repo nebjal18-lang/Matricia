@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Lock, ShieldAlert } from "lucide-react";
+import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, catalogStatusTone } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -25,16 +25,6 @@ export function workflowChipLabel(status: string, locale: Locale) {
   return catalogStatusLabel(status, locale);
 }
 
-export function FranchiseScopeInfo({ locale }: { locale: Locale }) {
-  const c = libraryCopy(locale);
-  return (
-    <p className="franchise-scope-info" role="note">
-      <Lock className="size-4" aria-hidden />
-      <span>{c.scope}</span>
-    </p>
-  );
-}
-
 export function FranchiseSecurityPanel({ locale }: { locale: Locale }) {
   const c = libraryCopy(locale);
   return (
@@ -56,7 +46,7 @@ export function FranchiseMandatePerimeter({ locale, name }: { locale: Locale; na
         <CheckCircle2 className="size-5" aria-hidden />
       </header>
       <p><strong>{name}</strong></p>
-      <p className="client-access-note">{c.mandatePerimeterNote}</p>
+      <p className="client-access-note">{c.mandatePerimeterHelp}</p>
     </article>
   );
 }
@@ -78,10 +68,6 @@ export function FranchiseMandateRail({ locale, name }: { locale: Locale; name?: 
           ))}
         </ul>
       </article>
-      <div className="franchise-security-inline" role="note">
-        <p><Lock className="size-4" aria-hidden /> {c.securityReminders}</p>
-        <ul>{c.securityBullets.map((item) => <li key={item}>{item}</li>)}</ul>
-      </div>
     </aside>
   );
 }

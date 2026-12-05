@@ -81,7 +81,7 @@ export function FranchiseCatalogSubmitForm({
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-        <span>{c.submitMatricia} · {c.scope}</span>
+        <span>{c.submitMatricia}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.submitMatricia}</Button>
       <div id={`${prefix}-status`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
@@ -374,7 +374,6 @@ export function FranchiseCategoryCreateForm({
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="CAT_NEW" />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-        <span>{c.scope}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createCategory}</Button>
       <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
@@ -415,7 +414,6 @@ export function FranchiseSubcategoryCreateForm({
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="SUB_NEW" />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-        <span>{c.scope}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createSubcategory}</Button>
       <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
@@ -455,7 +453,7 @@ export function FranchiseHierarchySubmitForm({
       <p className="client-access-note">{item.title}</p>
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-        <span>{c.submitMatricia} · {c.scope}</span>
+        <span>{c.submitMatricia}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.submitMatricia}</Button>
       <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">

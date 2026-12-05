@@ -66,7 +66,7 @@ export function FranchiseMessagesWorkspace({
             ))}
           </ul>
           {loaded.inbox.length === 0 ? (
-            <p>{ar ? "لا توجد محادثات مطابقة في هذه الصفحة." : "Aucune conversation correspondante sur cette page."}</p>
+            <p>{ar ? "لا توجد محادثة بعد." : "Aucune conversation pour le moment."}</p>
           ) : null}
           <nav aria-label={ar ? "صفحات المحادثات" : "Pages des conversations"} className="flex flex-wrap gap-3">
             {loaded.page > 1 ? (
