@@ -26,8 +26,17 @@ const inventory = visualRouteInventory();
 const evidenceRoot = resolve(".tmp/visual-route-matrix", process.env.E2E_VISUAL_MATRIX_RUN_ID ?? "manual");
 const checkedLinks = new Map<string, string>();
 
-async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string) {
+/** Legacy URLs kept only as server redirects (provider menu merges). */
+const legacyRedirects: Record<string, string> = {
+  "sous-traitant/achats": "sous-traitant/mode-client",
+  "sous-traitant/questionnaires": "sous-traitant/qualification",
+  // Former client action page: the inbox now lives on the home page (#a-traiter).
+  "client/actions": "tableau-de-bord",
+};
+
+async function capture(page: Page, locale: Locale, space: Space, route: string, screenshotPath: string, query: Record<string, string> = {}) {
   const url = new URL(`/${locale}/${route}`, baseURL);
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
   if (space === "provider" || space === "franchise") {
     const organizationId = process.env.E2E_ROLE_ORGANIZATION_ID;
     if (organizationId) url.searchParams.set("organizationId", organizationId);
@@ -43,7 +52,8 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
     const redirectTarget = route === "administration" ? `/${locale}/administration/command-center`
       : route === "administration/gouvernance-franchise" ? `/${locale}/administration/gouvernance`
-      : route === "client/boxes" ? `/${locale}/client/boxes/mon-enveloppe` : null;
+      : route === "client/boxes" ? `/${locale}/client/boxes/mon-enveloppe`
+      : route in legacyRedirects ? `/${locale}/${legacyRedirects[route]}` : null;
     if (redirectTarget) await page.waitForURL(new RegExp(`${redirectTarget}(?:[/?#]|$)`, "u"), { timeout: 15_000 }).catch(() => undefined);
     await page.locator("body").waitFor({ state: "visible", timeout: 15_000 });
     await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 20_000 }).catch(() => undefined);
@@ -156,7 +166,7 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
       lang: observed.lang, dir: observed.dir, issues, accessibility, axeExecuted, controls, actionCandidates, actionResults, text, screenshot: rendered ? screenshotPath : null };
   } catch (error) {
     return { route, status: null, rendered: false, heading: null, lang: null, dir: null,
-      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], screenshot: null };
+      issues: [String(error).split("\n")[0]?.slice(0, 180) ?? "capture-error"], accessibility: [], axeExecuted: false, screenshot: null };
   } finally {
     page.off("pageerror", onError);
   }
@@ -187,7 +197,7 @@ if (process.env.E2E_VISUAL_MATRIX_RUN_ID) for (const space of spaces) for (const
         mkdirSync(resolve(evidenceRoot, "screenshots"), { recursive: true });
         const page = await context.newPage();
         try {
-          rows.push(await capture(page, locale, space, entry.route, screenshotPath));
+          rows.push(await capture(page, locale, space, entry.route, screenshotPath, "query" in entry && entry.query ? entry.query : {}));
         } finally {
           await page.close();
         }

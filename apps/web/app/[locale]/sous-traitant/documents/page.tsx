@@ -39,7 +39,7 @@ export default async function ProviderDocumentsPage({ params, searchParams }: { 
           ? (locale === "ar" ? "تعذر التحقق من صلاحيات الوثائق لهذه المؤسسة." : "Impossible de vérifier les droits documentaires pour cette organisation.")
           : c.docsLoadError;
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} kicker={c.kicker} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
       {result.status === "success" ? (
         <ProviderDocumentsBoard
           page={result.page}

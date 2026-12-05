@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { AdminJourneyHelp, normalizeAdminQuery } from "./admin-journey-help";
 
-/** Porte étape 1 — plateforme prête avant candidatures franchise. */
+/** Étape 1 du parcours — préparer la plateforme avant les candidatures franchise. */
 export function AdminStep1Gate({
   locale,
   query = "",
@@ -12,38 +12,26 @@ export function AdminStep1Gate({
   current: "preparation" | "configuration" | "catalogue" | "publications" | "revues" | "validation" | "calendrier" | "territoires" | "fiscalite" | "clonage";
 }) {
   const fr = locale === "fr";
-  const q = query.startsWith("?") || query === "" ? query : `?${query}`;
-  const steps = [
-    { id: "preparation" as const, href: `/${locale}/administration/preparation`, label: fr ? "Préparation" : "التحضير" },
-    { id: "configuration" as const, href: `/${locale}/administration/configuration`, label: fr ? "Configuration" : "التكوين" },
-    { id: "catalogue" as const, href: `/${locale}/administration/catalogue${q}`, label: fr ? "Catalogue" : "الدليل" },
-    { id: "publications" as const, href: `/${locale}/administration/catalogue/publications${q}`, label: fr ? "Publications" : "المنشورات" },
-    { id: "territoires" as const, href: `/${locale}/administration/territoires${q}`, label: fr ? "Territoires" : "الأقاليم" },
-  ];
-
+  const q = normalizeAdminQuery(query);
   return (
-    <section className="admin-panel mb-4 space-y-3" data-tone="mint" aria-label={fr ? "Étape 1 sur 11" : "الخطوة 1 من 11"}>
-      <p className="text-sm font-semibold">{fr ? "Étape 1/11 — Préparer la plateforme" : "الخطوة 1/11 — تجهيز المنصة"}</p>
-      <p className="text-sm">
-        {fr
-          ? "Pourquoi : publier catalogue, règles et mandats avant d’ouvrir une candidature franchise. Tant que le catalogue n’est pas publié, le commerce reste bloqué."
-          : "لماذا: نشر الدليل والقواعد والتفويضات قبل فتح ترشيح امتياز. ما دام الدليل غير منشور تبقى التجارة موقوفة."}
-      </p>
-      <nav className="client-tabs" aria-label={fr ? "Chaîne préparation" : "سلسلة التجهيز"}>
-        {steps.map((step) => (
-          <Link key={step.id} href={step.href} aria-current={step.id === current ? "page" : undefined}>
-            {step.label}
-          </Link>
-        ))}
-      </nav>
-      <p className="client-actions">
-        <Link href={`/${locale}/administration/candidatures-franchise${q}`} className="admin-soft-cta">
-          {fr ? "Ensuite : candidatures franchise (étape 2)" : "بعدها: ترشيحات الامتياز (الخطوة 2)"}
-        </Link>
-        <Link href={`/${locale}/administration/parcours${q}`} className="admin-soft-cta">
-          {fr ? "Voir le film 1→11" : "عرض الفيلم 1→11"}
-        </Link>
-      </p>
-    </section>
+    <AdminJourneyHelp
+      locale={locale}
+      current={current}
+      summary={fr ? "Parcours · étape 1 sur 11 : préparer la plateforme" : "المسار · الخطوة 1 من 11: تجهيز المنصة"}
+      purpose={fr
+        ? "Publiez le catalogue, les règles et les contrats types. Les clients et prestataires ne peuvent rien commander tant que le catalogue n’est pas publié."
+        : "انشروا الدليل والقواعد والعقود النموذجية. لا يمكن للعملاء ومقدمي الخدمات الطلب ما دام الدليل غير منشور."}
+      links={[
+        { id: "preparation", href: `/${locale}/administration/preparation`, label: fr ? "Préparation" : "التحضير" },
+        { id: "configuration", href: `/${locale}/administration/configuration`, label: fr ? "Configuration" : "التكوين" },
+        { id: "catalogue", href: `/${locale}/administration/catalogue${q}`, label: fr ? "Catalogue" : "الدليل" },
+        { id: "publications", href: `/${locale}/administration/catalogue/publications${q}`, label: fr ? "Publications" : "المنشورات" },
+        { id: "territoires", href: `/${locale}/administration/territoires${q}`, label: fr ? "Territoires" : "الأقاليم" },
+      ]}
+      actions={[
+        { id: "next", href: `/${locale}/administration/candidatures-franchise${q}`, label: fr ? "Étape suivante : candidatures franchise" : "الخطوة التالية: ترشيحات الامتياز" },
+        { id: "journey", href: `/${locale}/administration/parcours${q}`, label: fr ? "Voir tout le parcours" : "عرض المسار كاملاً" },
+      ]}
+    />
   );
 }

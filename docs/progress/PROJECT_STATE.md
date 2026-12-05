@@ -1,3 +1,38 @@
+## 2026-12-05 — Refonte de l'espace client (analyse de contenu du 2026-12-04)
+
+Référence : `docs/audits/CLIENT_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, priorités 1 à 11.
+
+1. Accueil aligné sur Projets & missions (couche données) : migration `20261204090000_client_home_snapshot_mission_alignment_v1.sql` (décision = livrable ou jalon SUBMITTED non retiré ; jalon ouvert = PENDING/IN_PROGRESS/SUBMITTED) ; `view-model.ts` (`isOpenMilestone`, `countMissionDecisions`, jalon sans échéance conservé). Appliquée sur Supabase local.
+2. Bilans : bouton d'historique lisible (CSS `.diag-hub-history a:not(.client-cta)`), carte unique « Reprendre votre diagnostic — Brouillon du … », action d'en-tête Reprendre/Commencer, « Calculer la santé globale » en tête, panneau « À faire » masqué si vide, ressources expliquées.
+3. Nom commercial lisible partout via `organizationDisplayLabel` à la source (`resolveClientSpace`, `resolveConnectedSpace`, accueil, Mon entreprise).
+4. Vocabulaire technique remplacé FR/AR (ledger, côté serveur, versionné, AAL1/AAL2, second facteur, Matching, ROI, unités mineures…).
+5. Menu client à 9 entrées + « Plus » (Récompenses, Favoris) ; onglets Projets (Missions & jalons, Contrats, Sites et tâches) et Finances (Factures, Abonnement, Crédits & Box, Achats groupés) ; `/client/actions` redirigé (permanent) vers l'accueil `#a-traiter` ou `/organisation/approbations` ; règles d'approbation dans Mon entreprise.
+6. Contrats : non modifié — `client/contrats/page.tsx` et `contract-snapshot.tsx` réservés à une autre session. Reste : carte métier (objet, prestataire, montant, statut lisible, échéance, mission) et repli « Détails techniques » pour identifiants/empreintes/motif de version.
+7. Sites et tâches : formulaires en fenêtre (`FormDialog`), codes et motif calculés côté serveur (`derived-fields.ts`), champs internes retirés.
+8. Gabarit d'en-tête unique (sur-titre = rubrique, titre, objectif, action) ; cartes de slogan supprimées.
+9. États vides guidés : Litiges (processus + assistance, bouton unique), Favoris (doublon supprimé), Demandes (action « Décrire un besoin », statuts regroupés en 5 états).
+10. Couleurs d'action : primaire unique, style secondaire unique, rouge réservé (`.client-danger-action`).
+11. Accueil cible : À faire maintenant (3 actions triées par urgence), 4 indicateurs, santé de l'entreprise, calendrier (5 échéances + renouvellement), activité récente, ligne abonnement/crédits, écran d'accueil unique si tout est vide. Limite : l'indicateur « montant à régler » est remplacé par « Décisions attendues » faute d'agrégat de solde dû ; le solde de crédits est un lien vers Crédits & Box.
+
+Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés, 1 ignoré). Nouveaux tests : `mission-alignment.test.ts`, `extras-model.test.ts`, `client-nav.test.ts`, `client-legacy-routes.test.ts`, `derived-fields.test.ts`, `status-groups.test.ts`, accueil vide (`dashboard.test.tsx`).
+
+Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
+
+## 2026-12-05 — Refonte de l'espace franchisé (contenu, menu, accueil), terminée
+
+- Analyse : `docs/audits/FRANCHISE_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (24 pages auditées : 3 ✅, 9 ⚠️, 12 ❌ ; table de 11 priorités avec statut).
+- Menu franchisé passé de 17 à 9 entrées, onglets de rubrique (`buildFranchiseSectionTabs`), redirection de `/franchise/reseau` (et sous-pages) vers `/franchise/fournisseurs` en conservant les paramètres.
+- États calculés côté data : droits d'un mandat actif (`mandate-capabilities.ts`), priorités de l'accueil « À faire maintenant » (`home-priorities.ts`), libellés de gravité sans code (`severity-label.ts`).
+- Suppression du bandeau de périmètre répété, des codes affichés (bibliothèque, publication, service, territoire, mandat, méthodologie) et du vocabulaire défensif/technique en FR et AR ; libellés propres au franchisé pour les constructeurs partagés (`builder-messages.ts`, sans modifier `modules/shared/catalogue-builders`).
+- Gabarit d'en-tête unique, couleurs d'action unifiées, pagination masquée sur une seule page, états vides guidés.
+- Fichiers partagés modifiés : `modules/shared/testing/workspace-four-spaces.test.ts` (menu à 9 entrées), `modules/shared/ui/space-scene-hubs.test.tsx` (en-tête unique franchisé).
+- Panneau Marketing partagé (`modules/admin/screens/marketing-autopilot/marketing-panel.tsx`) : libellés techniques remplacés en FR et AR (brouillon, validation Matricia, site autorisé, slogan). Noms de données de recette non modifiés (fixtures E2E partagées).
+- Corrections issues de la relecture des captures : titres courts masqués sur grand écran, titre « À faire maintenant » distinct, bouton « Changer d’organisation », puces de liste mal encodées remplacées par des échappements CSS.
+- Preuves : `pnpm typecheck`, `pnpm lint` et `pnpm test` verts (apps/web : 707 fichiers, 4 400 tests).
+- Audit visuel franchisé (`VISUAL_MATRIX_SPACES=franchise VISUAL_MATRIX_AXE=1`, lancé depuis PowerShell) : FR/AR × 360/1280, 26/37 routes rendues par rapport, `axeExecuted=true` sur les 26 lignes rendues des 4 rapports, 0 violation axe ; les 10 restantes sont des routes dynamiques ; `/franchise/reseau` déclarée comme redirection attendue dans `tests/e2e/visual-route-matrix.spec.ts`, qui trace désormais `axeExecuted` par ligne. Matrice dynamique franchisé : PASS. Rapport : `.tmp/visual-route-matrix/ee9cc32a-3580-49e9-978d-9dbb3b5a08b4`. La vérification des liens (`VISUAL_MATRIX_LINK_PROBE`) n’existe pas dans cette version de la matrice.
+- Captures avant/après relues (accueil FR 1280, Mon périmètre AR 360).
+- Prochaine étape : revue du diff puis commit sur demande.
+
 ## 2026-12-04 — Audit UX de toutes les pages, passe finale (branche `feat/ux-all-pages-audit`)
 
 - Statique : 692/692 routes rendues (6 espaces, FR/AR, 360/1280 px, sonde de liens). Dynamique : 208/208 vues sans défaut.
@@ -2046,6 +2081,20 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - Test distant `0411_audit_volume_replay.test.sql` : plan complet `1..10` atteint sans échec signalé.
 - La correction du RPC `schedule_franchise_followups` élimine l’erreur `column "value" does not exist`.
 
+## 2026-12-05 — Refonte de l’espace prestataire (analyse de contenu du 2026-12-04)
+
+Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1 à 4, priorités 1 à 14. Branche `claude/refonte-espace-prestataire-e55a2f`, non commitée.
+
+- États calculés dans la couche données : `data/qualification/progress.ts` (5 étapes, pourcentage, étape suivante, état du dossier, contrat partenaire, services), `data/home/stage.ts` (accueil non qualifié / qualifié / restreint), `data/billing/matricia-balance.ts` (solde en unités mineures, BigInt), `data/missions/contract-card.ts`.
+- Menu à 9 entrées et onglets de section ; sous-menu « Mon espace professionnel » supprimé ; anciennes URL redirigées (`questionnaires` → qualification#questionnaire, `achats` → mode-client, `litiges/nouveau` → litiges) via `data/spaces/legacy-routes.ts`.
+- Sélecteur d’organisation dans la barre supérieure, nom commercial sans suffixe technique ; un seul gabarit d’en-tête ; actions proposées seulement quand elles sont possibles (devis, consultations) ; actions secondaires neutres.
+- Réputation, missions, facturation Matricia (résumé, étalement en fenêtre conditionnelle), contrat partenaire, marketing en assistant 3 étapes, litiges sans « Nouveau litige », messagerie sans doublon, Mon entreprise corrigée, vocabulaire défensif/technique retiré en FR et AR.
+- Accueil par étape (§3.2) avec badge « Profil complet à X % » affiché une seule fois ; accueil prestataire ajouté à `scripts/visual/route-inventory.mjs` et à `tests/e2e/visual-route-matrix.spec.ts`.
+- Fichiers partagés modifiés : `modules/admin/screens/marketing-autopilot/marketing-panel.tsx` (exports, libellés), tests `modules/shared/testing/workspace-four-spaces.test.ts`, `modules/shared/ui/space-scene-hubs.test.tsx`, `modules/admin/screens/marketing-autopilot/marketing-workspace.test.tsx`.
+- Résultats : `pnpm typecheck` vert, `pnpm lint` vert (0 erreur), `pnpm test` vert (apps/web : 710 fichiers, 4407 tests ; tests prestataire ciblés 515/515 après les dernières retouches).
+- Audit visuel local prestataire (Supabase Docker, Node 22, axe) : matrice statique FR/AR 360/1280 sans défaut ni violation axe (25 routes rendues, 2 redirections attendues, 11 gabarits dynamiques) ; matrice dynamique 44/44 rendus, 0 anomalie. Corrections issues de l’audit : tableaux défilants focalisables (`scrollable-region-focusable`), redirections historiques déclarées dans `tests/e2e/visual-route-matrix.spec.ts`, `await` manquant dans `linksOn` de `tests/e2e/visual-dynamic-matrix.spec.ts`.
+- Exécution locale sous Windows : `C:\Windows\System32` doit précéder Git Bash dans le PATH (`whoami.exe /user`) ; `.env.local` racine copié depuis le checkout principal (ignoré par Git).
+- Prochaine étape : revue indépendante qualité/sécurité de la branche, puis commit sur demande.
 ## 2026-12-01 — Lots E2E publics et frontières anonymes validés localement
 
 - Inventaire : 224 routes localisées, dont 172 statiques et 52 dynamiques ; zéro doublon. Les 19 pages publiques autonomes ont été contrôlées en FR/AR, mobile 360 px et bureau.
@@ -2065,3 +2114,31 @@ Les jobs qualité et navigateur ont réussi dans le run `42666211494` sur `1d0eb
 - [Reçu du lot 07](../mat-final/LOT07_LOCAL_BASELINE_2026-12-02.md) : 634 migrations, 403 tests SQL, 9 820 assertions et quatre scénarios de concurrence PASS sur deux bases neuves isolées ; nettoyage confirmé. Le test 0043 de la CI antérieure passe 44/44 et le test du garde démo 0416 passe 7/7.
 - `pnpm verify` sous Node 22 PASS avec configuration publique fictive ; le test Storage optionnel ignoré dans cette commande a été exécuté séparément et passe 1/1 sur le Storage local.
 - Copie de la base locale existante bloquée par deux lignes d'historique de scan sans livrable parent. Base source intacte. Candidat Git, staging, PSP et visas de release encore ouverts.
+## 2026-12-04 — Prédiagnostic public dynamique par domaine
+
+- **Parcours** : Q1 « Quel est votre souci principal ? » (7 domaines client + « bilan général »), secteur + taille (pondération/formulation), puis 5 questions catalogue du domaine et au plus 2 approfondissements conditionnels (`BASE-06` si risques NO/PARTIAL, `BASE-08` si incidents YES). Le bilan général conserve le tronc transversal v2.
+- **Domaine → bibliothèques** : numérique → IT ; clients → SALES+COM ; finance → ACC ; contrats/assurances → LEGAL+INS ; équipe → HR ; achats/locaux → LOG+BTP ; qualité → QHSE.
+- **Source des questions** : `Q-DIAG-<LIB>-BASE-02/04/05/07/09` (+06/08), libellés FR identiques au catalogue, options et codes ANOM/RISK/REC publiés ; vérifié par test sur `questions_all.jsonl` (chargement filtré `BASE`). AR = traduction fidèle.
+- **Résultat** : 2–3 priorités sans score /100, chaîne constat → risque → recommandation ; passage `/besoin?source=diagnostic&library=<LIB>&q=<priorités>` pré-rempli.
+- **Technique** : `diagnostic-domains.ts` (contrat), `diagnostic-domain-copy.ts` (FR/AR), `computeDomainPriorities`, `diagnostic-handoff.ts`, stockage navigateur v3 (`matricia.public-diagnostic.v3`) avec migration v2 → bilan général et rejet des brouillons invalides. Aucune migration SQL.
+- **Limite connue** : l'enregistrement direct en espace client reste réservé au bilan général (RPC `save_public_diagnostic_intake` au format v2) ; les résultats par domaine sont repris via `/besoin`. Une migration SQL serait nécessaire pour persister directement les réponses de domaine.
+- **Preuves** : `pnpm typecheck`, `pnpm lint`, `pnpm test` verts (web 4402 passed) ; Playwright `prediagnostic-domaines.spec.ts` + `design-premium-public.spec.ts` 64/64 verts (FR/AR, 7 domaines + bilan général, 360/1440 px, clavier, axe WCAG 2.1 AA sans violation) ; `public-forms-runtime` et `refonte-sans-catalogue-public` adaptés.
+- **Prochaine étape** : décider la migration SQL de persistance des réponses par domaine.
+
+## 2026-12-05 — Enregistrement des prédiagnostics par domaine dans l'espace client
+
+- **Migration** `20261205090000_public_domain_diagnostic_intake.sql` : format `PUBLIC_INTAKE_V2` / `PUBLIC_PRIORITY_V2`, RPC `save_public_domain_diagnostic_intake` (rôle client, validation des réponses catalogue et des approfondissements, priorités recalculées côté base avec codes ANOM/RISK/REC, idempotence, audit, Event Outbox `PublicDiagnosticIntakeSavedV2`), garde empêchant la promotion V1 d'un bilan V2.
+- **Application** : action serveur `savePublicDomainDiagnosticIntake` (zod strict), bouton « Enregistrer » sur le résultat par domaine (desktop + barre mobile) réutilisant le parcours d'enregistrement existant, affichage des bilans par domaine (domaine + recommandations) dans `/client/diagnostics`.
+- **Preuves** : `pnpm typecheck`, `pnpm lint`, `pnpm test` verts (web 4412 passed) ; test SQL `20261205_public_domain_diagnostic_intake.test.sql` 16/16 sur Supabase local (migration + test dans une transaction annulée) ; Playwright 72/72 sur les 4 specs publiques du diagnostic (1 échec ponctuel de délai sur `design-premium` 768 px, vert à la relance).
+- **Reste** : test SQL d'enregistrement de bout en bout avec organisation/utilisateur de test ; la base locale n'a pas la migration appliquée.
+
+## 2026-12-05 — Refonte contenu espace administration (branche `claude/refonte-espace-admin-ba0a2f`, commitée localement, fusionnée avec feat/ux-all-pages-audit)
+
+- Analyse complète : `docs/audits/ADMIN_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (55 pages, constats transverses, captures FR/AR 360/1280, glossaire, priorités).
+- Fait : filtre unique test/démo + archivées (`modules/admin/data/spaces/selectable-organizations.ts`) appliqué aux sélecteurs crédits, offres, finance prestataires, confidentialité, invitation, fusion, incitations, classification fiscale, clonage et aux annuaires ; libellés lisibles des codes (`technical-labels.ts` : notifications, décisions, environnements, points de base, récompenses) ; glossaire (44 remplacements FR/AR) ; aide « parcours » unique et repliable (`admin-journey-help.tsx`) pour les 6 bandeaux d'étape ; hub Acteurs refait ; liens séparés ; erreurs d'accès précises (`admin-access-issue.tsx`) ; Centre de pilotage paginé (20/page), colonne Type = file, noms d'organisation nettoyés, slogan retiré ; formulaire anti-abus replié ; libellés de menu.
+- Tests : `pnpm typecheck` 0 erreur ; `pnpm lint` 0 erreur ; `pnpm test` : 4396 réussis, 2 échecs corrigés puis relancés verts (147 fichiers admin + client, 911 tests).
+- Audit visuel admin (run `78dccbb0`, FR/AR 360/1280, axe + sondes de liens) : 53/72 rendues par passe, 0 défaut, 0 violation axe, 0 lien cassé ; les 19 autres = 18 routes dynamiques + 1 redirection attendue. Corrigé pendant l'audit : région défilable d'Invitations réseau, contraste du message d'accès.
+- Audit dynamique admin (run `0ae7b0f2`) : 72/72, 0 défaut, 0 violation axe, après correction de `definition-list`, des tables défilables (dossier de conformité) et du contraste `.admin-danger-cta` (#d64545 → #b42323). Le rapport dynamique liste désormais les éléments axe (`axeTargets`).
+- Captures relues (Acteurs FR 1280, Centre de pilotage AR 360) : empreintes hexadécimales retirées des noms de dossier, « SLA » et « film » retirés en AR ; ces derniers textes n'ont pas été recapturés.
+- Non fait : revue des questionnaires (composant franchise), formulaires experts restants en fenêtre, unification des couleurs d'action, alignement du titre « Entrée dans le réseau », chevauchement du pied du menu latéral.
+- Prochaine étape : revue de code, puis commit sur demande.

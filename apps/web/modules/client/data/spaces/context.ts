@@ -2,6 +2,7 @@ import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure"
 import { notFound, redirect } from "next/navigation";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 
 export async function resolveClientSpace(input: { locale: Locale; organizationId?: string }) {
   const [client, authResult] = await Promise.all([getSupabaseServerClient(), getServerAuthUser()]);
@@ -25,7 +26,8 @@ export async function resolveClientSpace(input: { locale: Locale; organizationId
         ? organization.display_name
         : null;
       if (!name) throw new Error("CLIENT_CONTEXT_UNAVAILABLE");
-      return [row.organization_id, { id: row.organization_id, name }] as const;
+      // Business-facing label: never expose technical suffixes (UUID, fixture codes) as a company name.
+      return [row.organization_id, { id: row.organization_id, name: organizationDisplayLabel(name, input.locale) }] as const;
     })).values()];
   const organizationIds = organizations.map((organization) => organization.id);
   if (input.organizationId && !organizationIds.includes(input.organizationId)) notFound();

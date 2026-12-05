@@ -15,6 +15,7 @@ import {
 } from "./view-model";
 import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
 import { loadClientHomeSnapshotRpc } from "./snapshot-rpc";
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 
 export type ClientHomeSnapshot =
   | {
@@ -106,7 +107,7 @@ export async function loadClientHomeSnapshot(input: {
         upcomingDue: rpc.value.upcoming_due + actionUpcoming,
       },
       lastRequestId: featured?.id ?? null,
-      organizationName: rpc.value.organization_name,
+      organizationName: rpc.value.organization_name ? organizationDisplayLabel(rpc.value.organization_name, input.locale) : null,
       featuredProject,
       comparison: null,
       insights: toClientHomeInsights({
@@ -218,7 +219,7 @@ async function loadClientHomeSnapshotLegacy(input: {
       }),
       counts,
       lastRequestId: featured?.id ?? orgRequests[0]?.id ?? null,
-      organizationName: missionDashboard?.organizationName ?? null,
+      organizationName: missionDashboard?.organizationName ? organizationDisplayLabel(missionDashboard.organizationName, input.locale) : null,
       ...(partialSources.length ? { partialSources } : {}),
       featuredProject,
       comparison,

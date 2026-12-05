@@ -151,7 +151,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Préparation", "التحضير"), hint: t(l, "Dossier", "الملف"), tone: "violet" },
       { label: t(l, "Soumission", "الإيداع"), hint: t(l, "Dépôt", "التقديم"), tone: "peach" },
       { label: t(l, "Première revue", "المراجعة الأولى"), hint: t(l, "Analyse", "تحليل"), tone: "sky" },
-      { label: t(l, "Seconde revue", "المراجعة الثانية"), hint: t(l, "Quatre yeux", "أربعة أعين"), tone: "mint" },
+      { label: t(l, "Seconde revue", "المراجعة الثانية"), hint: t(l, "Quatre yeux", "تحقق مزدوج"), tone: "mint" },
       { label: t(l, "Décision", "القرار"), hint: t(l, "Approbation", "المصادقة"), tone: "peach" },
       { label: t(l, "Activation", "التفعيل"), hint: t(l, "Mise en œuvre", "التنفيذ"), tone: "violet" },
     ],

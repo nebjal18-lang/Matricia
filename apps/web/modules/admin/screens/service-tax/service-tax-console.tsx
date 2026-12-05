@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutAdminLabContent } from "@/modules/admin/data/spaces/selectable-organizations";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {z} from "zod";
 import type {Locale} from "@/modules/shared/lib/i18n/locale";
@@ -43,7 +44,7 @@ export function ServiceTaxConsole({locale}:{locale:Locale}){
   <p>{tr("Chaque association vise une version précise du catalogue, un pays, une devise et une période. Elle ne remplace pas la validation des taux par la finance.","كل ارتباط يخص نسخة محددة من الكتالوج وبلدا وعملة وفترة. ولا يحل محل اعتماد النسب من المالية.")}</p>
   {error?<div role="alert" className="grid gap-2 rounded border p-3"><p>{error}</p><div className="flex flex-wrap gap-3"><a href={`/${locale}/administration/classification-fiscale`} className="min-h-11 underline">{tr("Actualiser et vérifier mon accès","تحديث والتحقق من الوصول")}</a><a href={`/${locale}/contact`} className="min-h-11 underline">{tr("Contacter l’assistance","الاتصال بالدعم")}</a></div></div>:null}{notice?<p role="status">{notice}</p>:null}
   <label>{tr("Rechercher un service publié","البحث عن خدمة منشورة")}<input className="block min-h-11 rounded border p-2" value={search} maxLength={200} onChange={e=>{setSearch(e.target.value);setSourcePage(1);}}/></label>
-  <label>{tr("Version du service","نسخة الخدمة")}<select className="block min-h-11 rounded border p-2" value={source} onChange={e=>{setSource(e.target.value);setPage(1);setSupersedes([]);pending.current=null;}}><option value="">{tr("Choisir une version publiée","اختر نسخة منشورة")}</option>{sources?.items.map(s=><option key={s.id} value={s.id}>{locale==="ar"?s.name_ar:s.name_fr} · v{s.version} · {s.code}</option>)}</select></label>
+  <label>{tr("Version du service","نسخة الخدمة")}<select className="block min-h-11 rounded border p-2" value={source} onChange={e=>{setSource(e.target.value);setPage(1);setSupersedes([]);pending.current=null;}}><option value="">{tr("Choisir une version publiée","اختر نسخة منشورة")}</option>{withoutAdminLabContent(sources?.items??[],(s)=>[s.name_fr,s.code]).map(s=><option key={s.id} value={s.id}>{locale==="ar"?s.name_ar:s.name_fr} · v{s.version} · {s.code}</option>)}</select></label>
   {(sourcePage>1||Boolean(sources?.has_next))?<nav className="flex gap-3" aria-label={tr("Pages des services","صفحات الخدمات")}><button type="button" disabled={sourcePage===1} onClick={()=>setSourcePage(p=>p-1)}>{tr("Précédente","السابق")}</button><span>{sourcePage}</span><button type="button" disabled={!sources?.has_next} onClick={()=>setSourcePage(p=>p+1)}>{tr("Suivante","التالي")}</button></nav>:null}
   <label>{tr("Pays fiscal (ISO)","البلد الضريبي (ISO)")}<input value={country} maxLength={2} className="block min-h-11 rounded border p-2" onChange={e=>{setCountry(e.target.value.toUpperCase());setPage(1);setSupersedes([]);}}/></label>
   <label>{tr("Devise (ISO)","العملة (ISO)")}<input value={currency} maxLength={3} className="block min-h-11 rounded border p-2" onChange={e=>{setCurrency(e.target.value.toUpperCase());setPage(1);setSupersedes([]);}}/></label>

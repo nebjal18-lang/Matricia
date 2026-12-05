@@ -99,7 +99,7 @@ export function FranchiseServiceDraftForm({
       </div>
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-        <span>{c.submitValidation} · {c.scope}</span>
+        <span>{c.submitValidation}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.newService}</Button>
       <div id={`${prefix}-status`} role={error ? "alert" : "status"} aria-live="polite">{error ?? (state.status === "success" ? c.serviceCreated : null)}</div>
@@ -215,7 +215,7 @@ export function FranchiseServiceCommandForms({
           <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
           <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
             <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
-            <span>{c.submitMatricia} · {c.scope}</span>
+            <span>{c.submitMatricia}</span>
           </label>
           <Button type="submit" disabled={submitPending} className="min-h-11">{c.submitMatricia}</Button>
           <div role={submitState.status === "error" ? "alert" : "status"} aria-live="polite">{actionMessage(submitState, locale, c.serviceSubmitted)}</div>

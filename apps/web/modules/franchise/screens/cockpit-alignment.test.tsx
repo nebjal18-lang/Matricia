@@ -11,7 +11,7 @@ const pages = {
   validations: new URL("./validations/page.tsx", routePages),
   validationBucket: new URL("./validations/[bucket]/page.tsx", routePages),
   perimeter: new URL("./perimetre/page.tsx", routePages),
-  network: new URL("./reseau/page.tsx", routePages),
+  network: new URL("./fournisseurs/page.tsx", routePages),
   requests: new URL("./demandes/page.tsx", routePages),
   quality: new URL("./qualite/page.tsx", routePages),
   governance: new URL("./gouvernance/page.tsx", routePages),

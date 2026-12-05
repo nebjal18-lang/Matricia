@@ -244,8 +244,8 @@ export default async function FranchiseApplicationsPage({
             <h1>{fr ? "Candidatures franchise" : "ترشيحات الامتياز"}</h1>
             <p>
               {fr
-                ? "Ici on crée et instruit les dossiers. L’annuaire Franchisés liste seulement les actifs. Après revue société et pièces : mandat, quatre yeux, puis activation par le candidat."
-                : "هنا تُنشأ الملفات وتُدرس. دليل أصحاب الامتياز يعرض النشطين فقط. بعد مراجعة الشركة والوثائق: التفويض، أربعة أعين، ثم التفعيل من المترشح."}
+                ? "Ici on crée et instruit les dossiers. L’annuaire Franchisés liste seulement les actifs. Après revue société et pièces : mandat, double validation, puis activation par le candidat."
+                : "هنا تُنشأ الملفات وتُدرس. دليل أصحاب الامتياز يعرض النشطين فقط. بعد مراجعة الشركة والوثائق: التفويض، تحقق مزدوج، ثم التفعيل من المترشح."}
             </p>
             <div className="admin-franchise-applications__toolbar">
               <FranchiseApplicationInviteForm locale={locale} query={space.selectedQuery} idempotencyKey={inviteKey} open={inviteOpen} />

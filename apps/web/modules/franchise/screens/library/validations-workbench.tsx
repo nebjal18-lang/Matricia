@@ -1,11 +1,11 @@
 import{FranchiseReviewDiff}from"./review-diff";
 import{CatalogServerPagination}from"./server-pagination";
 import Link from "next/link";
-import { Lock, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, type FranchiseCatalogRow, type FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { KindChip, LanguageMarks, MandateBanner, nextAction } from "./library-boards";
+import { KindChip, LanguageMarks, nextAction } from "./library-boards";
 import { FranchisePublishReleaseForm } from "./catalog-commands";
 
 export const FRANCHISE_VALIDATION_BUCKETS: Record<string, string[] | null> = {
@@ -70,7 +70,7 @@ export function FranchiseValidationsWorkbench({
   for (const [key, value] of Object.entries(filters ?? {})) if (value && key !== "page") paginationQuery.set(key, value);
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <nav className="franchise-pill-tabs" aria-label={c.validationsTitle}>
         {bucketKeys.map((key) => (
           <Link
@@ -106,11 +106,16 @@ export function FranchiseValidationsWorkbench({
           </form>
           {commandIdentity && (activeBucket === "approuves" || activeBucket === "publications") ? (
             <div id="publish" className="scroll-mt-24 mb-4 space-y-2 rounded-xl border p-4">
-              <h3 className="font-semibold">{locale === "ar" ? "نشر الإصدار" : "Publier la release"}</h3>
+              <h3 className="font-semibold">{c.publishSnapshot}</h3>
               <FranchisePublishReleaseForm locale={locale} workspace={workspace} commandIdentity={commandIdentity} organizationId={organizationId} />
             </div>
           ) : null}
-          {rows.length === 0 ? <p>{c.emptyQueue}</p> : (
+          {rows.length === 0 ? (
+            <div className="franchise-empty-guided">
+              <p>{c.emptyQueue}</p>
+              <Link href={`/${locale}/franchise/services${query}`} className="franchise-tool franchise-tool-primary">{c.emptyQueueAction}</Link>
+            </div>
+          ) : (
             <div tabIndex={0} className="client-table-wrap client-compare">
               <table className="client-space-table">
                 <thead>
@@ -161,19 +166,18 @@ export function FranchiseValidationsWorkbench({
                 <strong>{selected.title}</strong>
                 <small>{selected.versionLabel ?? "v1.0"} · {selected.subcategory ?? selected.category ?? workspace.mandate.libraryName}</small>
               </p>
-            ) : <p>{c.emptyQueue}</p>}
+            ) : <p>{c.reviewPanelEmpty}</p>}
           </header>
-          <p className="franchise-mandate-banner" role="note">
-            <Lock className="size-3.5" aria-hidden />
-            <span>{c.scope} {workspace.mandate.libraryName}</span>
-          </p>
+          {selected ? (
+            <>
           <h3>{c.reviewTimeline}</h3>
-          {(selected?.reviewEvents?.length??0)>0?<ol className="franchise-review-steps">{selected?.reviewEvents?.map((event)=><li key={event.id}><span><strong>{catalogStatusLabel(event.status,locale)}</strong><small>{date(event.requestedAt)}{event.reviewedAt?` → ${date(event.reviewedAt)}`:""}</small><small>{event.comment??c.noComment}</small></span><FranchiseReviewDiff franchiseId={workspace.mandate.franchiseId} requestId={event.id} locale={locale}/></li>)}</ol>:<p>{locale==="ar"?"لم يُرسل هذا الإصدار للمراجعة بعد.":"Aucune demande de revue n’a encore été enregistrée pour cet élément."}</p>}
-          <div className="franchise-comment-box"><strong>{c.lastComment}</strong><p>{selected?.reviewEvents?.[0]?.comment??c.noComment}</p></div>
+          {(selected.reviewEvents?.length??0)>0?<ol className="franchise-review-steps">{selected.reviewEvents?.map((event)=><li key={event.id}><span><strong>{catalogStatusLabel(event.status,locale)}</strong><small>{date(event.requestedAt)}{event.reviewedAt?` → ${date(event.reviewedAt)}`:""}</small><small>{event.comment??c.noComment}</small></span><FranchiseReviewDiff franchiseId={workspace.mandate.franchiseId} requestId={event.id} locale={locale}/></li>)}</ol>:<p>{locale==="ar"?"لم يُرسل هذا الإصدار للمراجعة بعد.":"Aucune demande de revue n’a encore été enregistrée pour cet élément."}</p>}
+          <div className="franchise-comment-box"><strong>{c.lastComment}</strong><p>{selected.reviewEvents?.[0]?.comment??c.noComment}</p></div>
           <div className="franchise-toolbar">
-            {selected ? <Link href={selected.href} className="franchise-tool"><Pencil className="size-4" aria-hidden /> {c.fixDraft}</Link> : null}
-            <p className="client-access-note">{c.seeApproved}</p>
+            <Link href={selected.href} className="franchise-tool franchise-tool-primary"><Pencil className="size-4" aria-hidden /> {selected.status === "PUBLISHED" || selected.status === "APPROVED" ? c.seeApproved : c.fixDraft}</Link>
           </div>
+            </>
+          ) : null}
         </aside>
       </section>
     </main>

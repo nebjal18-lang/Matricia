@@ -10,6 +10,7 @@ import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { loadProviderContracts } from "@/modules/provider/data/missions/contracts";
 import { loadProviderAmendments } from "@/modules/provider/data/missions/amendments";
+import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
 import { ProviderAmendmentPanel } from "./amendment-panel";
 import { ProviderContractDossiers } from "./contract-dossier";
 
@@ -30,8 +31,8 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
     userEmail: space.userEmail,
     title: ar ? "العقود والملاحق" : "Contrats et avenants",
     lead: ar ? "اطلع على النسخة التعاقدية وشروطها وإثباتاتها قبل التوقيع وأثناء التنفيذ." : "Consultez la version contractuelle, ses conditions et ses preuves avant signature et pendant l’exécution.",
-    kicker: ar ? "المقاول من الباطن" : "Sous-traitant",
     languagePath: `${path}${space.selectedQuery}`,
+    actions: <Link href={`/${locale}/signatures/preparation`} className="client-ghost-link">{ar ? "إعداد توقيعاتي" : "Préparer mes signatures"}</Link>,
   };
   const contextState = providerContextReadState(space, q.organizationId);
   if (contextState) {
@@ -42,7 +43,7 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
     );
   }
   const organizationId = space.selectedOrganizationId ?? undefined;
-  const [result, amendments] = await Promise.all([loadProviderContracts(organizationId, p.contractId, Number(q.page ?? 1)), loadProviderAmendments(organizationId, p.contractId)]);
+  const [result, amendments, missions] = await Promise.all([loadProviderContracts(organizationId, p.contractId, Number(q.page ?? 1)), loadProviderAmendments(organizationId, p.contractId), loadProviderMissions(locale, organizationId)]);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `${path}${q.organizationId ? `?organizationId=${encodeURIComponent(q.organizationId)}` : ""}` }));
   return (
     <ProviderAppShell {...shell}><main className="client-page">
@@ -55,7 +56,7 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
         </section>
       ) : (
         <>
-          <ProviderContractDossiers value={result.value} locale={locale} />
+          <ProviderContractDossiers value={result.value} locale={locale} missions={missions.status === "success" ? missions.dashboard.missions : []} />
           {!p.contractId ? <ProviderListPagination locale={locale} path={path} query={space.selectedQuery} page={result.value.page} hasMore={result.value.hasMore} /> : null}
           {amendments.status === "success" ? <ProviderAmendmentPanel d={amendments.value} locale={locale} /> : <p role="alert">{ar ? "متابعة الملاحق غير متاحة؛ لم يتم تأكيد عدم وجودها." : "Le suivi des avenants est indisponible ; leur absence n’est pas confirmée."}</p>}
         </>

@@ -1,12 +1,10 @@
+import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
+import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
-import { buttonVariants } from "@/modules/shared/ui/button";
 import { loadPublicationDashboard } from "@/modules/shared/lib/catalogue-publications/repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { cn } from "@/modules/shared/lib/utils";
 import { getPublicationMessages } from "@/modules/admin/screens/catalogue/publications/messages";
 import { PublicationPanel } from "@/modules/admin/screens/catalogue/publications/publication-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
@@ -27,12 +25,7 @@ export default async function CataloguePublicationsPage({ params }: { params: Pr
     <AdminModulePage locale={locale} active="catalog" path="catalogue/publications" title={messages.title} lead={messages.description}>
       <AdminStep1Gate locale={locale} current="publications" />
       {result.status === "error" ? (
-        <Alert variant="destructive">
-          <AlertTitle>{result.reason === "FORBIDDEN" ? messages.forbidden : messages.unavailable}</AlertTitle>
-          <AlertDescription>
-            <Link href={`/${locale}/administration/catalogue/publications`} className={cn(buttonVariants({ variant: "outline" }), "mt-3 min-h-11")}>{messages.retry}</Link>
-          </AlertDescription>
-        </Alert>
+        <AdminAccessIssue locale={locale} kind={adminAccessIssueFromReason(result.reason)} retryHref={`/${locale}/administration/catalogue/publications`} requiredRole={locale === "fr" ? "Gestionnaire du catalogue" : "مدير الدليل"} />
       ) : (
         <PublicationPanel locale={locale} dashboard={result.value} messages={messages} commandIds={commandIds} />
       )}

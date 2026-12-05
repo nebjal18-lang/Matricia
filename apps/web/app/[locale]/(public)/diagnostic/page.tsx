@@ -4,7 +4,7 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { localizedRouteMetadata } from "@/modules/shared/lib/seo/metadata";
 import { PrediagnosticFlow } from "@/modules/public/ui/journey/prediagnostic-flow";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-import { savePublicDiagnosticIntake } from "./actions";
+import { savePublicDiagnosticIntake, savePublicDomainDiagnosticIntake } from "./actions";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params; if (!isLocale(locale)) return {};
   return localizedRouteMetadata(locale, "/diagnostic", locale === "fr" ? "Prédiagnostic entreprise | Matricia" : "تقييم أولي للشركة | ماتريسيا", locale === "fr" ? "Comprenez vos priorités avant d’agir." : "افهموا أولوياتكم قبل التحرك.");
@@ -24,5 +24,5 @@ export default async function DiagnosticPage({ params, searchParams }: { params:
     const organizationResult = organizationIds.length ? await client.from("organizations").select("id,display_name").in("id", organizationIds).order("display_name").limit(100) : { data: [], error: null };
     organizations = (organizationResult.data ?? []).map((organization) => ({ id: organization.id, name: organization.display_name }));
   }
-  return <PrediagnosticFlow locale={locale} organizations={organizations} authenticated={Boolean(auth.user)} resumeSave={resumeSave && Boolean(auth.user)} saveAction={savePublicDiagnosticIntake} />;
+  return <PrediagnosticFlow locale={locale} organizations={organizations} authenticated={Boolean(auth.user)} resumeSave={resumeSave && Boolean(auth.user)} saveAction={savePublicDiagnosticIntake} saveDomainAction={savePublicDomainDiagnosticIntake} />;
 }

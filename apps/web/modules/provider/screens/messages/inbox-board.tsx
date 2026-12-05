@@ -4,9 +4,7 @@ import type { MessagingFailure } from "@/modules/shared/lib/internal-messaging/r
 import type { ThreadPage, MessageCursor } from "@/modules/shared/lib/internal-messaging/model";
 import { OpenThreadForm, SendMessageForm } from "@/app/[locale]/messagerie/messaging-forms";
 import { getMessagingMessages } from "@/app/[locale]/messagerie/messages";
-import { getNotificationMessages } from "@/app/[locale]/notifications/messages";
 import type { InboxThread, ThreadConversation, ThreadOption } from "@/modules/shared/lib/internal-messaging/model";
-import { queryWithWorkspace } from "@/modules/shared/lib/auth/workspace-navigation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string, locale: Locale) {
@@ -28,7 +26,6 @@ export function ProviderInboxBoard({
   conversation,
   options,
   preferredRfqId,
-  notifications = [],
   organizationId,
   search = "",
   page = 1,
@@ -37,7 +34,6 @@ export function ProviderInboxBoard({
   inboxError,
   conversationError,
   optionsError = false,
-  notificationsUnavailable = false,
   history,
 }: {
   locale: Locale;
@@ -46,7 +42,6 @@ export function ProviderInboxBoard({
   conversation: ThreadConversation | null;
   options: ThreadOption[];
   preferredRfqId?: string | undefined;
-  notifications?: readonly ProviderInboxNotification[];
   organizationId?: string | null;
   search?: string;
   page?: number;
@@ -55,15 +50,12 @@ export function ProviderInboxBoard({
   inboxError?: MessagingFailure | undefined;
   conversationError?: MessagingFailure | undefined;
   optionsError?: boolean;
-  notificationsUnavailable?: boolean;
   history?: ThreadPage | undefined;
 }) {
   const m = getMessagingMessages(locale);
-  const n = getNotificationMessages(locale);
   const filteredOptions = preferredRfqId ? options.filter((item) => item.rfqId === preferredRfqId) : options;
   const openOptions = filteredOptions.map(item => ({...item,label:item.context === "CONTRACT" ? (locale === "ar" ? "ملف عقد" : "Dossier contractuel") : (locale === "ar" ? "استشارة" : "Consultation")}));
   const tr = (fr: string, ar: string) => locale === "ar" ? ar : fr;
-  const notificationsQuery = queryWithWorkspace(query, "provider");
   const base = `/${locale}/sous-traitant/messages`;
   const pageHref = (next:number) => {const params=new URLSearchParams(query);params.set("page",String(next));return `${base}?${params}`;};
   const historyHref = (cursor?:MessageCursor) => {const params=new URLSearchParams(query);params.delete("before");params.delete("beforeId");if(cursor){params.set("before",cursor.createdAt);params.set("beforeId",cursor.id);}return `${base}/${conversation!.thread.id}${params.size?`?${params}`:""}`;};
@@ -146,25 +138,6 @@ export function ProviderInboxBoard({
             </>
           ) : threads.length === 0 ? null : (
             <p>{inboxError ? tr("Choisissez une conversation après avoir rétabli le chargement.", "اختر محادثة بعد استعادة تحميل البيانات.") : m.choose}</p>
-          )}
-        </article>
-        <article className="client-card" id="notifications">
-          <header className="client-priority-head">
-            <h2>{n.center}</h2>
-            <Link href={`/${locale}/notifications${notificationsQuery}`} className="client-text-link">{n.preferences}</Link>
-          </header>
-          {notificationsUnavailable ? <p role="alert">{tr("Notifications indisponibles. Ouvrez le centre de notifications pour réessayer.", "الإشعارات غير متاحة. افتح مركز الإشعارات للمحاولة مجددا.")}</p> : notifications.length === 0 ? <p role="status">{n.empty}</p> : (
-            <ul className="client-feed">
-              {notifications.map((item) => (
-                <li key={item.id}>
-                  <span>
-                    <strong>{item.subject}</strong>
-                    <small>{date(item.createdAt, locale)}{item.unread ? ` · ${n.unread}` : ""}</small>
-                  </span>
-                  <Link href={item.href ?? `/${locale}/notifications${notificationsQuery}`} className="client-text-link">{n.open}</Link>
-                </li>
-              ))}
-            </ul>
           )}
         </article>
       </section>

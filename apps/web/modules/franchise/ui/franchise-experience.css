@@ -194,13 +194,13 @@
 }
 
 .franchise-can li::before {
-  content: "â";
+  content: "\2713";
   background: var(--mat-mint-soft);
   color: var(--mat-mint-ink);
 }
 
 .franchise-cannot li::before {
-  content: "â";
+  content: "\2013";
   background: var(--mat-coral-soft);
   color: var(--mat-coral-ink);
 }
@@ -867,12 +867,12 @@
 }
 
 .franchise-draft-checklist li::before {
-  content: "â";
+  content: "\25CB";
   color: var(--client-muted);
 }
 
 .franchise-draft-checklist li[data-done="true"]::before {
-  content: "â";
+  content: "\2713";
   color: var(--mat-mint-ink);
 }
 
@@ -2591,6 +2591,93 @@
   }
 }
 
+/* Section tabs: pages grouped under one menu entry (bibliothèque, demandes, supervision, mandat). */
+.franchise-workspace .franchise-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 0.25rem;
+  border: 1px solid var(--client-line);
+  border-radius: 0.75rem;
+  background: #fff;
+  overflow-x: auto;
+}
+.franchise-workspace .franchise-section-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 0.55rem;
+  color: var(--client-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.franchise-workspace .franchise-section-tabs a:hover { background: var(--mat-violet-soft); }
+.franchise-workspace .franchise-section-tabs a:focus-visible { outline: 2px solid var(--client-cta); outline-offset: 2px; }
+.franchise-workspace .franchise-section-tabs a[aria-current="page"] { background: var(--client-cta); color: var(--client-cta-ink); }
+
+/* Guided empty state: what is missing and the one action that fills it. */
+.franchise-workspace .franchise-empty-guided {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--client-line);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.franchise-workspace .franchise-empty-guided p { margin: 0; }
+
+/* One action colour system: primary = brand CTA, every other action = neutral secondary. */
+.franchise-workspace .franchise-tool-primary,
+.franchise-workspace .client-cta {
+  background: var(--client-cta);
+  border-color: var(--client-cta);
+  color: var(--client-cta-ink);
+  box-shadow: none;
+}
+.franchise-workspace .franchise-tool-mint,
+.franchise-workspace .franchise-tool-peach {
+  background: #fff;
+  border-color: var(--client-line);
+  color: var(--client-ink);
+}
+.franchise-workspace .franchise-tool-primary:focus-visible,
+.franchise-workspace .franchise-tool:focus-visible { outline: 2px solid var(--client-cta); outline-offset: 2px; }
+
+/* Home « À faire maintenant ». */
+.franchise-workspace .franchise-home-now h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.franchise-workspace .franchise-home-now-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.franchise-workspace .franchise-home-now-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--client-line);
+  border-inline-start-width: 4px;
+  border-radius: 0.75rem;
+}
+.franchise-workspace .franchise-home-now-list li[data-tone="peach"] { border-inline-start-color: var(--mat-coral); }
+.franchise-workspace .franchise-home-now-list li[data-tone="sky"] { border-inline-start-color: var(--mat-sky, var(--client-cta)); }
+.franchise-workspace .franchise-home-now-list li[data-tone="violet"] { border-inline-start-color: var(--mat-violet); }
+.franchise-workspace .franchise-home-now-list li[data-tone="mint"] { border-inline-start-color: var(--mat-mint); }
+.franchise-workspace .franchise-home-now-list span { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 14rem; }
+.franchise-workspace .franchise-home-now-list small { color: var(--client-muted, inherit); }
+.franchise-workspace .franchise-method summary { cursor: pointer; font-weight: 600; }
+
+/* Short (mobile) headings stay hidden on wider screens, whatever the shared card styles say. */
+.franchise-workspace .franchise-journey-short,
+.franchise-workspace .franchise-queue-mobile { display: none; }
+@media (max-width: 720px) {
+  .franchise-workspace .franchise-journey-short,
+  .franchise-workspace .franchise-queue-mobile { display: block; }
+}
+.franchise-workspace .franchise-home-now-list .franchise-tool-primary { font-size: 0.9rem; min-height: 2.5rem; }
 /* Invitation: the note sits above the form, and fields wrap instead of overflowing the card. */
 .franchise-invite-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
 .franchise-invite-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }

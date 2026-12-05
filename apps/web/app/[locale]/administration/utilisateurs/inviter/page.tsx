@@ -1,4 +1,5 @@
 import{createAdminInvitationFormDefaults}from"@/modules/admin/screens/spaces/invitation-defaults";
+import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import {z}from"zod";
 import {getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
@@ -26,12 +27,12 @@ export default async function AdminInviteUserPage({
   const franchises=z.array(z.object({id:z.string().uuid(),organizationId:z.string().uuid(),label:z.string()})).safeParse(franchisesResult.data);
   const a = actorCopy(locale);
   const alternate = locale === "ar" ? "fr" : "ar";
-  const organizations = [
+  const organizations = selectAdminOrganizations([
     ...directory.inviteOrganizations.map((item) => ({ id: item.id, displayName: item.displayName })),
     ...directory.organizations
       .filter((org) => !directory.inviteOrganizations.some((item) => item.id === org.id))
       .map((org) => ({ id: org.id, displayName: org.display_name })),
-  ];
+  ], { id: (row) => row.id, name: (row) => row.displayName }).visible;
 
   return (
     <AdminAppShell

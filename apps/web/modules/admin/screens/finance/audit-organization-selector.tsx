@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useTransition } from "react";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
+import { actorOrganizationLabel } from "@/modules/admin/data/spaces/actor-presentation";
+import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import type { FinanceAuditOrganizationContext } from "./audit-organization-context";
@@ -25,8 +26,13 @@ export function FinanceAuditOrganizationSelector({
   const ar = locale === "ar";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const organizations = context.organizations.filter((row) => !isAdminOrgDirectoryFixture(row.display_name, row.legal_name));
-  const visible = organizations.length ? organizations : context.organizations;
+  const { visible } = selectAdminOrganizations(context.organizations, {
+    id: (row) => row.id,
+    name: (row) => row.display_name,
+    legalName: (row) => row.legal_name,
+    status: (row) => row.status,
+    selectedId: context.organizationId,
+  });
   const selected = context.organizationId
     ? visible.find((row) => row.id === context.organizationId)
     : null;

@@ -9,7 +9,6 @@ import { PreferenceForm } from "@/app/[locale]/notifications/notification-forms"
 import { getNotificationMessages } from "@/app/[locale]/notifications/messages";
 import type { NotificationDashboard } from "@/modules/shared/lib/notifications/model";
 import type { ProviderDashboard } from "@/modules/provider/data/qualification/model";
-import { ProviderProfileRail } from "@/modules/provider/ui/provider-profile-rail";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 /** Stable UUID for preference idempotency across re-renders of the same channel. */
@@ -92,7 +91,6 @@ export function ProviderSettingsBoard({
   return (
     <main className="client-page provider-settings">
       <div className="provider-settings-layout">
-        <ProviderProfileRail locale={locale} query={query} active="settings" />
         <div className="client-stack">
           <article className="client-card">
             <header className="client-priority-head">
@@ -109,7 +107,7 @@ export function ProviderSettingsBoard({
               <section>
                 <h3>{c.modalities}</h3>
                 <p>{dashboard?.interventionModes?.length?dashboard.interventionModes.map(mode=>interventionModeLabel(mode,locale)).join(" · "):c.unset}</p><Link className="client-text-link" href={`/${locale}/sous-traitant/qualification${query}#intervention`}>{locale==="ar"?"تعديل الكيفيات":"Modifier les modalités"}</Link>
-                <p className="client-access-note">{locale==="ar"?"القدرة الحالية":"Disponibilité actuelle"}: {capacityStatus==="MIXED"?(locale==="ar"?"تختلف حسب الخدمة":"Variable selon le service"):capacityStatus==="FULL"?(locale==="ar"?"ممتلئة":"Complète"):capacityStatus==="PAUSED"?(locale==="ar"?"متوقفة":"En pause"):capacityStatus==="LIMITED"?(locale==="ar"?"محدودة":"Limitée"):capacityStatus==="AVAILABLE"?(locale==="ar"?"متاحة":"Disponible"):c.unset}</p>
+                <p className="client-access-note">{locale==="ar"?"القدرة الحالية: ":"Disponibilité actuelle : "}{capacityStatus==="MIXED"?(locale==="ar"?"تختلف حسب الخدمة":"Variable selon le service"):capacityStatus==="FULL"?(locale==="ar"?"ممتلئة":"Complète"):capacityStatus==="PAUSED"?(locale==="ar"?"متوقفة":"En pause"):capacityStatus==="LIMITED"?(locale==="ar"?"محدودة":"Limitée"):capacityStatus==="AVAILABLE"?(locale==="ar"?"متاحة":"Disponible"):c.unset}</p>
               </section>
               <section>
                 <h3><MapPin className="size-4" aria-hidden /> {c.zones}</h3>

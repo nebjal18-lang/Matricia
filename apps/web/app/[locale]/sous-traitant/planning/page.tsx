@@ -40,7 +40,7 @@ export default async function ProviderPlanningPage({
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="planning" title={copy.title} lead={copy.lead} kicker={copy.eyebrow}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="planning" title={copy.title} lead={copy.lead}>
         <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/planning${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
@@ -69,7 +69,7 @@ export default async function ProviderPlanningPage({
       active="planning"
       title={copy.title}
       lead={copy.lead}
-      kicker={partialFail ? copy.unavailable : copy.eyebrow}
+      kicker={partialFail ? copy.unavailable : undefined}
     >
       {partialFail?<p role="alert">{copy.unavailable}</p>:null}
       {planning.status==="success"&&!planning.billingVisible?<p>{locale==="ar"?"المواعيد المالية متاحة لأدوار المالك والمحاسبة فقط.":"Les échéances financières nécessitent un rôle propriétaire ou comptable."}</p>:null}

@@ -13,7 +13,7 @@ export function ProviderAmendmentForm({contractId,versionId,contentHash,currency
  const updateLine=(id:string,patch:Partial<Omit<Line,"id">>)=>setLines(previous=>previous.map(line=>line.id===id?{...line,...patch}:line));
  const[state,action,pending]=useActionState(async(previous:ProviderAmendmentState,form:FormData)=>{const result=await proposeProviderAmendment(previous,form);if(result.status==="success"){renewKey();setFields({reason:"",scopeDelta:"",priceDelta:"0",deadlineDeltaDays:"0"});setLines([]);router.refresh()}return result},{status:"idle"}as ProviderAmendmentState);
  return <details className="rounded-xl border p-4">
-  <summary className="min-h-11 cursor-pointer py-2 font-semibold">{ar?"اقتراح ملحق وتعديل النطاق التعاقدي":"Proposer un avenant et modifier le périmètre contractuel"}</summary>
+  <summary className="min-h-11 cursor-pointer py-2 font-semibold">{ar?"اقتراح ملحق":"Proposer un avenant"}</summary>
   <p className="my-3 text-sm">{ar?"ينشئ الاقتراح مسودة للمراجعة. الإضافات والاستبدال والسحب لا تصبح نافذة إلا بعد توقيع الطرفين المتحقق منه وإعداد التنفيذ من العميل المخول. تبقى الآثار المالية خاضعة لأوامرها المستقلة.":"La proposition crée un brouillon à examiner. Les ajouts, remplacements et retraits nécessitent les signatures vérifiées des deux parties puis la préparation opérationnelle du Client habilité. Les conséquences financières suivent leurs commandes distinctes."}</p>
   <form action={action} className="grid gap-4">
    <input type="hidden" name="locale" value={locale}/><input type="hidden" name="contractId" value={contractId}/><input type="hidden" name="versionId" value={versionId}/><input type="hidden" name="contentHash" value={contentHash}/><input type="hidden" name="idempotencyKey" value={key}/>

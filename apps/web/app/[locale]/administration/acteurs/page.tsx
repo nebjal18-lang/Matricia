@@ -46,38 +46,34 @@ export default async function AdminActorsHubPage({
       title={c.actors}
       lead={
         locale === "fr"
-          ? "Film acteurs : franchise (2) → invitations réseau (3–4) → confirmation clients/prestataires (5). Puis commerce via Parcours."
-          : "فيلم الفاعلين: الامتياز (2) ← دعوات الشبكة (3–4) ← تأكيد العملاء/مقدمي الخدمات (5). ثم التجارة عبر المسار."
+          ? "Gérez les organisations, les utilisateurs et les étapes d’entrée dans le réseau : franchise, invitations, puis vérification des clients et prestataires."
+          : "أديروا المؤسسات والمستخدمين ومراحل الدخول إلى الشبكة: الامتياز، الدعوات، ثم التحقق من العملاء ومقدمي الخدمات."
       }
       kicker={c.kicker}
     >
-      <section className="admin-panel mb-4 space-y-3" data-tone="mint" aria-label={locale === "fr" ? "Ordre acteurs" : "ترتيب الفاعلين"}>
-        <p className="text-sm">
-          {locale === "fr"
-            ? "Pourquoi ce hub : ouvrir les bonnes files dans l’ordre. Ne créez pas une franchise ACTIVE ici."
-            : "لماذا هذا المركز: فتح الطوابير الصحيحة بالترتيب. لا تنشئوا امتيازاً نشطاً هنا."}
-        </p>
-        <p className="client-actions">
-          <Link href={`/${locale}/administration/candidatures-franchise${space.selectedQuery}`} className="admin-soft-cta">
-            {locale === "fr" ? "2. Candidatures franchise" : "2. ترشيحات الامتياز"}
-          </Link>
-          <Link href={`/${locale}/administration/invitations-reseau${space.selectedQuery}`} className="admin-soft-cta">
-            {locale === "fr" ? "3–4. Invitations réseau" : "3–4. دعوات الشبكة"}
-          </Link>
-          <Link href={`/${locale}/administration/conformite-clients${space.selectedQuery}`} className="admin-soft-cta">
-            {locale === "fr" ? "5. Conformité clients" : "5. امتثال العملاء"}
-          </Link>
-          <Link href={`/${locale}/administration/qualification${space.selectedQuery}`} className="admin-soft-cta">
-            {locale === "fr" ? "5. Qualification" : "5. التأهيل"}
-          </Link>
-        </p>
-      </section>
-      <details className="client-card p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{locale === "fr" ? "Répertoire acteurs" : "دليل الفاعلين"}</summary>
-        <div className="mt-4">
-          <AdminHubBoard locale={locale} query={space.selectedQuery} groupId="actors" metrics={metrics} title={c.actors} />
-        </div>
-      </details>
+      <nav aria-label={locale === "fr" ? "Entrée dans le réseau, dans l’ordre" : "الدخول إلى الشبكة بالترتيب"} className="mb-6">
+        <h2 className="mb-3 text-base font-semibold">{locale === "fr" ? "Entrée dans le réseau, dans l’ordre" : "الدخول إلى الشبكة بالترتيب"}</h2>
+        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { href: "candidatures-franchise", fr: ["Candidatures franchise", "Instruire les dossiers et valider les mandats."], ar: ["ترشيحات الامتياز", "دراسة الملفات واعتماد التفويضات."] },
+            { href: "invitations-reseau", fr: ["Invitations réseau", "Suivre les invitations envoyées par les franchisés."], ar: ["دعوات الشبكة", "تتبع الدعوات المرسلة من أصحاب الامتياز."] },
+            { href: "conformite-clients", fr: ["Conformité clients", "Vérifier l’identité et les justificatifs des clients."], ar: ["امتثال العملاء", "التحقق من هوية العملاء ووثائقهم."] },
+            { href: "qualification", fr: ["Qualification prestataires", "Qualifier chaque prestataire par service."], ar: ["تأهيل مقدمي الخدمات", "تأهيل كل مقدم خدمة حسب الخدمة."] },
+          ].map((item, index) => {
+            const [title, text] = locale === "fr" ? item.fr : item.ar;
+            return (
+              <li key={item.href}>
+                <Link href={`/${locale}/administration/${item.href}${space.selectedQuery}`} className="client-card block h-full p-4">
+                  <span className="text-sm text-[var(--ad-muted)]">{locale === "fr" ? `Étape ${index + 1}` : `الخطوة ${index + 1}`}</span>
+                  <span className="mt-1 block font-semibold">{title}</span>
+                  <span className="mt-1 block text-sm text-[var(--ad-muted)]">{text}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      <AdminHubBoard locale={locale} query={space.selectedQuery} groupId="actors" metrics={metrics} title={locale === "fr" ? "Annuaires et accès" : "الأدلة والصلاحيات"} />
     </AdminAppShell>
   );
 }

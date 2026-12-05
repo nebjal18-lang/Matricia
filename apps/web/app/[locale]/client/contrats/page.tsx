@@ -21,6 +21,8 @@ import { SignContractForm, SubmitContractForm } from "@/modules/client/screens/m
 import { getMissionMessages } from "@/modules/client/screens/missions/messages";
 import { MissionPanel } from "@/modules/client/screens/missions/mission-panel";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
+import { toContractCard } from "@/modules/client/data/contracts/card-model";
+import { serializedDateLabel } from "@/modules/client/screens/missions/serialized-date";
 
 export default async function ClientContractsPage({
   params,
@@ -78,12 +80,17 @@ export default async function ClientContractsPage({
           <ul className="space-y-4">
             {contracts.map((contract) => {
               const missionId = missionsByContract[contract.id];
+              const card = toContractCard(contract, result.status === "success" ? result.dashboard.missions.find((mission) => mission.contractId === contract.id) : undefined, locale);
               return (
                 <li key={contract.id} id={`contrat-${contract.id}`} className="client-card space-y-4 p-5">
                   <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs text-muted-foreground">{locale === "ar" ? "مرجع العقد" : "Référence du contrat"} <bdi dir="ltr">{contract.id.slice(0, 8).toUpperCase()}</bdi></p>
-                      <h2 className="mt-1 text-lg font-semibold">{contract.title || (locale==="fr"?"Contrat — objet à préciser":"عقد — موضوع يحتاج إلى توضيح")}<span className="block text-sm font-normal">{messages.version} {contract.currentVersion} · {workflowStatusLabel(contract.status,locale)}</span></h2>
+                      <h2 className="text-lg font-semibold">{card.title}</h2>
+                      <p className="mt-1 text-sm">
+                        {card.providerName ? <>{locale === "fr" ? "Prestataire : " : "مقدم الخدمة: "}<strong>{card.providerName}</strong> · </> : null}
+                        {workflowStatusLabel(contract.status, locale)}
+                      </p>
+                      {card.nextDue ? <p className="mt-1 text-sm">{locale === "fr" ? "Prochaine échéance : " : "الاستحقاق القادم: "}{card.nextDue.title} — {serializedDateLabel(card.nextDue.dueAt, undefined, locale)}</p> : null}
                       <p className="mt-1 text-sm text-muted-foreground">{c.contractsSign} {contract.signatureCount}/2</p>
                     </div>
                     <p className="font-semibold" dir="ltr">{formatExactMoney(contract.priceMinor, contract.currency, locale)}</p>

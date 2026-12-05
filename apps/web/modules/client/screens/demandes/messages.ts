@@ -6,12 +6,12 @@ const fr = {
   newRequest:"Nouvelle demande", empty:"Aucune demande pour le moment.", readOnly:"Consultation uniquement : votre rôle permet de lire les demandes et comparaisons sans les modifier.",
   status:"Statut", budget:"Budget indicatif", quotes:"Devis reçus", created:"Créée", view:"Voir la demande", unavailable:"Non renseigné", loadError:"Impossible de charger vos demandes.", retry:"Réessayer",
   createTitle:"Préparer une demande", createDescription:"Reprenez une priorité confirmée, précisez votre besoin et enregistrez un brouillon avant toute consultation.",
-  contextDerived:"Le service, le questionnaire et leurs versions sont retrouvés et contrôlés côté serveur.", contextRequired:"Choisissez d’abord une priorité dans votre analyse, ou décrivez votre besoin pour recevoir des suggestions adaptées.", contextError:"Cette priorité n’est plus disponible, n’est pas complète ou n’appartient pas à l’organisation active.", openAnalysis:"Voir mes analyses", describeNeed:"Décrire mon besoin", suggestedSolution:"Solution suggérée",
+  contextDerived:"Le service et le questionnaire sont retrouvés automatiquement.", contextRequired:"Choisissez d’abord une priorité dans votre analyse, ou décrivez votre besoin pour recevoir des suggestions adaptées.", contextError:"Cette priorité n’est plus disponible, n’est pas complète ou n’appartient pas à l’organisation active.", openAnalysis:"Voir mes analyses", describeNeed:"Décrire mon besoin", suggestedSolution:"Solution suggérée",
   organization:"Organisation cliente", companySite:"Site de l’entreprise", noCompanySite:"Aucun site enregistré — créez-le dans le portefeuille.", libraryId:"Bibliothèque", serviceId:"Service", questionnaireId:"Version du questionnaire", catalogHash:"Empreinte du catalogue", questionnaireHash:"Empreinte du questionnaire",
   need:"Besoin détaillé", urgency:"Urgence", desiredDate:"Date souhaitée", budgetAmount:"Budget MAD", budgetHelp:"Utilisez par exemple 15 000,00. Le montant est converti exactement, sans arrondi flottant.", region:"Région", reason:"Motif de création", confirm:"Je confirme l’exactitude de la demande", draftNotice:"Cette action enregistre un brouillon. Les prestataires ne sont contactés qu’après validation explicite des informations.",
   create:"Enregistrer la demande", createDraft:"Enregistrer le brouillon", creating:"Enregistrement…", validation:"Vérifiez les champs indiqués.", saved:"Brouillon enregistré.", detailTitle:"Détail de la demande",
   urgencies:{LOW:"Peu urgente",NORMAL:"Normale",HIGH:"Urgente",CRITICAL:"Critique"},
-  mfaRequired:"Vérifiez votre second facteur avant d’ouvrir la consultation ou de relire une commande déjà enregistrée.", verifyMfa:"Vérifier mon second facteur",
+  mfaRequired:"Vérifiez votre code de vérification avant d’ouvrir la consultation ou de relire une commande déjà enregistrée.", verifyMfa:"Vérifier mon code de vérification",
   catalogReview:"Les versions publiées du questionnaire et du service doivent correspondre à cette demande. Le brouillon et son historique sont conservés. Reprenez le besoin depuis un catalogue publié ou demandez une revue du dossier à Matricia.",
   taxPolicyRequired:"La catégorie fiscale approuvée de ce service doit être configurée par Matricia avant l’ouverture de la consultation. Votre brouillon est conservé ; contactez l’assistance depuis ce dossier.", taxOriginReview:"L’origine fiscale de cette demande historique doit être vérifiée par Matricia. Votre brouillon est conservé ; aucune consultation n’a été ouverte.",
   workflow:"Pilotage de la consultation", markReady:"Valider les informations", runMatch:"Rechercher des prestataires", openRfq:"Ouvrir la consultation", matchingRun:"Identifiant du matching", deadline:"Date limite", panelSize:"Taille du panel",
@@ -31,7 +31,7 @@ const fr = {
   expiredDocumentBlock:"Un document de conformité est expiré. La mission en cours n’est pas interrompue. Mettez-le à jour avant d’ouvrir une nouvelle consultation.",
   notEntitled:"Nouvelle consultation impossible : essai ou abonnement inactif, ou document de conformité expiré. L’historique est conservé.",
   reactivateGold:"Réactiver avec Gold",
-  statuses:{DRAFT:"Brouillon",INFORMATION_REQUIRED:"Informations requises",READY:"Prête",MATCHING:"Matching",RFQ_OPEN:"Consultation ouverte",QUOTES_RECEIVED:"Devis reçus",CLIENT_REVIEW:"Revue client",PROVIDER_SELECTED:"Prestataire sélectionné",CONTRACT_PENDING:"Contrat en préparation",CONTRACTED:"Contractée",CANCELLED:"Annulée",EXPIRED:"Expirée",NO_PROVIDER_AVAILABLE:"Aucun prestataire disponible"},
+  statuses:{DRAFT:"Brouillon",INFORMATION_REQUIRED:"Informations requises",READY:"Prête",MATCHING:"En consultation",RFQ_OPEN:"Consultation ouverte",QUOTES_RECEIVED:"Devis reçus",CLIENT_REVIEW:"Revue client",PROVIDER_SELECTED:"Prestataire sélectionné",CONTRACT_PENDING:"Contrat en préparation",CONTRACTED:"Contractée",CANCELLED:"Annulée",EXPIRED:"Expirée",NO_PROVIDER_AVAILABLE:"Aucun prestataire disponible"},
 } as const;
 
 const ar = {
@@ -46,7 +46,7 @@ const ar = {
   need:"وصف الحاجة", urgency:"الاستعجال", desiredDate:"التاريخ المطلوب", budgetAmount:"الميزانية بالدرهم", budgetHelp:"استخدم مثلا 15 000,00. يتم تحويل المبلغ بدقة دون تقريب عائم.", region:"المنطقة", reason:"سبب الإنشاء", confirm:"أؤكد صحة الطلب", draftNotice:"يحفظ هذا الإجراء مسودة. لا يتم الاتصال بمقدمي الخدمات إلا بعد تأكيد المعلومات صراحة.",
   create:"حفظ الطلب", createDraft:"حفظ المسودة", creating:"جارٍ الحفظ…", validation:"تحقق من الحقول المحددة.", saved:"تم حفظ المسودة.", detailTitle:"تفاصيل الطلب",
   urgencies:{LOW:"غير مستعجل",NORMAL:"عادي",HIGH:"مستعجل",CRITICAL:"حرج"},
-  mfaRequired:"تحققوا من العامل الثاني قبل فتح الاستشارة أو الاطلاع على أمر سبق تسجيله.", verifyMfa:"التحقق من العامل الثاني",
+  mfaRequired:"تحققوا من رمز التحقق قبل فتح الاستشارة أو الاطلاع على أمر سبق تسجيله.", verifyMfa:"التحقق من رمز التحقق",
   catalogReview:"يجب أن تطابق نسخ الاستبيان والخدمة المنشورة هذا الطلب. تحفظ المسودة وسجلها. استأنفوا وصف الاحتياج من كتالوج منشور أو اطلبوا مراجعة الملف من ماتريسيا.",
   taxPolicyRequired:"يجب أن تعد ماتريسيا التصنيف الضريبي المعتمد لهذه الخدمة قبل فتح الاستشارة. مسودتكم محفوظة؛ تواصلوا مع المساعدة من هذا الملف.", taxOriginReview:"يجب أن تتحقق ماتريسيا من الأصل الضريبي لهذا الطلب التاريخي. مسودتكم محفوظة؛ لم تفتح أي استشارة.",
   workflow:"إدارة طلب العروض", markReady:"تأكيد اكتمال المعلومات", runMatch:"البحث عن مقدمي الخدمات", openRfq:"فتح طلب العروض", matchingRun:"معرف المطابقة", deadline:"الموعد النهائي", panelSize:"حجم القائمة",
@@ -66,7 +66,7 @@ const ar = {
   expiredDocumentBlock:"وثيقة امتثال منتهية. المهمة الجارية لا تُقطع. حدّثها قبل فتح استشارة جديدة.",
   notEntitled:"تعذر فتح استشارة جديدة: التجربة أو الاشتراك غير نشط، أو وثيقة امتثال منتهية. يُحتفظ بالسجل.",
   reactivateGold:"إعادة التفعيل بعرض Gold",
-  statuses:{DRAFT:"مسودة",INFORMATION_REQUIRED:"معلومات مطلوبة",READY:"جاهز",MATCHING:"مطابقة",RFQ_OPEN:"طلب العروض مفتوح",QUOTES_RECEIVED:"عروض مستلمة",CLIENT_REVIEW:"مراجعة العميل",PROVIDER_SELECTED:"تم اختيار مقدم الخدمة",CONTRACT_PENDING:"العقد قيد الإعداد",CONTRACTED:"متعاقد",CANCELLED:"ملغى",EXPIRED:"منتهي",NO_PROVIDER_AVAILABLE:"لا يوجد مقدم خدمة"},
+  statuses:{DRAFT:"مسودة",INFORMATION_REQUIRED:"معلومات مطلوبة",READY:"جاهز",MATCHING:"قيد الاستشارة",RFQ_OPEN:"طلب العروض مفتوح",QUOTES_RECEIVED:"عروض مستلمة",CLIENT_REVIEW:"مراجعة العميل",PROVIDER_SELECTED:"تم اختيار مقدم الخدمة",CONTRACT_PENDING:"العقد قيد الإعداد",CONTRACTED:"متعاقد",CANCELLED:"ملغى",EXPIRED:"منتهي",NO_PROVIDER_AVAILABLE:"لا يوجد مقدم خدمة"},
 } as const;
 
 export type ClientRfqMessages = { [K in Exclude<keyof typeof fr,"statuses"|"urgencies">]:string } & { statuses:Record<keyof typeof fr.statuses,string>;urgencies:Record<keyof typeof fr.urgencies,string> };

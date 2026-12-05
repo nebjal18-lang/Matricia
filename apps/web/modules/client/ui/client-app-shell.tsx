@@ -9,8 +9,8 @@ import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ClientNavKey } from "@/modules/client/ui/client-nav";
-import { buildClientNav } from "@/modules/client/ui/client-nav";
-import { ClientWorkspaceNav } from "@/modules/client/ui/client-workspace-nav";
+import { buildClientNav, clientNavEntryFor } from "@/modules/client/ui/client-nav";
+import { ClientSectionTabs, ClientWorkspaceNav } from "@/modules/client/ui/client-workspace-nav";
 import { WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
@@ -77,6 +77,9 @@ export function ClientAppShell({
   const currentPath = safeReturnPath(languagePath,locale);
   const langHref = currentPath ? translateLocalPath(currentPath, locale, alternate) : localeSwitchHref(locale, selectedQuery, active);
   const switchBase = (currentPath ?? `/${locale}/tableau-de-bord`).split("?")[0]!;
+  const entryKey = clientNavEntryFor(active);
+  // Single header template: section eyebrow, title, one-sentence purpose, primary action.
+  const sectionLabel = (entryKey ? buildClientNav({ locale, selectedQuery }).find((item) => item.key === entryKey)?.label : undefined) ?? space.space;
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace" data-theme={theme}>
@@ -176,16 +179,14 @@ export function ClientAppShell({
         ) : title ? (
           <header className="client-mast">
             <div>
-              <p className="client-space-label">{space.space}</p>
+              <p className="client-space-label">{sectionLabel}</p>
               <h1>{title}</h1>
               {lead ? <p>{lead}</p> : null}
             </div>
-            <div className="client-offer-actions">
-              {actions}
-              {kicker ? <small className="client-hello-kicker">{kicker}</small> : null}
-            </div>
+            {actions ? <div className="client-offer-actions">{actions}</div> : null}
           </header>
         ) : null}
+        <ClientSectionTabs locale={locale} selectedQuery={selectedQuery} active={active} />
         <div className="client-page-standard">{children}</div>
       </div>
     </div>

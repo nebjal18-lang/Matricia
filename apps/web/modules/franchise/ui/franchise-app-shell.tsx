@@ -5,11 +5,10 @@ import { Bell, BookOpen, Lock, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
-import { buildFranchiseNav, type FranchiseNavKey } from "@/modules/franchise/ui/franchise-nav";
+import { buildFranchiseNav, buildFranchiseSectionTabs, FRANCHISE_ROUTE_BY_PAGE, franchiseSectionOf, type FranchiseNavKey } from "@/modules/franchise/ui/franchise-nav";
 import { HashAwareLink, WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
-import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
 import { FranchiseMandateSelector } from "./franchise-access-state";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import "@/modules/client/ui/client-experience.css";
@@ -46,8 +45,8 @@ export function FranchiseAppShell({
   kicker?: string;
   actions?: ReactNode;
   mandateName?: string | null;
-  mandates?: Array<{id:string;organizationId:string;label:string}>;
-  /** Photo hero mast — identity hubs only (accueil / territoire / finance). */
+  mandates?: Array<{id:string;organizationId:string;label:string}> | undefined;
+  /** Accepted for compatibility; every franchise page uses the same header template. */
   sceneHero?: boolean;
   /** When false, only surfaces that explain or regularize access stay in the menu. */
   mandateReady?: boolean;
@@ -58,25 +57,9 @@ export function FranchiseAppShell({
   const currentPath = safeReturnPath(languagePath, locale);
   const selectedFranchiseId = new URLSearchParams(selectedQuery.replace(/^\?/, "")).get("franchiseId");
   const nav = buildFranchiseNav(locale, selectedQuery, { mandateReady });
-  const routeByActive: Record<FranchiseNavKey, string> = {
-    home: "accueil",
-    library: "bibliotheque",
-    services: "services",
-    questionnaires: "questionnaires",
-    rules: "regles",
-    validations: "validations",
-    perimeter: "perimetre",
-    network: "fournisseurs",
-    requests: "demandes",
-    quality: "qualite",
-    performance: "performance",
-    followups: "relances",
-    marketing: "marketing",
-    documents: "documents",
-    messages: "messages",
-    governance: "gouvernance",
-    finance: "finance",
-  };
+  const routeByActive = FRANCHISE_ROUTE_BY_PAGE;
+  const activeSection = franchiseSectionOf(active);
+  const sectionTabs = buildFranchiseSectionTabs(locale, selectedQuery, active, { mandateReady });
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace franchise-workspace">
@@ -98,7 +81,7 @@ export function FranchiseAppShell({
           {nav.map((item) => {
             const Icon = item.icon;
             return (
-              <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined}>
+              <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined} aria-current={item.key === activeSection ? "page" : undefined}>
                 <Icon aria-hidden className="size-4" />
                 {item.label}
               </Link>
@@ -130,7 +113,6 @@ export function FranchiseAppShell({
               <Lock className="size-3.5 franchise-mandate-lock" aria-hidden />
             </span>
           ) : null}
-          {mandateName && active !== "home" ? <span className="franchise-scope-chip">{n.scope}</span> : null}
           <form className="client-top-search client-shell-search" method="get" action={`/${locale}/franchise/recherche`} role="search" aria-label={n.search}>
             {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
             {selectedFranchiseId ? <input type="hidden" name="franchiseId" value={selectedFranchiseId} /> : null}
@@ -162,29 +144,10 @@ export function FranchiseAppShell({
           />
         </div>
         <nav className="franchise-mobile-dock" aria-label={n.navHome}>
-          {(mandateReady
-            ? [
-                { key: "home" as const, href: `/${locale}/franchise/accueil${selectedQuery}`, label: n.navHome, Icon: nav.find((item) => item.key === "home")!.icon },
-                { key: "library" as const, href: `/${locale}/franchise/bibliotheque${selectedQuery}`, label: locale === "ar" ? "المحتويات" : "Contenus", Icon: nav.find((item) => item.key === "library")!.icon },
-                { key: "network" as const, href: `/${locale}/franchise/fournisseurs${selectedQuery}`, label: n.navProviders, Icon: nav.find((item) => item.key === "network")!.icon },
-                { key: "requests" as const, href: `/${locale}/franchise/demandes${selectedQuery}`, label: n.navRequests, Icon: nav.find((item) => item.key === "requests")!.icon },
-              ]
-            : [
-                { key: "home" as const, href: `/${locale}/franchise/accueil${selectedQuery}`, label: n.navHome, Icon: nav.find((item) => item.key === "home")!.icon },
-                { key: "perimeter" as const, href: `/${locale}/franchise/perimetre${selectedQuery}`, label: n.navPerimeter, Icon: nav.find((item) => item.key === "perimeter")!.icon },
-                { key: "governance" as const, href: `/${locale}/franchise/gouvernance${selectedQuery}`, label: n.navGovernance, Icon: nav.find((item) => item.key === "governance")!.icon },
-              ]
-          ).map((item) => {
-            const Icon = item.Icon;
-            const dockActive =
-              item.key === "home" ? active === "home"
-                : item.key === "library" ? active === "library" || active === "services" || active === "questionnaires" || active === "rules" || active === "validations"
-                  : item.key === "network" ? active === "network"
-                    : item.key === "perimeter" ? active === "perimeter"
-                      : item.key === "governance" ? active === "governance"
-                        : active === "requests";
+          {nav.filter((item) => (mandateReady ? ["home", "library", "network", "requests"] : ["home", "mandate"]).includes(item.key)).map((item) => {
+            const Icon = item.icon;
             return (
-              <Link key={item.key} href={item.href} data-active={dockActive ? "true" : undefined}>
+              <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
                 <Icon aria-hidden className="size-4" />
                 <span>{item.label}</span>
               </Link>
@@ -207,7 +170,7 @@ export function FranchiseAppShell({
               {nav.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined}>
+                  <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
                     <Icon aria-hidden className="size-4" />
                     {item.label}
                   </Link>
@@ -216,30 +179,24 @@ export function FranchiseAppShell({
             </nav>
           </WorkspaceMobileNav>
         </nav>
-        {title && sceneHero ? (
-          <div className="client-scene-mast">
-            <SpaceSceneHero
-              sceneSrc="/scenes/arch-city.png"
-              title={title}
-              meta={lead}
-              badge={kicker ? <span className="mat-status" data-tone="violet">{kicker}</span> : undefined}
-              actions={actions}
-              priority
-            />
-          </div>
-        ) : title ? (
-          <header className="client-mast">
+        {title ? (
+          <header className="client-mast franchise-mast">
             <div>
               {kicker ? <p className="sr-only">{kicker}</p> : null}
               <h1>{title}</h1>
               {lead ? <p>{lead}</p> : null}
             </div>
-            <div className="client-offer-actions">
-              {actions}
-            </div>
+            {actions ? <div className="client-offer-actions">{actions}</div> : null}
           </header>
         ) : null}
-        <FranchiseMandateSelector locale={locale} mandates={mandates} organizationId={selectedOrganizationId} selectedFranchiseId={selectedFranchiseId} returnPath={currentPath ?? `/${locale}/franchise/${routeByActive[active]}`} />
+        {sectionTabs.length > 0 ? (
+          <nav className="franchise-section-tabs" aria-label={nav.find((item) => item.key === activeSection)?.label}>
+            {sectionTabs.map((tab) => (
+              <Link key={tab.key} href={tab.href} aria-current={tab.key === active ? "page" : undefined}>{tab.label}</Link>
+            ))}
+          </nav>
+        ) : null}
+        <FranchiseMandateSelector locale={locale} mandates={mandates ?? []} organizationId={selectedOrganizationId} selectedFranchiseId={selectedFranchiseId} returnPath={currentPath ?? `/${locale}/franchise/${routeByActive[active]}`} />
         <div className="franchise-page-standard">{children}</div>
       </div>
     </div>

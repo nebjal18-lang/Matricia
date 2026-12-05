@@ -42,7 +42,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
   const historyFilter = query.kind === "complete" || query.kind === "indicative" ? query.kind : "all";
   const historyHref = (kind: string, pageNumber = 1) => `/${locale}/client/diagnostics?${new URLSearchParams({ organizationId: space.selectedOrganizationId, kind, page: String(pageNumber) })}`;
   const client = await getSupabaseServerClient();
-  const intakeResult = await client.from("public_diagnostic_intakes").select("id,organization_id,priorities,created_at").eq("organization_id", space.selectedOrganizationId).order("created_at", { ascending: false }).order("id").range((page - 1) * 20, page * 20);
+  const intakeResult = await client.from("public_diagnostic_intakes").select("id,organization_id,priorities,created_at,projection_version,domain:answers->>domain").eq("organization_id", space.selectedOrganizationId).order("created_at", { ascending: false }).order("id").range((page - 1) * 20, page * 20);
   const intakeIds = (intakeResult.data ?? []).map((intake) => intake.id);
   const promotionResult = intakeIds.length ? await client.from("public_diagnostic_promotions").select("id,intake_id,overall_score,rating").in("intake_id", intakeIds) : { data: [], error: null };
   const promotionIds = (promotionResult.data ?? []).map((promotion) => promotion.id);
@@ -94,7 +94,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
           href: runHref(latest.id),
           status: "completed" as const,
           meta: `${locale === "fr" ? "Score" : "النتيجة"} ${formatExactScore(latest.score)}/100 · ${m.ratings[latest.rating]}`,
-          description: locale === "fr" ? "Analyse versionnée basée sur vos réponses confirmées." : "تحليل بإصدار مبني على إجاباتكم المؤكدة.",
+          description: locale === "fr" ? "Analyse basée sur vos réponses confirmées." : "تحليل مبني على إجاباتكم المؤكدة.",
           scores: (detail?.subscores ?? []).slice(0, 3).map((item, index) => ({
             label: formatDimensionKey(item.key),
             value: `${formatExactScore(item.score)}/100`,
@@ -105,11 +105,11 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
     ...(selectedSession && !["SUBMITTED", "EXPIRED", "ABANDONED"].includes(selectedSession.status)
       ? [{
           id: selectedSession.id,
-          title: locale === "fr" ? "Diagnostic en cours" : "تشخيص جارٍ",
+          title: locale === "fr" ? "Reprendre votre diagnostic" : "استئناف تشخيصكم",
           href: `/${locale}/client/questionnaires?session=${selectedSession.id}${space.selectedOrganizationId ? `&organizationId=${space.selectedOrganizationId}` : ""}`,
           status: "in_progress" as const,
-          meta: locale === "fr" ? "Brouillon enregistré" : "مسودة محفوظة",
-          progressLabel: locale === "fr" ? "Reprendre le questionnaire" : "استئناف الاستبيان",
+          meta: locale === "fr" ? `Brouillon du ${dateFmt.format(new Date(selectedSession.updatedAt))}` : `مسودة بتاريخ ${dateFmt.format(new Date(selectedSession.updatedAt))}`,
+          progressLabel: locale === "fr" ? `${selectedSession.answeredCount} réponse(s) sur ${selectedSession.questionCount}` : `${selectedSession.answeredCount} إجابة من ${selectedSession.questionCount}`,
           progressPct: selectedSession.questionCount ? Math.trunc(selectedSession.answeredCount * 100 / selectedSession.questionCount) : 0,
         }]
       : []),
@@ -147,9 +147,9 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
     }] : []),
   ];
   const resources = [
-    { id: "evolution", title: locale === "fr" ? "Évolution" : "التطور", href: evolutionHref },
-    { id: "solutions", title: locale === "fr" ? "Solutions recommandées" : "حلول موصى بها", href: solutionsHref },
-    { id: "assist", title: locale === "fr" ? "Assistance humaine" : "مساعدة بشرية", href: assistanceHref },
+    { id: "evolution", title: locale === "fr" ? "Évolution de vos scores" : "تطور نتائجكم", description: locale === "fr" ? "Comparez vos bilans dans le temps." : "قارنوا تقييماتكم عبر الزمن.", href: evolutionHref },
+    { id: "solutions", title: locale === "fr" ? "Solutions recommandées" : "حلول موصى بها", description: locale === "fr" ? "Services adaptés à vos priorités." : "خدمات ملائمة لأولوياتكم.", href: solutionsHref },
+    { id: "assist", title: locale === "fr" ? "Parler à un expert" : "التحدث إلى خبير", description: locale === "fr" ? "Un conseiller relit votre bilan avec vous." : "مستشار يراجع تقييمكم معكم.", href: assistanceHref },
   ];
 
   return (
@@ -161,8 +161,11 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
       userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations}
       active="needs"
       kicker={c.kicker}
-      actions={<Link href={questionnaireHref} className="client-cta">{c.startQuestionnaire}</Link>}
+      actions={<Link href={hubCards.find((card) => card.status === "in_progress")?.href ?? questionnaireHref} className="client-cta">{hubCards.some((card) => card.status === "in_progress") ? (locale === "fr" ? "Reprendre le questionnaire" : "استئناف الاستبيان") : c.startQuestionnaire}</Link>}
     >
+      {organizations.length > 0 ? <CompleteForm disclosure={{summary:c.computeAnalysis,initialOpen:!latest}} serviceChoices={serviceChoices} locale={locale} organizations={organizations} questionnaireHref={questionnaireHref} m={m} keyValue={randomUUID()}>
+        {scopeServices.error?<p role="alert">{locale==="fr"?"Les domaines de service sont momentanément indisponibles. Réessayez pour choisir un domaine supplémentaire.":"مجالات الخدمة غير متاحة مؤقتاً. حاولوا مجدداً لاختيار مجال إضافي."}</p>:null}
+      </CompleteForm> : null}
       {questionnaireResult.status === "error" ? <p role="alert" className="client-card">{locale === "fr" ? "La reprise du questionnaire est indisponible. Réessayez avant de créer un nouveau brouillon." : "استئناف الاستبيان غير متاح. حاولوا مجدداً قبل إنشاء مسودة جديدة."} <Link href={historyHref(historyFilter, page)}>{locale === "fr" ? "Réessayer" : "إعادة المحاولة"}</Link></p> : null}
       <MesDiagnosticsHub
         locale={locale}
@@ -171,14 +174,14 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
         historyFailed={historyResult.status === "error"}
         questionnaireHref={questionnaireHref}
         indicativeCount={intakeResult.error ? 0 : (intakeResult.data?.length ?? 0)}
-        indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
+        indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, projectionVersion: intake.projection_version, domain: intake.domain ?? null, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
         cards={hubCards.length ? hubCards : [{
           id: "start",
           title: locale === "fr" ? "Commencer un diagnostic" : "بدء تشخيص",
           href: questionnaireHref,
           status: "draft",
-          meta: locale === "fr" ? "Questionnaire versionné" : "استبيان بإصدار",
-          description: locale === "fr" ? "Lancez le questionnaire pour obtenir une analyse explicable, puis consultez l’historique ici." : "ابدؤوا الاستبيان للحصول على تحليل قابل للتفسير، ثم راجعوا السجل هنا.",
+          meta: locale === "fr" ? "Aucun diagnostic encore" : "لا تشخيص بعد",
+          description: locale === "fr" ? "Répondez au questionnaire pour obtenir vos priorités et recommandations." : "أجيبوا عن الاستبيان للحصول على أولوياتكم وتوصياتكم.",
         }]}
         history={history}
         todos={todos}
@@ -187,10 +190,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
       />
       {historyResult.status === "error" ? <p role="alert">{locale === "fr" ? "Historique indisponible. Réessayez." : "السجل غير متاح. حاولوا مجدداً."}</p> : null}
       <nav className="flex gap-4" aria-label={locale === "fr" ? "Pages de l’historique des diagnostics" : "صفحات سجل التشخيص"}>{page > 1 ? <Link href={historyHref(historyFilter, page - 1)}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}{((historyFilter !== "indicative" && historyRuns.length > 20) || (historyFilter !== "complete" && (intakeResult.data?.length ?? 0) > 20)) ? <Link href={historyHref(historyFilter, page + 1)}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}</nav>
-      <CompleteForm disclosure={{summary:c.computeAnalysis,initialOpen:organizations.length>0&&!latest}} serviceChoices={serviceChoices} locale={locale} organizations={organizations} questionnaireHref={questionnaireHref} m={m} keyValue={randomUUID()}>
-        {scopeServices.error?<p role="alert">{locale==="fr"?"Les périmètres de service sont momentanément indisponibles. L’analyse peut suivre les règles publiées ; réessayez pour choisir un contexte supplémentaire.":"نطاقات الخدمة غير متاحة مؤقتاً. يمكن للتحليل اتباع القواعد المنشورة؛ حاولوا مجدداً لاختيار سياق إضافي."}</p>:null}
-        <DiagnosticTools locale={locale} query={space.selectedQuery} m={diagnosticToolMessages[locale]} />
-      </CompleteForm>
+      <DiagnosticTools locale={locale} query={space.selectedQuery} m={diagnosticToolMessages[locale]} />
 
     </ClientAppShell>
   );

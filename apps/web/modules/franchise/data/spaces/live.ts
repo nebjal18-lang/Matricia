@@ -1,3 +1,5 @@
+import { franchiseQualityMeta } from "@/modules/franchise/data/spaces/severity-label";
+import { franchiseMandateCapabilities } from "@/modules/franchise/data/spaces/mandate-capabilities";
 import { networkStateLabel } from "@/modules/franchise/data/network/filters";
 import { franchiseInvitationLabel } from "@/modules/franchise/data/network/invitation-label";
 import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
@@ -141,7 +143,7 @@ export function buildFranchiseSpaceBoard(input: {
   const mandates = (input.governance?.franchises ?? []).flatMap((item) => item.mandateVersions.map((mandate) => ({
     id: mandate.id,
     title: `${c.liveMandate} v${mandate.version}`,
-    type: item.libraryCode,
+    type: (locale === "ar" ? item.libraryNameAr : item.libraryNameFr) ?? c.liveMandate,
     status: mandate.status,
   })));
   const providerByOrganization=new Map((input.operations?.providerDossiers??[]).map(dossier=>[dossier.organizationId,dossier]));
@@ -492,7 +494,7 @@ export function buildFranchiseSpaceBoard(input: {
     id: item.id,
     title: locale === "ar" ? item.titleAr : item.titleFr,
     status: item.status,
-    meta: [item.severity, item.code, item.blocking ? "BLOCKING" : null].filter(Boolean).join(" · "),
+    meta: franchiseQualityMeta({ severity: item.severity, blocking: item.blocking }, locale),
     href: `/${locale}/franchise/qualite/anomalies${q}`,
     tone: item.severity === "CRITICAL" || item.severity === "HIGH" ? "peach" as const : "violet" as const,
   }));
@@ -563,7 +565,7 @@ export function buildFranchiseSpaceBoard(input: {
         id: item.id,
         title: locale === "ar" ? item.titleAr : item.titleFr,
         status: item.status,
-        meta: item.code ? `${item.severity} · ${item.code}` : item.severity,
+        meta: franchiseQualityMeta({ severity: item.severity }, locale),
         href: `/${locale}/franchise/qualite/risques${q}`,
         tone: "peach" as const,
       })),
@@ -598,6 +600,8 @@ export function buildFranchiseSpaceBoard(input: {
     quality[0] ? { id: "t-qual", title: c.toExamine, detail: quality[0].title, href: `/${locale}/franchise/qualite${q}`, tone: "mint" as const } : null,
     followups[0] ? { id: "t-fol", title: c.due, detail: followups[0].title, href: `/${locale}/franchise/relances${q}`, tone: "violet" as const } : null,
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const mandateStatus = input.governance?.franchises[0]?.status ?? (franchise ? "ACTIVE" : empty.perimeter.status);
+  const mandateRights = franchiseMandateCapabilities({ locale, status: mandateStatus, mandateCode: franchise && "operatorCode" in franchise ? String(franchise.operatorCode) : null, canWrite: Boolean(input.crm?.canWrite) });
   const live: FranchiseSpaceBoardData = {
     ...empty,
     providerDossiers:input.operations?.providerDossiers??[],
@@ -617,9 +621,11 @@ export function buildFranchiseSpaceBoard(input: {
           : input.governance?.franchises[0]?.libraryNameFr)
         ?? input.governance?.franchises[0]?.libraryCode
         ?? empty.perimeter.domains,
-      mandate: franchise && "operatorCode" in franchise ? franchise.operatorCode : empty.perimeter.mandate,
-      status: input.governance?.franchises[0]?.status ?? (franchise ? "ACTIVE" : empty.perimeter.status),
+      mandate: mandateRights.mandateLabel,
+      status: mandateStatus,
     },
+    canDo: mandateRights.canDo,
+    needsValidation: mandateRights.needsValidation,
     franchiseId:franchise?.id??null,
     permissions:input.operations?.permissions??empty.permissions,
     canWrite: Boolean(input.crm?.canWrite),

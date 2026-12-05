@@ -9,11 +9,18 @@ const dashboard:QuestionnaireDashboard={organizations:[{id,name:"Entreprise déc
 describe("Provider questionnaire route and role presentation",()=>{
  it.each(["fr","ar"]as const)("retains Provider tenant/session context in %s",locale=>{
   const html=renderToStaticMarkup(<ProviderQuestionnairePanel locale={locale}dashboard={dashboard}canEdit={true}identities={{start:key,submit:key,answers:{}}}/>);
-  expect(html).toContain(`/${locale}/sous-traitant/questionnaires?session=${id}&amp;organizationId=${id}`);
+  expect(html).toContain(`/${locale}/sous-traitant/qualification?session=${id}&amp;organizationId=${id}`);
   expect(html).not.toContain("/client/questionnaires");expect(html).toContain('name="questionnaireVersionId"');
  });
  it("keeps reader navigation available without offering evidence mutations",()=>{
   const html=renderToStaticMarkup(<ProviderQuestionnairePanel locale="fr"dashboard={dashboard}canEdit={false}identities={{start:key,submit:key,answers:{}}}/>);
-  expect(html).toContain("consulter les questionnaires");expect(html).toContain(`/fr/sous-traitant/questionnaires?session=${id}`);expect(html).not.toContain('name="questionnaireVersionId"');
+  expect(html).toContain("consulter les questionnaires");expect(html).toContain(`/fr/sous-traitant/qualification?session=${id}`);expect(html).not.toContain('name="questionnaireVersionId"');
+ });
+});
+describe("Provider questionnaire without published questionnaire",()=>{
+ it.each(["fr","ar"]as const)("shows a single line in %s",locale=>{
+  const html=renderToStaticMarkup(<ProviderQuestionnairePanel locale={locale}dashboard={{...dashboard,questionnaires:[],sessions:[]}}canEdit={true}identities={{start:key,submit:key,answers:{}}}/>);
+  expect(html).toContain(locale==="fr"?"Aucun questionnaire requis pour vos services à ce jour.":"لا يوجد استبيان مطلوب لخدماتكم حالياً.");
+  expect(html).not.toContain("référentiel");expect(html).not.toContain("<form");
  });
 });

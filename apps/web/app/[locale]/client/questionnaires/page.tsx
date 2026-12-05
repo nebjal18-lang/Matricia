@@ -43,7 +43,7 @@ export default async function ClientQuestionnairesPage({ params, searchParams }:
       <main className="client-page space-y-6">
         <div className="diag-conn">
           <div className="diag-conn-progress-bar" aria-hidden="true">
-            <span>{locale === "fr" ? "Questionnaire versionné" : "استبيان بإصدار"}</span>
+            <span>{locale === "fr" ? "Questionnaire" : "استبيان"}</span>
             <span>{locale === "fr" ? "Autosauvegarde active" : "حفظ تلقائي نشط"}</span>
             <span>{locale === "fr" ? "Méthodologie versionnée" : "منهجية بإصدار"}</span>
           </div>

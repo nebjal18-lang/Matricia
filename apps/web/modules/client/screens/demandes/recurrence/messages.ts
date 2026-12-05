@@ -11,7 +11,7 @@ const fr = {
   trialExpiredBlock: "L’essai de 30 jours est terminé. L’historique est conservé. Une offre Gold réactive le clonage et la génération de nouveaux brouillons.",
   expiredDocumentBlock: "Un document de conformité est expiré. Les plans existants restent visibles. Mettez à jour le document avant de cloner ou de générer un cycle.",
   reactivateGold: "Réactiver avec Gold",
-  cadences: { MONTHLY: "Mensuelle", QUARTERLY: "Trimestrielle", ANNUALLY: "Annuelle" }, statuses: { ACTIVE: "Actif", PAUSED: "En pause", ENDED: "Terminé" }, requestStatuses: { DRAFT: "Brouillon", INFORMATION_REQUIRED: "Informations requises", READY: "Prête", MATCHING: "Matching", RFQ_OPEN: "Consultation ouverte", QUOTES_RECEIVED: "Devis reçus", CLIENT_REVIEW: "Revue client", PROVIDER_SELECTED: "Prestataire sélectionné", CONTRACT_PENDING: "Contrat en préparation", CONTRACTED: "Contractée", CANCELLED: "Annulée", EXPIRED: "Expirée", NO_PROVIDER_AVAILABLE: "Aucun prestataire" },
+  cadences: { MONTHLY: "Mensuelle", QUARTERLY: "Trimestrielle", ANNUALLY: "Annuelle" }, statuses: { ACTIVE: "Actif", PAUSED: "En pause", ENDED: "Terminé" }, requestStatuses: { DRAFT: "Brouillon", INFORMATION_REQUIRED: "Informations requises", READY: "Prête", MATCHING:"En consultation", RFQ_OPEN: "Consultation ouverte", QUOTES_RECEIVED: "Devis reçus", CLIENT_REVIEW: "Revue client", PROVIDER_SELECTED: "Prestataire sélectionné", CONTRACT_PENDING: "Contrat en préparation", CONTRACTED: "Contractée", CANCELLED: "Annulée", EXPIRED: "Expirée", NO_PROVIDER_AVAILABLE: "Aucun prestataire" },
 } as const;
 
 const ar = {
@@ -26,7 +26,7 @@ const ar = {
   trialExpiredBlock: "انتهت تجربة الثلاثين يوماً. يُحتفظ بالسجل. تعيد عرض Gold استنساخ الطلبات وإنشاء الدورات.",
   expiredDocumentBlock: "وثيقة امتثال منتهية. تبقى الخطط ظاهرة. حدّث الوثيقة قبل الاستنساخ أو إنشاء دورة.",
   reactivateGold: "إعادة التفعيل بعرض Gold",
-  cadences: { MONTHLY: "شهري", QUARTERLY: "ربع سنوي", ANNUALLY: "سنوي" }, statuses: { ACTIVE: "نشطة", PAUSED: "متوقفة مؤقتاً", ENDED: "منتهية" }, requestStatuses: { DRAFT: "مسودة", INFORMATION_REQUIRED: "معلومات مطلوبة", READY: "جاهز", MATCHING: "مطابقة", RFQ_OPEN: "طلب العروض مفتوح", QUOTES_RECEIVED: "عروض مستلمة", CLIENT_REVIEW: "مراجعة العميل", PROVIDER_SELECTED: "تم اختيار مقدم الخدمة", CONTRACT_PENDING: "العقد قيد الإعداد", CONTRACTED: "متعاقد", CANCELLED: "ملغى", EXPIRED: "منتهي", NO_PROVIDER_AVAILABLE: "لا يوجد مقدم خدمة" },
+  cadences: { MONTHLY: "شهري", QUARTERLY: "ربع سنوي", ANNUALLY: "سنوي" }, statuses: { ACTIVE: "نشطة", PAUSED: "متوقفة مؤقتاً", ENDED: "منتهية" }, requestStatuses: { DRAFT: "مسودة", INFORMATION_REQUIRED: "معلومات مطلوبة", READY: "جاهز", MATCHING:"قيد الاستشارة", RFQ_OPEN: "طلب العروض مفتوح", QUOTES_RECEIVED: "عروض مستلمة", CLIENT_REVIEW: "مراجعة العميل", PROVIDER_SELECTED: "تم اختيار مقدم الخدمة", CONTRACT_PENDING: "العقد قيد الإعداد", CONTRACTED: "متعاقد", CANCELLED: "ملغى", EXPIRED: "منتهي", NO_PROVIDER_AVAILABLE: "لا يوجد مقدم خدمة" },
 } as const;
 
 export type ClientRecurringMessages = { [K in Exclude<keyof typeof fr, "cadences" | "statuses" | "requestStatuses">]: string } & { cadences: Record<keyof typeof fr.cadences, string>; statuses: Record<keyof typeof fr.statuses, string>; requestStatuses: Record<keyof typeof fr.requestStatuses, string> };

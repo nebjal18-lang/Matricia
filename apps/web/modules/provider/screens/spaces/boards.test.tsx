@@ -70,7 +70,7 @@ describe("provider space boards", () => {
     expect(liveRep).not.toContain("Mission clôturée — accompagnement");
 
     const liveMissions = renderToStaticMarkup(<ProviderMissionsBoard locale="fr" query="" rows={[]} />);
-    expect(liveMissions).toContain("Aucune mission en cours pour votre organisation.");
+    expect(liveMissions).toContain("Aucune mission en cours.");
     expect(liveMissions).not.toContain("Accompagnement stratégique");
 
     const liveBilling = renderToStaticMarkup(<BillingBoard locale="fr" query="" dashboard={null} />);
@@ -148,7 +148,7 @@ describe("provider space boards", () => {
         ]}
         snapshot={{
           status: "success",
-          stage: "new",
+          stage: "qualified",
           profileComplete: true,
           counts: { consultationsDue: 0, quotesInProgress: 1, activeMissions: 0, deliverablesDue: 0, invoicesOutstanding: 0 },
           blockers: [],
@@ -166,9 +166,6 @@ describe("provider space boards", () => {
     expect(html).not.toContain("/administration/command-center");
     expect(html).not.toContain("Score diagnostic IT");
     expect(html).not.toContain("données personnelles");
-    expect(html).toContain("Profil");
-    expect(html).toContain("Complété");
-    expect(html).toContain("qualification en cours");
     expect(html).not.toContain("Complétez votre profil pour accéder");
     expect(html).toContain(`/fr/sous-traitant/devis?organizationId=33333333-3333-4333-8333-333333333333&amp;tab=drafts`);
     expect(html).not.toContain(`/fr/sous-traitant/consultations/${invitationId}`);

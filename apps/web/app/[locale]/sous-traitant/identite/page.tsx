@@ -11,6 +11,7 @@ import { ProviderIdentitySubmitForm } from "@/modules/provider/screens/identity/
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -64,7 +65,7 @@ export default async function ProviderIdentityPage({
       selectedQuery={queryString}
       selectedOrganizationId={space.selectedOrganizationId}
       userEmail={space.userEmail}
-      active="company"
+      active="qualify"
       languagePath={route}
       title={m.title}
       lead={m.lead}
@@ -74,7 +75,7 @@ export default async function ProviderIdentityPage({
       ) : (
         <div className="client-stack">
           <header className="client-card mat-hero" data-tone="mint">
-            <h2>{data.legal_name}</h2>
+            <h2>{organizationDisplayName(data.legal_name)}</h2>
             <p>{m.privacy}</p>
             <div className="mat-status-row" role="status">
               <span
@@ -92,9 +93,6 @@ export default async function ProviderIdentityPage({
                   : data.submission?.profile_version === data.profile_version
                     ? m.sent
                     : m.draft}
-              </span>
-              <span className="admin-status" data-tone="violet">
-                {m.version} {data.profile_version || m.noProfile}
               </span>
               {data.ice ? (
                 <span className="admin-status" data-tone="neutral" dir="ltr">
@@ -156,6 +154,8 @@ export default async function ProviderIdentityPage({
                 profile={data.profile}
                 messages={{
                   ...profileCopy,
+                  save: locale === "ar" ? "حفظ" : "Enregistrer",
+                  profileDescription: locale === "ar" ? "يُحفظ كل تعديل مع سجله." : "Chaque modification est enregistrée avec son historique.",
                   profileErrors: { ...profileCopy.profileErrors, generic: m.saveError },
                 }}
                 saveAction={saveProviderLegalProfile}

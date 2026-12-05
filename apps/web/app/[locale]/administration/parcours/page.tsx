@@ -52,7 +52,7 @@ export default async function AdminParcoursHubPage({
       <section className="admin-panel space-y-4" data-tone="mint" aria-labelledby="parcours-film-title">
         <div className="admin-section-head">
           <div>
-            <h2 id="parcours-film-title">{locale === "ar" ? "فيلم العمل 1 إلى 11" : "Film métier 1 → 11"}</h2>
+            <h2 id="parcours-film-title">{locale === "ar" ? "المسار التجاري من 1 إلى 11" : "Parcours commercial, étapes 1 à 11"}</h2>
             <p>
               {locale === "ar"
                 ? "اتبعوا الترتيب: تجهيز المنصة، اعتماد الامتياز، الشبكة والتسجيل، التأكيد، ثم التجارة حتى المال."
@@ -60,7 +60,7 @@ export default async function AdminParcoursHubPage({
             </p>
           </div>
         </div>
-        <nav className="client-tabs" aria-label={locale === "ar" ? "خطوات الفيلم" : "Étapes du film"}>
+        <nav className="client-tabs" aria-label={locale === "ar" ? "خطوات المسار" : "Étapes du parcours"}>
           {chain.map((step) => (
             <Link key={step.id} href={`/${locale}/administration/${step.hrefSuffix}${q}`}>
               {step.label}

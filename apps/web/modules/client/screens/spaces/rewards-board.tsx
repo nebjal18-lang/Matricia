@@ -120,17 +120,11 @@ export function RewardsBoard({
               <div><small>{locale === "ar" ? "العائد" : "Rendement"}</small><span dir="ltr">{formatBps(snapshot.roi_basis_points)} %</span></div>
               <div><small>{c.calcMethod}</small><span>{locale === "ar" ? `منهج ${snapshot.formula_version}` : `Méthode ${snapshot.formula_version}`}</span></div>
             </dl>
-          ) : <p>{locale === "ar" ? "يُحتسب العائد بعد اعتماد قاعدة قياس." : "Le ROI s’affiche après validation d’une base de mesure."}</p>}
+          ) : <p>{locale === "ar" ? "يُحتسب العائد بعد اعتماد قاعدة قياس." : "Le gain obtenu s’affiche dès que vos premiers résultats sont validés."}</p>}
           <p className="client-access-note">{c.dataSources}</p>
           <HashAwareLink href="#roi" className="client-ghost-link">{c.calcMethod}</HashAwareLink>
         </article>
       </section>
-      <article className="client-quote-banner">
-        <div>
-          <h2>{c.togetherFurther}</h2>
-          <p>{c.togetherLead}</p>
-        </div>
-      </article>
       <div id="regles">{children}</div>
     </main>
   );

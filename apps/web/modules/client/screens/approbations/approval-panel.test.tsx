@@ -30,7 +30,8 @@ describe("ClientApprovalsPanel", () => {
     expect(html).toContain("Dossier métier");
     expect(html).not.toContain("22222222-2222-4222-8222-222222222222");
     expect(html).toContain("name=\"decision\"");
-    expect(html).toContain("AAL2");
+    expect(html).toContain("deux étapes");
+    expect(html).not.toContain("AAL2");
   });
 
   it.each(["fr", "ar"] as const)("distinguishes an incident from no requests in %s", (locale) => {

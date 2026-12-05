@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
+import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
+import { computeProviderQualificationProgress, type ProviderPartnerContractState } from "@/modules/provider/data/qualification/progress";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
@@ -23,8 +25,11 @@ export default async function ProviderPartnerContractPage({
   const contextState = providerContextReadState(space, query.organizationId);
   const ar = locale === "ar";
   const copy = ar
-    ? { title: "عقد الشراكة Matricia", lead: "يجب أن يكون العقد سارياً قبل استلام استشارات جديدة.", status: "حالة العقد", proofs: "نسخ مودعة", empty: "لا نسخة عقد مودعة في الملف.", add: "إيداع إثبات", note: "التوقيع يُسجَّل بقرار إداري. لا تُختلق وثيقة هنا.", error: "تعذر تحميل العقد." }
-    : { title: "Contrat partenaire Matricia", lead: "Le contrat doit être valide avant de recevoir de nouvelles consultations.", status: "Statut du contrat", proofs: "Versions déposées", empty: "Aucune version de contrat n’est déposée dans le dossier.", add: "Déposer une preuve", note: "La signature est enregistrée par une décision administrative. Aucun document n’est inventé ici.", error: "Impossible de charger le contrat." };
+    ? { title: "عقد الشراكة مع ماتريسيا", lead: "يحدد عقد الشراكة شروط عملكم مع ماتريسيا.", status: "حالة العقد", proofs: "العقد الموقع", empty: "لم يتم إيداع العقد الموقع بعد.", add: "إيداع العقد الموقع", contact: "التواصل مع ماتريسيا للتوقيع", error: "تعذر تحميل العقد." }
+    : { title: "Contrat partenaire Matricia", lead: "Le contrat partenaire fixe les conditions de votre collaboration avec Matricia.", status: "Statut du contrat", proofs: "Contrat signé", empty: "Le contrat signé n’est pas encore déposé.", add: "Déposer le contrat signé", contact: "Contacter Matricia pour signer", error: "Impossible de charger le contrat." };
+  const effect: Record<ProviderPartnerContractState, string> = ar
+    ? { signed: "العقد ساري. تتلقون الاستشارات المتوافقة مع خدماتكم.", pending: "التوقيع قيد المعالجة لدى ماتريسيا.", to_sign: "بدون عقد موقع، لا تتلقون استشارات.", required_for_new: "تستمر مهامكم الجارية. وقعوا العقد لتلقي استشارات جديدة.", expired: "انتهى العقد. جددوه لتلقي استشارات جديدة." }
+    : { signed: "Le contrat est en vigueur. Vous recevez les consultations compatibles avec vos services.", pending: "La signature est en cours de traitement par Matricia.", to_sign: "Sans contrat signé, vous ne recevez pas de consultations.", required_for_new: "Vos missions en cours continuent. Signez le contrat pour recevoir de nouvelles consultations.", expired: "Le contrat a expiré. Renouvelez-le pour recevoir de nouvelles consultations." };
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={copy.title} lead={copy.lead}>
@@ -36,7 +41,7 @@ export default async function ProviderPartnerContractPage({
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/entreprise/contrat` }));
   if (result.status === "error") {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={copy.title} lead={copy.lead} kicker={copy.error}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={copy.title} lead={copy.lead}>
         <ProviderReadState locale={locale} state={result.reason === "NO_PROVIDER_ORGANIZATION" ? "no-organization" : "unavailable"} retryHref={`/${locale}/sous-traitant/entreprise/contrat${space.selectedQuery}`} reason={result.reason} />
       </ProviderAppShell>
     );
@@ -44,6 +49,18 @@ export default async function ProviderPartnerContractPage({
   const profile = result.dashboard.profile;
   const proofs = result.dashboard.documents.filter((item) => item.kind === "PARTNER_CONTRACT");
   const status = profile?.partnerContractStatus ?? "NOT_SIGNED";
+  const missions = await loadProviderMissions(locale, result.dashboard.organizationId);
+  const activeMissions = missions.status === "success" ? missions.dashboard.missions.filter((mission) => !["COMPLETED", "CANCELLED", "CLOSED"].includes(mission.status)).length : 0;
+  const state = computeProviderQualificationProgress({
+    profileExists: profile !== null,
+    overallStatus: profile?.overallStatus ?? null,
+    serviceCount: result.dashboard.services.length,
+    documentCount: result.dashboard.documents.length,
+    capacityDeclared: false,
+    questionnaire: null,
+    partnerContractStatus: status,
+    activeMissions,
+  }).partnerContract;
 
   return (
     <ProviderAppShell
@@ -54,15 +71,14 @@ export default async function ProviderPartnerContractPage({
       active="company"
       title={copy.title}
       lead={copy.lead}
-      kicker={getProviderStatusLabel(locale, status)}
     >
       <main className="client-page provider-partner-contract">
         <section className="client-board client-board-compare">
           <article className="client-card">
             <header><h2>{copy.status}</h2></header>
             <p className="client-status-chip" data-tone={status === "SIGNED" || status === "ACTIVE" ? "mint" : "peach"}>{getProviderStatusLabel(locale, status)}</p>
-            <p>{result.dashboard.organizationName}</p>
-            <p className="client-access-note">{copy.note}</p>
+            <p>{effect[state]}</p>
+            {state !== "signed" && state !== "pending" ? <Link href={`/${locale}/sous-traitant/messages${space.selectedQuery}`} className="client-cta">{copy.contact}</Link> : null}
           </article>
           <article className="client-card">
             <header className="client-priority-head">
@@ -74,7 +90,7 @@ export default async function ProviderPartnerContractPage({
                 {proofs.map((document) => (
                   <li key={document.id}>
                     <span>
-                      <strong>{document.code}</strong>
+                      <strong>{copy.proofs}</strong>
                       <small>{getProviderStatusLabel(locale, document.status)}{document.expiresOn ? ` · ${document.expiresOn}` : ""}</small>
                     </span>
                   </li>
