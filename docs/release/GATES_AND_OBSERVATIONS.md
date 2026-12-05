@@ -22,7 +22,7 @@
 | `pnpm release:checks -- <checks>` | Exécute lint/types/unit/integration/database/build demandés, compte les assertions, écrit des résumés liés au SHA | Ces six contrôles ne couvrent pas les seize gates de livraison |
 | `pnpm release:prepare` | Crée un manifeste vierge, sans succès ni signature préremplis | Ne délivre aucune autorisation |
 | `pnpm release:structure` | Structure du dossier de livraison | Explicitement sans autorisation de livraison |
-| `pnpm release:validate` | Manifeste complet, SHA courant, sources propres, preuves hachées et approbations | Doit échouer tant que les conditions externes ou signatures manquent |
+| `pnpm release:validate` | Manifeste complet, SHA courant, sources propres, preuves hachées et approbations ; 26 rapports `GM-01` à `GM-26` distincts, vérifiés en staging sur le candidat et visés par un réviseur indépendant | Doit échouer tant qu'un scénario, une condition externe ou une signature manque |
 
 Le workflow CI courant exécute qualité/build, une base locale éphémère distincte et le navigateur public. Le workflow manuel protégé `staging-acceptance.yml` exige les liaisons d'un projet staging vérifié puis exécute les recettes authentifiées ; il ne lance pas automatiquement toutes les performances, la restauration et les validations fournisseurs.
 

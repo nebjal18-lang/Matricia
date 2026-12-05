@@ -87,14 +87,24 @@ export default async function CatalogueReleaseAdministrationPage({ params, searc
       </div>
 
       {result.status === "error" ? (
-        <Alert variant="destructive">
-          <AlertTitle>{messages.unavailable}</AlertTitle>
-          <AlertDescription><a href={catalogueHref} className={cn(buttonVariants({ variant: "outline" }), "mt-2 min-h-11")}>{messages.retry}</a></AlertDescription>
-        </Alert>
+        <div id="domaines" tabIndex={-1} className="scroll-mt-24">
+          <Alert variant="destructive">
+            <AlertTitle>
+              {result.reason === "FORBIDDEN"
+                ? messages.forbiddenLoad
+                : result.reason === "INVALID_INPUT" || result.reason === "INVALID_RESPONSE"
+                  ? messages.invalidContext
+                  : messages.unavailable}
+            </AlertTitle>
+            <AlertDescription>
+              <a href={catalogueHref} className={cn(buttonVariants({ variant: "outline" }), "mt-2 min-h-11")}>{messages.retry}</a>
+            </AlertDescription>
+          </Alert>
+        </div>
       ) : (
         <>
           {ready && selectedLibrary && selectedService ? (
-            <details id="domaines" className="client-card scroll-mt-24 p-4">
+            <details id="domaines" tabIndex={-1} className="client-card scroll-mt-24 p-4">
               <summary className="min-h-11 cursor-pointer font-semibold">
                 {presentCatalogEntityLabel(locale, selectedLibrary)} · {presentCatalogEntityLabel(locale, selectedService)}
               </summary>
@@ -124,7 +134,7 @@ export default async function CatalogueReleaseAdministrationPage({ params, searc
               </div>
             </details>
           ) : (
-          <Card id="domaines" className="scroll-mt-24 data-[catalog-focus=true]:ring-2 data-[catalog-focus=true]:ring-ring">
+          <Card id="domaines" tabIndex={-1} className="scroll-mt-24 data-[catalog-focus=true]:ring-2 data-[catalog-focus=true]:ring-ring">
             <CardHeader>
               <CardTitle><h2>{messages.selection}</h2></CardTitle>
               <p className="text-sm text-muted-foreground">{c.catalogSelectContext}</p>

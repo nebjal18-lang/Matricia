@@ -151,7 +151,7 @@ export function SecurityBoard({
             <Link href={`/${locale}/organisation/roles${query}`} className="client-text-link">{c.seeAllMembers}</Link>
           </header>
           {members.length === 0 ? <p>{organizationName ?? c.emptyPeople}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" aria-label={c.people} tabIndex={0}>
               <table className="client-space-table">
                 <thead>
                   <tr>

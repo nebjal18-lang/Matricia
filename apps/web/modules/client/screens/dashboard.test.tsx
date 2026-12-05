@@ -105,6 +105,7 @@ describe("ClientDashboardHome", () => {
     expect(html).toContain("Faire mon prédiagnostic");
     expect(html).toContain("Abonnement GOLD");
     expect(html).toContain("Bilan &amp; priorités");
+    expect(html).toContain("Ouvrir le menu");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toContain("Comparer ce qui compte");
     expect(html).not.toContain("Le Maroc avance avec ses entreprises");

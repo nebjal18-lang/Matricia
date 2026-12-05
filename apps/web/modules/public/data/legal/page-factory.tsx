@@ -1,4 +1,4 @@
-import { legalPublication } from "./publication";
+import { loadLegalPublication } from "./publication-loader";
 import { legalPublicationLabel } from "./publication-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,7 +20,7 @@ export function createLegalPage(documentId: LegalDocumentId) {
     const { locale } = await params;
     if (!isLocale(locale)) notFound();
     const doc = getLegalDocument(locale, documentId);
-    const publication = legalPublication();
+    const publication = await loadLegalPublication();
     const identity = publication.values;
     const siblings = [
       { id: "mentions" as const, href: `/${locale}/mentions-legales` },
@@ -63,8 +63,8 @@ export function createLegalPage(documentId: LegalDocumentId) {
             <p className="mt-6 text-lg leading-8 text-slate-600">{doc.description}</p>
             {!publication.ready ? <section role="status" aria-labelledby="publication-status" className="mt-6 rounded-lg border p-4">
               <h2 id="publication-status" className="text-lg font-semibold">{locale === "fr" ? "Publication définitive en attente" : "النشر النهائي قيد الاستكمال"}</h2>
-              <p className="mt-2">{locale === "fr" ? "Les informations ci-dessous restent à fournir ou à valider par l’éditeur. Les informations disponibles sont provisoires et ne constituent pas une validation juridique. Contactez-nous avant tout engagement contractuel." : "ما زال على الناشر تقديم المعلومات التالية أو اعتمادها. المعلومات المتاحة مؤقتة ولا تعني اعتماداً قانونياً. تواصلوا معنا قبل أي التزام تعاقدي."}</p>
-              <ul className="mt-3 list-disc space-y-1 ps-5">{publication.missing.map(field => <li key={field}>{legalPublicationLabel(locale, field)}</li>)}</ul>
+              {publication.sample ? <p className="mt-2">{locale === "fr" ? "Certaines informations de l’éditeur affichées sur cette page sont des exemples fictifs, en attente des informations définitives validées par l’éditeur. Elles ne constituent pas une validation juridique. Contactez-nous avant tout engagement contractuel." : "بعض معلومات الناشر المعروضة في هذه الصفحة أمثلة غير حقيقية في انتظار المعلومات النهائية التي يعتمدها الناشر، ولا تعني اعتماداً قانونياً. تواصلوا معنا قبل أي التزام تعاقدي."}</p> : <p className="mt-2">{locale === "fr" ? "Les informations ci-dessous restent à fournir ou à valider par l’éditeur. Les informations disponibles sont provisoires et ne constituent pas une validation juridique. Contactez-nous avant tout engagement contractuel." : "ما زال على الناشر تقديم المعلومات التالية أو اعتمادها. المعلومات المتاحة مؤقتة ولا تعني اعتماداً قانونياً. تواصلوا معنا قبل أي التزام تعاقدي."}</p>}
+              {publication.missing.length ? <ul className="mt-3 list-disc space-y-1 ps-5">{publication.missing.map(field => <li key={field}>{legalPublicationLabel(locale, field)}</li>)}</ul> : null}
               <Link href={`/${locale}/contact`} className="mt-3 inline-flex min-h-11 items-center font-semibold underline">{locale === "fr" ? "Demander les informations à l’éditeur" : "طلب المعلومات من الناشر"}</Link>
             </section> : null}
             {documentId === "mentions" && [identity.LEGAL_ENTITY_NAME, identity.LEGAL_ENTITY_FORM, identity.LEGAL_ENTITY_ADDRESS, identity.LEGAL_REGISTRATION_ID, identity.LEGAL_PUBLICATION_DIRECTOR, identity.LEGAL_HOST_NAME, identity.LEGAL_HOST_ADDRESS, identity.LEGAL_PRIVACY_EMAIL].some(Boolean) ? <dl className="mt-6 grid gap-3">{([

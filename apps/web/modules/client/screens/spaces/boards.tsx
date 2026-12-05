@@ -151,10 +151,12 @@ export function DiagnosticsBoard({
           ) : null}
           {priorities.length === 0 ? (
             <div className="client-offer-actions">
+              <p role="status">{hasSubmittedAssessment ? (locale === "ar" ? "لا يوجد تشخيص كامل على هذه الصفحة بعد. احسبوا الصحة العامة أو راجعوا بياناً مسجلاً." : "Aucun diagnostic complet sur cette page. Calculez la santé globale ou consultez un bilan enregistré.") : c.diagEmptyLead}</p>
               <Cta href={questionnaireHref} soft>
-                {c.startQuestionnaire}
+                {hasSubmittedAssessment ? c.continue : c.startQuestionnaire}
               </Cta>
               {hasSubmittedAssessment ? <Cta href={computeHref}>{c.computeAnalysis}</Cta> : null}
+              {shownRuns.length > 0 ? <Cta href={shownRuns[0]!.href} soft>{c.resume}</Cta> : null}
             </div>
           ) : (
             priorities.map((row, index) => {
@@ -348,7 +350,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
         {kpis.map((kpi) => (
           <Link key={kpi.id} href={kpi.href} className="client-card client-insight">
             <span className="client-feed-icon" data-tone={kpi.tone}><FileText className="size-4" aria-hidden /></span>
-            <div><h3>{kpi.title}{kpi.id !== "k3" ? <small className="block">{locale === "fr" ? "Sur cette page" : "في هذه الصفحة"}</small> : null}</h3><p>{kpi.detail}</p></div>
+            <div><h3>{kpi.title}{kpi.id !== "k3" && (searchQuery || statusFilter) ? <small className="block">{locale === "fr" ? "Résultat filtré" : "نتيجة مُصفّاة"}</small> : null}</h3><p>{kpi.detail}</p></div>
             <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
           </Link>
         ))}
@@ -380,7 +382,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
               <Link href={`/${locale}/client/demandes/nouvelle${query}`} className="client-cta">{locale === "ar" ? "وصف احتياج" : "Décrire un besoin"}</Link>
             </div>
           ) : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.allRequests}>
               <table className="client-space-table">
                 <thead><tr><th>{c.need}</th><th>{c.status}</th><th>{c.lastAction}</th><th>{c.nextStep}</th><th /></tr></thead>
                 <tbody>
@@ -431,6 +433,21 @@ export function MissionsBoard({ locale, query, view }: { locale: Locale; query: 
     decision: view?.decision ?? null,
     files: view?.files ?? [],
   };
+  const entirelyEmpty = data.validations.length === 0 && data.steps.length === 0 && !data.decision && data.files.length === 0;
+  if (entirelyEmpty) {
+    return (
+      <main className="client-page">
+        <article className="client-card">
+          <header><h2>{c.misTitle}</h2></header>
+          <p>{locale === "ar" ? "لا توجد مهمة جارية. أكملوا طلبكم للحصول على عروض، ثم اختيار مقدم الخدمة والعقد يفتحان المهمة." : "Aucune mission en cours. Complétez votre demande pour recevoir des devis ; le choix du prestataire et le contrat ouvriront la mission."}</p>
+          <div className="client-offer-actions">
+            <Cta href={`/${locale}/client/demandes${query}`}>{c.allRequests}</Cta>
+            <Cta href={`/${locale}/besoin${query}`} soft>{c.newNeed}</Cta>
+          </div>
+        </article>
+      </main>
+    );
+  }
   return (
     <main className="client-page">
       <article className="client-card">
@@ -531,7 +548,7 @@ export function DocumentsBoard({ locale, query, children, documents, toHandle, r
       <section className="client-board client-board-compare">
         <article className="client-card">
           {rows.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.docsTitle}>
               <table className="client-space-table">
                 <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{locale === "ar" ? "الوصول" : "Accès"}</th><th>{c.actionCol}</th></tr></thead>
                 <tbody>
@@ -601,24 +618,24 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
   const list = rows ?? [];
   return (
     <main className="client-page">
-      <section className="client-space-kpis">
-        <article className="client-card client-kpi-card">
+      <section className="client-space-kpis client-finance-lanes" aria-label={c.finTitle}>
+        <article className="client-card client-kpi-card" data-finance="matricia">
           <span className="client-feed-icon" data-tone="violet"><FileText className="size-4" aria-hidden /></span>
           <h2>{c.invoices}</h2>
           <p>{c.invoiceLead}</p>
-          <Cta href={`/${locale}/client/abonnement${query}`} tone="violet">{c.open}</Cta>
+          <Cta href={`/${locale}/client/abonnement${query}`} tone="violet">{locale === "fr" ? "Voir mon abonnement" : "عرض اشتراكي"}</Cta>
         </article>
-        <article className="client-card client-kpi-card">
+        <article className="client-card client-kpi-card" data-finance="provider">
           <span className="client-feed-icon" data-tone="peach"><FileText className="size-4" aria-hidden /></span>
           <h2>{c.payments}</h2>
           <p>{c.paymentLead}</p>
-          <Cta href={`/${locale}/client/abonnement${query}#plans`} tone="peach">{c.open}</Cta>
+          <Cta href={`/${locale}/client/missions${query}`} tone="peach">{locale === "fr" ? "Voir mes missions" : "عرض مهامي"}</Cta>
         </article>
-        <article className="client-card client-kpi-card">
+        <article className="client-card client-kpi-card" data-finance="credits">
           <span className="client-feed-icon" data-tone="mint"><FileText className="size-4" aria-hidden /></span>
           <h2>{c.credits}</h2>
           <p>{c.creditLead}</p>
-          <Cta href={`/${locale}/client/credits${query}`} tone="mint">{c.open}</Cta>
+          <Cta href={`/${locale}/client/credits${query}`} tone="mint">{locale === "fr" ? "Voir mes crédits" : "عرض رصيدي"}</Cta>
         </article>
       </section>
       <section className="client-board client-board-compare">
@@ -626,7 +643,7 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
           <header className="client-priority-head"><h2>{c.finDocs}</h2><Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{c.seeAllToHandle}</Link></header>
           <p>{c.finDocsLead}</p>
           {list.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.finDocs}>
               <table className="client-space-table">
                 <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{c.nextAction}</th><th>{c.actionCol}</th></tr></thead>
                 <tbody>
@@ -658,79 +675,83 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
   );
 }
 
-export function CompanyBoard({ locale, query, organizationName, people }: { locale: Locale; query: string; organizationName: string | null; alternate: "fr" | "ar"; people?: Array<{ id: string; name: string; role: string }> }) {
+function CompanyFooter({ locale, query }: { locale: Locale; query: string }) {
   const c = spaceCopy(locale);
-  const legalName = organizationName ?? "—";
-  const members = people ?? [];
+  return (
+    <footer className="client-space-footer">
+      <p>Matricia — {c.footerLine}</p>
+      <nav>
+        <Link href={`/${locale}/contact${query}`}>{c.help}</Link>
+        <Link href={`/${locale}/confidentialite`}>{c.privacy}</Link>
+        <Link href={`/${locale}/conditions`}>{c.terms}</Link>
+      </nav>
+    </footer>
+  );
+}
+
+export function CompanySetup({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const c = spaceCopy(locale);
+  return (
+    <main className="client-page" data-client-layout="company">
+      <section className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-setup-title">
+        <p className="text-sm font-semibold text-primary">{c.orgSetupStep}</p>
+        <h2 id="company-setup-title">{c.orgSetupTitle}</h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{c.orgSetupLead}</p>
+        <div className="flex flex-wrap gap-3">
+          <Cta href="#creer" tone="violet">{c.createBusiness}</Cta>
+          <Cta href={`/${locale}/organisation/rattachements`} soft>{c.joinBusiness}</Cta>
+        </div>
+      </section>
+      <section id="creer" className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-create-title">
+        <h2 id="company-create-title">{c.createBusiness}</h2>
+        <p className="text-sm leading-6 text-muted-foreground">{c.createBusinessLead}</p>
+        {children}
+      </section>
+      <CompanyFooter locale={locale} query="" />
+    </main>
+  );
+}
+
+export function CompanyBoard({ locale, query, organizationName, profileHref }: { locale: Locale; query: string; organizationName: string; profileHref?: string }) {
+  const c = spaceCopy(locale);
   return (
     <main className="client-page" data-client-layout="company">
       <OrganizationTabs locale={locale} query={query} active="profile" />
-      <section className="client-board" id="sites">
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.orgInfo}</h2><Cta href={`/${locale}/organisation${query}#modifier`}>{c.modify}</Cta></header>
-          <dl className="client-fact-grid client-org-grid">
-            <div><small>{c.legalName}</small><span>{legalName}</span></div>
-
-              <div>
-                <small>{locale === "ar" ? "الملف" : "Compléter"}</small>
-                <span className="client-access-note">
-                  {locale === "ar" ? "العنوان والنشاط وجهات الاتصال تُدار من تعديل المؤسسة." : "Adresse, activité et contacts se gèrent depuis la modification de l’entreprise."}
-                </span>
-              </div>
-
-          </dl>
+      <section className="client-card space-y-4 p-5 sm:p-7" aria-labelledby="company-profile-title">
+        <div>
+          <h2 id="company-profile-title">{c.orgProfile}</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{c.orgProfileLead}</p>
+        </div>
+        <dl className="client-fact-grid">
+          <div><dt>{c.orgDisplayName}</dt><dd className="mt-1 break-words font-semibold">{organizationName}</dd></div>
+        </dl>
+        {profileHref ? <Cta href={profileHref} tone="violet">{c.openBusinessFile}</Cta> : null}
+      </section>
+      <section className="client-board" aria-label={c.orgActions}>
+        <article className="client-card space-y-3 p-5">
+          <h2>{c.people}</h2>
+          <p className="text-sm leading-6 text-muted-foreground">{c.peopleLead}</p>
+          <div className="flex flex-wrap gap-3">
+            <Cta href={`/${locale}/organisation/roles${query}`}>{c.manageAccess}</Cta>
+            <Cta href={`/${locale}/organisation/roles${query}#invitations`} soft>{c.invitations}</Cta>
+          </div>
         </article>
-        <article className="client-card">
-          <header><h2>{c.security}</h2></header>
+        <article className="client-card space-y-3 p-5">
+          <h2>{c.accountAndPrefs}</h2>
+          <p className="text-sm leading-6 text-muted-foreground">{c.accountAndPrefsLead}</p>
           <ul className="client-feed">
-            <li><Link href={`/${locale}/confidentialite/demandes`}><span>{locale==="fr"?"Mes demandes de données":"طلباتي المتعلقة بالبيانات"}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/securite/compte${query}`}><span>{c.accountSec}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/securite/sessions${query}`}><span>{c.sessions}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
             <li><Link href={`/${locale}/notifications${query}`}><span>{c.notif}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
+            <li><Link href={`/${locale}/confidentialite/demandes`}><span>{c.dataRequests}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
           </ul>
         </article>
       </section>
-      <section className="client-board">
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{c.people}</h2>
-            <div className="client-offer-actions">
-              <Cta href={`/${locale}/organisation/roles${query}`}>{c.manageAccess}</Cta>
-              <Cta href={`/${locale}/securite/compte${query}#invitation`} soft>{c.invite}</Cta>
-            </div>
-          </header>
-          <ul className="client-feed">
-            {members.length === 0 ? <li><span>{c.emptyPeople}</span></li> : members.map((person) => (
-              <li key={person.id}><span className="client-feed-icon" data-tone="violet" /><span><strong>{person.name}</strong></span><em>{person.role}</em></li>
-            ))}
-          </ul>
-          <p className="client-access-note">{c.accessNote}</p>
-        </article>
-        <article className="client-card">
-          <header><h2>{c.prefs}</h2></header>
-          <div className="client-pref-row">
-            <div>
-              <strong>{c.language}</strong>
-              <p>{locale === "ar" ? "اختاروا لغة الواجهة لفريقكم." : "Choisissez la langue d’affichage pour votre équipe."}</p>
-            </div>
-            <div className="client-lang-switch">
-              <Link href={`/fr/organisation${query}`} hrefLang="fr" aria-current={locale === "fr" ? "page" : undefined}>FR</Link>
-              <Link href={`/ar/organisation${query}`} hrefLang="ar" aria-current={locale === "ar" ? "page" : undefined}>AR</Link>
-            </div>
-          </div>
-          <p><strong>{c.commPrefs}</strong></p>
-          <p>{c.newsLead}</p>
-          <Cta href={`/${locale}/notifications${query}`}>{c.openPreferences}</Cta>
-        </article>
+      <section className="client-card flex flex-wrap items-center justify-between gap-3 p-5">
+        <p className="text-sm text-muted-foreground">{c.otherBusinessLead}</p>
+        <Cta href={`/${locale}/organisation/rattachements${query}`} soft>{c.joinBusiness}</Cta>
       </section>
-      <footer className="client-space-footer">
-        <p>Matricia — {c.footerLine}</p>
-        <nav>
-          <Link href={`/${locale}/contact${query}`}>{c.help}</Link>
-          <Link href={`/${locale}/confidentialite`}>{c.privacy}</Link>
-          <Link href={`/${locale}/conditions`}>{c.terms}</Link>
-        </nav>
-      </footer>
+      <CompanyFooter locale={locale} query={query} />
     </main>
   );
 }
@@ -756,27 +777,22 @@ export function MessagesBoard({ locale, query, search, children, threads,serverF
             <Link href={`/${locale}/client/demandes${query}`}>{c.linked}</Link>
           </nav>
           <ul className="client-feed" id="messages-inbox">
-            {inboxError ? <li><p role="alert">{locale==="fr"?"Les fils sont momentanément indisponibles. Réessayez.":"المحادثات غير متاحة مؤقتاً. حاولوا مجدداً."}</p></li> : inbox.length === 0 ? <li><span>{c.emptyBoard}</span></li> : inbox.map((item) => (
+            {inboxError ? <li><p role="alert">{locale==="fr"?"Les fils sont momentanément indisponibles. Réessayez.":"المحادثات غير متاحة مؤقتاً. حاولوا مجدداً."}</p></li> : inbox.length === 0 ? <li><span>{locale === "fr" ? "Aucun échange pour le moment. Les conversations apparaîtront ici depuis une demande ou une mission." : "لا توجد مراسلات حالياً. ستظهر المحادثات هنا انطلاقاً من طلب أو مهمة."}</span></li> : inbox.map((item) => (
               <li key={item.id}><Link href={item.href}><span className="client-feed-icon" data-tone={"tone" in item ? item.tone : "violet"}>{("kind" in item && item.kind === "folder") ? <Folder className="size-4" aria-hidden /> : <MessageSquare className="size-4" aria-hidden />}</span><span><strong>{item.title}</strong><small>{item.meta}</small></span><em>{item.meta}</em></Link></li>
             ))}
           </ul>
           {inboxFooter}
         </article>
         <article className="client-card client-msg-thread">
-
           {children}
         </article>
         <article className="client-card">
           <header><h2>{c.context}</h2></header>
-
-            <>
-              <p>{c.msgLead}</p>
-              <ul className="client-feed">
-                <li><Link href={`/${locale}/client/demandes${query}`}><Folder className="size-4" aria-hidden /><span>{c.openTheFolder}</span></Link></li>
-                <li><Link href={`/${locale}/client/documents${query}`}><FileGlyph kind="file" /><span>{c.docsTitle}</span></Link></li>
-              </ul>
-            </>
-
+          <p>{inbox.length === 0 ? (locale === "fr" ? "Sélectionnez une conversation ou ouvrez une demande pour voir le contexte du dossier." : "اختاروا محادثة أو افتحوا طلباً لعرض سياق الملف.") : c.msgLead}</p>
+          <ul className="client-feed">
+            <li><Link href={`/${locale}/client/demandes${query}`}><Folder className="size-4" aria-hidden /><span>{c.openTheFolder}</span></Link></li>
+            <li><Link href={`/${locale}/client/documents${query}`}><FileGlyph kind="file" /><span>{c.docsTitle}</span></Link></li>
+          </ul>
           <p className="client-access-note">{c.accessNote}</p>
         </article>
       </div>

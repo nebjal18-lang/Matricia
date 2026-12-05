@@ -13,6 +13,7 @@ import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import type { ClientHomeSnapshot } from "@/modules/client/data/home/repository";
 import {
+  isResumeRequestStatus,
   toClientDeadlineRows,
   toClientInboxRows,
   toClientPriorityRows,
@@ -22,6 +23,7 @@ import { isEmptyHome, sortByUrgency } from "@/modules/client/data/home/extras-mo
 import type { ClientHomeExtras } from "@/modules/client/data/home/extras";
 import { ClientHomeActivity, ClientHomeCalendar, ClientHomeHealth, ClientHomeKpis, ClientHomePlanLine, ClientHomeTodo, ClientHomeWelcome } from "@/modules/client/screens/home/home-sections";
 import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
+import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 
 export function ClientDashboardHome({
   locale,
@@ -68,6 +70,9 @@ export function ClientDashboardHome({
   const project = snapshot.status === "success" ? snapshot.featuredProject : null;
   const counts = snapshot.status === "success" ? snapshot.counts : null;
   const insights = snapshot.insights;
+  const resumeDraft = Boolean(project && isResumeRequestStatus(project.status));
+  const mastPrimaryHref = resumeDraft && project ? project.href : `/${locale}/besoin${selectedQuery}`;
+  const mastPrimaryLabel = resumeDraft ? c.resumeRequest : c.primaryNeed;
   const documents = toClientInboxRows(searchedItems, "DOCUMENT", selectedQuery);
   const messages = toClientInboxRows(searchedItems, "MESSAGE", selectedQuery);
   const deadlines = toClientDeadlineRows({
@@ -112,6 +117,14 @@ export function ClientDashboardHome({
           <div className="client-scene-pattern" />
         </div>
         <div className="client-topbar client-home-topbar">
+          <WorkspaceMobileNav
+            locale={locale}
+            title={locale === "ar" ? "قائمة المساحة" : "Menu de l’espace"}
+            description={locale === "ar" ? "التنقل في مساحة العميل" : "Navigation de l’espace client"}
+            triggerLabel={locale === "ar" ? "فتح القائمة" : "Ouvrir le menu"}
+          >
+            <ClientWorkspaceNav locale={locale} selectedQuery={selectedQuery} messagesUnread={messagesUnread} active="home" />
+          </WorkspaceMobileNav>
           <div className="client-top-org">{membershipSwitcher}</div>
           <form className="client-top-search client-shell-search" method="get" action={`/${locale}/client/recherche`} role="search" aria-label={c.searchLabel}>
             {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
@@ -152,8 +165,8 @@ export function ClientDashboardHome({
             meta={c.helloLead}
             actions={
               <div className="client-home-mast-actions">
-                <Link href={`/${locale}/besoin${selectedQuery}`} className="client-need-cta">
-                  {c.primaryNeed}
+                <Link href={mastPrimaryHref} className="client-need-cta">
+                  {mastPrimaryLabel}
                   <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 </Link>
               </div>

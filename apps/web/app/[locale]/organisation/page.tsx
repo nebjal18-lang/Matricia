@@ -1,4 +1,3 @@
-import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
@@ -13,10 +12,9 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { resolveConnectedSpace } from "@/modules/shared/lib/account-security/connected-space";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
-import { CompanyBoard, SpaceActions } from "@/modules/client/screens/spaces/boards";
+import { CompanyBoard, CompanySetup } from "@/modules/client/screens/spaces/boards";
 import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
-import { getRoleMessages } from "@/app/[locale]/organisation/roles/messages";
 import { OrganizationForm } from "./organization-form";
 import { organizationReturnPath } from "./return-path";
 
@@ -64,49 +62,47 @@ export default async function OrganizationPage({ params, searchParams }: { param
   const space = await resolveConnectedSpace({ locale, ...(query.organizationId !== undefined && { organizationId: query.organizationId }) });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: selfHref }));
   const c = spaceCopy(locale);
-  const roles = await listOrganizationRoles();
-  const roleMessages = getRoleMessages(locale);
-  const rawSelectedOrgName = space.selectedOrganizationId
-    ? roles.status === "success"
-      ? roles.organizations.find((org) => org.id === space.selectedOrganizationId)?.displayName ?? space.organizationName
-      : space.organizationName
-    : null;
-  const selectedOrgName = rawSelectedOrgName ? organizationDisplayLabel(rawSelectedOrgName, locale) : null;
-  const people = roles.status === "success"
-    ? roles.memberships
-        .filter((member) => !selectedOrgName || member.organizationName === selectedOrgName)
-        .map((member) => ({
-          id: member.id,
-          name: member.isCurrentUser ? (locale === "ar" ? "أنتم" : "Vous") : (member.organizationName ?? roleMessages.anotherMember),
-          role: member.roles[0] ? roleMessages.roles[member.roles[0]] : roleMessages.noRole,
-        }))
+  const roles = space.selectedOrganizationId ? await listOrganizationRoles() : null;
+  const selectedRoles = roles?.status === "success"
+    ? roles.organizations.find((organization) => organization.id === space.selectedOrganizationId)?.currentRoles ?? []
     : [];
+  const profileHref = selectedRoles.some((role) => role.startsWith("CLIENT_"))
+    ? `/${locale}/client/onboarding${space.selectedQuery}`
+    : undefined;
   return (
     <ConnectedAppShell
       locale={locale}
       {...(query.organizationId !== undefined && { organizationId: query.organizationId })}
       currentPath={selfHref}
       title={c.orgTitle}
-      lead={c.orgLead}
+      lead={space.selectedOrganizationId ? c.orgLead : c.orgSetupLead}
       kicker={c.kicker}
       clientActive="company"
       providerActive="company"
       franchiseActive="governance"
-      sceneHero
-      actions={<SpaceActions href="#modifier" label={c.editInfo} />}
     >
-      <nav className="client-section-tabs" aria-label={locale === "fr" ? "Rubriques de Mon entreprise" : "أقسام مؤسستي"}>
-        <Link href={selfHref} aria-current="page" data-active="true">{locale === "fr" ? "Profil et personnes" : "الملف والأشخاص"}</Link>
-        <Link href={`/${locale}/organisation/approbations${space.selectedQuery}`}>{locale === "fr" ? "Règles d’approbation" : "قواعد الموافقة"}</Link>
-        <Link href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale === "fr" ? "Rattachements" : "الانتماءات"}</Link>
-        <Link href={`/${locale}/securite${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
-      </nav>
-      {roles.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
-      <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} alternate={alternate} people={people} />
-      <details id="modifier" className="client-ops" open={returnTo ? true : undefined}>
-        <summary>{c.opsOrg}</summary>
-        <OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} />
-      </details>
+      {!space.selectedOrganizationId ? (
+        <CompanySetup locale={locale}>
+          <OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} fixedRole />
+        </CompanySetup>
+      ) : space.organizationName ? (
+        <>
+          <nav className="client-section-tabs" aria-label={locale === "fr" ? "Rubriques de Mon entreprise" : "أقسام مؤسستي"}>
+            <Link href={selfHref} aria-current="page" data-active="true">{locale === "fr" ? "Profil et personnes" : "الملف والأشخاص"}</Link>
+            <Link href={`/${locale}/organisation/approbations${space.selectedQuery}`}>{locale === "fr" ? "Règles d’approbation" : "قواعد الموافقة"}</Link>
+            <Link href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale === "fr" ? "Rattachements" : "الانتماءات"}</Link>
+            <Link href={`/${locale}/securite${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
+          </nav>
+          {roles?.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
+          <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} {...(profileHref ? { profileHref } : {})} />
+          <details id="creer-autre" className="client-ops">
+            <summary>{c.createAnotherBusiness}</summary>
+            <OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} />
+          </details>
+        </>
+      ) : (
+        <main className="client-page"><WorkspaceFailure locale={locale} reason="QUERY_FAILED" returnPath={selfHref} supportReference="ORGANIZATION_PROFILE" /></main>
+      )}
     </ConnectedAppShell>
   );
 }

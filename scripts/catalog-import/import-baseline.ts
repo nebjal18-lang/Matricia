@@ -98,7 +98,8 @@ async function ensureDevelopmentPrincipal(sql: Sql, projectRef: string) {
   const identity = rows[0]; if (!identity) throw new Error('DEVELOPMENT_PRINCIPAL_IDS_MISSING');
   const { actor_id: actorId, organization_id: organizationId } = identity;
   const principalEmail = `catalog-import-${projectRef}@example.invalid`;
-  await sql`insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values(${actorId}::uuid,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',${principalEmail},'',now(),'{}','{}',now(),now()) on conflict(id) do nothing`;
+  // GoTrue's admin user listing expects these text fields to be non-null.
+  await sql`insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,confirmation_token,recovery_token,email_change_token_new,email_change,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values(${actorId}::uuid,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',${principalEmail},'',now(),'','','','','{}','{}',now(),now()) on conflict(id) do nothing`;
   await sql`insert into public.organizations(id,legal_name,display_name,status,created_by) values(${organizationId}::uuid,'Matricia Baseline Development','Matricia Baseline Development','ACTIVE',${actorId}::uuid) on conflict(id) do nothing`;
   const verified = await sql`select exists(select 1 from auth.users where id=${actorId}::uuid and aud='authenticated' and role='authenticated' and email=${principalEmail}) actor_ok,exists(select 1 from public.organizations where id=${organizationId}::uuid and legal_name='Matricia Baseline Development' and display_name='Matricia Baseline Development' and status='ACTIVE' and created_by=${actorId}::uuid) organization_ok`;
   if (!verified[0]?.actor_ok || !verified[0]?.organization_ok) throw new Error('DEVELOPMENT_PRINCIPAL_IDENTITY_MISMATCH');

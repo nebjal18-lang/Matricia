@@ -24,9 +24,9 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead} kicker={c.kicker}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead} kicker={c.kicker}><main className="client-page">
         <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/marketing${space.selectedQuery}`} reason={space.readError ?? undefined} />
-      </ProviderAppShell>
+      </main></ProviderAppShell>
     );
   }
   const result = await loadWorkspaceMarketingDashboard(space.selectedOrganizationId);
@@ -34,7 +34,7 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
   const brandDefaults = result.status === "success" && space.selectedOrganizationId ? await loadMarketingBrandDefaults(space.selectedOrganizationId, locale) : null;
   const dimensionLabels = result.status === "success" ? await loadMarketingDimensionLabels(result.dashboard, locale) : {};
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead} kicker={c.kicker}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead} kicker={c.kicker}><main className="client-page">
       {result.status === "error" ? (
         <Alert variant={result.reason === "NO_ORGANIZATION" ? "default" : "destructive"}>
           <AlertTitle>{result.reason === "NO_ORGANIZATION" ? m.noOrganization : result.reason === "FORBIDDEN" ? m.accessDenied : m.loadFailed}</AlertTitle>
@@ -43,6 +43,6 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
       ) : (
         <MarketingPanel workspace dashboard={result.dashboard} brandDefaults={brandDefaults} dimensionLabels={dimensionLabels} locale={locale} m={m} keys={marketingActionKeys(result.dashboard)} />
       )}
-    </ProviderAppShell>
+    </main></ProviderAppShell>
   );
 }

@@ -92,6 +92,7 @@ async function proveForeignTenantDenied(fixture, providerFixture) {
     foreign.from('rfq_providers').select('id').eq('provider_organization_id',providerFixture.targetOrganizationId),
   ]);
   if(invitations.error||versions.error||rules.error||denied.error||invitations.data?.length!==4||versions.data?.length!==4||rules.data?.length!==1||denied.data?.length!==0)throw new Error('P23 real-session cross-tenant ALLOW/DENY proof failed');
+  return {realSessionOwnInvitations:invitations.data.length,realSessionForeignInvitations:denied.data.length,realSessionRequestVersions:versions.data.length};
 }
 
 async function verifyProviderResults(database, providerFixture, mobileOnly) {
@@ -143,7 +144,7 @@ async function neutralizeProviderFixture(database, providerFixture) {
   if (Object.values(active[0]).some((value) => value !== 0)) throw new Error("P23 provider fixture remains active");
 }
 
-let fixture; let providerFixture; let failure; let config; let suiteSummary; let cleanupFailed=false;
+let fixture; let providerFixture; let failure; let config; let suiteSummary; let cleanupFailed=false; let tenantProof;
 let stage='base-fixture';
 try {
   fixture = await provision();
@@ -167,7 +168,7 @@ try {
     await publishLinkedLocalFiscalMapping(fixture,{taxCategoryCode:providerFixture.categoryCode});
   }
   stage='real-session-isolation';
-  await proveForeignTenantDenied(fixture, providerFixture);
+  tenantProof = await proveForeignTenantDenied(fixture, providerFixture);
   await mkdir(authDirectory, { recursive: false, mode: 0o700 });
   await secureLocalPaths(authDirectory, []);
   await copyFile(fixture.manifest.states.noRole.path, authState);
@@ -202,7 +203,7 @@ finally {
   try { await rm(authDirectory, { recursive: true, force: true }); } catch (error) { cleanupFailed=true; failure ??= error; }
   if (fixture) try { const sharedAuth=resolve(dirname(fixture.manifestPath)),expected=resolve(root,"scripts","p05-e2e",".auth");if(sharedAuth!==expected)throw new Error("Refusing unverified P23 auth cleanup");await rm(sharedAuth,{recursive:true,force:true}); } catch (error) { cleanupFailed=true; failure ??= error; }
 }
-await writeLocalSuiteEvidence({root,suite:"p23-quotes",config,summary:suiteSummary,failure,cleanupVerified:!cleanupFailed,proof:{stage,quoteFinancialAndAuditVerified:!failure}});
+await writeLocalSuiteEvidence({root,suite:"p23-quotes",config,summary:suiteSummary,failure,cleanupVerified:!cleanupFailed,proof:{stage,quoteFinancialAndAuditVerified:!failure,scenario26:!failure&&tenantProof?{...tenantProof,foreignProviderListAndDetailDenied:true,locales:['fr','ar'],viewports:['360','desktop'],requestIdsSha256:digest(Object.values(providerFixture.cases).map(item=>item.requestId).join(':')),invitationIdsSha256:digest(Object.values(providerFixture.cases).map(item=>item.invitationId).join(':'))}:null}});
 if (failure) {
   const diagnostic = [failure.code, failure.constraint_name, failure.table_name].filter((value) => typeof value === "string" && /^[A-Za-z0-9_.-]{1,100}$/u.test(value)).join(":");
   console.error(`FAIL P23 Provider quotes E2E execution failed${diagnostic ? ` (${diagnostic})` : ""}; no credential or remote detail was printed`);

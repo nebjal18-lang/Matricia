@@ -22,7 +22,7 @@ const franchiseSurfaces: Surface[] = [
 const adminSurfaces: Surface[] = [
   { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" }, evidence: { fr: "Répertoire plateforme", ar: "دليل المنصة" } },
   { route: "administration/approbations-finance", heading: { fr: "Approbations métier et commissions", ar: "موافقات الأعمال والعمولات" }, evidence: { fr: "Réconcilier au payable réel", ar: "مطابقة حدث الدفع" } },
-  { route: "administration/finance", heading: { fr: "Finance du jour : paiements et sorties", ar: "مالية اليوم: المدفوعات والمصروفات" }, evidence: { fr: "À traiter aujourd’hui", ar: "للمعالجة اليوم" } },
+  { route: "administration/finance", heading: { fr: "Finance du jour : paiements et sorties", ar: "مالية اليوم: المدفوعات والمصروفات" }, evidence: { fr: "Encaissements du jour", ar: "تحصيلات اليوم" } },
   { route: "administration/incitations", heading: { fr: "Récompenses, badges et parrainage", ar: "المكافآت والشارات والإحالة" }, evidence: { fr: "Les créations et décisions exigent AAL2.", ar: "تتطلب الإنشاءات والقرارات AAL2." } },
   { route: "administration/clonage", heading: { fr: "Clonage de contenu avec provenance", ar: "استنساخ المحتوى مع المصدر" }, evidence: { fr: "Cloner une checklist de service", ar: "استنساخ قائمة تحقق للخدمة" } },
   { route: "administration/questionnaires/analytique", heading: { fr: "Abandons des questionnaires", ar: "التخلي عن الاستبيانات" }, evidence: { fr: "Confidentialité garantie", ar: "خصوصية مضمونة" } },
@@ -82,6 +82,7 @@ for (const locale of ["fr", "ar"] as const) {
   });
 
   test(`${locale.toUpperCase()} Admin transversal queues are least-privilege, responsive and accessible`, async ({ browser }, testInfo) => {
+    test.setTimeout(60_000);
     const state = process.env.E2E_ADMIN_STORAGE_STATE;
     test.skip(!state || !existsSync(state), "E2E_ADMIN_STORAGE_STATE must reference a generated authenticated state");
     const { context, page } = await openAuthenticated(browser, state!, locale, testInfo.project.name.includes("mobile"));

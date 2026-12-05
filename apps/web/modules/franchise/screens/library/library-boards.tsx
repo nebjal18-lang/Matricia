@@ -89,7 +89,7 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
   ];
   return (
     <main className="client-page franchise-home-page">
-      {(workspace.mandates?.length??0)>1?<nav aria-label={locale==="ar"?"اختيار التفويض":"Choisir le mandat"} className="flex flex-wrap gap-3">{workspace.mandates?.map((mandate)=><Link key={mandate.id} aria-current={mandate.id===workspace.mandate.franchiseId?"page":undefined} className="franchise-tool" href={`/${locale}/franchise/accueil?organizationId=${mandate.organizationId}&franchiseId=${mandate.id}`}>{mandate.operatorCode}</Link>)}</nav>:null}
+      {(workspace.mandates?.length??0)>1?<nav aria-label={locale==="ar"?"اختيار التفويض":"Choisir le mandat"} className="flex flex-wrap gap-3">{workspace.mandates?.map((mandate,index)=><Link key={mandate.id} aria-current={mandate.id===workspace.mandate.franchiseId?"page":undefined} className="franchise-tool" href={`/${locale}/franchise/accueil?organizationId=${mandate.organizationId}&franchiseId=${mandate.id}`}>{locale==="ar"?`التفويض ${index+1} · ${mandate.type==="IT"?"تقنية المعلومات":"قياسي"}`:`Mandat ${index+1} · ${mandate.type==="IT"?"Informatique":"Standard"}`}</Link>)}</nav>:null}
       <p className="franchise-home-lead-mobile">{c.homeLeadMobile}</p>
       <section className="franchise-treat franchise-home-kpis">
         {kpis.map((item, index) => {
@@ -110,8 +110,7 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
       </section>
       <article className="client-card franchise-home-journey">
         <header className="client-priority-head">
-          <h2 className="franchise-journey-full">{c.journey}</h2>
-          <h2 className="franchise-journey-short">{c.journeyShort}</h2>
+          <h2>{c.journey}</h2>
           <Link href={`/${locale}/franchise/services/nouveau${query}`} className="franchise-tool franchise-tool-primary franchise-create-content">{c.createContent}</Link>
         </header>
         <ol className="franchise-pipeline franchise-pipeline-full">
@@ -148,8 +147,7 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
       <section className="franchise-home-grid">
         <article className="client-card">
           <header className="client-priority-head">
-            <h2 className="franchise-queue-full">{c.queue}</h2>
-            <h2 className="franchise-queue-mobile">{c.queueMobile}</h2>
+            <h2>{c.queue}</h2>
             <Link href={`/${locale}/franchise/actions${query}`} className="client-soft-link">{c.seeAll}</Link>
           </header>
           {queue.length === 0 ? <p>{c.emptyQueue}</p> : (
@@ -209,7 +207,8 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
           <header className="client-priority-head franchise-section-head"><h2>{c.quick}</h2></header>
           <div className="franchise-toolbar">
             <Link href={`/${locale}/franchise/services/nouveau${query}`} className="franchise-tool franchise-tool-primary"><ClipboardList className="size-4" aria-hidden /> {c.createService}</Link>
-            <Link href={`/${locale}/franchise/questionnaires/nouveau${query}`} className="franchise-tool franchise-tool-peach"><FileText className="size-4" aria-hidden /> {c.createQuestion}</Link>
+            <Link href={`/${locale}/franchise/questions${query}`} className="franchise-tool franchise-tool-peach"><FileText className="size-4" aria-hidden /> {c.createQuestion}</Link>
+            <Link href={`/${locale}/franchise/questionnaires/nouveau${query}`} className="franchise-tool"><FileText className="size-4" aria-hidden /> {c.createQuestionnaire}</Link>
             <Link href={`/${locale}/franchise/regles/nouvelle${query}`} className="franchise-tool franchise-tool-mint"><Scale className="size-4" aria-hidden /> {c.createRule}</Link>
             <Link href={`/${locale}/franchise/regles${query}#simulation`} className="franchise-tool"><Beaker className="size-4" aria-hidden /> {c.simulate}</Link>
           </div>
@@ -389,7 +388,7 @@ export function FranchiseQuestionsBoard({ locale, questions,query="" }: { locale
   const c = libraryCopy(locale);
   return (
     <article className="client-card">
-      <header><h2>{c.createQuestion}</h2></header>
+      <header><h2>{c.questionBank}</h2></header>
       {questions.length === 0 ? <p>{c.emptyQuestions}</p> : (
         <ul className="client-feed">
           {questions.map((item) => (

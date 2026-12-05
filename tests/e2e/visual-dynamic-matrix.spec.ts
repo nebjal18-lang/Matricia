@@ -10,7 +10,7 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5173";
 if (!["localhost", "127.0.0.1", "::1"].includes(new URL(baseURL).hostname)) {
   throw new Error("Visual dynamic matrix requires a local application URL");
 }
-const states: Partial<Record<Space, string>> = {
+const states: Partial<Record<Space, string | undefined>> = {
   public: process.env.E2E_CLIENT_STORAGE_STATE,
   shared: process.env.E2E_CLIENT_STORAGE_STATE,
   client: process.env.E2E_CLIENT_STORAGE_STATE,
@@ -21,6 +21,10 @@ const states: Partial<Record<Space, string>> = {
 const spaces = (process.env.E2E_VISUAL_MATRIX_SPACES ?? "public,shared,client,provider,franchise,admin")
   .split(",").map((value) => value.trim()) as Space[];
 const filter = (process.env.E2E_VISUAL_MATRIX_ROUTES ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+const widths = (process.env.E2E_VISUAL_MATRIX_WIDTHS ?? "360,1280").split(",").map((value) => Number(value.trim()));
+if (!widths.length || widths.some((width) => ![360, 768, 1280, 1440].includes(width)) || new Set(widths).size !== widths.length) {
+  throw new Error("VISUAL_MATRIX_WIDTHS_INVALID");
+}
 const seedPaths = JSON.parse(process.env.E2E_VISUAL_SEED_PATHS ?? "{}") as Partial<Record<Space, string[]>>;
 const inventory = visualRouteInventory();
 const staticPaths = new Set(inventory.filter(({ dynamic }) => !dynamic).map(({ route }) => route));
@@ -34,7 +38,7 @@ function pattern(template: string) {
   return new RegExp(`^${segments.join("/")}$`, "u");
 }
 
-async function contextFor(browser: Browser, space: Space, locale: Locale, width: 360 | 1280): Promise<BrowserContext> {
+async function contextFor(browser: Browser, space: Space, locale: Locale, width: number): Promise<BrowserContext> {
   const state = states[space];
   if (space !== "public" && (!state || !existsSync(state))) throw new Error(`MISSING_SANDBOX_AUTH_STATE_${space.toUpperCase()}`);
   return browser.newContext({ baseURL, ...(state ? { storageState: state } : {}),
@@ -65,14 +69,14 @@ async function linksOn(page: Page, url: URL) {
   }
 }
 
-async function inspect(page: Page, url: URL, template: string, space: Space, locale: Locale, width: 360 | 1280) {
+async function inspect(page: Page, url: URL, template: string, space: Space, locale: Locale, width: number) {
   const screenshot = resolve(evidenceRoot, "screenshots", `${space}-${locale}-${width}-${template.replaceAll("/", "-")}.png`);
   try {
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 20_000 }).catch(() => undefined);
     await page.locator("h1").first().waitFor({ state: "visible", timeout: 5_000 }).catch(() => undefined);
     const observed = await page.evaluate(() => ({ pathname: location.pathname.replace(/\/$/u, ""),
-      heading: Boolean(document.querySelector("h1")), bodyLength: document.body.innerText.trim().length,
+      heading: document.querySelector("h1")?.textContent?.trim() ?? null, bodyLength: document.body.innerText.trim().length,
       readReason: document.querySelector("[data-error-reason]")?.getAttribute("data-error-reason") ?? null,
       detailAlert: Boolean(document.querySelector('main p[role="alert"]')),
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
@@ -92,15 +96,19 @@ async function inspect(page: Page, url: URL, template: string, space: Space, loc
       observed.dir !== (locale === "ar" ? "rtl" : "ltr") && "wrong-direction",
       observed.fatal && "fatal-error",
     ].filter(Boolean);
+    let axeExecuted = false;
+    let screenshotCaptured = false;
     if (!issues.length) {
       mkdirSync(resolve(evidenceRoot, "screenshots"), { recursive: true });
       await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled", timeout: 30_000 });
+      screenshotCaptured = true;
       if (process.env.E2E_VISUAL_MATRIX_AXE === "1") {
+        axeExecuted = true;
         const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-        if (audit.violations.length) issues.push(...audit.violations.map(({ id }) => `axe:${id}`));
+        if (audit.violations.length) issues.push(...audit.violations.map(({ id, nodes }) => `axe:${id}@${nodes.flatMap((node) => node.target).slice(0, 3).join(" | ")}`));
       }
     }
-    return { template, locale, width, status: response?.status() ?? null, redirectedTo: expectedAlias ? observed.pathname : null, readReason: issues.length ? observed.readReason : null, issues, screenshot: issues.length ? null : screenshot };
+    return { template, locale, width, status: response?.status() ?? null, heading: observed.heading, redirectedTo: expectedAlias ? observed.pathname : null, readReason: issues.length ? observed.readReason : null, issues, axeExecuted, screenshot: screenshotCaptured ? screenshot : null };
   } catch (error) {
     return { template, locale, width, status: null, issues: [String(error).split("\n")[0]?.slice(0, 160) ?? "capture-error"], screenshot: null };
   }
@@ -144,7 +152,7 @@ if (process.env.E2E_VISUAL_MATRIX_RUN_ID) for (const space of spaces) {
       }
     } finally { await discovery.close(); }
     const rows = [];
-    for (const locale of ["fr", "ar"] as const) for (const width of [360, 1280] as const) {
+    for (const locale of ["fr", "ar"] as const) for (const width of widths) {
       const context = await contextFor(browser, space, locale, width);
       const page = await context.newPage();
       try {

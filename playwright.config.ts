@@ -35,13 +35,17 @@ export default defineConfig({
       name: "chromium-desktop",
       use: { ...devices["Desktop Chrome"] },
     },
+    ...(process.env.E2E_VISUAL_EXTRA_VIEWPORTS === "1" ? [
+      { name: "chromium-tablet-768", use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 900 } } },
+      { name: "chromium-desktop-1440", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    ] : []),
   ],
   ...(process.env.E2E_EXTERNAL_SERVER
     ? {}
     : { webServer: {
         command: process.env.E2E_LOCAL_ISOLATED === "1" ? "node scripts/p05-e2e/local-web-server.mjs" : "corepack pnpm dev",
         url: baseURL,
-        reuseExistingServer: !process.env.CI && process.env.E2E_LOCAL_ISOLATED !== "1",
+        reuseExistingServer: !process.env.CI && process.env.E2E_LOCAL_ISOLATED !== "1" && process.env.E2E_CONTROL_MATRIX !== "1",
         timeout: 120_000,
         env: {
           ...(process.env.E2E_LOCAL_ISOLATED === "1" ? {

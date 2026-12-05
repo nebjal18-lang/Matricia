@@ -72,12 +72,12 @@ export function RequestForm({
             <h3 id="request-context">{context.title}</h3>
             <dl className="client-fact-grid">
               <div>
-                <small>{messages.organization}</small>
-                <span>{context.organizationName}</span>
+                <dt>{messages.organization}</dt>
+                <dd>{context.organizationName}</dd>
               </div>
               <div>
-                <small>{messages.suggestedSolution}</small>
-                <span>{context.serviceName}</span>
+                <dt>{messages.suggestedSolution}</dt>
+                <dd>{context.serviceName}</dd>
               </div>
             </dl>
             <p>{messages.contextDerived}</p>

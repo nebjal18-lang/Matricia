@@ -71,7 +71,7 @@ export function SubscriptionBoard({
             <HashAwareLink href={`/${locale}/client/finances${query}#documents-commerciaux`} className="client-text-link">{c.seeAllFin}</HashAwareLink>
           </header>
           {cycles.length === 0 ? <p>{locale === "ar" ? "لا توجد دورة فوترة بعد." : "Aucun cycle de facturation pour le moment."}</p> : (
-            <div className="client-table-wrap">
+            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale==="fr"?"Derniers cycles comptabilisés":"آخر الدورات المسجلة"}>
               <table className="client-space-table">
                 <thead><tr><th>{locale === "ar" ? "التاريخ" : "Date"}</th><th>{locale === "ar" ? "الخطة" : "Plan"}</th><th>{locale === "ar" ? "المبلغ" : "Montant"}</th><th /></tr></thead>
                 <tbody>

@@ -3,7 +3,7 @@ import categoryMapSource from "./category-map.json";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getStaticPublicCatalogue } from "@/modules/public/data/catalogue/static-projection";
 import { approvedCategoryNameAr, approvedServiceNameAr } from "@/modules/public/data/catalogue/approved-ar";
-import { publicCatalogueLabel } from "@/modules/public/data/catalogue/localized-label";
+import { publicCatalogueLabel, publicServiceDescription } from "@/modules/public/data/catalogue/localized-label";
 
 export const PROVIDER_INTENT_KEY = "matricia.provider-intent.v2";
 export const PROVIDER_INTENT_LEGACY_KEY = "matricia.provider-intent";
@@ -16,6 +16,8 @@ export type PublicProviderService = {
   libraryCode: string;
   name: string;
   description: string;
+  /** Language of the displayed name, for the lang attribute. */
+  lang?: Locale;
 };
 
 export type PublicProviderCategory = { code: string; name: string; services: PublicProviderService[] };
@@ -45,7 +47,9 @@ export function getPublicProviderTaxonomy(locale: Locale) {
         const category = (categoryMapSource as Record<string, { code: string; name: string }>)[service.code];
         if (!category) continue;
         const group = categories.get(category.code) ?? { code: category.code, name: publicCatalogueLabel(category.name, locale, approvedCategoryNameAr(category.code)), services: [] };
-        group.services.push({ ...service, name: publicCatalogueLabel(service.name, locale, approvedServiceNameAr(service.code)) });
+        const nameAr = approvedServiceNameAr(service.code);
+        const description = publicServiceDescription(service.description, locale, nameAr);
+        group.services.push({ ...service, name: publicCatalogueLabel(service.name, locale, nameAr), description: description.text, lang: locale === "ar" && nameAr?.trim() ? "ar" : "fr" });
         categories.set(category.code, group);
       }
       return { code: library.code, name: library.name, categories: [...categories.values()] };

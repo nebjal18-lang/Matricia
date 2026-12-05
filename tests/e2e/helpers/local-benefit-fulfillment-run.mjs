@@ -24,7 +24,18 @@ try{
  await writeFile(manifestPath,JSON.stringify({...fixture.manifest,expiresAt:new Date(Date.now()+20*60_000).toISOString(),cases,uiProofPath}),{mode:0o600});
  stage='real-ui-benefit-fulfillment';summaries.push(await runSecuredBrowserSuite({root,config,environment:buildChildEnvironment(process.env,{E2E_BASE_URL:config.baseUrl,E2E_LOCAL_BENEFIT_FULFILLMENT_MANIFEST:manifestPath}),specifications:['tests/e2e/local-benefit-fulfillment.spec.ts'],output:resolve(directory,'benefit-browser'),expectedTests:2,projects:['chromium-desktop']}));
  stage='canonical-receipts-and-unique-consumption';proof={...proof,...await verifyLocalBenefitFulfillment(fixture,cases,JSON.parse(await readFile(uiProofPath,'utf8')))};
-}catch(error){failure=error;if(error.browserSummary)summaries.push(error.browserSummary);}
+}catch(error){failure=error;if(error.browserSummary)summaries.push(error.browserSummary);
+ const cases=fixture?.resources.localBenefitCases;
+ if(cases)try{
+  const states={};
+  for(const locale of['fr','ar']){
+   const item=cases[locale];
+   const[row]=await fixture.resources.database`select d.status,d.row_version::text version,(select s.scheduled_for<=clock_timestamp() from public.benefit_fulfillment_steps_v1 s where s.redemption_id=d.id and s.action='SCHEDULE' order by s.created_at desc,s.id desc limit 1) schedule_due from public.benefit_redemptions d where d.id=${item.redemptionId}::uuid`;
+   states[locale]=row??null;
+  }
+  proof={...proof,stateAtFailure:states};
+ }catch{proof={...proof,stateAtFailure:'UNAVAILABLE'};}
+}
 finally{for(const cleanup of[()=>fixture&&neutralizeLocalBenefitFulfillment(fixture),()=>fixture&&neutralizeLocalUiAuthFixture(fixture),()=>fixture?.cleanup(),()=>rm(directory,{recursive:true,force:true}),()=>rm(resolve(root,'scripts/p05-e2e/.auth'),{recursive:true,force:true})])try{await cleanup();}catch(error){cleanupFailed=true;failure??=error;}}
 await writeLocalSuiteEvidence({root,suite:'benefit-fulfillment',config,summary:aggregate(),failure,cleanupVerified:!cleanupFailed,proof:{...proof,mode:'REAL_UI_BENEFIT_EXECUTION_AND_CLIENT_RECEIPT',stage,commandStage:fixture?.resources.localBenefitStage??null,commandDiagnostic:fixture?.resources.localBenefitDiagnostic??null,financialFactsAndReceiptsRetained:proof?.canonicalReceiptAccountingProofs===2,fixtureRoleBootstrapExplicit:(fixture?.resources.localBenefitRoles?.length??0)>0,externalServiceDelivered:false}});
 if(failure){console.error(`FAIL local benefit fulfillment (${failure.code??'LOCAL_BENEFIT_FAILED'}); private output discarded`);process.exitCode=1;}else console.log('PASS local benefit fulfillment: governed funding, independent receipts, unique consumption and cleanup');

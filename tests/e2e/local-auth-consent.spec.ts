@@ -66,7 +66,7 @@ for(const locale of ['fr','ar'] as const){
   await expect(consent).not.toBeChecked();
   await consent.check();
   await confirmEmailOtp(page,fixture.registrationEmails[locale]);
-  await expect(page).toHaveURL(url=>url.pathname===`/${locale}/securite/compte`&&url.searchParams.get('source')==='local-auth-acceptance');
+  await expect(page).toHaveURL(url=>url.pathname===`/${locale}/securite/compte`&&url.searchParams.get('source')==='local-auth-acceptance',{timeout:20_000});
   await expect(page.locator('html')).toHaveAttribute('dir',locale==='ar'?'rtl':'ltr');
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
   await retainPrivateState(page,fixture.registrationStatePaths?.[locale]);

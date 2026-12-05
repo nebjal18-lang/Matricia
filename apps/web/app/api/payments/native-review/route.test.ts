@@ -1,10 +1,14 @@
 import {beforeEach,it,vi,expect} from "vitest";
-const mocks=vi.hoisted(()=>({rpc:vi.fn(),admin:vi.fn(),lookup:vi.fn(),create:vi.fn(),capture:vi.fn()}));
+const mocks=vi.hoisted(()=>({rpc:vi.fn(),admin:vi.fn(),lookup:vi.fn(),create:vi.fn(),capture:vi.fn(),config:vi.fn()}));
 vi.mock("@matricia/infrastructure",()=>({createPaymentGateway:()=>({code:"PAYPAL",providerEnvironment:"SANDBOX",lookupOrder:mocks.lookup,createIntent:mocks.create,requestCapture:mocks.capture})}));
-vi.mock("@/modules/shared/lib/env",()=>({getPaymentRuntimeConfig:()=>({}),getServerEnvironment:()=>({NEXT_PUBLIC_APP_URL:"https://app.example.com"})}));
+vi.mock("@/modules/shared/lib/env",()=>({getPaymentRuntimeConfig:mocks.config,getServerEnvironment:()=>({NEXT_PUBLIC_APP_URL:"https://app.example.com"})}));
 vi.mock("@/modules/shared/lib/supabase/server",()=>({getSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"user"}}})},rpc:mocks.rpc})}));
 vi.mock("@/modules/shared/lib/supabase/admin",()=>({getSupabaseAdminClient:()=>({rpc:mocks.admin})}));
 import {POST} from "./route";
+it("selects PayPal for native review even when another provider is the checkout default",async()=>{
+  await POST(new Request("https://app.example.com/api/payments/native-review",{method:"POST",headers:{origin:"https://app.example.com","content-type":"application/json"},body:"{}"}));
+  expect(mocks.config).toHaveBeenCalledWith(expect.any(Object),"PAYPAL");
+});
 const id="11111111-1111-4111-8111-111111111111",org="22222222-2222-4222-8222-222222222222",version="33333333-3333-4333-8333-333333333333",intent="44444444-4444-4444-8444-444444444444";
 const context={preparation_id:id,organization_id:org,plan_version_id:version,billing_interval:"MONTHLY",amount_minor:"12345",currency:"EUR",idempotency_key:version,gateway:"PAYPAL",provider_environment:"SANDBOX",payment_intent_id:intent,provider_intent_id:"ORDER-12345678"};
 const native={orderId:"ORDER-12345678",status:"VOIDED",amountMinor:"12345",currency:"EUR",verificationMethod:"API_OAUTH2_TLS",responseHash:"a".repeat(64),observedAt:"2026-01-01T00:00:00Z",capture:null,confirmation:null};

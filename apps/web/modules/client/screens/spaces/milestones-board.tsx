@@ -185,7 +185,7 @@ export function JalonsBoard({
                 <strong dir="ltr">{progressPct} %</strong>
               </div>
               <h3>{c.deliverablesOf}</h3>
-              <div className="client-table-wrap">
+              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale === "ar" ? "جدول التسليمات" : "Tableau des livrables"}>
                 <table className="client-space-table">
                   <thead>
                     <tr>
