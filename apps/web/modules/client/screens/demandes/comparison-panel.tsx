@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { useActionState } from "react";
 import { ArrowLeft, ArrowRight, FileText, Info, Scale } from "lucide-react";
@@ -173,7 +174,7 @@ export function ComparisonPanel({
       {preferDemo ? <p role="status" className="client-access-note">{messages.demoSelectionDisabled}</p> : <p className="client-access-note">{messages.contactsHidden}</p>}
       {initialComparison && state.status !== "success" ? (
         <p className="client-access-note">
-          {messages.snapshot}: <time dateTime={initialComparison.createdAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(initialComparison.createdAt))}</time>
+          {messages.snapshot}: <time dateTime={initialComparison.createdAt}>{formatDateTimeCasablanca(initialComparison.createdAt, locale === "ar" ? "ar" : "fr")}</time>
         </p>
       ) : null}
       {columns.length === 0 ? (

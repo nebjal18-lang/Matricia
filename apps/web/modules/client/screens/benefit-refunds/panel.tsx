@@ -1,4 +1,5 @@
 "use client";
+import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import {useActionState,useId} from "react";
 import { workspaceSecurityHref } from "@/modules/shared/lib/auth/security-href";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import type {Locale} from "@/modules/shared/lib/i18n/locale";
 const initial:RefundState={status:"idle"};
 export function BenefitRefundCard({row,locale,requestKey,finance=false}:{row:RefundRow;locale:Locale;requestKey:string;finance?:boolean}){
  const[state,action,pending]=useActionState(manageBenefitRefund,initial),id=useId(),ar=locale==="ar";
- const date=(value:string)=>new Intl.DateTimeFormat(ar?"ar-MA":"fr-MA",{dateStyle:"medium",timeZone:"Africa/Casablanca"}).format(new Date(value));
+ const date=(value:string)=>formatDateCasablanca(value,ar?"ar":"fr");
  const messages=ar?{VALIDATION:"تحقق من الحقول والتأكيد.",FORBIDDEN:"غير مسموح أو يلزم التحقق بخطوتين.",STALE:"تغيرت البيانات. حدّث الصفحة قبل المراجعة.",POLICY:"تنتظر العملية سياسة معتمدة أو تحققاً من المصدر المحاسبي.",EXPIRED:"انتهت مهلة الاسترجاع أو صلاحية الدفعة الأصلية.",FAILED:"تعذر تسجيل العملية. أعد المحاولة بنفس الطلب."}:{VALIDATION:"Vérifiez les champs et la confirmation.",FORBIDDEN:"Accès refusé ou authentification multifacteur requise.",STALE:"Les données ont changé. Actualisez avant la revue.",POLICY:"Une politique approuvée ou une vérification de la source comptable est requise.",EXPIRED:"Le délai de retour ou le lot d’origine a expiré.",FAILED:"L’opération n’a pas abouti. Réessayez avec la même demande."};
  const success=state.outcome==="BENEFIT_REFUND_REQUESTED"?(ar?"تم إرسال الطلب للمراجعة المالية المستقلة.":"Demande transmise à la revue Finance indépendante."):state.outcome==="BENEFIT_REFUNDED"?(ar?"أعيدت الأرصدة وعُكست الإيرادات المنسوبة.":"Crédits restitués et revenus attribués contrepassés."):(ar?"تم رفض الطلب مع تسجيل السبب.":"Demande refusée avec motif enregistré.");
  const canDecide=finance&&row.request?.can_decide;

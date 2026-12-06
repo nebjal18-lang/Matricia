@@ -38,6 +38,13 @@ export function casablancaDayKey(value: string | Date): string {
   return `${wall.getUTCFullYear()}-${String(wall.getUTCMonth() + 1).padStart(2, "0")}-${String(wall.getUTCDate()).padStart(2, "0")}`;
 }
 
+/** Civil date in Casablanca, identical on server and browser (no host ICU timezone). */
+export function formatDateCasablanca(value: string, locale: "fr" | "ar") {
+  const wall = casablancaWallClock(value);
+  if (!wall) return value;
+  return `${wall.getUTCDate()} ${civilMonths[locale][wall.getUTCMonth()]} ${wall.getUTCFullYear()}`;
+}
+
 export function formatDateTimeCasablanca(value: string, locale: "fr" | "ar") {
   const wall = casablancaWallClock(value);
   if (!wall) return value;
