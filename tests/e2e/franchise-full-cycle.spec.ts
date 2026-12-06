@@ -10,6 +10,8 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Page } 
 import postgres from "postgres";
 // @ts-expect-error JavaScript helper shared with the other local runners.
 import { totp } from "../../scripts/p05-e2e/totp.mjs";
+// @ts-expect-error JavaScript helper shared with the provider qualification runners.
+import { localFixturePdf } from "./helpers/local-fixture-pdf.mjs";
 
 const requireFromWeb = createRequire(resolve(process.cwd(), "apps/web/package.json"));
 // The Supabase SDKs live in the web workspace; tests/e2e has no own type root for them.
@@ -326,9 +328,9 @@ test("franchise IT: candidature, activation, network invitations and money terms
     expect(events!.n, "one Outbox event per invitation").toBe(4);
   });
 
-  await test.step(realEmail ? "8. livraison réelle des invitations par le consommateur Outbox (Resend)" : "8. invitations en attente de livraison (QUEUED) : limite locale constatée", async () => {
+  await test.step(env.publicOrigin ? `8. livraison des invitations par le consommateur Outbox (${realEmail ? "Resend réel" : "DEMO, aucun envoi"})` : "8. invitations en attente de livraison (QUEUED) : pas d'origine https", async () => {
     const addresses = [...invited.PROVIDER, ...invited.CLIENT];
-    if (realEmail) {
+    if (realEmail || env.publicOrigin) {
       // The governed Outbox consumer route, exactly as the dispatcher calls it.
       const events = await sql`select o.id::text, o.event_type, o.aggregate_id::text, o.occurred_at, o.correlation_id::text, o.payload
         from public.event_outbox o join public.franchise_network_invitations i on i.id::text=o.aggregate_id::text
@@ -346,8 +348,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       }
       const sent = await sql`select status, delivery_mode, provider_message_id from public.franchise_network_invitations where lower(contact_email)=any(${addresses}::text[])`;
       if (env.publicOrigin) {
-        expect(sent.every((row) => row.status === "SENT" && row.delivery_mode === "EXTERNAL" && String(row.provider_message_id ?? "").length > 2), "4 invitations really sent through Resend").toBe(true);
-        recordGap("Invitations réseau envoyées réellement (SENT) : l'acceptation par les invités sur /rejoindre-reseau n'est pas encore enchaînée par ce test.");
+        expect(sent.every((row) => row.status === "SENT" && row.delivery_mode === (realEmail ? "EXTERNAL" : "NON_CONTRACTUAL_DEMO") && String(row.provider_message_id ?? "").length > 2), "4 invitations delivered by the Outbox consumer").toBe(true);
       } else {
         expect(sent.every((row) => row.status === "QUEUED")).toBe(true);
         recordGap("Envoi réel : accusé de candidature et e-mails de mandat partis par Resend ; les 4 invitations réseau restent QUEUED faute d'origine https (FULL_CYCLE_PUBLIC_ORIGIN, tunnel vers le port 5190).");
@@ -357,7 +358,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(rows.every((row) => row.status === "QUEUED")).toBe(true);
       recordGap("Invitations réseau : le consommateur Outbox (invitation-consumer.ts) refuse toute origine non https (FRANCHISE_NETWORK_ORIGIN_INVALID) et l'ouverture exige le statut SENT ; en local http aucune invitation ne part, et aucun invité ne peut l'accepter sur /rejoindre-reseau.");
     }
-    recordGap("Demande client, devis du réseau, contrat, mission, réception et notation ne peuvent donc pas être enchaînés sur les invités de ce franchisé ; la bibliothèque IT locale n'a en outre aucune version publiée de services (statut DRAFT).");
+    recordGap("Demande client, devis du réseau, contrat, mission, réception et notation ne sont pas enchaînés sur les invités de ce franchisé : la bibliothèque IT locale n'a aucune version publiée de services (statut DRAFT), aucun service IT ne peut donc être demandé ni proposé.");
     recordGap("Paiements : MISSION_RECEIPT (record_provider_commission_receipt) est réservé au service_role, sans appelant ; aucune passerelle DEMO/sandbox pour payer une facture de commission ; une commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE, seule la consommation de crédits produit un revenu) ; une clôture n'est possible qu'après la fin de la période.");
   });
 
@@ -369,31 +370,151 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect(candidate.locator("body")).not.toContainText("MANDATE_REQUIRED");
   });
 
-  await test.step("10. l'invité sous-traitant crée son compte et sa société prestataire", async () => {
+  await test.step("10. l'invité sous-traitant crée son compte, se qualifie et accepte l'invitation", async () => {
     const address = invited.PROVIDER[0];
     const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='PROVIDER'`;
     expect(invitation, "provider invitation").toBeTruthy();
     const inviteeContext = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
     const page = await inviteeContext.newPage();
     page.setDefaultTimeout(30_000);
-    // Real sign-up with the invited address (Supabase Auth OTP read in the local Mailpit).
+    const token = createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitation!.id}`).digest("base64url");
+    const joinPath = `/fr/rejoindre-reseau?${new URLSearchParams({ invitationId: invitation!.id, token })}`;
+
+    // 10a. Real sign-up with the invited address (Supabase Auth OTP read in the local Mailpit).
     const userId = await registerViaUi(page, address);
-    // Same destination as the invitation page's own "create my organisation" link.
-    const providerOrganizationId = await createOrganizationViaUi(page, `Sous-traitant IT ${run}`, "PROVIDER_OWNER");
-    const [owner] = await sql`select o.status, private.has_org_role(o.id, array['PROVIDER_OWNER'], ${userId}::uuid) owner from public.organizations o where o.id=${providerOrganizationId}::uuid`;
-    expect(owner).toMatchObject({ status: "PENDING", owner: true });
+    let elevated = false;
     if (invitation!.status === "SENT") {
       await elevateBrowserSession(inviteeContext);
-      const token = createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitation!.id}`).digest("base64url");
-      await page.goto(`/fr/rejoindre-reseau?${new URLSearchParams({ invitationId: invitation!.id, token })}`);
+      elevated = true;
+      await page.goto(joinPath);
       await page.getByRole("button", { name: "Ouvrir mon invitation" }).click();
       await expect.poll(async () => (await sql`select status from public.franchise_network_invitations where id=${invitation!.id}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("OPENED");
-      // A PENDING provider is not offered: the page sends the invitee back to provider onboarding.
+      // No ACTIVE provider organisation yet: the page sends the invitee to provider onboarding.
       await expect(page.locator("a[href*='role=fournisseur']")).toBeVisible();
-    } else {
-      recordGap("Invité sous-traitant : compte et société prestataire créés, mais l'invitation reste QUEUED (pas d'origine https) ; /rejoindre-reseau ne peut pas l'ouvrir.");
     }
-    recordGap("Invité sous-traitant : l'acceptation (accept_franchise_network_invitation_v1) n'accepte qu'une organisation ACTIVE ; une société prestataire ne devient ACTIVE qu'après la qualification complète (revue société VERIFIED, identifiants ICE/IF/RC, pièces d'identité scannées, revalidate_provider_identity_v1 par un admin aal2), non enchaînée par ce test.");
+
+    // 10b. Provider company (PROVIDER_OWNER, PENDING until qualification).
+    const organizationId = await createOrganizationViaUi(page, `Sous-traitant IT ${run}`, "PROVIDER_OWNER");
+    const [owner] = await sql`select o.status, private.has_org_role(o.id, array['PROVIDER_OWNER'], ${userId}::uuid) owner, (select normalized_value from public.organization_identifiers where organization_id=o.id and identifier_type='ICE' and is_active) ice from public.organizations o where o.id=${organizationId}::uuid`;
+    expect(owner).toMatchObject({ status: "PENDING", owner: true });
+    const providerClient = await sessionClient(inviteeContext);
+    const identity = async () => { const result = await providerClient.rpc("get_my_provider_legal_identity_v1", { p_organization_id: organizationId }); expect(result.error).toBeNull(); return result.data as { profile_version: number; provider_profile_ready: boolean; currently_verified: boolean; submission?: { profile_version?: number } | null }; };
+
+    // 10c. Legal identity, activity profile and three documents through the provider UI.
+    const fiscal = String(Number.parseInt(createHash("sha256").update(organizationId).digest("hex").slice(0, 10), 16) % 100_000_000).padStart(8, "0");
+    const profile: Record<string, string> = {
+      legalForm: "SARL", incorporationDate: "2020-01-01", activity: "Maintenance informatique et infogérance (test local)", sector: "Services informatiques",
+      employeeCount: "4", registeredCity: "Casablanca", addressLine1: "Adresse de test local — non officielle", postalCode: "20000", contactPhone: "0600000000",
+      contactEmail: address, representativeFirstName: "Jalil", representativeLastName: "Test", representativeTitle: "Gérant", representativeEmail: address,
+      representativePhone: "0600000001", representativePower: "Mandat déclaré pour le test local uniquement", ifNumber: fiscal, rcNumber: `RC${run}`, website: "",
+    };
+    await page.goto(`/fr/sous-traitant/identite?organizationId=${organizationId}`);
+    const legal = page.locator("form").filter({ has: page.locator("input[name=legalForm]") }).first();
+    for (const [name, value] of Object.entries(profile)) await legal.locator(`[name="${name}"]`).fill(value);
+    await legal.locator("[name=accuracyConfirmed]").check();
+    await legal.locator("[name=representationAuthorized]").check();
+    await legal.getByRole("button").last().click();
+    await expect.poll(async () => (await identity()).profile_version, { timeout: 30_000 }).toBe(1);
+
+    await page.goto(`/fr/sous-traitant/qualification?organizationId=${organizationId}`);
+    const activity = page.locator("form").filter({ has: page.locator("textarea[name=activitySummary]") }).first();
+    await activity.locator("[name=activitySummary]").fill("Équipe de maintenance informatique pour le réseau IT (test local).");
+    await activity.locator("[name=teamSize]").fill("4");
+    await activity.locator("[name=yearsExperience]").fill("3");
+    await activity.locator("[name=accountingContactEmail]").fill(address);
+    await activity.getByRole("button").last().click();
+    await expect.poll(async () => (await identity()).provider_profile_ready, { timeout: 30_000 }).toBe(true);
+
+    const documents: Array<{ id: string; sha256: string }> = [];
+    for (const kind of ["LEGAL", "FISCAL", "INSURANCE"] as const) {
+      const bytes = localFixturePdf(["TEST ONLY / NON CONTRACTUEL / NOT AN OFFICIAL DOCUMENT", kind, `Organization: ${organizationId}`, `ICE: ${owner!.ice}`, `IF: ${fiscal}`, `RC: ${profile.rcNumber}`]) as Buffer;
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      const form = page.locator("form").filter({ has: page.locator("input[name=documentFile]") }).first();
+      await form.locator("[name=documentFile]").setInputFiles({ name: `TEST_${kind}_${run}.pdf`, mimeType: "application/pdf", buffer: bytes });
+      await form.locator("[name=documentKind]").selectOption(kind);
+      await form.locator("[name=code]").fill(`FFC_${run}_${kind}`);
+      await form.locator("[name=issuerName]").fill("Pièce de test local — aucun émetteur officiel");
+      await form.locator("[name=referenceNumber]").fill(`FFC_${run}_${kind}`);
+      await form.locator("[name=issuedOn]").fill(new Date().toISOString().slice(0, 10));
+      await form.locator("[name=expiresOn]").fill(new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10));
+      await form.locator("[name=changeReason]").fill("Pièce PDF synthétique pour le test local de qualification.");
+      await form.getByRole("button").last().click();
+      await expect.poll(async () => (await sql`select id::text from public.provider_document_versions where provider_organization_id=${organizationId}::uuid and content_hash=${sha256} and status='SUBMITTED'`).length, { timeout: 30_000 }).toBe(1);
+      const [version] = await sql`select id::text from public.provider_document_versions where provider_organization_id=${organizationId}::uuid and content_hash=${sha256} and status='SUBMITTED'`;
+      documents.push({ id: version!.id, sha256 });
+      await page.reload();
+    }
+
+    // 10d. Scanner port (no antivirus runs locally): the trusted service claims exactly these
+    // three uploads and records CLEAN only for the known synthetic bytes it re-hashes.
+    const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const ours = new Map<string, { id: string; sha256: string }>();
+    for (const document of documents) {
+      const [job] = await sql`select j.id::text, j.storage_object_path path from public.provider_document_scan_jobs j where j.document_version_id=${document.id}::uuid and j.scan_status='PENDING'`;
+      expect(job, "scan job created by the upload").toBeTruthy();
+      const file = await service.storage.from("provider-qualification").download(job!.path as string);
+      const bytes = Buffer.from(await file.data!.arrayBuffer());
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(document.sha256);
+      ours.set(job!.id as string, document);
+    }
+    const workerId = randomUUID();
+    const claimed = await service.rpc("claim_provider_document_scan_jobs", { p_worker_id: workerId, p_limit: 3, p_lease_seconds: 120 });
+    expect(claimed.error).toBeNull();
+    const jobs = claimed.data as Array<{ proof_id: string; lease_token: string; worker_id: string; row_version: number }>;
+    expect(jobs.map((job) => job.proof_id).sort(), "exactly this run's uploads are claimed").toEqual([...ours.keys()].sort());
+    for (const job of jobs) {
+      const completed = await service.rpc("complete_provider_document_scan_job", { p_proof_id: job.proof_id, p_lease_token: job.lease_token, p_worker_id: job.worker_id, p_expected_row_version: job.row_version, p_result: "CLEAN", p_engine_code: "LOCAL_KNOWN_FIXTURE_PDF", p_engine_version: "1.0.0", p_computed_sha256: ours.get(job.proof_id)!.sha256, p_idempotency_key: `ffc-provider-scan-${job.proof_id}` });
+      expect(completed.error).toBeNull();
+    }
+
+    // 10e. Independent compliance review by admin A (aal2) of each document.
+    const reviewer = await sessionClient(adminA.context);
+    for (const document of documents) {
+      const reviewed = await reviewer.rpc("review_provider_document", { p_document_version_id: document.id, p_status: "VERIFIED", p_rationale: "Revue indépendante de la pièce PDF de test local, sans certification officielle", p_rule_version: "FFC-LOCAL", p_idempotency_key: `ffc-provider-review-${document.id}` });
+      expect(reviewed.error, "document review").toBeNull();
+    }
+
+    // 10f. The provider submits the exact identity version (UI).
+    await page.goto(`/fr/sous-traitant/identite?organizationId=${organizationId}`);
+    const submit = page.locator("form").filter({ has: page.locator("input[name=confirmed]") }).first();
+    await submit.locator("[name=confirmed]").check();
+    await submit.getByRole("button").last().click();
+    await expect.poll(async () => (await identity()).submission?.profile_version, { timeout: 30_000 }).toBe(1);
+
+    // 10g. Company decision (governed command), self-approval refused, identity verified in the admin UI.
+    let review = (await reviewer.rpc("get_provider_identity_review_context_v1", { p_provider_organization_id: organizationId })).data as { profile_row_version: number; organization_row_version: number; identity_hash: string; company_decision_id: string };
+    const decided = await reviewer.rpc("decide_provider_company", { p_provider_organization_id: organizationId, p_company_status: "VERIFIED", p_partner_contract_status: "NOT_SIGNED", p_partner_contract_expires_at: null, p_reason: "Décision indépendante de conformité pour le test local", p_rule_version: "FFC-LOCAL", p_expected_row_version: review.profile_row_version, p_idempotency_key: `ffc-provider-company-${organizationId}` });
+    expect(decided.error, "company decision").toBeNull();
+    review = (await reviewer.rpc("get_provider_identity_review_context_v1", { p_provider_organization_id: organizationId })).data as typeof review;
+    if (!elevated) await elevateBrowserSession(inviteeContext);
+    const self = await (await sessionClient(inviteeContext)).rpc("revalidate_provider_identity_v1", { p_provider_organization_id: organizationId, p_expected_organization_row_version: review.organization_row_version, p_expected_profile_row_version: review.profile_row_version, p_expected_identity_hash: review.identity_hash, p_expected_company_decision_id: review.company_decision_id, p_reason: "Auto-validation interdite", p_idempotency_key: randomUUID() });
+    expect(self.error?.code, "provider cannot self-approve").toBe("42501");
+    const adminReview = await adminA.context.newPage();
+    await adminReview.goto(`/fr/administration/providers/${organizationId}/identite`);
+    await adminReview.locator("input[name=confirmed]").check();
+    await adminReview.locator("textarea[name=reason]").fill("Revue indépendante de la version exacte et des trois PDF de test local. Aucun registre officiel n’est certifié.");
+    await adminReview.getByRole("button", { name: "Vérifier l’identité courante", exact: true }).click();
+    await expect.poll(async () => (await identity()).currently_verified, { timeout: 30_000 }).toBe(true);
+    await expect.poll(async () => (await sql`select status from public.organizations where id=${organizationId}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("ACTIVE");
+
+    // 10h. Acceptance of the network invitation with the now ACTIVE provider (UI, aal2).
+    if (invitation!.status !== "SENT") {
+      recordGap("Invité sous-traitant qualifié et ACTIVE, mais l'invitation reste QUEUED (aucune origine https) : /rejoindre-reseau ne peut pas l'ouvrir ni l'accepter.");
+    } else {
+      await page.goto(joinPath);
+      await page.getByRole("button", { name: "Ouvrir mon invitation" }).click();
+      const accept = page.locator("form").filter({ has: page.locator("select[name=organizationId]") }).first();
+      await accept.locator("select[name=organizationId]").selectOption(organizationId);
+      await accept.locator("input[name=confirmed]").check();
+      await accept.getByRole("button", { name: "Enregistrer mon organisation" }).click();
+      await expect.poll(async () => (await sql`select status from public.franchise_network_invitations where id=${invitation!.id}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("REGISTERED");
+      const [referral] = await sql`select r.target_organization_id::text, r.prospect_type, r.source_franchise_id::text from public.franchise_network_referrals r where r.invitation_id=${invitation!.id}::uuid`;
+      expect(referral).toMatchObject({ target_organization_id: organizationId, prospect_type: "PROVIDER", source_franchise_id: franchiseId });
+      const [proof] = await sql`select (select count(*)::int from public.audit_events where organization_id=${organizationId}::uuid and action like 'franchise.network.%') audits, (select count(*)::int from public.event_outbox where organization_id=${organizationId}::uuid and aggregate_id=${invitation!.id}) events`;
+      expect(proof!.audits, "acceptance audit").toBeGreaterThan(0);
+      expect(proof!.events, "acceptance outbox").toBeGreaterThan(0);
+      await expect(page.getByRole("status")).toBeVisible();
+    }
     await inviteeContext.close();
   });
 

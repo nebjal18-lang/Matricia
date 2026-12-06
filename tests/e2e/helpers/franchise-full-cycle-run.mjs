@@ -66,12 +66,14 @@ function emailEnvironment() {
   return { EMAIL_DELIVERY_MODE: 'EXTERNAL', EMAIL_LIVE_DELIVERY_ENABLED: 'true', RESEND_API_KEY: apiKey, RESEND_FROM_EMAIL: from,
     RESEND_FROM_NAME: process.env.RESEND_FROM_NAME?.trim() || 'Matricia (test local)', EMAIL_PROVIDER_TOKEN: '', EMAIL_RECIPIENT_ALLOWLIST: allowlist };
 }
-// Network invitation e-mails carry a link and are refused on a non-https origin:
-// real delivery of those needs an https tunnel to this port (FULL_CYCLE_PUBLIC_ORIGIN).
+// Network invitation e-mails carry a link and the consumer refuses a non-https origin.
+// DEMO (nothing is sent): links use https://localhost:<port> so the governed Outbox
+// consumer records the DEMO delivery; the test itself opens the page over http.
+// Real e-mail: links must reach the recipient, so only an explicit https tunnel to this
+// port (FULL_CYCLE_PUBLIC_ORIGIN) enables network invitation delivery.
 function publicOrigin() {
   const value = process.env.FULL_CYCLE_PUBLIC_ORIGIN?.trim();
-  if (!value) return baseUrl;
-  assert.ok(realEmail, 'FULL_CYCLE_PUBLIC_ORIGIN_REQUIRES_FULL_CYCLE_REAL_EMAIL');
+  if (!value) return realEmail ? baseUrl : `https://localhost:${port}`;
   const url = new URL(value);
   assert.ok(url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/' && !url.search, 'FULL_CYCLE_PUBLIC_ORIGIN_INVALID');
   return url.origin;
@@ -109,7 +111,7 @@ try {
     if (!ready) await delay(500);
   }
   assert.ok(ready, 'FULL_CYCLE_SERVER_NOT_READY');
-  console.log(realEmail ? `FULL_CYCLE_EMAIL REAL (Resend) -> ${inviteeMailbox} sub-addresses only; network invitation links: ${appOrigin === baseUrl ? 'none (no https origin)' : appOrigin}` : 'FULL_CYCLE_EMAIL DEMO (nothing is sent)');
+  console.log(realEmail ? `FULL_CYCLE_EMAIL REAL (Resend) -> ${inviteeMailbox} sub-addresses only; network invitation links: ${appOrigin === baseUrl ? 'none (no https origin)' : appOrigin}` : `FULL_CYCLE_EMAIL DEMO (nothing is sent); invitation link origin ${appOrigin}`);
   const locales = (process.env.FULL_CYCLE_LOCALES ?? 'fr').split(',').filter((value) => ['fr', 'ar'].includes(value));
   const child = spawn(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test', 'tests/e2e/franchise-full-cycle.spec.ts', '--project=chromium-desktop', '--workers=1', '--retries=0', '--reporter=line'], {
     cwd: root, stdio: 'inherit', windowsHide: true,
