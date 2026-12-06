@@ -1,0 +1,219 @@
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+
+/**
+ * Guided assistants of the franchise space. Pure rules, shared by the server
+ * actions and the UI: which steps exist, which fields each step requires,
+ * what blocks submission. The UI renders the evaluation and never decides.
+ */
+
+export const WIZARD_KINDS = ["QUESTIONNAIRE", "SERVICE", "RULE", "CSV_IMPORT", "INVITE_CLIENT", "INVITE_PROVIDER", "FOLLOWUP", "ACTIVATION", "CORRECTIVE_PLAN"] as const;
+export type WizardKind = (typeof WIZARD_KINDS)[number];
+
+type Bilingual = readonly [fr: string, ar: string];
+type FieldRule = { key: string; label: Bilingual; /** Both FR and AR values are required (stored as `${key}Fr` / `${key}Ar`). */ bilingual?: boolean; minLength?: number };
+
+export type WizardStepDefinition = {
+  key: string;
+  title: Bilingual;
+  help: Bilingual;
+  fields: readonly FieldRule[];
+};
+
+export type WizardDefinition = {
+  kind: WizardKind;
+  title: Bilingual;
+  steps: readonly WizardStepDefinition[];
+  /** Shown on the final review: what happens after submission. */
+  outcome: Bilingual;
+};
+
+const STEP_REVIEW: WizardStepDefinition = {
+  key: "review",
+  title: ["Vérification", "التحقق"],
+  help: ["Relisez le récapitulatif. Les points bloquants sont listés ; corrigez-les avant d'envoyer.", "راجعوا الملخص. النقاط المانعة مذكورة؛ صحِّحوها قبل الإرسال."],
+  fields: [],
+};
+
+export const WIZARDS: Record<WizardKind, WizardDefinition> = {
+  QUESTIONNAIRE: {
+    kind: "QUESTIONNAIRE",
+    title: ["Créer un questionnaire", "إنشاء استبيان"],
+    outcome: ["La version est proposée à Matricia. Vous êtes prévenu de la décision ; rien n'est publié avant.", "تُقترح النسخة على Matricia. ستُشعرون بالقرار؛ ولا يُنشر شيء قبله."],
+    steps: [
+      { key: "service", title: ["Service concerné", "الخدمة المعنية"], help: ["Choisissez le service de votre bibliothèque que ce questionnaire diagnostique.", "اختاروا خدمة مكتبتكم التي يشخّصها هذا الاستبيان."], fields: [{ key: "serviceId", label: ["Service", "الخدمة"] }] },
+      { key: "start", title: ["Point de départ", "نقطة البداية"], help: ["Partez d'un modèle, dupliquez un questionnaire existant ou commencez vide.", "انطلقوا من نموذج أو كرِّروا استبياناً موجوداً أو ابدؤوا فارغاً."], fields: [{ key: "startMode", label: ["Point de départ", "نقطة البداية"] }] },
+      { key: "identity", title: ["Nom et objectif", "الاسم والهدف"], help: ["Un nom clair et une phrase qui explique au client ce qu'il va obtenir.", "اسم واضح وجملة تشرح للعميل ما سيحصل عليه."], fields: [{ key: "title", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "purpose", label: ["Objectif", "الهدف"], bilingual: true, minLength: 10 }] },
+      { key: "questions", title: ["Questions", "الأسئلة"], help: ["Ajoutez au moins une question. Chaque question a un libellé en français et en arabe.", "أضيفوا سؤالاً واحداً على الأقل. لكل سؤال صيغة بالفرنسية والعربية."], fields: [] },
+      { key: "rules", title: ["Règles", "القواعد"], help: ["Associez au moins une règle : elle transforme les réponses en anomalie, recommandation ou opportunité.", "اربطوا قاعدة واحدة على الأقل: تحوّل الإجابات إلى ملاحظة أو توصية أو فرصة."], fields: [] },
+      STEP_REVIEW,
+    ],
+  },
+  SERVICE: {
+    kind: "SERVICE",
+    title: ["Créer un service", "إنشاء خدمة"],
+    outcome: ["Le service est enregistré en brouillon. Soumettez-le quand son questionnaire est prêt.", "تُسجَّل الخدمة كمسودة. قدِّموها عندما يكون استبيانها جاهزاً."],
+    steps: [
+      { key: "category", title: ["Catégorie", "الفئة"], help: ["Rangez le service dans la bonne catégorie : vos clients le trouveront plus facilement.", "صنِّفوا الخدمة في الفئة المناسبة ليجدها عملاؤكم بسهولة."], fields: [{ key: "categoryId", label: ["Catégorie", "الفئة"] }] },
+      { key: "identity", title: ["Nom et description", "الاسم والوصف"], help: ["Décrivez le résultat obtenu par le client, en français et en arabe.", "صِفوا النتيجة التي يحصل عليها العميل بالفرنسية والعربية."], fields: [{ key: "name", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "description", label: ["Description", "الوصف"], bilingual: true, minLength: 20 }] },
+      { key: "deliverables", title: ["Livrables", "المخرجات"], help: ["Listez ce que le client reçoit à la fin (rapport, plan d'action…).", "اذكروا ما يتسلمه العميل في النهاية (تقرير، خطة عمل…)."], fields: [{ key: "deliverables", label: ["Livrables", "المخرجات"], minLength: 3 }] },
+      STEP_REVIEW,
+    ],
+  },
+  RULE: {
+    kind: "RULE",
+    title: ["Créer une règle", "إنشاء قاعدة"],
+    outcome: ["La règle est enregistrée en brouillon et pourra être associée à vos questionnaires.", "تُسجَّل القاعدة كمسودة ويمكن ربطها باستبياناتكم."],
+    steps: [
+      { key: "trigger", title: ["Question déclencheuse", "السؤال المُحفِّز"], help: ["Choisissez la question dont la réponse déclenche la règle.", "اختاروا السؤال الذي تُفعِّل إجابته القاعدة."], fields: [{ key: "questionId", label: ["Question", "السؤال"] }] },
+      { key: "condition", title: ["Condition", "الشرط"], help: ["Par exemple : « réponse = Non ».", "مثلاً: «الإجابة = لا»."], fields: [{ key: "condition", label: ["Condition", "الشرط"] }] },
+      { key: "result", title: ["Résultat", "النتيجة"], help: ["Rédigez ce que le client verra, en français et en arabe.", "حرِّروا ما سيراه العميل بالفرنسية والعربية."], fields: [{ key: "outcomeType", label: ["Type de résultat", "نوع النتيجة"] }, { key: "message", label: ["Message", "الرسالة"], bilingual: true, minLength: 10 }] },
+      STEP_REVIEW,
+    ],
+  },
+  CSV_IMPORT: {
+    kind: "CSV_IMPORT",
+    title: ["Importer un fichier", "استيراد ملف"],
+    outcome: ["Les lignes valides sont importées en brouillon ; rien n'est publié.", "تُستورد الأسطر الصالحة كمسودات؛ ولا يُنشر شيء."],
+    steps: [
+      { key: "file", title: ["Fichier", "الملف"], help: ["Téléchargez le modèle, remplissez-le puis déposez-le.", "حمِّلوا النموذج واملؤوه ثم أودعوه."], fields: [{ key: "fileName", label: ["Fichier", "الملف"] }] },
+      STEP_REVIEW,
+    ],
+  },
+  INVITE_CLIENT: {
+    kind: "INVITE_CLIENT",
+    title: ["Inviter un client", "دعوة عميل"],
+    outcome: ["L'invitation est envoyée et suivie dans votre réseau ; une relance vous sera proposée après 7 jours.", "تُرسل الدعوة وتُتابع في شبكتكم؛ وستُقترح عليكم متابعة بعد 7 أيام."],
+    steps: [
+      { key: "contact", title: ["Contact", "جهة الاتصال"], help: ["Nom et adresse e-mail de la personne à inviter.", "اسم الشخص المدعو وبريده الإلكتروني."], fields: [{ key: "displayName", label: ["Nom", "الاسم"], minLength: 2 }, { key: "email", label: ["E-mail", "البريد الإلكتروني"] }] },
+      { key: "message", title: ["Message", "الرسالة"], help: ["Un message est proposé ; vous pouvez l'adapter.", "رسالة مقترحة يمكنكم تعديلها."], fields: [{ key: "message", label: ["Message", "الرسالة"], minLength: 10 }] },
+      STEP_REVIEW,
+    ],
+  },
+  INVITE_PROVIDER: {
+    kind: "INVITE_PROVIDER",
+    title: ["Inviter un sous-traitant", "دعوة مقاول من الباطن"],
+    outcome: ["L'invitation est envoyée ; le professionnel rejoint votre réseau après son inscription.", "تُرسل الدعوة؛ وينضم المهني إلى شبكتكم بعد تسجيله."],
+    steps: [
+      { key: "contact", title: ["Contact", "جهة الاتصال"], help: ["Nom et adresse e-mail du professionnel.", "اسم المهني وبريده الإلكتروني."], fields: [{ key: "displayName", label: ["Nom", "الاسم"], minLength: 2 }, { key: "email", label: ["E-mail", "البريد الإلكتروني"] }] },
+      { key: "message", title: ["Message", "الرسالة"], help: ["Un message est proposé ; vous pouvez l'adapter.", "رسالة مقترحة يمكنكم تعديلها."], fields: [{ key: "message", label: ["Message", "الرسالة"], minLength: 10 }] },
+      STEP_REVIEW,
+    ],
+  },
+  FOLLOWUP: {
+    kind: "FOLLOWUP",
+    title: ["Relancer un contact", "متابعة جهة اتصال"],
+    outcome: ["La relance est enregistrée et la prochaine échéance recalculée.", "تُسجَّل المتابعة ويُعاد حساب الموعد التالي."],
+    steps: [
+      { key: "contact", title: ["Contact", "جهة الاتصال"], help: ["Choisissez le contact à relancer.", "اختاروا جهة الاتصال المراد متابعتها."], fields: [{ key: "prospectId", label: ["Contact", "جهة الاتصال"] }] },
+      { key: "channel", title: ["Canal et message", "القناة والرسالة"], help: ["Choisissez le canal puis relisez le message proposé.", "اختاروا القناة ثم راجعوا الرسالة المقترحة."], fields: [{ key: "channel", label: ["Canal", "القناة"] }, { key: "summary", label: ["Résumé", "الملخص"], minLength: 3 }] },
+      STEP_REVIEW,
+    ],
+  },
+  ACTIVATION: {
+    kind: "ACTIVATION",
+    title: ["Terminer l'activation", "إتمام التفعيل"],
+    outcome: ["Matricia vérifie vos pièces et vous prévient dès l'activation.", "تتحقق Matricia من وثائقكم وتُشعركم فور التفعيل."],
+    steps: [
+      { key: "documents", title: ["Pièces", "الوثائق"], help: ["Déposez les pièces de gouvernance demandées.", "أودعوا وثائق الحوكمة المطلوبة."], fields: [] },
+      STEP_REVIEW,
+    ],
+  },
+  CORRECTIVE_PLAN: {
+    kind: "CORRECTIVE_PLAN",
+    title: ["Avancer sur le plan correctif", "التقدم في الخطة التصحيحية"],
+    outcome: ["Votre commentaire et vos preuves sont transmis à Matricia.", "يُحال تعليقكم وأدلتكم إلى Matricia."],
+    steps: [
+      { key: "comment", title: ["Commentaire et preuves", "التعليق والأدلة"], help: ["Expliquez ce qui a été fait et joignez une preuve si possible.", "اشرحوا ما تم إنجازه وأرفقوا دليلاً إن أمكن."], fields: [{ key: "comment", label: ["Commentaire", "التعليق"], minLength: 10 }] },
+      STEP_REVIEW,
+    ],
+  },
+};
+
+export type WizardPayload = Record<string, unknown>;
+
+export type WizardStepEvaluation = {
+  key: string;
+  index: number;
+  title: string;
+  help: string;
+  complete: boolean;
+  missing: string[];
+};
+
+export type WizardEvaluation = {
+  kind: WizardKind;
+  title: string;
+  outcome: string;
+  steps: WizardStepEvaluation[];
+  /** Furthest step the user may open: every earlier step must be complete. */
+  reachable: number;
+  /** Step to show: the requested one, clamped to what is reachable. */
+  current: number;
+  blockers: string[];
+  canSubmit: boolean;
+};
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+
+function textValue(payload: WizardPayload, key: string): string {
+  const value = payload[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function listLength(payload: WizardPayload, key: string): number {
+  const value = payload[key];
+  return Array.isArray(value) ? value.length : 0;
+}
+
+/** Extra checks that are not plain required fields. */
+function stepSpecificMissing(kind: WizardKind, step: string, payload: WizardPayload, ar: boolean): string[] {
+  const t = (fr: string, arText: string) => (ar ? arText : fr);
+  const missing: string[] = [];
+  if (kind === "QUESTIONNAIRE" && step === "questions" && listLength(payload, "questions") === 0) missing.push(t("Au moins une question", "سؤال واحد على الأقل"));
+  if (kind === "QUESTIONNAIRE" && step === "rules" && listLength(payload, "ruleIds") === 0) missing.push(t("Au moins une règle", "قاعدة واحدة على الأقل"));
+  if (kind === "ACTIVATION" && step === "documents" && listLength(payload, "documentIds") === 0) missing.push(t("Au moins une pièce déposée", "وثيقة مودعة واحدة على الأقل"));
+  if ((kind === "INVITE_CLIENT" || kind === "INVITE_PROVIDER") && step === "contact") {
+    const email = textValue(payload, "email");
+    if (email && !EMAIL.test(email)) missing.push(t("Adresse e-mail valide", "بريد إلكتروني صالح"));
+  }
+  return missing;
+}
+
+export function evaluateWizard(kind: WizardKind, payload: WizardPayload, requestedStep: number, locale: Locale): WizardEvaluation {
+  const ar = locale === "ar";
+  const pick = (value: Bilingual) => value[ar ? 1 : 0];
+  const definition = WIZARDS[kind];
+  const steps: WizardStepEvaluation[] = definition.steps.map((step, index) => {
+    const missing: string[] = [];
+    for (const field of step.fields) {
+      const keys = field.bilingual ? [`${field.key}Fr`, `${field.key}Ar`] : [field.key];
+      for (const key of keys) {
+        const value = textValue(payload, key);
+        const suffix = field.bilingual ? (key.endsWith("Fr") ? (ar ? " (بالفرنسية)" : " (français)") : (ar ? " (بالعربية)" : " (arabe)")) : "";
+        if (!value || (field.minLength !== undefined && value.length < field.minLength)) missing.push(`${pick(field.label)}${suffix}`);
+      }
+    }
+    missing.push(...stepSpecificMissing(kind, step.key, payload, ar));
+    return { key: step.key, index, title: pick(step.title), help: pick(step.help), complete: missing.length === 0, missing };
+  });
+  const reviewIndex = steps.length - 1;
+  const firstIncomplete = steps.findIndex((step, index) => index < reviewIndex && !step.complete);
+  const reachable = firstIncomplete === -1 ? reviewIndex : firstIncomplete;
+  const requested = Number.isInteger(requestedStep) ? requestedStep : 0;
+  const current = Math.max(0, Math.min(requested, reachable));
+  const blockers = steps.slice(0, reviewIndex).flatMap((step) => step.missing.map((item) => `${step.title} : ${item}`));
+  return {
+    kind,
+    title: pick(definition.title),
+    outcome: pick(definition.outcome),
+    steps,
+    reachable,
+    current,
+    blockers,
+    canSubmit: blockers.length === 0,
+  };
+}
+
+export function isWizardKind(value: string): value is WizardKind {
+  return (WIZARD_KINDS as readonly string[]).includes(value);
+}
