@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PreparationOverview } from "@/modules/admin/screens/delivery-preparation/model";
-import { adminGlobalState, adminGlobalStateCopy, buildLaunchReadiness } from "./home-state";
+import { adminGlobalState, adminGlobalStateCopy, buildLaunchReadiness, buildNetworkReadiness, withNetworkReadiness } from "./home-state";
 
 const complete: PreparationOverview = {
   services_pending: 0,
@@ -28,6 +28,36 @@ describe("adminGlobalState (§18)", () => {
   it("donne un libellé métier FR et AR", () => {
     expect(adminGlobalStateCopy("SLA_BREACH", "fr").label).toBe("Délais dépassés");
     expect(adminGlobalStateCopy("NORMAL", "ar").tone).toBe("ok");
+  });
+});
+
+describe("buildNetworkReadiness", () => {
+  const isFixture = (name: string) => name.startsWith("TEST");
+  it("compte franchises actives, inscriptions et acteurs vérifiés, hors test et archivés", () => {
+    const items = buildNetworkReadiness([
+      { display_name: "Franchise Casa", status: "ACTIVE", role_codes: ["FRANCHISE"] },
+      { display_name: "Client A", status: "ACTIVE", role_codes: ["CLIENT"], client_compliance_status: "VERIFIED" },
+      { display_name: "Atlas", status: "ACTIVE", role_codes: ["PROVIDER"], provider_identity_verified: true },
+      { display_name: "TEST client", status: "ACTIVE", role_codes: ["CLIENT"], client_compliance_status: "VERIFIED" },
+      { display_name: "Ancien", status: "ARCHIVED", role_codes: ["PROVIDER"], provider_identity_verified: true },
+    ], "fr", "", isFixture);
+    expect(items.map((item) => [item.id, item.done])).toEqual([["franchise", true], ["signups", true], ["actors", true]]);
+    expect(items[1]?.detail).toBe("1 client(s), 1 sous-traitant(s).");
+  });
+
+  it("signale ce qui manque et oriente vers la conformité en premier", () => {
+    const items = buildNetworkReadiness([
+      { display_name: "Client A", status: "ACTIVE", role_codes: ["CLIENT"], client_compliance_status: "PENDING" },
+      { display_name: "Franchise", status: "PENDING", role_codes: ["FRANCHISE"] },
+    ], "fr", "?organizationId=x", isFixture);
+    expect(items.every((item) => !item.done)).toBe(true);
+    expect(items[2]?.href).toBe("/fr/administration/conformite-clients?organizationId=x");
+  });
+
+  it("fusionne avec la checklist de préparation", () => {
+    const merged = withNetworkReadiness(buildLaunchReadiness(complete, "fr", ""), [{ id: "x", label: "x", detail: "", done: false, href: "/" }]);
+    expect(merged.total).toBe(6);
+    expect(merged.ready).toBe(false);
   });
 });
 
