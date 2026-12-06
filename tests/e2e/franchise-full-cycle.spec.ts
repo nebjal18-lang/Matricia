@@ -358,7 +358,10 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(rows.every((row) => row.status === "QUEUED")).toBe(true);
       recordGap("Invitations réseau : le consommateur Outbox (invitation-consumer.ts) refuse toute origine non https (FRANCHISE_NETWORK_ORIGIN_INVALID) et l'ouverture exige le statut SENT ; en local http aucune invitation ne part, et aucun invité ne peut l'accepter sur /rejoindre-reseau.");
     }
-    recordGap("Demande client, devis du réseau, contrat, mission, réception et notation ne sont pas enchaînés sur les invités de ce franchisé : la bibliothèque IT locale n'a aucune version publiée de services (statut DRAFT), aucun service IT ne peut donc être demandé ni proposé.");
+    const [library] = await sql`select l.status, (select count(*)::int from public.catalog_services s where s.library_id=l.id and s.status='PUBLISHED') services from public.catalog_libraries l where l.code='IT'`;
+    recordGap(library?.status === "PUBLISHED"
+      ? `Demande client, devis du réseau, contrat, mission, réception et notation ne sont pas encore enchaînés par ce test sur les invités du franchisé (bibliothèque IT publiée, ${library.services} services).`
+      : "Bibliothèque IT non publiée en local : lancer scripts/local-catalog-publish.mjs ; la chaîne demande, devis, contrat, mission, réception et notation n'est pas enchaînée.");
     recordGap("Paiements : MISSION_RECEIPT (record_provider_commission_receipt) est réservé au service_role, sans appelant ; aucune passerelle DEMO/sandbox pour payer une facture de commission ; une commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE, seule la consommation de crédits produit un revenu) ; une clôture n'est possible qu'après la fin de la période.");
   });
 
