@@ -13,6 +13,7 @@ vi.mock("@/modules/provider/screens/devis/quote-panel", () => ({ QuotePanel: () 
 vi.mock("@/modules/provider/screens/qualification/qualification-forms", () => ({ QualificationForms: () => null }));
 vi.mock("@/modules/provider/screens/qualification/regions-form", () => ({ RegionsForm: () => null }));
 vi.mock("@/modules/provider/screens/qualification/intervention-form", () => ({ InterventionForm: () => null }));
+vi.mock("@/modules/provider/screens/home/section-advice", () => ({ ProviderSectionAdvice: () => null }));
 vi.mock("@/modules/provider/ui/provider-app-shell", () => ({
   ProviderAppShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   ProviderActions: () => null,

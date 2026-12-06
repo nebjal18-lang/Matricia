@@ -217,7 +217,7 @@ export function ProviderHomeRestricted({ locale, query, blockers }: { locale: Lo
 }
 
 /** Contextual advice: each item explains why it matters and offers one link; nothing runs automatically. */
-export function ProviderHomeAdvice({ locale, advice }: { locale: Locale; advice: readonly ProviderAdvice[] }) {
+export function ProviderHomeAdvice({ locale, advice }: { locale: Locale; advice: ReadonlyArray<Omit<ProviderAdvice, "kind"> & { kind: string }> }) {
   if (advice.length === 0) return null;
   const ar = locale === "ar";
   return (
