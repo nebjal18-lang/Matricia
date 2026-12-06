@@ -1,3 +1,11 @@
+## 2026-12-06 — Mode administrateur unique (gouvernance des offres)
+
+- Migration `20261206090000_single_admin_bootstrap_v1.sql` : mode limité dans le temps (1 à 30 jours, motif obligatoire, AAL2 et rôle de gouvernance financière) qui autorise l’unique administrateur de la plateforme à décider ses propres propositions d’offres, de règles d’avantages et de conditions de box. Chaque auto-validation est auditée (`governance.single_admin_bootstrap.self_approval`) et émet `SingleAdminBootstrapSelfApprovalV1` dans l’Event Outbox. Le mode cesse dès qu’un second administrateur existe ; activation et fermeture sont idempotentes, auditées et publiées dans l’Outbox.
+- Écran `/administration/finance/abonnements` : panneau FR/AR « Mode administrateur unique » (état, activation confirmée, fermeture), visible des seuls administrateurs de gouvernance.
+- Preuves : pgTAP 0425 18/18 ; 0422, 0097, 0245, 0184, 0202 verts ; tests web 4678 passés (1 ignoré) ; typecheck 0 ; lint 0 erreur.
+- Migration appliquée en local uniquement. Production : application de la migration et attribution du rôle de gouvernance à décider par le responsable.
+- Prochaine étape : en production, activer le mode puis proposer et publier les offres Premium, Gold et Platinum et leurs box.
+
 ## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
 
 - Branche `feat/ux-all-pages-audit` (PR #50 vers `codex/audit-final-2026-09-15`) : refontes prestataire, prédiagnostic par domaine, client, admin (lots 1 à 3) et franchisé fusionnées sur la base à jour, conflits résolus en gardant les deux apports.
