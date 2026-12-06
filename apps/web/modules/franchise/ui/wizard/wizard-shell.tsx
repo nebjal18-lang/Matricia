@@ -44,7 +44,14 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
   const draftId = saveState.status === "saved" ? saveState.draftId : draft?.id ?? "";
   const rowVersion = saveState.status === "saved" ? saveState.rowVersion : draft?.rowVersion ?? null;
 
-  useEffect(() => { headingRef.current?.focus(); }, [evaluation.current]);
+  // Move focus to the step heading when the step changes (not on first render).
+  const shownStep = evaluation.current;
+  const lastFocusedStep = useRef(shownStep);
+  useEffect(() => {
+    if (lastFocusedStep.current === shownStep) return;
+    lastFocusedStep.current = shownStep;
+    headingRef.current?.focus();
+  }, [shownStep]);
 
   const update = (patch: WizardPayload) => setPayload((previous) => ({ ...previous, ...patch }));
   const savedFields = (nextStep: number) => (
