@@ -1,6 +1,6 @@
 ## 2026-12-06 — Assistants franchisé, lot 0 (socle commun)
 
-- Migration `supabase/migrations/20261206090000_franchise_wizard_drafts_v1.sql` :
+- Migration `supabase/migrations/20261206120000_franchise_wizard_drafts_v1.sql` :
   - table `franchise_wizard_drafts`, RLS forcée, lecture limitée à son propre brouillon ouvert dans une franchise accessible, aucun droit d'écriture direct ;
   - écriture uniquement par `save_franchise_wizard_draft_v1` et `close_franchise_wizard_draft_v1` (security definer, `search_path` figé, concurrence optimiste par `row_version`) ;
   - démarrage, abandon et fin audités dans `audit_events` ;
