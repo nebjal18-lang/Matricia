@@ -1,6 +1,10 @@
 // Local-only runner for tests/e2e/franchise-full-cycle.spec.ts.
 // Own Next dev server on port 5190 (5173 stays reserved for the final audit),
-// local Docker Supabase only, DEMO payment/e-mail modes, ephemeral secrets.
+// local Docker Supabase only, DEMO payment mode, ephemeral secrets.
+// E-mail defaults to DEMO. FULL_CYCLE_REAL_EMAIL=1 opts in to real Resend delivery:
+// RESEND_API_KEY / RESEND_FROM_EMAIL come only from the operator's own shell
+// environment (never from the repository), and the recipient allowlist is limited
+// to the exact sub-addressed test mailboxes of this run.
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -47,16 +51,41 @@ async function localConfiguration() {
 
 const local = await localConfiguration();
 assert.equal(await portFree(), true, 'FULL_CYCLE_PORT_5190_IN_USE');
-const secrets = { APP_ENCRYPTION_KEY: randomBytes(32).toString('hex'), CRON_SECRET: randomBytes(32).toString('base64url') };
+const secrets = { APP_ENCRYPTION_KEY: randomBytes(32).toString('hex'), CRON_SECRET: randomBytes(32).toString('base64url'), INTERNAL_WEBHOOK_SECRET: randomBytes(32).toString('base64url') };
+const runId = randomBytes(5).toString('hex');
+const inviteeMailbox = (process.env.FULL_CYCLE_INVITEE_EMAIL ?? 'nebjal18@gmail.com').trim().toLowerCase();
+assert.match(inviteeMailbox, /^[a-z0-9._-]+@[a-z0-9.-]+.[a-z]{2,}$/u, 'FULL_CYCLE_INVITEE_EMAIL_INVALID');
+const realEmail = process.env.FULL_CYCLE_REAL_EMAIL === '1';
+function emailEnvironment() {
+  if (!realEmail) return { EMAIL_DELIVERY_MODE: 'DEMO', EMAIL_LIVE_DELIVERY_ENABLED: 'false', RESEND_API_KEY: '', EMAIL_PROVIDER_TOKEN: '', EMAIL_RECIPIENT_ALLOWLIST: '' };
+  const apiKey = process.env.RESEND_API_KEY?.trim() ?? '';
+  const from = process.env.RESEND_FROM_EMAIL?.trim() ?? '';
+  assert.ok(apiKey.length >= 24 && /^[^@s]+@[^@s]+.[a-z]{2,}$/iu.test(from), 'FULL_CYCLE_REAL_EMAIL_REQUIRES_RESEND_API_KEY_AND_RESEND_FROM_EMAIL_IN_SHELL');
+  const [local, domain] = inviteeMailbox.split('@');
+  const allowlist = ['candidate', 'provider1', 'provider2', 'client1', 'client2'].map((role) => `${local}+ffc-${runId}-${role}@${domain}`).join(',');
+  return { EMAIL_DELIVERY_MODE: 'EXTERNAL', EMAIL_LIVE_DELIVERY_ENABLED: 'true', RESEND_API_KEY: apiKey, RESEND_FROM_EMAIL: from,
+    RESEND_FROM_NAME: process.env.RESEND_FROM_NAME?.trim() || 'Matricia (test local)', EMAIL_PROVIDER_TOKEN: '', EMAIL_RECIPIENT_ALLOWLIST: allowlist };
+}
+// Network invitation e-mails carry a link and are refused on a non-https origin:
+// real delivery of those needs an https tunnel to this port (FULL_CYCLE_PUBLIC_ORIGIN).
+function publicOrigin() {
+  const value = process.env.FULL_CYCLE_PUBLIC_ORIGIN?.trim();
+  if (!value) return baseUrl;
+  assert.ok(realEmail, 'FULL_CYCLE_PUBLIC_ORIGIN_REQUIRES_FULL_CYCLE_REAL_EMAIL');
+  const url = new URL(value);
+  assert.ok(url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/' && !url.search, 'FULL_CYCLE_PUBLIC_ORIGIN_INVALID');
+  return url.origin;
+}
+const appOrigin = publicOrigin();
 const supabaseEnv = {
   NEXT_PUBLIC_SUPABASE_URL: local.supabaseUrl, SUPABASE_URL: local.supabaseUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.publishableKey, NEXT_PUBLIC_SUPABASE_ANON_KEY: local.publishableKey, SUPABASE_ANON_KEY: local.publishableKey,
   SUPABASE_SERVICE_ROLE_KEY: local.serviceRoleKey, DIRECT_URL: local.databaseUrl, DATABASE_URL: local.databaseUrl, SUPABASE_DB_POOLER_URL: '',
 };
 const serverEnv = {
-  ...process.env, ...supabaseEnv, ...secrets, NODE_ENV: 'development', APP_ENV: 'development', NEXT_PUBLIC_APP_URL: baseUrl,
+  ...process.env, ...supabaseEnv, ...secrets, NODE_ENV: 'development', APP_ENV: 'development', NEXT_PUBLIC_APP_URL: appOrigin,
   PAYMENT_PROVIDER: 'DEMO', PAYMENT_PROVIDER_ALLOWLIST: 'DEMO', PAYMENT_LIVE_ENABLED: 'false',
-  EMAIL_DELIVERY_MODE: 'DEMO', EMAIL_LIVE_DELIVERY_ENABLED: 'false', RESEND_API_KEY: '', EMAIL_PROVIDER_TOKEN: '',
+  ...emailEnvironment(),
   MARKETING_PUBLISH_MODE: 'sandbox', MARKETING_LIVE_PUBLISHING_ENABLED: 'false', DELIVERY_PROOF_SCANNER_MODE: 'SANDBOX', NEXT_TELEMETRY_DISABLED: '1',
 };
 const server = spawn(process.execPath, [resolve(root, 'apps/web/node_modules/next/dist/bin/next'), 'dev', '--port', String(port), '--hostname', 'localhost'], { cwd: resolve(root, 'apps/web'), env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
@@ -80,12 +109,15 @@ try {
     if (!ready) await delay(500);
   }
   assert.ok(ready, 'FULL_CYCLE_SERVER_NOT_READY');
+  console.log(realEmail ? `FULL_CYCLE_EMAIL REAL (Resend) -> ${inviteeMailbox} sub-addresses only; network invitation links: ${appOrigin === baseUrl ? 'none (no https origin)' : appOrigin}` : 'FULL_CYCLE_EMAIL DEMO (nothing is sent)');
   const locales = (process.env.FULL_CYCLE_LOCALES ?? 'fr').split(',').filter((value) => ['fr', 'ar'].includes(value));
   const child = spawn(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test', 'tests/e2e/franchise-full-cycle.spec.ts', '--project=chromium-desktop', '--workers=1', '--retries=0', '--reporter=line'], {
     cwd: root, stdio: 'inherit', windowsHide: true,
     env: { ...process.env, E2E_BASE_URL: baseUrl, E2E_EXTERNAL_SERVER: '1', E2E_LOCAL_ISOLATED: '1', FULL_CYCLE_LOCALES: locales.join(','),
       FULL_CYCLE_SUPABASE_URL: local.supabaseUrl, FULL_CYCLE_PUBLISHABLE_KEY: local.publishableKey, FULL_CYCLE_SERVICE_ROLE_KEY: local.serviceRoleKey,
-      FULL_CYCLE_DATABASE_URL: local.databaseUrl, FULL_CYCLE_APP_ENCRYPTION_KEY: secrets.APP_ENCRYPTION_KEY, FULL_CYCLE_CRON_SECRET: secrets.CRON_SECRET, PLAYWRIGHT_VIDEO: 'off' },
+      FULL_CYCLE_DATABASE_URL: local.databaseUrl, FULL_CYCLE_APP_ENCRYPTION_KEY: secrets.APP_ENCRYPTION_KEY, FULL_CYCLE_CRON_SECRET: secrets.CRON_SECRET, FULL_CYCLE_INTERNAL_WEBHOOK_SECRET: secrets.INTERNAL_WEBHOOK_SECRET,
+      FULL_CYCLE_RUN_ID: runId, FULL_CYCLE_INVITEE_EMAIL: inviteeMailbox, FULL_CYCLE_REAL_EMAIL: realEmail ? '1' : '0', FULL_CYCLE_PUBLIC_ORIGIN: appOrigin === baseUrl ? '' : appOrigin,
+      RESEND_API_KEY: '', PLAYWRIGHT_VIDEO: 'off' },
   });
   code = await new Promise((done) => { child.once('exit', (value) => done(value ?? 1)); child.once('error', () => done(1)); });
 } finally {
