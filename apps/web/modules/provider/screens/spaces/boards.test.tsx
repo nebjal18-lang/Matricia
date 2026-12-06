@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 import { BillingBoard, ConsultationsBoard, ProviderDocumentsBoard, ProviderHomeBoard, ProviderMissionsBoard, QualificationBoard, QuotesBoard, ReputationBoard, ServicesBoard } from "./boards";
 
 describe("provider space boards", () => {
@@ -100,9 +101,9 @@ describe("provider space boards", () => {
       />,
     );
     expect(liveHomeSnap).toContain("Lot CVC Rabat");
-    expect(liveHomeSnap).toContain("Ouvert aux opportunités");
+    expect(liveHomeSnap).toMatch(/value="AVAILABLE" aria-pressed="true"/);
     expect(liveHomeSnap).not.toContain("/sous-traitant/consultations/cr1");
-    expect(liveHomeSnap).not.toContain("AVAILABLE");
+    expect(liveHomeSnap).not.toMatch(/>AVAILABLE</);
   });
 
   it("n’affiche pas de tâches admin et oriente le devis vers le dossier prestataire", () => {
