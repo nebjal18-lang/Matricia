@@ -308,6 +308,7 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
       from public.contracts c join public.missions m on m.contract_id=c.id where c.id=${chain.contractId}::uuid and m.id=${chain.missionId}::uuid`;
     expect(proof!.signatures).toBe(2);
     test.info().annotations.push({ type: "chaine-commerce", description: JSON.stringify({ service: catalog!.code, ...proof, missionId: chain.missionId }) });
+    recordGap("Le matching exige la disponibilité globale du prestataire (accueil), alors que l'éligibilité se contente de la capacité déclarée par service : un prestataire éligible reste exclu (CAPACITY_UNAVAILABLE) tant que sa disponibilité globale est PAUSED.");
     recordGap("Paiement et répartition sur la mission non prouvables : MISSION_RECEIPT sans appelant, pas de paiement DEMO de commission, la commission n'alimente pas le P&L franchise.");
   });
   await (clientContext as BrowserContext | null)?.close();
