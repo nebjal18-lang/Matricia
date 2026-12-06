@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openMatFuncSession } from "./helpers/mat-func-session";
 
 const pairs = [
-  { fr: "client/portefeuille", ar: "client/portefeuille", heading: { fr: "Portefeuille Client", ar: "محفظة العميل" } },
+  { fr: "client/portefeuille", ar: "client/portefeuille", heading: { fr: "Sites et tâches", ar: "المواقع والمهام" } },
   { fr: "notifications", ar: "notifications", heading: { fr: "Centre de notifications", ar: "مركز الإشعارات" } },
 ] as const;
 

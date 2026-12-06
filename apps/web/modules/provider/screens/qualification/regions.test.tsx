@@ -51,6 +51,21 @@ describe("régions d’intervention prestataire", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("declare_provider_regions", { p_provider_organization_id: org, p_region_codes: ["CASABLANCA_SETTAT", "RABAT_SALE_KENITRA"], p_reason: "Extension vers Rabat", p_idempotency_key: key });
   });
 
+  it("fournit un motif par défaut quand le prestataire n’en écrit pas", async () => {
+    await expect(declareProviderRegions(idle, form(["ORIENTAL"], "  "))).resolves.toEqual({ status: "success", outcome: "PROVIDER_REGIONS_DECLARED" });
+    expect(mocks.rpc).toHaveBeenCalledWith("declare_provider_regions", { p_provider_organization_id: org, p_region_codes: ["ORIENTAL"], p_reason: "Mise à jour des régions d’intervention", p_idempotency_key: key });
+  });
+
+  it("propose Tout le Maroc, rend le motif facultatif et explique le bouton inactif", () => {
+    const empty = renderToStaticMarkup(<RegionsForm organizationId={org} locale="fr" messages={getProviderMessages("fr")} current={[]} idempotencyKey={key} />);
+    expect(empty).toContain("Tout le Maroc");
+    expect(empty).toContain("facultatif");
+    expect(empty).not.toMatch(/name="reason"[^>]*required/);
+    expect(empty).toContain("Cochez au moins une région pour enregistrer.");
+    const two = renderToStaticMarkup(<RegionsForm organizationId={org} locale="fr" messages={getProviderMessages("fr")} current={["ORIENTAL", "SOUSS_MASSA"]} idempotencyKey={key} />);
+    expect(two).toContain("2 régions sélectionnées");
+  });
+
   it("affiche les 12 régions en français, coche les régions actuelles", () => {
     const html = renderToStaticMarkup(<RegionsForm organizationId={org} locale="fr" messages={getProviderMessages("fr")} current={["SOUSS_MASSA"]} idempotencyKey={key} />);
     expect(html.match(/name="regionCodes"/g)).toHaveLength(12);

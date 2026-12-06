@@ -26,11 +26,11 @@ describe("ProviderHomeBoard by stage", () => {
   it("shows qualification progress, the next step and the badge once for an unqualified provider", () => {
     const html = render(snapshot({ stage: "new", qualification: progress("incomplete") }));
     expect(html).toContain('data-home-view="unqualified"');
-    expect(html.match(/Profil complet à 40 %/g)).toHaveLength(1);
+    expect(html).toContain("Encore 3 étapes pour recevoir vos premières demandes");
     expect(html).toContain("Ajouter mes pièces");
     expect(html).toContain("Contrat partenaire à signer");
     expect(html).toContain("Ce que la qualification vous ouvre");
-    expect(html).not.toContain("Mes indicateurs");
+    expect(html).not.toContain("Mon travail");
   });
 
   it("shows the work home with clickable indicators and the Matricia balance once qualified", () => {
@@ -40,14 +40,17 @@ describe("ProviderHomeBoard by stage", () => {
       matriciaBalance: { due: [{ currency: "MAD", amountMinor: "125050" }], nextDueOn: "2026-12-20", overdue: false, planEligible: true },
     }));
     expect(html).toContain('data-home-view="qualified"');
-    expect(html).toContain("Mes indicateurs");
+    expect(html).toContain("Bonjour, Studio Atlas");
+    expect(html).toContain("À faire maintenant");
+    expect(html).toContain("Mon travail");
     expect(html).toContain("/fr/sous-traitant/missions?organizationId=org");
-    expect(html).toContain("Missions actives");
-    expect(html).toContain("Ma semaine");
-    expect(html).toContain("2 consultations à répondre");
-    expect(html).toContain("Ce que je dois à Matricia");
+    expect(html).toContain("Missions en cours");
+    expect(html).toContain("Demandes à répondre");
+    expect(html).toContain("Mon argent");
+    expect(html).toContain("À payer à Matricia");
     expect(html).toContain("Prochaine échéance");
-    expect(html).not.toContain("Profil complet à");
+    expect(html).toContain("Ma réputation");
+    expect(html).not.toContain("pour recevoir vos premières demandes");
   });
 
   it("explains what is blocked, why and how to request a review when restricted", () => {
@@ -64,6 +67,6 @@ describe("ProviderHomeBoard by stage", () => {
 
   it("shows a dash instead of a made-up zero when a counter is unreadable", () => {
     const html = render(snapshot({ stage: "qualified", counts: { ...counts, activeMissions: null } }));
-    expect(html).toMatch(/<strong>—<\/strong><span>Missions actives<\/span>/);
+    expect(html).toMatch(/<strong>—<\/strong><span>Missions en cours<\/span>/);
   });
 });

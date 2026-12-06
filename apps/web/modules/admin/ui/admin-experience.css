@@ -1703,6 +1703,7 @@
 
 .admin-danger-cta,
 .admin-primary-cta,
+.admin-secondary-cta,
 .admin-soft-cta {
   display: inline-flex;
   align-items: center;
@@ -2806,4 +2807,124 @@
 .admin-triage-pager span {
   color: var(--mat-navy, #10213f);
   font-weight: 650;
+}
+
+/* Vue générale : bande d’état (§18) et checklist « Prêt à lancer ? » */
+.admin-state-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #c9d6cf;
+  background: #eef6f1;
+  color: #14321f;
+}
+.admin-state-band[data-tone="warn"] { border-color: #e2c78a; background: #fdf6e3; color: #4a3505; }
+.admin-state-band[data-tone="danger"] { border-color: #e3a5a5; background: #fdeeee; color: #6b1515; }
+.admin-launch-readiness { margin-bottom: 1rem; }
+.admin-launch-progress { height: 0.5rem; accent-color: #1f6f4a; }
+.admin-launch-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+.admin-launch-item[data-done="true"] svg { color: #1f6f4a; }
+.admin-launch-item[data-done="false"] svg { color: #9a5b00; }
+.admin-launch-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  background: var(--admin-action-primary);
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .admin-launch-item { grid-template-columns: auto 1fr; }
+  .admin-launch-action { grid-column: 2; justify-self: start; }
+}
+
+/* Recherche globale : indication du raccourci clavier */
+.admin-search-kbd {
+  margin-inline-start: auto;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid #c4ccc7;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #3d4a43;
+  font-size: 0.75rem;
+  font-family: inherit;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .admin-search-kbd { display: none; }
+}
+
+/*
+ * Couleurs d'action unifiées (espace admin) :
+ * - principale : une seule couleur pleine (bleu marine du design system) ;
+ * - secondaire : contour, fond blanc ;
+ * - danger : rouge, réservé aux actions destructrices ou irréversibles.
+ */
+.admin-workspace {
+  --admin-action-primary: var(--mat-navy, #121d58);
+  --admin-action-primary-hover: color-mix(in srgb, var(--mat-navy, #121d58) 86%, #000);
+  --admin-action-danger: #b42323;
+}
+.admin-workspace .admin-primary-cta {
+  background: var(--admin-action-primary);
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(18 29 88 / 18%);
+}
+.admin-workspace .admin-primary-cta:hover { background: var(--admin-action-primary-hover); }
+.admin-workspace .admin-secondary-cta,
+.admin-workspace .admin-soft-cta,
+.admin-workspace .admin-btn-outline,
+.admin-workspace .admin-btn-gold {
+  border: 1px solid color-mix(in srgb, var(--admin-action-primary) 35%, #fff);
+  background: #fff;
+  color: var(--admin-action-primary);
+  box-shadow: none;
+}
+.admin-workspace .admin-secondary-cta:hover,
+.admin-workspace .admin-soft-cta:hover,
+.admin-workspace .admin-btn-outline:hover,
+.admin-workspace .admin-btn-gold:hover { background: color-mix(in srgb, var(--admin-action-primary) 6%, #fff); }
+.admin-workspace .admin-danger-cta { background: var(--admin-action-danger); color: #fff; }
+.admin-workspace .admin-primary-cta:focus-visible,
+.admin-workspace .admin-secondary-cta:focus-visible,
+.admin-workspace .admin-soft-cta:focus-visible,
+.admin-workspace .admin-danger-cta:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--admin-action-primary) 55%, #fff);
+  outline-offset: 2px;
+}
+/* Sur une photo (hero), l'action principale reste lisible : fond blanc, texte marine. */
+.admin-workspace .mat-scene-hero .admin-primary-cta {
+  background: #fff;
+  color: var(--admin-action-primary);
+}
+.admin-workspace .mat-scene-hero .admin-primary-cta:hover { background: color-mix(in srgb, var(--admin-action-primary) 8%, #fff); }
+
+/*
+ * Pied du menu latéral : il ne chevauche plus ni le menu ni le motif décoratif.
+ * Le menu garde sa hauteur naturelle (pas de compression), le pied reste en bas du
+ * flux, sur fond opaque, et le défilement se fait dans la colonne entière.
+ */
+@media (min-width: 960px) {
+  .admin-workspace .client-side > * { flex-shrink: 0; }
+  .admin-workspace .client-side-nav { min-height: 0; }
+  .admin-workspace .client-side-foot {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    padding: 0.75rem 0.5rem 0.25rem;
+    border-top: 1px solid var(--client-line);
+    background: #fff;
+  }
 }

@@ -34,7 +34,7 @@ describe("alignement visuel de l’espace admin", () => {
       "./utilisateurs/[userId]/page.tsx",
       "./utilisateurs/[userId]/roles/page.tsx",
       "./clients/page.tsx",
-      "./clients/[organizationId]/page.tsx",
+      "./entreprises/[organizationId]/page.tsx",
       "./conformite-clients/page.tsx",
       "./conformite-clients/[caseId]/page.tsx",
     ];

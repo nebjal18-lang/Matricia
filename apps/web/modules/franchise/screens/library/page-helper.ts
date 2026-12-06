@@ -179,3 +179,28 @@ export async function loadFranchiseSpaceLive(input: {
     catalogRules: input.catalogRules,
   });
 }
+
+/**
+ * Sources of the franchise home dashboard, scoped to the selected mandate like the other
+ * franchise pages. A source that fails is returned as null and reported as unavailable.
+ */
+export async function loadFranchiseHomeSources(workspace: { mandate: { franchiseId: string; libraryId: string; operatorOrganizationId?: string } }, locale: Locale) {
+  const franchiseId = workspace.mandate.franchiseId;
+  const [crm, governance, plans] = await Promise.all([
+    readSection(loadFranchiseCrm(franchiseId)),
+    readSection(loadFranchiseDashboard(locale, { franchiseId, libraryId: workspace.mandate.libraryId, organizationId: workspace.mandate.operatorOrganizationId ?? undefined })),
+    readSection(loadFranchiseCorrectivePlans(franchiseId)),
+  ]);
+  const scoped = scopeFranchiseDashboards({
+    organizationId: workspace.mandate.operatorOrganizationId ?? null,
+    libraryId: workspace.mandate.libraryId,
+    franchiseId,
+    governance: governance.status === "success" ? governance.dashboard : null,
+    crm: crm.status === "success" ? crm.dashboard : null,
+    followups: null,
+    digest: null,
+    plans: plans.status === "success" ? plans.plans : null,
+  });
+  const unauthenticated = [crm, governance, plans].some((result) => result.status === "error" && "reason" in result && result.reason === "UNAUTHENTICATED");
+  return { crm: scoped.crm, governance: scoped.governance, plans: scoped.plans, unauthenticated };
+}

@@ -1,3 +1,22 @@
+## 2026-12-06 — Mode administrateur unique (gouvernance des offres)
+
+- Migration `20261206090000_single_admin_bootstrap_v1.sql` : mode limité dans le temps (1 à 30 jours, motif obligatoire, AAL2 et rôle de gouvernance financière) qui autorise l’unique administrateur de la plateforme à décider ses propres propositions d’offres, de règles d’avantages et de conditions de box. Chaque auto-validation est auditée (`governance.single_admin_bootstrap.self_approval`) et émet `SingleAdminBootstrapSelfApprovalV1` dans l’Event Outbox. Le mode cesse dès qu’un second administrateur existe ; activation et fermeture sont idempotentes, auditées et publiées dans l’Outbox.
+- Écran `/administration/finance/abonnements` : panneau FR/AR « Mode administrateur unique » (état, activation confirmée, fermeture), visible des seuls administrateurs de gouvernance.
+- Preuves : pgTAP 0425 18/18 ; 0422, 0097, 0245, 0184, 0202 verts ; tests web 4678 passés (1 ignoré) ; typecheck 0 ; lint 0 erreur.
+- Migration appliquée en local uniquement. Production : application de la migration et attribution du rôle de gouvernance à décider par le responsable.
+- Prochaine étape : en production, activer le mode puis proposer et publier les offres Premium, Gold et Platinum et leurs box.
+
+## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
+
+- Branche `feat/ux-all-pages-audit` (PR #50 vers `codex/audit-final-2026-09-15`) : refontes prestataire, prédiagnostic par domaine, client, admin (lots 1 à 3) et franchisé fusionnées sur la base à jour, conflits résolus en gardant les deux apports.
+- Pages publiques : titres de bannière unifiés, légendes photo lisibles, bandeau d’appel sans débordement, étapes Entreprises en liste, arabe sans espacement de lettres, Contact (photo après le formulaire), Services en groupes repliables (≈ 9 000 px → 4 500 px à 360 px).
+- Corrections : lien Sécurité des pages organisation vers `/securite/compte` ; fiche client admin redirigée avant rendu (`next.config` redirects) ; redirections attendues déclarées dans les matrices.
+- Preuves : typecheck 0, lint 0 erreur, tests web 4636 passés (1 ignoré), pgTAP 0421 9/9, 0422 15/15, 0423 8/8, prédiagnostic 16/16. Matrice visuelle complète : 683 pages rendues, axe exécuté sur toutes ; rejeu admin/provider/franchise/shared vert ; matrice dynamique verte (admin 72/72, provider 44/44, franchise 40/40, shared 8/8, public 6/6). Échecs transitoires de serveur de dev (expiration, une hydratation AR 360) verts à la relance.
+- Lot final fusionné : admin (revue des questionnaires lisible, formulaires experts repliés, couleurs d’action unifiées, pied du menu opaque, écran Avoirs), client (carte contrat compacte avec prochaine étape), prestataire (déclaration des régions simplifiée, preuve pgTAP 0424 15/15 du matching par région : Casablanca-Settat retenu, Souss-Massa exclu avec `REGION_MISMATCH` seul). Rejeu client/admin/provider : matrice statique verte (FR/AR, 360/1280, axe), dynamique admin 72/72, client 36/36, provider 44/44 (contrat et mission de la fixture désormais semés directement). Tests web 4649 passés (1 ignoré), outillage 33/33.
+- Migration `20261205090000` appliquée en local (psql, historique local de migrations incomplet).
+- Reste : publier des offres d’abonnement (proposition + approbation par un second administrateur) ; variantes filtrées du journal d’audit absentes de la matrice (une capture par route).
+- Prochaine étape : revue et fusion de la PR #50.
+
 ## 2026-12-05 — Refonte de l'espace client (analyse de contenu du 2026-12-04)
 
 Référence : `docs/audits/CLIENT_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, priorités 1 à 11.
@@ -17,6 +36,17 @@ Référence : `docs/audits/CLIENT_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, priorit
 Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés, 1 ignoré). Nouveaux tests : `mission-alignment.test.ts`, `extras-model.test.ts`, `client-nav.test.ts`, `client-legacy-routes.test.ts`, `derived-fields.test.ts`, `status-groups.test.ts`, accueil vide (`dashboard.test.tsx`).
 
 Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
+
+## 2026-12-05 — Tableau de bord franchisé piloté par le métier, actions assistées
+
+- Accueil `/{fr,ar}/franchise/accueil` réécrit selon le Gold Master V4 (§11–16, FRANCHISE-QUESTIONS) : titre « Pilotez votre franchise ».
+- Modèle serveur unique `apps/web/modules/franchise/data/home/dashboard-model.ts` (`buildFranchiseDashboardModel`), sans calcul dans l'UI. Sources chargées et périmétrées par `loadFranchiseHomeSources` (CRM, gouvernance, plans correctifs). Une source en échec est signalée indisponible, jamais remplacée par zéro.
+- Blocs : activation (bibliothèque, mandat actif, droit d'entrée réglé ou en retenue ≤ 6 mois, « non applicable » pour la franchise IT, décisions centrales en attente) ; « À faire maintenant » multi-sources trié par urgence ; 4 indicateurs ; Ma bibliothèque (services, questionnaires publiés, questions, règles, versions, manques) ; score de contrôle (axes, plan d'amélioration, mention « aucune résiliation automatique ») ; réseau et invitations (relance > 7 jours) ; activité clients (diagnostics → contrats) ; finance en lecture seule (base distribuable, part du franchisé, reste du droit d'entrée en unités mineures BigInt) ; activité récente.
+- Chaque action est assistée : bouton + guide « Comment faire ? » (explication et étapes) en FR et AR (`apps/web/modules/franchise/screens/home/dashboard-board.tsx`).
+- Tests : `dashboard-model.test.ts` (18 cas : activation, IT sans droit d'entrée, gouvernance indisponible, bibliothèque, priorités, score, réseau, finance exacte, AR). Gates : typecheck 0, lint 0, test 0 (apps/web 726 fichiers, 4527 tests).
+- Audit visuel franchisé 3 (GO coordination, `VISUAL_MATRIX_SPACES=franchise VISUAL_MATRIX_AXE=1`) : FR/AR × 360/1280, 26/36 routes rendues par rapport (les 10 autres exigent un identifiant), `axeExecuted=true` sur 26/26 dans les 4 rapports, 0 violation axe, 0 lien cassé ; accueil rendu « Pilotez votre franchise » / « أديروا امتيازكم », captures relues. Rapport : `.tmp/visual-route-matrix/b2d7a780-0a61-406c-a434-29dd55c57b1a`. Redirection `franchise/reseau` rétablie dans la matrice (e976aeba).
+- Matrice dynamique : non exécutée, échec à l'étape configuration, avant toute page (« Local GoTrue credentials could not be verified » dans `loadSafeConfiguration`) — environnement local, pas le code.
+- Non fait : parcours pas à pas dédiés (assistants multi-écrans avec brouillon serveur) pour chaque action — les guides renvoient aux formulaires existants.
 
 ## 2026-12-05 — Refonte de l'espace franchisé (contenu, menu, accueil), terminée
 

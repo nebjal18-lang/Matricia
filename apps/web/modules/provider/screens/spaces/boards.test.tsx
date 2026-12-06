@@ -23,8 +23,8 @@ describe("provider space boards", () => {
       renderToStaticMarkup(<BillingBoard locale="fr" query="" />),
       renderToStaticMarkup(<ReputationBoard locale="fr" query="" />),
     ].join("\n");
-    expect(html).toContain("À traiter maintenant");
-    expect(html).toContain("Aucune action à traiter pour le moment.");
+    expect(html).toContain("À faire maintenant");
+    expect(html).toContain("Tout est à jour.");
     expect(html).not.toContain("Répondre à une consultation");
     // Home without snapshot must not flash "Complétez votre profil" beside an unknown journey state.
     expect(html).not.toContain("Complétez votre profil pour accéder");
@@ -49,8 +49,8 @@ describe("provider space boards", () => {
 
   it("n’invente pas de listes quand le métier est chargé", () => {
     const liveHome = renderToStaticMarkup(<ProviderHomeBoard locale="fr" query="" actionItems={[]} />);
-    expect(liveHome).toContain("Aucune action à traiter pour le moment.");
-    expect(liveHome).toContain("Aucune consultation adaptée");
+    expect(liveHome).toContain("Tout est à jour.");
+    expect(liveHome).toContain("Les nouvelles demandes de clients apparaîtront ici.");
     expect(liveHome).not.toContain("Répondre à une consultation");
     expect(liveHome).not.toContain("/sous-traitant/consultations/cr1");
 
@@ -70,7 +70,8 @@ describe("provider space boards", () => {
     expect(liveRep).not.toContain("Mission clôturée — accompagnement");
 
     const liveMissions = renderToStaticMarkup(<ProviderMissionsBoard locale="fr" query="" rows={[]} />);
-    expect(liveMissions).toContain("Aucune mission en cours.");
+    expect(liveMissions).toContain("Pas encore de mission");
+    expect(liveMissions).toContain("Voir les demandes");
     expect(liveMissions).not.toContain("Accompagnement stratégique");
 
     const liveBilling = renderToStaticMarkup(<BillingBoard locale="fr" query="" dashboard={null} />);
@@ -100,7 +101,6 @@ describe("provider space boards", () => {
     );
     expect(liveHomeSnap).toContain("Lot CVC Rabat");
     expect(liveHomeSnap).toContain("Ouvert aux opportunités");
-    expect(liveHomeSnap).toContain("Digital et IT");
     expect(liveHomeSnap).not.toContain("/sous-traitant/consultations/cr1");
     expect(liveHomeSnap).not.toContain("AVAILABLE");
   });
@@ -207,7 +207,7 @@ describe("provider space boards", () => {
         }}
       />,
     );
-    expect(html).toContain("Aucune action à traiter pour le moment.");
+    expect(html).toContain("Tout est à jour.");
     expect(html).not.toContain("/administration/command-center");
     expect(html).not.toContain("Avenant contractuel");
   });

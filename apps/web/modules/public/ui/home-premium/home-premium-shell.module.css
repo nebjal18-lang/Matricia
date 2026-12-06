@@ -641,3 +641,8 @@
 
 /* cache-bust 2026-11-13-shell */
 
+
+/* Arabic script is cursive: tracking breaks letter joining. */
+[dir="rtl"] .brandLead,
+[dir="rtl"] .networkCaption,
+[dir="rtl"] .finalCaption { letter-spacing: 0; text-transform: none; }

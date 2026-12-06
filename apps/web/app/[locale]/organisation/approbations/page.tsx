@@ -50,7 +50,7 @@ export default async function OrganisationApprovalsPage({
         <Link href={`/${locale}/organisation${space.selectedQuery}`}>{locale === "fr" ? "Profil et personnes" : "الملف والأشخاص"}</Link>
         <Link href={clientApprovalsPath(locale, { organizationId: space.selectedOrganizationId })} aria-current="page" data-active="true">{copy[locale].title}</Link>
         <Link href={`/${locale}/organisation/rattachements${space.selectedQuery}`}>{locale === "fr" ? "Rattachements" : "الانتماءات"}</Link>
-        <Link href={`/${locale}/securite${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
+        <Link href={`/${locale}/securite/compte${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
       </nav>
       <ClientApprovalsPanel locale={locale} result={approvals} organizationId={space.selectedOrganizationId} messages={messages} />
       <ClientApprovalPoliciesPanel

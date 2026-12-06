@@ -2683,3 +2683,71 @@
 .franchise-invite-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .franchise-invite-form > * { min-width: 0; }
 .franchise-invite-form > :has(> button[type="submit"]), .franchise-invite-form > :has(> input[type="checkbox"]) { grid-column: 1 / -1; }
+
+/* ---------- Franchise home dashboard ---------- */
+.franchise-dashboard { display: grid; gap: 1rem; }
+.franchise-dash-block { display: grid; gap: 0.75rem; }
+.franchise-dash-block h2 { font-size: 1.125rem; font-weight: 700; margin: 0; }
+.franchise-dash-block h3 { font-size: 1rem; font-weight: 600; margin: 0.25rem 0 0; }
+.franchise-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.franchise-dash-more { font-size: 0.875rem; text-decoration: underline; }
+.franchise-dash-lead, .franchise-dash-note, .franchise-dash-empty { margin: 0; font-size: 0.875rem; color: #475569; }
+.franchise-dash-ok { margin: 0; color: #166534; font-weight: 600; }
+.franchise-checklist, .franchise-dash-priorities { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+.franchise-checklist li, .franchise-dash-priorities li { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.75rem; align-items: start; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; }
+.franchise-checklist li > svg { color: #94a3b8; margin-top: 0.125rem; }
+.franchise-checklist li[data-done="true"] > svg { color: #15803d; }
+.franchise-checklist li > span, .franchise-dash-text { display: grid; gap: 0.125rem; }
+.franchise-checklist small, .franchise-dash-text small { color: #475569; }
+.franchise-checklist .franchise-assist, .franchise-dash-priorities .franchise-assist { grid-column: 1 / -1; }
+.franchise-dash-priorities li[data-tone="critical"] { border-inline-start: 4px solid #b91c1c; }
+.franchise-dash-priorities li[data-tone="action"] { border-inline-start: 4px solid #c2410c; }
+.franchise-dash-badge { align-self: start; font-size: 0.75rem; font-weight: 700; padding: 0.125rem 0.5rem; border-radius: 999px; background: #f1f5f9; color: #334155; }
+.franchise-dash-badge[data-tone="critical"] { background: #fee2e2; color: #991b1b; }
+.franchise-dash-badge[data-tone="action"] { background: #ffedd5; color: #9a3412; }
+.franchise-dash-badge[data-tone="done"] { background: #dcfce7; color: #166534; }
+.franchise-assist { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.franchise-assist-guide { font-size: 0.875rem; flex-basis: 100%; }
+.franchise-assist-guide summary { cursor: pointer; text-decoration: underline; width: fit-content; }
+.franchise-assist-guide summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.franchise-assist-guide p { margin: 0.375rem 0; color: #334155; }
+.franchise-assist-guide ol { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: 0.25rem; }
+.franchise-dash-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 1024px) { .franchise-dash-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.franchise-dash-metric { position: relative; display: grid; gap: 0.25rem; padding: 0.875rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; color: inherit; text-decoration: none; }
+.franchise-dash-metric:focus-visible { outline: 2px solid var(--client-cta, #b8373e); outline-offset: 2px; }
+.franchise-dash-metric small { color: #475569; }
+.franchise-dash-metric strong { font-size: 1.5rem; }
+.franchise-dash-metric span { font-size: 0.8125rem; color: #475569; }
+.franchise-dash-metric > svg { position: absolute; inset-inline-end: 0.75rem; top: 0.875rem; color: #64748b; }
+.franchise-dash-metric[data-tone="action"] { border-color: #fdba74; }
+.franchise-dash-metric[data-tone="critical"] { border-color: #fca5a5; }
+.franchise-dash-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+@media (min-width: 768px) { .franchise-dash-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.franchise-dash-figures div { padding: 0.5rem 0.625rem; border-radius: 0.5rem; background: #f8fafc; }
+.franchise-dash-figures dt { font-size: 0.8125rem; color: #475569; }
+.franchise-dash-figures dd { margin: 0; font-weight: 700; }
+.franchise-dash-versions, .franchise-dash-funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.franchise-dash-versions li, .franchise-dash-funnel li { padding: 0.25rem 0.625rem; border-radius: 999px; background: #f1f5f9; font-size: 0.875rem; }
+.franchise-dash-funnel li { display: grid; border-radius: 0.5rem; min-width: 6rem; }
+.franchise-dash-funnel strong { font-size: 1.25rem; }
+.franchise-dash-missing { margin: 0; padding-inline-start: 1.25rem; color: #9a3412; display: grid; gap: 0.25rem; }
+.franchise-dash-missing-line { margin: 0; color: #9a3412; font-size: 0.875rem; }
+.franchise-dash-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-start; }
+.franchise-dash-actions .franchise-assist { flex: 1 1 14rem; }
+.franchise-dash-score { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.75rem; }
+.franchise-dash-score strong { font-size: 2rem; }
+.franchise-dash-score [data-tone="done"] { color: #166534; font-weight: 600; }
+.franchise-dash-score [data-tone="action"] { color: #9a3412; font-weight: 600; }
+.franchise-dash-score [data-tone="critical"] { color: #991b1b; font-weight: 600; }
+.franchise-dash-axes, .franchise-dash-objectives, .franchise-dash-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.franchise-dash-axes li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: #f8fafc; }
+.franchise-dash-axes li[data-tone="critical"] strong { color: #991b1b; }
+.franchise-dash-axes li[data-tone="action"] strong { color: #9a3412; }
+.franchise-dash-objectives li, .franchise-dash-recent li { display: grid; gap: 0.125rem; padding: 0.5rem 0.625rem; border-radius: 0.5rem; background: #f8fafc; }
+.franchise-dash-objectives li[data-tone="critical"] { border-inline-start: 4px solid #b91c1c; }
+.franchise-dash-recent li { grid-template-columns: 1fr auto; }
+.franchise-dash-recent li span { grid-column: 1; color: #475569; font-size: 0.875rem; }
+.franchise-dash-recent time { grid-row: 1; grid-column: 2; font-size: 0.8125rem; color: #475569; }
+.franchise-dash-columns { display: grid; gap: 1rem; }
+@media (min-width: 1024px) { .franchise-dash-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

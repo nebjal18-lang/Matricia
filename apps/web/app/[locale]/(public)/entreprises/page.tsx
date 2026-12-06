@@ -25,7 +25,6 @@ const copy = {
       ["Je veux découvrir les offres Matricia", "abonnements", "Voir les offres"],
       ["J’ai déjà un compte", "connexion", "Me connecter"],
     ] as const,
-    note: "L’aperçu ci-dessous est illustratif. Aucune donnée Client réelle n’est exposée.",
   },
   ar: {
     title: "المؤسسات",
@@ -46,7 +45,6 @@ const copy = {
       ["أريد اكتشاف عروض ماتريسيا", "abonnements", "عرض العروض"],
       ["لدي حساب بالفعل", "connexion", "تسجيل الدخول"],
     ] as const,
-    note: "المعاينة أدناه توضيحية. لا تُعرض أي بيانات عميل حقيقية.",
   },
 } as const;
 
@@ -72,15 +70,15 @@ export default async function PublicEntreprisesPage({ params }: { params: Promis
         </div>
       </section>
       <section className="journey-home-section">
-        <div className="journey-steps">
+        <ol className="journey-steps" data-count={c.steps.length}>
           {c.steps.map(([title, text], index) => (
-            <article key={title}>
-              <span>0{index + 1}</span>
-              <h2>{title}</h2>
+            <li key={title}>
+              <span aria-hidden="true">{index + 1}</span>
+              <strong>{title}</strong>
               <p>{text}</p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
       <section className="journey-home-section journey-value">
         <p className="journey-eyebrow">{c.where}</p>
@@ -95,7 +93,6 @@ export default async function PublicEntreprisesPage({ params }: { params: Promis
             </article>
           ))}
         </div>
-        <p className="mt-6 text-sm text-slate-600">{c.note}</p>
       </section>
     </main>
   );

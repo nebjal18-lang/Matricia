@@ -18,16 +18,29 @@ export function shortReference(value: string, keep = 8) {
  * Uses the bundled, versioned IANA transitions on both server and browser.
  * Host ICU timezone databases must not decide the civil date independently.
  */
-export function formatDateTimeCasablanca(value: string, locale: "fr" | "ar") {
+/** Casablanca wall clock as a Date whose UTC fields are the civil fields; null when invalid. */
+function casablancaWallClock(value: string | Date): Date | null {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  if (Number.isNaN(date.getTime())) return null;
   let offset = casablancaInitialOffsetSeconds;
   for (const [instant, civilOffset] of casablancaTransitions) {
     if (date.getTime() < instant * 1000) break;
     offset = civilOffset;
   }
   const wall = new Date(date.getTime() + offset * 1000);
-  if (Number.isNaN(wall.getTime())) return value;
+  return Number.isNaN(wall.getTime()) ? null : wall;
+}
+
+/** Civil day in Casablanca (YYYY-MM-DD), identical on server and browser. */
+export function casablancaDayKey(value: string | Date): string {
+  const wall = casablancaWallClock(value);
+  if (!wall) return "";
+  return `${wall.getUTCFullYear()}-${String(wall.getUTCMonth() + 1).padStart(2, "0")}-${String(wall.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function formatDateTimeCasablanca(value: string, locale: "fr" | "ar") {
+  const wall = casablancaWallClock(value);
+  if (!wall) return value;
   // UTC getters read the already-resolved civil fields, never the host timezone.
   const day = wall.getUTCDate();
   const month = civilMonths[locale][wall.getUTCMonth()];

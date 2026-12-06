@@ -15,6 +15,8 @@ describe("PublicEntreprisesPage", () => {
     expect(html).toContain('href="/fr/besoin"');
     expect(html).toContain('href="/fr/abonnements"');
     expect(html).toContain('href="/fr/connexion"');
-    expect(html).toContain("illustratif");
+    expect(html).toContain('<ol class="journey-steps" data-count="5">');
+    // No orphan "preview below" note: the page has no preview.
+    expect(html).not.toContain("illustratif");
   });
 });

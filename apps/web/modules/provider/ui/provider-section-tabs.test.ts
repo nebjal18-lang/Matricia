@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildProviderSectionTabs, currentProviderTabPath, providerSectionOf } from "./provider-nav";
 
 describe("provider section tabs", () => {
-  it("groups the professional profile pages under one menu entry", () => {
-    const { tabs } = buildProviderSectionTabs("fr", "?organizationId=org", "reputation");
-    expect(providerSectionOf.reputation).toBe("profile");
+  it("groups dossier, services, documents, reputation and company pages under Mon entreprise", () => {
+    const { tabs, label } = buildProviderSectionTabs("fr", "?organizationId=org", "reputation");
+    expect(label).toBe("Mon entreprise");
+    for (const key of ["reputation", "documents", "marketing", "qualify", "services", "company", "settings"] as const) expect(providerSectionOf[key]).toBe("company");
     expect(tabs.map((tab) => tab.path)).toEqual([
       "sous-traitant/qualification",
       "sous-traitant/services",
-      "sous-traitant/qualification/certifications",
-      "sous-traitant/identite",
+      "sous-traitant/documents",
       "sous-traitant/reputation",
+      "sous-traitant/marketing",
+      "sous-traitant/entreprise",
+      "sous-traitant/parametres",
+      "sous-traitant/mode-client",
     ]);
     for (const tab of tabs) expect(tab.href).toContain("organizationId=org");
   });
@@ -24,7 +28,9 @@ describe("provider section tabs", () => {
 
   it("selects the most specific tab for nested paths", () => {
     const { tabs } = buildProviderSectionTabs("fr", "", "qualify");
-    expect(currentProviderTabPath(tabs, "qualify", "/fr/sous-traitant/qualification/certifications?page=2")).toBe("sous-traitant/qualification/certifications");
+    expect(currentProviderTabPath(tabs, "qualify", "/fr/sous-traitant/qualification/certifications?page=2")).toBe("sous-traitant/qualification");
+    expect(currentProviderTabPath(tabs, "qualify", "/fr/sous-traitant/identite")).toBe("sous-traitant/qualification");
+    expect(currentProviderTabPath(tabs, "documents", "/fr/sous-traitant/documents")).toBe("sous-traitant/documents");
     expect(currentProviderTabPath(tabs, "qualify", "/fr/sous-traitant/qualification")).toBe("sous-traitant/qualification");
     expect(currentProviderTabPath(tabs, "reputation", undefined)).toBe("sous-traitant/reputation");
   });

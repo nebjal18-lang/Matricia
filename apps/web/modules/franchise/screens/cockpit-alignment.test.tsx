@@ -31,8 +31,10 @@ describe("alignement cockpit SIP de l’espace franchisé", () => {
   it("l’accueil franchise compose le shell de périmètre et charge le CRM autorisé", async () => {
     const home = await source(pages.home);
     expect(home).toContain("FranchiseAppShell");
-    expect(home).toContain("FranchiseLibraryHomeBoard");
+    expect(home).toContain("FranchiseDashboardBoard");
     expect(home).toContain("requireFranchiseLibrary");
+    expect(home).toContain("buildFranchiseDashboardModel");
+    expect(home).toContain("loadFranchiseHomeSources");
     expect(home).not.toContain("bg-muted/40");
     expect(home).not.toContain("CockpitHero");
   });

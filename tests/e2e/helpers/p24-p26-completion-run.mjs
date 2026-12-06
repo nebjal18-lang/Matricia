@@ -586,6 +586,9 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
         `sous-traitant/litiges/${visual.dispute}?organizationId=${providerOrganizationId}`,
         `sous-traitant/messages/${visual.thread}?organizationId=${providerOrganizationId}`,
         `sous-traitant/documents/${visual.providerDocumentVersion}?organizationId=${providerOrganizationId}`,
+        // Fixture contract and mission: seeded directly so discovery does not depend on list crawling.
+        `sous-traitant/contrats/${roleFixture.workflows[0].contractId}?organizationId=${providerOrganizationId}`,
+        `sous-traitant/missions/${roleFixture.workflows[0].missionId}?organizationId=${providerOrganizationId}`,
       ] : [],
       franchise: visual ? [
         `franchise/finance/releves/${visual.franchiseClosure}?organizationId=${providerOrganizationId}&franchiseId=${roleFixture.franchiseId}`,

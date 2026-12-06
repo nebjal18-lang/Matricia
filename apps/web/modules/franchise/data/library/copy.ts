@@ -4,8 +4,8 @@ export const franchiseLibraryCopy = {
   fr: {
     scope: "Contenus de votre bibliothèque mandatée.",
     scopeHelp: "Toutes les catégories, services, questionnaires et règles affichées appartiennent à votre bibliothèque mandatée.",
-    homeTitle: "Préparez vos contenus",
-    homeLead: "Soumettez vos contenus à la validation de Matricia, puis suivez leur publication auprès de vos clients.",
+    homeTitle: "Pilotez votre franchise",
+    homeLead: "Vos priorités du jour, votre bibliothèque, votre réseau, votre score et vos résultats, au même endroit.",
     homeLeadMobile: "Organisation, territoire, bibliothèque mandatée et dossiers qui attendent votre intervention.",
     journeyShort: "Votre parcours de création",
     createContent: "Créer un contenu",
@@ -405,8 +405,8 @@ export const franchiseLibraryCopy = {
   ar: {
     scope: "ترون مكتبتكم المكلَّفة فقط.",
     scopeHelp: "كل الفئات والخدمات والاستبيانات والقواعد المعروضة تنتمي إلى مكتبتكم المكلَّفة.",
-    homeTitle: "جهّزوا محتوياتكم",
-    homeLead: "أرسلوا محتوياتكم إلى ماتريسيا للمصادقة، ثم تابعوا نشرها لدى عملائكم.",
+    homeTitle: "أديروا امتيازكم",
+    homeLead: "أولوياتكم اليوم ومكتبتكم وشبكتكم ومؤشركم ونتائجكم في مكان واحد.",
     homeLeadMobile: "المؤسسة والنطاق والمكتبة المكلَّفة والملفات التي تنتظر تدخلكم.",
     journeyShort: "مسار الإنشاء",
     createContent: "إنشاء محتوى",

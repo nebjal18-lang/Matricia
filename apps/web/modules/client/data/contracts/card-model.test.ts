@@ -32,6 +32,12 @@ describe("toContractCard", () => {
     expect(toContractCard(contract as never, mission as never, "fr").nextDue).toEqual({ title: "Maquettes", dueAt: "2026-02-01T00:00:00Z" });
   });
 
+  it("states the next step from the status", () => {
+    expect(toContractCard({ ...contract, status: "PENDING_SIGNATURE", signatureCount: 1 } as never, undefined, "fr").nextStep).toBe("Prochaine étape : signer (1/2 signatures).");
+    expect(toContractCard({ ...contract, status: "DRAFT" } as never, undefined, "ar").nextStep).toContain("المصادقة");
+    expect(toContractCard(contract as never, { title: null, milestones: [] } as never, "fr").nextStep).toBe("Prochaine étape : suivre la mission.");
+  });
+
   it("falls back to a neutral label without provider", () => {
     expect(toContractCard({ ...contract, providerOrganizationName: null } as never, undefined, "ar").title).toBe("عقد خدمة");
   });

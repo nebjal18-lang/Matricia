@@ -94,6 +94,17 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
   },
+  redirects() {
+    // The admin client fiche is a tab of the single organization fiche. Redirecting
+    // before rendering avoids a blank streamed page while the page-level redirect runs.
+    return [
+      {
+        source: "/:locale(fr|ar)/administration/clients/:organizationId",
+        destination: "/:locale/administration/entreprises/:organizationId?onglet=client",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     // Immutable static caching breaks Turbopack HMR in local/dev (stale JS/CSS).
     const assetCache = isProduction ? longLivedAssetCache : [{ key: "Cache-Control", value: "no-store" }] as const;
