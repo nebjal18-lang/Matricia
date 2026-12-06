@@ -1,6 +1,8 @@
 begin;
 set local search_path=public,extensions;
 select plan(14);
+-- pgTAP lives in the extensions schema; the role switches below must still reach it (rolled back).
+grant usage on schema extensions to authenticated;
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)values
 ('a8400000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','owner-a-84w@example.invalid','',now(),'{}','{}',now(),now()),
