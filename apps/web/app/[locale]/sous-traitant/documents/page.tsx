@@ -1,3 +1,4 @@
+import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { notFound, redirect } from "next/navigation";
@@ -40,6 +41,7 @@ export default async function ProviderDocumentsPage({ params, searchParams }: { 
           : c.docsLoadError;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
+      <ProviderSectionAdvice section="documents" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
       {result.status === "success" ? (
         <ProviderDocumentsBoard
           page={result.page}
