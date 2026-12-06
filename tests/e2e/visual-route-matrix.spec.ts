@@ -43,7 +43,9 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
     const redirectTarget = route === "administration" ? `/${locale}/administration/command-center`
       : route === "administration/gouvernance-franchise" ? `/${locale}/administration/gouvernance`
-      : route === "client/boxes" ? `/${locale}/client/boxes/mon-enveloppe` : null;
+      : route === "client/boxes" ? `/${locale}/client/boxes/mon-enveloppe`
+      // Former franchise network URL, redirected to the professional network page.
+      : route === "franchise/reseau" ? `/${locale}/franchise/fournisseurs` : null;
     if (redirectTarget) await page.waitForURL(new RegExp(`${redirectTarget}(?:[/?#]|$)`, "u"), { timeout: 15_000 }).catch(() => undefined);
     await page.locator("body").waitFor({ state: "visible", timeout: 15_000 });
     await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 20_000 }).catch(() => undefined);
