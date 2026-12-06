@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Ban, CalendarDays, FileText, Lock, ReceiptText } from "lucide-react";
+import { Ban, CalendarDays, FileText, Lightbulb, Lock, ReceiptText } from "lucide-react";
+import type { ProviderAdvice } from "@/modules/provider/data/home/advice";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderHomeCounts, ProviderBlocker } from "@/modules/provider/data/home/view-model";
 import type { MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
@@ -211,6 +212,32 @@ export function ProviderHomeRestricted({ locale, query, blockers }: { locale: Lo
         <Link href={`/${locale}/sous-traitant/qualification${query}#qualification`} className="client-cta">{c.openQualification}</Link>
         <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-ghost-link">{c.askReview}</Link>
       </div>
+    </section>
+  );
+}
+
+/** Contextual advice: each item explains why it matters and offers one link; nothing runs automatically. */
+export function ProviderHomeAdvice({ locale, advice }: { locale: Locale; advice: readonly ProviderAdvice[] }) {
+  if (advice.length === 0) return null;
+  const ar = locale === "ar";
+  return (
+    <section className="client-card provider-home-advice" aria-labelledby="provider-home-advice">
+      <header>
+        <h2 id="provider-home-advice"><Lightbulb className="size-4" aria-hidden />{ar ? "نصائح ماتريسيا" : "Conseils de Matricia"}</h2>
+        <p>{ar ? "اقتراحات مبنية على ملفكم. أنتم من يقرر." : "Suggestions calculées à partir de votre dossier. C’est vous qui décidez."}</p>
+      </header>
+      <ul className="client-feed">
+        {advice.map((item) => (
+          <li key={item.kind} data-advice={item.kind}>
+            <span className="client-feed-icon" data-tone={item.tone}><Lightbulb className="size-4" aria-hidden /></span>
+            <span>
+              <strong>{item.title}</strong>
+              <small>{item.why}</small>
+            </span>
+            <Link href={item.href} className="client-text-link">{item.actionLabel} →</Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

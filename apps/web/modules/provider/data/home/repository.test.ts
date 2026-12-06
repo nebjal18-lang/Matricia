@@ -4,6 +4,7 @@ vi.mock("@/modules/provider/data/quotes/repository",()=>({loadProviderQuotes:moc
 vi.mock("@/modules/provider/data/qualification/repository",()=>({loadProviderDashboard:mocks.qualification}));
 vi.mock("@/modules/provider/data/missions/repository",()=>({loadProviderMissions:mocks.missions}));
 vi.mock("@/modules/provider/data/billing/repository",()=>({loadProviderBilling:mocks.billing}));
+vi.mock("@/modules/provider/data/availability/repository",()=>({loadProviderGlobalAvailability:async()=>null}));
 vi.mock("@/modules/provider/data/reputation/repository",()=>({loadProviderReputation:mocks.reputation}));
 import{loadProviderHomeSnapshot}from"./repository";
 const org="fb349000-0000-4000-8000-000000000001",input={organizationId:org,locale:"fr"as const,actionItems:[],now:"2026-11-02T00:00:00Z"};

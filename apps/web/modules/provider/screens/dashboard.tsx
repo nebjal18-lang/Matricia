@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
 import type { DashboardActionSummary } from "@/modules/shared/lib/action-center/dashboard-summary";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -48,6 +49,7 @@ export function ProviderDashboardHome({
         query={selectedQuery}
         actionItems={searchedItems}
         snapshot={snapshot}
+        availabilityKey={randomUUID()}
         organizationName={organizationName}
       />
     </ProviderAppShell>
