@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 import { ProviderHomeBoard } from "@/modules/provider/screens/spaces/boards";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
 import type { ProviderQualificationProgress } from "@/modules/provider/data/qualification/progress";
@@ -63,6 +64,15 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain("ما هو موقوف");
     expect(html).toContain("كيف تطلبون إعادة الفحص");
     expect(html).toContain("/ar/sous-traitant/messages?organizationId=org");
+  });
+
+  it("shows Matricia advice from real facts, with a link and no automatic action", () => {
+    const html = render(snapshot({ stage: "qualified", advice: { regionCount: 0, documentsExpired: 0, documentsExpiringSoon: 0, capacityStatus: "AVAILABLE", consultationsDue: 0, matriciaOverdue: false } }));
+    expect(html).toContain("Conseils de Matricia");
+    expect(html).toContain("Aucune région d’intervention déclarée");
+    expect(html).toContain("#zones");
+    const quiet = render(snapshot({ stage: "qualified", advice: { regionCount: 3, documentsExpired: 0, documentsExpiringSoon: 0, capacityStatus: "AVAILABLE", consultationsDue: 0, matriciaOverdue: false } }));
+    expect(quiet).not.toContain("Conseils de Matricia");
   });
 
   it("shows a dash instead of a made-up zero when a counter is unreadable", () => {

@@ -1587,3 +1587,11 @@
 .provider-home-hello{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
 .provider-home-availability{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .provider-empty{display:grid;gap:.75rem;justify-items:start}
+
+.provider-availability-switch{display:grid;gap:.5rem;justify-items:start}
+.provider-availability-options{display:flex;flex-wrap:wrap;gap:.5rem}
+.provider-availability-option{min-height:2.75rem;padding:0 1rem;border:1px solid var(--client-line,#d4d4d8);border-radius:999px;background:var(--client-card,#fff);font-weight:600;cursor:pointer}
+.provider-availability-option[aria-pressed="true"]{background:var(--primary,#1d4ed8);border-color:var(--primary,#1d4ed8);color:var(--primary-foreground,#fff)}
+.provider-availability-option:focus-visible{outline:3px solid var(--ring,#2563eb);outline-offset:2px}
+.provider-availability-option:disabled{opacity:.6;cursor:progress}
+.provider-availability-help{font-size:.875rem;color:var(--muted-foreground,#52525b)}

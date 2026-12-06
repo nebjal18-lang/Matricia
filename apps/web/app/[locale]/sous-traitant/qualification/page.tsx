@@ -1,3 +1,4 @@
+import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { randomUUID } from "node:crypto";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
@@ -56,6 +57,7 @@ export default async function ProviderQualificationPage({ params, searchParams }
     : null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="qualify" title={c.qualTitle} lead={c.qualLead} languagePath={`/${locale}/sous-traitant/qualification${space.selectedQuery}`}>
+      <ProviderSectionAdvice section="qualification" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
       <main className="client-page client-stack provider-qualify">
         {result.status === "error" ? (
           <ProviderReadState locale={locale} state={contextState ?? (result.reason === "NO_PROVIDER_ORGANIZATION" ? "forbidden" : "unavailable")} retryHref={`/${locale}/sous-traitant/qualification${space.selectedQuery}`} unavailableMessage={messages.loadError} reason={space.readError ?? result.reason} />

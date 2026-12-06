@@ -1,5 +1,6 @@
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import {interventionModeLabel,type InterventionMode} from "@/modules/provider/data/qualification/intervention-modes";
+import { AvailabilitySwitch } from "@/modules/provider/screens/home/availability-switch";
 import {moroccoRegionLabel} from "@/modules/shared/lib/geo/morocco-regions";
 import Link from "next/link";
 import { ArrowRight, CheckSquare, ClipboardList, Cloud, FileText, Paperclip, Plus, Search, Star, Zap } from "lucide-react";
@@ -19,7 +20,8 @@ import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses
 import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
 import { resolveProviderHomeView, type ProviderHomeView } from "@/modules/provider/data/home/stage";
 import { QualificationOverview } from "@/modules/provider/screens/qualification/qualification-overview";
-import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeRestricted, ProviderHomeUnlocks } from "@/modules/provider/screens/home/home-sections";
+import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeAdvice, ProviderHomeRestricted, ProviderHomeUnlocks } from "@/modules/provider/screens/home/home-sections";
+import { buildProviderAdvice } from "@/modules/provider/data/home/advice";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -132,11 +134,13 @@ export function ProviderHomeBoard({
   query,
   actionItems,
   snapshot,
+  availabilityKey,
 }: {
   locale: Locale;
   query: string;
   actionItems?: readonly UserActionItem[];
   snapshot?: ProviderHomeSnapshot;
+  availabilityKey?: string;
   organizationName?: string | null;
 }) {
   const c = providerCopy(locale);
@@ -227,12 +231,24 @@ export function ProviderHomeBoard({
           <h2 id="provider-home-hello">{orgName ? (ar ? `مرحبا، ${orgName}` : `Bonjour, ${orgName}`) : (ar ? "مرحبا" : "Bonjour")}</h2>
           <p>{ar ? "هذا ما ينتظركم اليوم." : "Voici ce qui vous attend aujourd’hui."}</p>
         </div>
-        <p className="provider-home-availability">
-          <span>{c.availability}</span>
-          <strong className="provider-capacity-status" data-open={capacityStatus === c.capacityOpen || /ouvert|مفتوح|disponible|متاح/i.test(capacityStatus) ? "true" : undefined}><i aria-hidden />{capacityStatus}</strong>
-          <Link href={`/${locale}/sous-traitant/qualification${query}#capacite`} className="client-text-link">{ar ? "تغيير" : "Modifier"}</Link>
-        </p>
+        {snapshot?.status === "success" && snapshot.organizationId ? (
+          <AvailabilitySwitch
+            locale={locale}
+            organizationId={snapshot.organizationId}
+            current={snapshot.capacity.status}
+            detailsHref={`/${locale}/sous-traitant/qualification${query}#capacite`}
+            idempotencyKey={availabilityKey ?? "00000000-0000-4000-8000-000000000000"}
+          />
+        ) : (
+          <p className="provider-home-availability">
+            <span>{c.availability}</span>
+            <strong className="provider-capacity-status" data-open={capacityStatus === c.capacityOpen || /ouvert|مفتوح|disponible|متاح/i.test(capacityStatus) ? "true" : undefined}><i aria-hidden />{capacityStatus}</strong>
+            <Link href={`/${locale}/sous-traitant/qualification${query}#capacite`} className="client-text-link">{ar ? "تغيير" : "Modifier"}</Link>
+          </p>
+        )}
       </section>
+
+      {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildProviderAdvice(snapshot.advice, locale, query)} /> : null}
 
       <article className="client-card provider-home-treat" aria-labelledby="provider-treat-now">
         <header className="client-priority-head">

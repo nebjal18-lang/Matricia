@@ -17,7 +17,7 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
   const sources = result.status === "success" ? await loadFranchiseHomeSources(result.workspace, locale) : null;
   if (sources?.unauthenticated) redirect(connexionHref(locale, { next: space.currentPath }));
   const model = result.status === "success" && sources
-    ? buildFranchiseDashboardModel({ locale, query: space.selectedQuery, now: new Date().toISOString(), library: result.workspace, crm: sources.crm, governance: sources.governance, plans: sources.plans })
+    ? buildFranchiseDashboardModel({ locale, query: space.selectedQuery, now: new Date().toISOString(), library: result.workspace, crm: sources.crm, governance: sources.governance, plans: sources.plans, drafts: sources.drafts })
     : null;
   const organizationName =
     space.organizationName

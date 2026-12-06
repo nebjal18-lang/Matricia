@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PreparationOverview } from "@/modules/admin/screens/delivery-preparation/model";
-import { adminGlobalState, adminGlobalStateCopy, buildLaunchReadiness } from "./home-state";
+import { adminGlobalState, adminGlobalStateCopy, buildLaunchReadiness, buildNetworkReadiness, networkReadinessCountsSchema, withNetworkReadiness } from "./home-state";
 
 const complete: PreparationOverview = {
   services_pending: 0,
@@ -28,6 +28,32 @@ describe("adminGlobalState (§18)", () => {
   it("donne un libellé métier FR et AR", () => {
     expect(adminGlobalStateCopy("SLA_BREACH", "fr").label).toBe("Délais dépassés");
     expect(adminGlobalStateCopy("NORMAL", "ar").tone).toBe("ok");
+  });
+});
+
+describe("buildNetworkReadiness", () => {
+  it("affiche les compteurs serveur, au-delà de la page de supervision", () => {
+    const items = buildNetworkReadiness({ active_franchises: 1, clients: 120, providers: 64, verified_clients: 80, verified_providers: 51 }, "fr", "");
+    expect(items.map((item) => [item.id, item.done])).toEqual([["franchise", true], ["signups", true], ["actors", true]]);
+    expect(items[1]?.detail).toBe("120 client(s), 64 sous-traitant(s).");
+    expect(items[2]?.detail).toBe("80 client(s) vérifié(s), 51 sous-traitant(s) vérifié(s).");
+  });
+
+  it("rejette une réponse serveur incomplète ou négative", () => {
+    expect(networkReadinessCountsSchema.safeParse({ active_franchises: 1, clients: 2 }).success).toBe(false);
+    expect(networkReadinessCountsSchema.safeParse({ active_franchises: -1, clients: 0, providers: 0, verified_clients: 0, verified_providers: 0 }).success).toBe(false);
+  });
+
+  it("signale ce qui manque et oriente vers la conformité en premier", () => {
+    const items = buildNetworkReadiness({ active_franchises: 0, clients: 1, providers: 0, verified_clients: 0, verified_providers: 0 }, "fr", "?organizationId=x");
+    expect(items.every((item) => !item.done)).toBe(true);
+    expect(items[2]?.href).toBe("/fr/administration/conformite-clients?organizationId=x");
+  });
+
+  it("fusionne avec la checklist de préparation", () => {
+    const merged = withNetworkReadiness(buildLaunchReadiness(complete, "fr", ""), [{ id: "x", label: "x", detail: "", done: false, href: "/" }]);
+    expect(merged.total).toBe(6);
+    expect(merged.ready).toBe(false);
   });
 });
 

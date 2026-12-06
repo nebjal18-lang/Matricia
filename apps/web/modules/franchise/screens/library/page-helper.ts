@@ -9,6 +9,7 @@ import { loadFranchiseFollowups } from "@/modules/franchise/data/followups/repos
 import { loadFranchiseDashboard } from "@/modules/franchise/data/governance/repository";
 import { loadFranchiseOperations } from "@/modules/franchise/data/operations/repository";
 import { loadFranchiseCorrectivePlans } from "@/modules/franchise/data/quality/repository";
+import { loadFranchiseWizardDrafts } from "@/modules/franchise/data/wizard/repository";
 import { resolveFranchiseSpace } from "@/modules/franchise/data/spaces/context";
 import { buildFranchiseSpaceBoard, emptyFranchiseSpaces } from "@/modules/franchise/data/spaces/live";
 import { loadFranchiseLibraryWorkspace, loadFranchiseMandate, type FranchiseLibraryLoadResult } from "@/modules/franchise/data/library/workspace";
@@ -186,10 +187,11 @@ export async function loadFranchiseSpaceLive(input: {
  */
 export async function loadFranchiseHomeSources(workspace: { mandate: { franchiseId: string; libraryId: string; operatorOrganizationId?: string } }, locale: Locale) {
   const franchiseId = workspace.mandate.franchiseId;
-  const [crm, governance, plans] = await Promise.all([
+  const [crm, governance, plans, drafts] = await Promise.all([
     readSection(loadFranchiseCrm(franchiseId)),
     readSection(loadFranchiseDashboard(locale, { franchiseId, libraryId: workspace.mandate.libraryId, organizationId: workspace.mandate.operatorOrganizationId ?? undefined })),
     readSection(loadFranchiseCorrectivePlans(franchiseId)),
+    readSection(loadFranchiseWizardDrafts(franchiseId)),
   ]);
   const scoped = scopeFranchiseDashboards({
     organizationId: workspace.mandate.operatorOrganizationId ?? null,
@@ -202,5 +204,5 @@ export async function loadFranchiseHomeSources(workspace: { mandate: { franchise
     plans: plans.status === "success" ? plans.plans : null,
   });
   const unauthenticated = [crm, governance, plans].some((result) => result.status === "error" && "reason" in result && result.reason === "UNAUTHENTICATED");
-  return { crm: scoped.crm, governance: scoped.governance, plans: scoped.plans, unauthenticated };
+  return { crm: scoped.crm, governance: scoped.governance, plans: scoped.plans, drafts: drafts.status === "success" ? drafts.drafts : [], unauthenticated };
 }

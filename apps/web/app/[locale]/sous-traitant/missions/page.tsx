@@ -1,3 +1,4 @@
+import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -45,6 +46,7 @@ export default async function ProviderMissionsPage({ params, searchParams }: { p
           : null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={c.misTitle} lead={c.misLead} languagePath={`/${locale}/sous-traitant/missions?${new URLSearchParams({...Object.fromEntries(Object.entries(query).filter((entry):entry is [string,string]=>typeof entry[1]==="string"))})}`}>
+      <ProviderSectionAdvice section="missions" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
       {failureState ? <main className="client-page"><ProviderReadState locale={locale} state={failureState} retryHref={`/${locale}/sous-traitant/missions${space.selectedQuery}`} reason={typeof failureReason === "string" ? failureReason : undefined} /></main> : null}
       {result?.status==="success"?<ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/missions`} query={boardQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreMissions)}/>:null}
       {result?.status==="success"?<ProviderMissionsBoard locale={locale} query={boardQuery} rows={filterListRows(missionRowsFromDashboard(result.dashboard, locale, space.selectedQuery), query.q ?? "")} />:null}

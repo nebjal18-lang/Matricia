@@ -1,3 +1,4 @@
+import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import Link from "next/link";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
@@ -35,6 +36,7 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   const missions = result.status === "success" ? await loadBillingMissionOptions(result.dashboard.organizationId, locale) : [];
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead} actions={missions.length > 0 ? <ProviderActions href="#facturation-operation" label={c.createInvoice} /> : undefined}>
+      <ProviderSectionAdvice section="billing" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
       <section className="client-card provider-billing-split" aria-labelledby="provider-billing-split-title">
         <div>
           <h2 id="provider-billing-split-title">{locale === "ar" ? "ما أدين به لماتريسيا" : "Ce que je dois à Matricia"}</h2>
