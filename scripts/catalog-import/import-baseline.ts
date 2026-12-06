@@ -45,9 +45,22 @@ function normalizeCatalog(entity: string, raw: Record<string, string>): JsonObje
   if (entity === 'SERVICE' && value.category_code !== value.subcategory_code) throw new Error(`SERVICE_SUBCATEGORY_ALIAS_MISMATCH:${value.code}`);
   return value;
 }
+type TemplateMetadata = { validationKeyAliases: Record<string, string>; tables: Record<string, JsonObject>; options: Record<string, string[]> };
+const templateMetadata = JSON.parse(await readFile(resolve(import.meta.dirname, 'question-template-metadata.json'), 'utf8')) as TemplateMetadata;
+function normalizeValidation(source: unknown): JsonObject {
+  const value = embedded(source, 'object') as JsonObject; const result: JsonObject = {};
+  for (const [key, rule] of Object.entries(value)) result[templateMetadata.validationKeyAliases[key] ?? key] = rule;
+  return result;
+}
 function normalizeQuestion(raw: JsonObject): JsonObject {
-  const sourceOptions = embedded(raw.options_json, 'array');
-  const value: JsonObject = { ...raw, order: integer(raw.order), version: integer(raw.version), weight: integer(raw.weight), max_score: integer(raw.max_score), required: bool(raw.required), required_for_quote: bool(raw.required_for_quote), modifiable_by_franchisee: bool(raw.modifiable_by_franchisee), requires_central_approval: bool(raw.requires_central_approval), options: raw.answer_type === 'YES_NO' ? [] : sourceOptions, validation_schema: embedded(raw.validation_json, 'object'), condition: embedded(raw.condition_json, 'object') };
+  const templateKey = String(raw.template_key ?? '');
+  const sourceOptions = embedded(raw.options_json, 'array') as unknown[];
+  const options = raw.answer_type === 'YES_NO' ? [] : sourceOptions.length ? sourceOptions : (templateMetadata.options[templateKey] ?? []);
+  const structured = raw.answer_type === 'TABLE' || raw.answer_type === 'REPEATER' ? templateMetadata.tables[templateKey] : undefined;
+  if ((raw.answer_type === 'TABLE' || raw.answer_type === 'REPEATER') && !structured) throw new Error(`QUESTION_TEMPLATE_STRUCTURE_MISSING:${templateKey}`);
+  if ((raw.answer_type === 'SINGLE_CHOICE' || raw.answer_type === 'MULTIPLE_CHOICE') && !options.length) throw new Error(`QUESTION_TEMPLATE_OPTIONS_MISSING:${templateKey}`);
+  const value: JsonObject = { ...raw, order: integer(raw.order), version: integer(raw.version), weight: integer(raw.weight), max_score: integer(raw.max_score), required: bool(raw.required), required_for_quote: bool(raw.required_for_quote), modifiable_by_franchisee: bool(raw.modifiable_by_franchisee), requires_central_approval: bool(raw.requires_central_approval), options, validation_schema: normalizeValidation(raw.validation_json), condition: embedded(raw.condition_json, 'object') };
+  if (structured) value.structured_schema = structured;
   delete value.options_json; delete value.validation_json; delete value.condition_json;
   return value;
 }

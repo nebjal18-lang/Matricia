@@ -1,0 +1,1799 @@
+{
+ "version": "1",
+ "description": "Structured metadata for Gold Master catalogue question templates whose source rows carry none: TABLE columns and choice options. Keys and options are UPPER_SNAKE codes like the rest of the catalogue.",
+ "validationKeyAliases": {
+  "min_length": "minLength",
+  "max_length": "maxLength",
+  "min_items": "minItems",
+  "max_items": "maxItems"
+ },
+ "tables": {
+  "RFQ_COMMON_SCOPE": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ELEMENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "QUANTITE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "UNITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 80
+     }
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_COMMON_LOCATIONS": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "SITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "VILLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "REGION",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "TANGER_TETOUAN_AL_HOCEIMA",
+      "ORIENTAL",
+      "FES_MEKNES",
+      "RABAT_SALE_KENITRA",
+      "BENI_MELLAL_KHENIFRA",
+      "CASABLANCA_SETTAT",
+      "MARRAKECH_SAFI",
+      "DRAA_TAFILALET",
+      "SOUSS_MASSA",
+      "GUELMIM_OUED_NOUN",
+      "LAAYOUNE_SAKIA_EL_HAMRA",
+      "DAKHLA_OUED_ED_DAHAB"
+     ]
+    },
+    {
+     "key": "INTERVENTION_SUR_PLACE",
+     "type": "YES_NO",
+     "nullable": false
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_COMMON_STAKEHOLDERS": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ROLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NOM_OU_EQUIPE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "RESPONSABILITES",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "VALIDE_LES_LIVRABLES",
+     "type": "YES_NO",
+     "nullable": false
+    }
+   ]
+  },
+  "RFQ_COMMON_DELIVERABLES": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "LIVRABLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "FORMAT",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "CRITERES_ACCEPTATION",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_COMMON_TIMELINE": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "JALON",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "DATE_SOUHAITEE",
+     "type": "DATE",
+     "nullable": false
+    },
+    {
+     "key": "IMPERATIF",
+     "type": "YES_NO",
+     "nullable": false
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_FOCUS_3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "COMPOSANTE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "VOLUME",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "UNITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 80
+     }
+    },
+    {
+     "key": "FREQUENCE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "PONCTUEL",
+      "QUOTIDIEN",
+      "HEBDOMADAIRE",
+      "MENSUEL",
+      "TRIMESTRIEL",
+      "ANNUEL"
+     ]
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "PROV_SERVICE_EXPERIENCE": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "REFERENCE_CLIENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "ANNEE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "VOLUME_REALISE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "UNITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 80
+     }
+    },
+    {
+     "key": "DESCRIPTION",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_AUDIT_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ELEMENT_ECHANTILLON",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "SITE",
+      "PERIODE",
+      "DOSSIER",
+      "ACTIF",
+      "POPULATION"
+     ]
+    },
+    {
+     "key": "DESCRIPTION",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "OBLIGATOIRE",
+     "type": "YES_NO",
+     "nullable": false
+    }
+   ]
+  },
+  "RFQ_TYPE_IMPLEMENTATION_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "FENETRE_OU_PERIODE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "FENETRE_AUTORISEE",
+      "INTERRUPTION_MAXIMALE",
+      "PERIODE_INTERDITE"
+     ]
+    },
+    {
+     "key": "DEBUT",
+     "type": "DATE",
+     "nullable": true
+    },
+    {
+     "key": "FIN",
+     "type": "DATE",
+     "nullable": true
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_IMPLEMENTATION_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "TEST_OU_CONTROLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "CRITERE_ACCEPTATION",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "RESPONSABLE",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "AVANT_MISE_EN_SERVICE",
+     "type": "YES_NO",
+     "nullable": false
+    }
+   ]
+  },
+  "RFQ_TYPE_MANAGED_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PRIORITE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "P1_CRITIQUE",
+      "P2_HAUTE",
+      "P3_NORMALE",
+      "P4_BASSE"
+     ]
+    },
+    {
+     "key": "HORAIRES_SERVICE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "DELAI_REPONSE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "DELAI_RESOLUTION",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 120
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_MANAGED_X2": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ACTIVITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "VOLUME_MENSUEL",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "UNITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 80
+     }
+    },
+    {
+     "key": "PICS_ET_SAISONNALITE",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "CROISSANCE_PREVUE",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_MANAGED_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "INSTANCE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "COMITE_PILOTAGE",
+      "REPORTING",
+      "REVUE_PERFORMANCE",
+      "AUTRE"
+     ]
+    },
+    {
+     "key": "FREQUENCE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "PONCTUEL",
+      "QUOTIDIEN",
+      "HEBDOMADAIRE",
+      "MENSUEL",
+      "TRIMESTRIEL",
+      "ANNUEL"
+     ]
+    },
+    {
+     "key": "PARTICIPANTS",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "CONTENU_ATTENDU",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_MANAGED_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "CONTACT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "ROLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NIVEAU_ESCALADE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "N1",
+      "N2",
+      "N3",
+      "DIRECTION"
+     ]
+    },
+    {
+     "key": "SITUATIONS_ALERTE_IMMEDIATE",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_LEGAL_X2": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PARTIE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "QUALITE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "PARTIE_PRINCIPALE",
+      "BENEFICIAIRE",
+      "REPRESENTANT",
+      "TIERS"
+     ]
+    },
+    {
+     "key": "RELATION_JURIDIQUE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "REPRESENTE_PAR",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_LEGAL_X5": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "INTERVENANT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "ROLE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "REVISION",
+      "NEGOCIATION",
+      "APPROBATION",
+      "SIGNATURE"
+     ]
+    },
+    {
+     "key": "FONCTION",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_CREATIVE_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "FORMAT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "DIMENSIONS",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "RESOLUTION",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "VARIANTES",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "FICHIERS_SOURCES",
+     "type": "YES_NO",
+     "nullable": false
+    }
+   ]
+  },
+  "RFQ_TYPE_CONSTRUCTION_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "MATERIAU_OU_EQUIPEMENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "MARQUE_OU_GAMME",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NIVEAU_FINITION",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "EQUIVALENCE_AUTORISEE",
+     "type": "YES_NO",
+     "nullable": false
+    }
+   ]
+  },
+  "RFQ_TYPE_CONSTRUCTION_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PHASE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "CONTRAINTES",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "HORAIRES",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "MESURES_SECURITE",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_INSURANCE_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ELEMENT_EXPOSE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "ACTIVITE",
+      "BIEN",
+      "PERSONNE",
+      "TERRITOIRE",
+      "EVENEMENT"
+     ]
+    },
+    {
+     "key": "VALEUR_ESTIMEE_MAD",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "DESCRIPTION",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_INSURANCE_X2": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 0,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "DATE_SINISTRE",
+     "type": "DATE",
+     "nullable": false
+    },
+    {
+     "key": "NATURE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "MONTANT_MAD",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "MESURES_CORRECTIVES",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_INSURANCE_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "GARANTIE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "CAPITAL_OU_LIMITE_MAD",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "FRANCHISE_MAD",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_INSURANCE_X5": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ECHEANCE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "DATE",
+     "type": "DATE",
+     "nullable": false
+    },
+    {
+     "key": "OBLIGATION_OU_URGENCE",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_SOFTWARE_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PROFIL_UTILISATEUR",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NOMBRE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "DROITS",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    },
+    {
+     "key": "ACTIONS_PRINCIPALES",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_SOFTWARE_X2": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "FONCTIONNALITE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "PRIORITE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "INDISPENSABLE",
+      "IMPORTANTE",
+      "SOUHAITABLE"
+     ]
+    },
+    {
+     "key": "DESCRIPTION",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_SOFTWARE_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "SYSTEME_OU_SERVICE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "API",
+      "BASE_DE_DONNEES",
+      "LOGICIEL",
+      "PAIEMENT",
+      "SERVICE_TIERS"
+     ]
+    },
+    {
+     "key": "SENS_ECHANGE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "ENTRANT",
+      "SORTANT",
+      "BIDIRECTIONNEL"
+     ]
+    },
+    {
+     "key": "PRECISIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_SOFTWARE_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "DONNEES",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "OPERATION",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "CREATION",
+      "IMPORT",
+      "MIGRATION",
+      "CONSERVATION",
+      "SUPPRESSION"
+     ]
+    },
+    {
+     "key": "VOLUME",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "SOURCE",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    }
+   ]
+  },
+  "PROV_COMMON_TEAM": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ROLE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "EFFECTIF",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "ANNEES_EXPERIENCE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "CERTIFICATIONS",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    }
+   ]
+  },
+  "PROV_COMMON_REFERENCES": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 3,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "CLIENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "PROJET",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "ANNEE",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "MONTANT_MAD",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "CONTACT_REFERENCE",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    }
+   ]
+  },
+  "PROV_COMMON_SLA": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "ENGAGEMENT",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "REPONSE",
+      "DEMARRAGE",
+      "CORRECTION",
+      "SUPPORT"
+     ]
+    },
+    {
+     "key": "DELAI",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "CONDITIONS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_PROCUREMENT_X2": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PALIER",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "MINIMUM",
+      "PREVISIONNEL",
+      "MAXIMUM"
+     ]
+    },
+    {
+     "key": "VOLUME",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "CONDITION_TARIFAIRE",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_PROCUREMENT_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "FOURNISSEUR_PAYS_MARQUE_OU_TECHNOLOGIE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "STATUT",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "IMPOSE",
+      "PREFERE",
+      "EXCLU"
+     ]
+    },
+    {
+     "key": "MOTIF",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_PROCUREMENT_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "CRITERE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "PRIX",
+      "QUALITE",
+      "DELAI",
+      "CAPACITE",
+      "RISQUE",
+      "DURABILITE",
+      "SERVICE"
+     ]
+    },
+    {
+     "key": "PONDERATION_POURCENT",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "COMMENTAIRE",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_HR_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "POPULATION_OU_POSTE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NIVEAU",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "TYPE_CONTRAT",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 120
+     }
+    },
+    {
+     "key": "ETABLISSEMENT",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "EFFECTIF",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_HR_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PARTIE_PRENANTE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "MANAGER",
+      "REPRESENTANT",
+      "SALARIE",
+      "INSTANCE"
+     ]
+    },
+    {
+     "key": "MODALITE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "CONSULTATION",
+      "INFORMATION",
+      "ACCOMPAGNEMENT"
+     ]
+    }
+   ]
+  },
+  "RFQ_TYPE_TRAINING_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "PROFIL",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "NOMBRE_PARTICIPANTS",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "NIVEAU",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "DEBUTANT",
+      "INTERMEDIAIRE",
+      "AVANCE"
+     ]
+    },
+    {
+     "key": "PREREQUIS",
+     "type": "LONG_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_TRAINING_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "MODULE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "FORMAT",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "PRESENTIEL",
+      "DISTANCIEL",
+      "HYBRIDE"
+     ]
+    },
+    {
+     "key": "LIEU",
+     "type": "SHORT_TEXT",
+     "nullable": true,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "LANGUE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "FRANCAIS",
+      "ARABE",
+      "ANGLAIS",
+      "AUTRE"
+     ]
+    },
+    {
+     "key": "DUREE_HEURES",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "DATE_SOUHAITEE",
+     "type": "DATE",
+     "nullable": true
+    }
+   ]
+  },
+  "RFQ_TYPE_TRAINING_X4": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "EVALUATION_OU_INDICATEUR",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TYPE",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "TEST",
+      "MISE_EN_SITUATION",
+      "ATTESTATION",
+      "INDICATEUR_IMPACT"
+     ]
+    },
+    {
+     "key": "MOMENT",
+     "type": "SINGLE_CHOICE",
+     "nullable": false,
+     "options": [
+      "AVANT",
+      "PENDANT",
+      "APRES"
+     ]
+    }
+   ]
+  },
+  "RFQ_TYPE_RESEARCH_X1": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "POPULATION_OU_SEGMENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "ZONE",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "CRITERES_INCLUSION",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  },
+  "RFQ_TYPE_RESEARCH_X3": {
+   "version": "1",
+   "kind": "TABLE",
+   "minRows": 1,
+   "maxRows": 50,
+   "columns": [
+    {
+     "key": "SEGMENT",
+     "type": "SHORT_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 500
+     }
+    },
+    {
+     "key": "TAILLE_ECHANTILLON",
+     "type": "INTEGER",
+     "nullable": false,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "MARGE_ERREUR_POURCENT",
+     "type": "INTEGER",
+     "nullable": true,
+     "numeric": {
+      "precision": 12,
+      "scale": 0,
+      "rounding": "HALF_EVEN"
+     },
+     "validation": {
+      "minimum": "0"
+     }
+    },
+    {
+     "key": "REPRESENTATIVITE",
+     "type": "LONG_TEXT",
+     "nullable": false,
+     "validation": {
+      "maxLength": 2000
+     }
+    }
+   ]
+  }
+ },
+ "options": {
+  "RFQ_TYPE_AUDIT_X4": [
+   "SYNTHESE_DIRECTION",
+   "RAPPORT_DETAILLE",
+   "RAPPORT_ET_PLAN_ACTION",
+   "RESTITUTION_ET_ATELIER"
+  ],
+  "PROV_COMMON_REGIONS": [
+   "TANGER_TETOUAN_AL_HOCEIMA",
+   "ORIENTAL",
+   "FES_MEKNES",
+   "RABAT_SALE_KENITRA",
+   "BENI_MELLAL_KHENIFRA",
+   "CASABLANCA_SETTAT",
+   "MARRAKECH_SAFI",
+   "DRAA_TAFILALET",
+   "SOUSS_MASSA",
+   "GUELMIM_OUED_NOUN",
+   "LAAYOUNE_SAKIA_EL_HAMRA",
+   "DAKHLA_OUED_ED_DAHAB",
+   "A_DISTANCE"
+  ]
+ }
+}
