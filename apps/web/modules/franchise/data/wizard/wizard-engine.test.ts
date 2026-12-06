@@ -47,12 +47,14 @@ describe("evaluateWizard", () => {
     expect(evaluation.canSubmit).toBe(true);
   });
 
-  it("requires at least one question and one rule for a questionnaire", () => {
-    const base = { serviceId: "s", startMode: "EMPTY", titleFr: "Diagnostic RH", titleAr: "تشخيص الموارد", purposeFr: "Évaluer vos pratiques RH.", purposeAr: "تقييم ممارساتكم في الموارد البشرية." };
-    const withoutQuestions = evaluateWizard("QUESTIONNAIRE", base, 5, "fr");
-    expect(withoutQuestions.current).toBe(3);
-    expect(withoutQuestions.steps[3]!.missing).toEqual(["Au moins une question"]);
-    const complete = evaluateWizard("QUESTIONNAIRE", { ...base, questions: [{ id: "q" }], ruleIds: ["r"] }, 5, "fr");
+  it("guides a questionnaire through identity, first part and sensitivity", () => {
+    const base = { titleFr: "Diagnostic RH", titleAr: "تشخيص الموارد", descriptionFr: "Évaluer vos pratiques RH.", descriptionAr: "تقييم ممارساتكم في الموارد البشرية.", sectionLabelFr: "Situation", sectionLabelAr: "الوضعية" };
+    const missingChoice = evaluateWizard("QUESTIONNAIRE", base, 9, "fr");
+    expect(missingChoice.current).toBe(2);
+    expect(missingChoice.steps[2]!.missing).toEqual(["Sujet sensible"]);
+    expect(evaluateWizard("QUESTIONNAIRE", { ...base, sensitive: "peut-être" }, 9, "fr").canSubmit).toBe(false);
+    const complete = evaluateWizard("QUESTIONNAIRE", { ...base, sensitive: "no" }, 9, "fr");
+    expect(complete.current).toBe(3);
     expect(complete.canSubmit).toBe(true);
   });
 

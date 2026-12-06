@@ -10,7 +10,15 @@ export const WIZARD_KINDS = ["QUESTIONNAIRE", "SERVICE", "RULE", "CSV_IMPORT", "
 export type WizardKind = (typeof WIZARD_KINDS)[number];
 
 type Bilingual = readonly [fr: string, ar: string];
-type FieldRule = { key: string; label: Bilingual; /** Both FR and AR values are required (stored as `${key}Fr` / `${key}Ar`). */ bilingual?: boolean; minLength?: number };
+export type FieldRule = {
+  key: string;
+  label: Bilingual;
+  /** Both FR and AR values are required (stored as `${key}Fr` / `${key}Ar`). */
+  bilingual?: boolean;
+  minLength?: number;
+  /** Closed list of answers, rendered as radio buttons. */
+  choices?: ReadonlyArray<{ value: string; label: Bilingual; hint?: Bilingual }>;
+};
 
 export type WizardStepDefinition = {
   key: string;
@@ -38,13 +46,14 @@ export const WIZARDS: Record<WizardKind, WizardDefinition> = {
   QUESTIONNAIRE: {
     kind: "QUESTIONNAIRE",
     title: ["Créer un questionnaire", "إنشاء استبيان"],
-    outcome: ["La version est proposée à Matricia. Vous êtes prévenu de la décision ; rien n'est publié avant.", "تُقترح النسخة على Matricia. ستُشعرون بالقرار؛ ولا يُنشر شيء قبله."],
+    outcome: ["Le questionnaire est créé en brouillon dans votre bibliothèque. Vous ajoutez ensuite ses questions et ses règles, puis vous le soumettez à Matricia : rien n'est publié avant sa décision.", "يُنشأ الاستبيان كمسودة في مكتبتكم. تضيفون بعدها أسئلته وقواعده ثم تقدّمونه إلى Matricia: لا يُنشر شيء قبل قرارها."],
     steps: [
-      { key: "service", title: ["Service concerné", "الخدمة المعنية"], help: ["Choisissez le service de votre bibliothèque que ce questionnaire diagnostique.", "اختاروا خدمة مكتبتكم التي يشخّصها هذا الاستبيان."], fields: [{ key: "serviceId", label: ["Service", "الخدمة"] }] },
-      { key: "start", title: ["Point de départ", "نقطة البداية"], help: ["Partez d'un modèle, dupliquez un questionnaire existant ou commencez vide.", "انطلقوا من نموذج أو كرِّروا استبياناً موجوداً أو ابدؤوا فارغاً."], fields: [{ key: "startMode", label: ["Point de départ", "نقطة البداية"] }] },
-      { key: "identity", title: ["Nom et objectif", "الاسم والهدف"], help: ["Un nom clair et une phrase qui explique au client ce qu'il va obtenir.", "اسم واضح وجملة تشرح للعميل ما سيحصل عليه."], fields: [{ key: "title", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "purpose", label: ["Objectif", "الهدف"], bilingual: true, minLength: 10 }] },
-      { key: "questions", title: ["Questions", "الأسئلة"], help: ["Ajoutez au moins une question. Chaque question a un libellé en français et en arabe.", "أضيفوا سؤالاً واحداً على الأقل. لكل سؤال صيغة بالفرنسية والعربية."], fields: [] },
-      { key: "rules", title: ["Règles", "القواعد"], help: ["Associez au moins une règle : elle transforme les réponses en anomalie, recommandation ou opportunité.", "اربطوا قاعدة واحدة على الأقل: تحوّل الإجابات إلى ملاحظة أو توصية أو فرصة."], fields: [] },
+      { key: "identity", title: ["Nom et objectif", "الاسم والهدف"], help: ["Un nom clair et une phrase qui explique au client ce que ce diagnostic lui apporte. Exemple : « Diagnostic RH — évaluez vos obligations sociales ».", "اسم واضح وجملة تشرح للعميل ما يقدمه له هذا التشخيص. مثال: «تشخيص الموارد البشرية — قيِّموا التزاماتكم الاجتماعية»."], fields: [{ key: "title", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "description", label: ["Objectif pour le client", "الهدف بالنسبة للعميل"], bilingual: true, minLength: 10 }] },
+      { key: "section", title: ["Première partie", "الجزء الأول"], help: ["Un questionnaire est organisé en parties. Nommez la première (par exemple « Situation actuelle ») ; vous pourrez en ajouter d'autres ensuite.", "يتكون الاستبيان من أجزاء. سمّوا الجزء الأول (مثلاً «الوضعية الحالية»)؛ ويمكنكم إضافة أجزاء أخرى لاحقاً."], fields: [{ key: "sectionLabel", label: ["Nom de la partie", "اسم الجزء"], bilingual: true, minLength: 2 }] },
+      { key: "sensitivity", title: ["Validation centrale", "المصادقة المركزية"], help: ["Indiquez si ce questionnaire touche à des sujets financiers ou juridiques sensibles : dans ce cas, Matricia le valide avant toute diffusion.", "حدِّدوا ما إذا كان هذا الاستبيان يتناول مواضيع مالية أو قانونية حساسة: في هذه الحالة تصادق عليه Matricia قبل أي نشر."], fields: [{ key: "sensitive", label: ["Sujet sensible", "موضوع حساس"], choices: [
+        { value: "no", label: ["Non, contenu ordinaire", "لا، محتوى عادي"], hint: ["Matricia examine le contenu avant publication, comme pour tout contenu.", "تراجع Matricia المحتوى قبل النشر كأي محتوى."] },
+        { value: "yes", label: ["Oui, sujet financier ou juridique", "نعم، موضوع مالي أو قانوني"], hint: ["Une validation centrale renforcée est demandée.", "تُطلب مصادقة مركزية معزَّزة."] },
+      ] }] },
       STEP_REVIEW,
     ],
   },
@@ -169,8 +178,6 @@ function listLength(payload: WizardPayload, key: string): number {
 function stepSpecificMissing(kind: WizardKind, step: string, payload: WizardPayload, ar: boolean): string[] {
   const t = (fr: string, arText: string) => (ar ? arText : fr);
   const missing: string[] = [];
-  if (kind === "QUESTIONNAIRE" && step === "questions" && listLength(payload, "questions") === 0) missing.push(t("Au moins une question", "سؤال واحد على الأقل"));
-  if (kind === "QUESTIONNAIRE" && step === "rules" && listLength(payload, "ruleIds") === 0) missing.push(t("Au moins une règle", "قاعدة واحدة على الأقل"));
   if (kind === "ACTIVATION" && step === "documents" && listLength(payload, "documentIds") === 0) missing.push(t("Au moins une pièce déposée", "وثيقة مودعة واحدة على الأقل"));
   if ((kind === "INVITE_CLIENT" || kind === "INVITE_PROVIDER") && step === "contact") {
     const email = textValue(payload, "email");
@@ -190,7 +197,8 @@ export function evaluateWizard(kind: WizardKind, payload: WizardPayload, request
       for (const key of keys) {
         const value = textValue(payload, key);
         const suffix = field.bilingual ? (key.endsWith("Fr") ? (ar ? " (بالفرنسية)" : " (français)") : (ar ? " (بالعربية)" : " (arabe)")) : "";
-        if (!value || (field.minLength !== undefined && value.length < field.minLength)) missing.push(`${pick(field.label)}${suffix}`);
+        const invalidChoice = field.choices !== undefined && !field.choices.some((choice) => choice.value === value);
+        if (!value || invalidChoice || (field.minLength !== undefined && value.length < field.minLength)) missing.push(`${pick(field.label)}${suffix}`);
       }
     }
     missing.push(...stepSpecificMissing(kind, step.key, payload, ar));
@@ -217,3 +225,8 @@ export function evaluateWizard(kind: WizardKind, payload: WizardPayload, request
 export function isWizardKind(value: string): value is WizardKind {
   return (WIZARD_KINDS as readonly string[]).includes(value);
 }
+
+/** Franchise route of each assistant that has its own page (relative to /{locale}/franchise/). */
+export const WIZARD_ROUTES: Partial<Record<WizardKind, string>> = {
+  QUESTIONNAIRE: "questionnaires/nouveau",
+};

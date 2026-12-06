@@ -12,8 +12,8 @@ export type WizardShellProps = {
   draft: { id: string; stepIndex: number; payload: WizardPayload; rowVersion: number } | null;
   /** Custom content for steps without plain fields (questions, rules, documents…), keyed by step key. */
   renderStep?: (stepKey: string, payload: WizardPayload, update: (patch: WizardPayload) => void) => ReactNode;
-  /** Final submission, delegated to the governed command of this assistant. */
-  submit: ReactNode;
+  /** Final submission, delegated to the governed command of this assistant. Receives the current payload and draft. */
+  submit: (payload: WizardPayload, draft: { id: string; rowVersion: number } | null) => ReactNode;
 };
 
 const ERRORS: Record<string, [string, string]> = {
@@ -104,7 +104,7 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
             </>
           )}
           <p className="franchise-dash-note">{evaluation.outcome}</p>
-          {evaluation.canSubmit ? submit : null}
+          {evaluation.canSubmit ? submit(payload, draftId && rowVersion ? { id: draftId, rowVersion } : null) : null}
         </div>
       ) : (
         <div className="franchise-wizard-fields">
@@ -114,6 +114,19 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
               const label = `${field.label[ar ? 1 : 0]}${field.bilingual ? (key.endsWith("Fr") ? t(" (français)", " (بالفرنسية)") : t(" (arabe)", " (بالعربية)")) : ""}`;
               const value = typeof payload[key] === "string" ? (payload[key] as string) : "";
               const long = (field.minLength ?? 0) >= 10;
+              if (field.choices) {
+                return (
+                  <fieldset key={key} className="franchise-wizard-field franchise-wizard-choices">
+                    <legend>{label}</legend>
+                    {field.choices.map((choice) => (
+                      <label key={choice.value} className="franchise-wizard-choice">
+                        <input type="radio" name={`${baseId}-${key}`} value={choice.value} checked={value === choice.value} onChange={() => update({ [key]: choice.value })} />
+                        <span><strong>{choice.label[ar ? 1 : 0]}</strong>{choice.hint ? <small>{choice.hint[ar ? 1 : 0]}</small> : null}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              }
               return (
                 <label key={key} className="franchise-wizard-field">
                   <span>{label}</span>

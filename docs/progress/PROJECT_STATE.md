@@ -2198,3 +2198,11 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Captures relues (Acteurs FR 1280, Centre de pilotage AR 360) : empreintes hexadécimales retirées des noms de dossier, « SLA » et « film » retirés en AR ; ces derniers textes n'ont pas été recapturés.
 - Non fait : revue des questionnaires (composant franchise), formulaires experts restants en fenêtre, unification des couleurs d'action, alignement du titre « Entrée dans le réseau », chevauchement du pied du menu latéral.
 - Prochaine étape : revue de code, puis commit sur demande.
+
+## 2026-12-06 — Franchise lot 1 : assistant « Créer un questionnaire »
+
+- Assistant guidé par défaut sur `/franchise/questionnaires/nouveau` (identité FR/AR, section, sensibilité, relecture) ; `?mode=expert` conserve le formulaire complet.
+- Soumission serveur : règles re-vérifiées, appel de la commande gouvernée `createQuestionnaireAction` (autorisation, idempotence, audit inchangés), brouillon fermé en COMPLETED.
+- Accueil : priorité « Reprendre : … » pour tout brouillon d’assistant ouvert.
+- Gates : typecheck OK, lint OK (0 erreur), tests web 4733 passés / 1 ignoré.
+- Prochaine étape : lot 2 (assistants service, règle, import CSV, correction des retours).
