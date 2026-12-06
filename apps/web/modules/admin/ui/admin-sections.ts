@@ -150,6 +150,7 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("approvals", "approbations-finance", "Approbations", "المصادقات"),
         link("commissions", "politiques-contrats", "Commissions", "العمولات"),
         link("rewards", "finance/recompenses", "Récompenses", "المكافآت"),
+        link("credit-notes", "finance/avoirs", "Avoirs", "الإشعارات الدائنة"),
         { id: "overdue", href: `${a}/finance${q}#cloture`, label: t("Impayés et clôture", "المتأخرات والإقفال") },
         { id: "pnl", href: `${a}/finance${q}#pnl`, label: t("P&L bibliothèques", "أرباح وخسائر المكتبات") },
         link("costs", "finance/rapprochements-couts", "Rapprochement des coûts", "مطابقة التكاليف"),
