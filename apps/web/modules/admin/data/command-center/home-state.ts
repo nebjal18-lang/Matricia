@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { PreparationOverview } from "@/modules/admin/screens/delivery-preparation/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminWorkSummary } from "./view-model";
@@ -29,50 +30,43 @@ export function adminGlobalStateCopy(state: AdminGlobalState, locale: Locale): {
 export type LaunchReadinessItem = { id: string; label: string; detail: string; done: boolean; href: string };
 export type LaunchReadiness = { items: LaunchReadinessItem[]; done: number; total: number; ready: boolean };
 
-export type ReadinessOrganization = {
-  display_name: string;
-  status: string;
-  role_codes?: string[];
-  client_compliance_status?: string | null;
-  provider_identity_verified?: boolean | null;
-};
+/** Compteurs réseau calculés côté serveur sur toutes les organisations (hors test, archivées, suspendues). */
+export const networkReadinessCountsSchema = z.object({
+  active_franchises: z.number().int().nonnegative(),
+  clients: z.number().int().nonnegative(),
+  providers: z.number().int().nonnegative(),
+  verified_clients: z.number().int().nonnegative(),
+  verified_providers: z.number().int().nonnegative(),
+});
+export type NetworkReadinessCounts = z.infer<typeof networkReadinessCountsSchema>;
 
-/**
- * Étapes réseau de la mise en place (franchise, inscriptions, acteurs confirmés),
- * calculées depuis les organisations réelles. Les organisations de test et archivées sont ignorées.
- */
-export function buildNetworkReadiness(organizations: ReadinessOrganization[], locale: Locale, query: string, isFixture: (name: string) => boolean): LaunchReadinessItem[] {
+/** Étapes réseau de la mise en place (franchise, inscriptions, acteurs confirmés). */
+export function buildNetworkReadiness(counts: NetworkReadinessCounts, locale: Locale, query: string): LaunchReadinessItem[] {
   const fr = locale !== "ar";
   const a = `/${locale}/administration`;
-  const live = organizations.filter((org) => !isFixture(org.display_name) && !["ARCHIVED", "DISABLED", "DELETED"].includes(org.status.toUpperCase()));
-  const has = (role: string) => live.filter((org) => (org.role_codes ?? []).map((code) => code.toUpperCase()).includes(role));
-  const franchises = has("FRANCHISE").filter((org) => org.status.toUpperCase() === "ACTIVE");
-  const clients = has("CLIENT");
-  const providers = has("PROVIDER");
-  const verifiedClients = clients.filter((org) => (org.client_compliance_status ?? "").toUpperCase() === "VERIFIED");
-  const verifiedProviders = providers.filter((org) => org.provider_identity_verified === true);
+  const { active_franchises: franchises, clients, providers, verified_clients: verifiedClients, verified_providers: verifiedProviders } = counts;
   const count = (n: number, frWord: string, arWord: string) => (fr ? `${n} ${frWord}` : `${n} ${arWord}`);
   return [
     {
       id: "franchise",
       label: fr ? "Au moins une franchise active" : "امتياز نشط واحد على الأقل",
-      detail: count(franchises.length, "franchise(s) active(s).", "امتياز نشط."),
-      done: franchises.length > 0,
+      detail: count(franchises, "franchise(s) active(s).", "امتياز نشط."),
+      done: franchises > 0,
       href: `${a}/candidatures-franchise${query}`,
     },
     {
       id: "signups",
       label: fr ? "Clients et sous-traitants inscrits" : "عملاء ومقاولون مسجلون",
-      detail: fr ? `${clients.length} client(s), ${providers.length} sous-traitant(s).` : `${clients.length} عميل، ${providers.length} مقاول.`,
-      done: clients.length > 0 && providers.length > 0,
+      detail: fr ? `${clients} client(s), ${providers} sous-traitant(s).` : `${clients} عميل، ${providers} مقاول.`,
+      done: clients > 0 && providers > 0,
       href: `${a}/invitations-reseau${query}`,
     },
     {
       id: "actors",
       label: fr ? "Acteurs confirmés" : "فاعلون مؤكدون",
-      detail: fr ? `${verifiedClients.length} client(s) vérifié(s), ${verifiedProviders.length} sous-traitant(s) vérifié(s).` : `${verifiedClients.length} عميل مُتحقق، ${verifiedProviders.length} مقاول مُتحقق.`,
-      done: verifiedClients.length > 0 && verifiedProviders.length > 0,
-      href: verifiedClients.length === 0 ? `${a}/conformite-clients${query}` : `${a}/revues-capacites${query}`,
+      detail: fr ? `${verifiedClients} client(s) vérifié(s), ${verifiedProviders} sous-traitant(s) vérifié(s).` : `${verifiedClients} عميل مُتحقق، ${verifiedProviders} مقاول مُتحقق.`,
+      done: verifiedClients > 0 && verifiedProviders > 0,
+      href: verifiedClients === 0 ? `${a}/conformite-clients${query}` : `${a}/revues-capacites${query}`,
     },
   ];
 }

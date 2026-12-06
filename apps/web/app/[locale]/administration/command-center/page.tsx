@@ -15,7 +15,7 @@ import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
 import { loadAdminWorkMetrics } from "@/modules/admin/data/command-center/work-metrics-repository";
 import { WorkMetricsPanel } from "@/modules/admin/screens/command-center/work-metrics-panel";
-import { isAdminLabOrganizationName } from "@/modules/admin/data/spaces/selectable-organizations";
+import { loadAdminNetworkReadinessCounts } from "@/modules/admin/data/command-center/network-readiness-repository";
 import { adminGlobalState, buildLaunchReadiness, buildNetworkReadiness, withNetworkReadiness } from "@/modules/admin/data/command-center/home-state";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
 import { availableRoleViews, filterByRoleView, resolveRoleView, roleViewLabel } from "@/modules/admin/data/command-center/role-views";
@@ -83,8 +83,9 @@ export default async function AdminCommandCenterPage({
     ? await loadDeliveryPreparationWorkspace(platformAccess.client, {})
     : null;
   const baseReadiness = preparation?.status === "success" ? buildLaunchReadiness(preparation.workspace.overview, locale, space.selectedQuery) : null;
-  const readiness = baseReadiness && supervision.status === "success"
-    ? withNetworkReadiness(baseReadiness, buildNetworkReadiness(supervision.value.organizations, locale, space.selectedQuery, isAdminLabOrganizationName))
+  const networkCounts = baseReadiness ? await loadAdminNetworkReadinessCounts() : null;
+  const readiness = baseReadiness && networkCounts
+    ? withNetworkReadiness(baseReadiness, buildNetworkReadiness(networkCounts, locale, space.selectedQuery))
     : baseReadiness;
   const metrics = buildHubMetrics("home", supervision.status === "success" ? supervision.value : null, locale);
 
