@@ -68,11 +68,12 @@ function SectionEditor({ locale, section, keyValue, canWrite }: { locale: Locale
     {section.section === "COMPANY" ? <>{!active ? <p role="note" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">{c.companySample}</p> : null}<p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">{c.companyHint}</p></> : <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-6 dark:bg-slate-800">{c.secretsHint}</p>}
     {command.notice}
     {command.state.status === "error" && section.section !== "COMPANY" ? <p className="text-sm leading-6">{c.secretCleared}</p> : null}
+    <details className="admin-expert-form mt-3" open={!active}><summary className="min-h-11 cursor-pointer font-medium">{locale === "ar" ? "تعديل هذه الإعدادات" : "Modifier ces paramètres"}</summary>
     <form id={command.formId} action={command.action} onSubmit={command.onSubmit} aria-busy={command.pending} className="mt-3 space-y-5">
       <Hidden locale={locale} section={section.section} keyValue={keyValue}/><input type="hidden" name="intent" value="save"/><input type="hidden" name="expectedActiveId" value={section.active_revision_id ?? ""}/>{source ? <><input type="hidden" name="sourceRevisionId" value={source.id}/><input type="hidden" name="sourceHash" value={source.content_hash}/></> : null}
       <fieldset disabled={command.pending || !canWrite}><legend className="sr-only">{copy.title}</legend><div className="grid min-w-0 gap-4 sm:grid-cols-2">{sectionFields[section.section].map(field => <Field key={field.key} section={section.section} field={field} settings={settings} saved={source?.secret_keys.includes(field.key) ?? false} locale={locale} disabled={!canWrite} onChange={(key, value) => setSettings(previous => ({ ...previous, [key]: value }))}/>)}</div></fieldset>
       {canWrite ? <><div className="flex flex-wrap items-center gap-3"><button className={button} disabled={command.pending}>{command.pending ? c.saving : c.save}</button><p className="max-w-xl text-xs leading-5 text-slate-600 dark:text-slate-300">{c.saveHint}</p></div></> : <p className="text-sm">{c.readOnly}</p>}
-    </form>
+    </form></details>
   </section>;
 }
 function RevisionReview({ locale, revision, data, keyValue, now }: { locale: Locale; revision: ConfigurationRevision; data: ConfigurationDashboardView; keyValue: string; now: number }) {
