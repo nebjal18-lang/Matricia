@@ -3,7 +3,7 @@ update private.admin_execution_environment_v1 set environment='DEVELOPMENT',conf
 
 set local search_path=public,extensions;
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT',configuration_reference='TEST/RFQ-AUTHORITY-0424',configured_at=clock_timestamp()where singleton;
-select plan(15);
+select plan(18);
 
 -- RFQ-REGION-001 behavioral proof: a provider owner declares intervention regions
 -- through public.declare_provider_regions (history in provider_region_versions,
@@ -43,7 +43,8 @@ from unnest(array[
 create temporary table request_fixture(sequence_number integer primary key,request_id uuid not null,request_version_id uuid not null);
 insert into request_fixture values
  (1,'f4243000-0000-4000-8000-000000000001','f4243100-0000-4000-8000-000000000001'),
- (2,'f4243000-0000-4000-8000-000000000002','f4243100-0000-4000-8000-000000000002');
+ (2,'f4243000-0000-4000-8000-000000000002','f4243100-0000-4000-8000-000000000002'),
+ (3,'f4243000-0000-4000-8000-000000000003','f4243100-0000-4000-8000-000000000003');
 grant select on provider_fixture,request_fixture to authenticated;
 
 -- Load coherent qualification evidence while suppressing unrelated lifecycle
@@ -125,7 +126,7 @@ set local session_replication_role=replica;
 insert into public.service_requests(id,client_organization_id,library_id,service_id,questionnaire_version_id,current_version_id,status,created_by)
 select request_id,'f4241000-0000-4000-8000-000000000001','f4244100-0000-4000-8000-000000000001','f4244000-0000-4000-8000-000000000001','f4244300-0000-4000-8000-000000000001',request_version_id,'READY','f4240000-0000-4000-8000-000000000001' from request_fixture;
 insert into public.service_request_versions(id,request_id,client_organization_id,library_id,version_number,description,urgency,currency_code,required_quote_data,required_fields_complete,catalog_snapshot_hash,questionnaire_snapshot_hash,change_reason,content_hash,created_by)
-select request_version_id,request_id,'f4241000-0000-4000-8000-000000000001','f4244100-0000-4000-8000-000000000001',1,'Demande régionale numéro '||sequence_number,'NORMAL','MAD',jsonb_build_object('region_code',case sequence_number when 1 then 'CASABLANCA_SETTAT' else 'SOUSS_MASSA' end),true,repeat('a',64),repeat('b',64),'Fixture rotation',repeat(sequence_number::text,64),'f4240000-0000-4000-8000-000000000001' from request_fixture;
+select request_version_id,request_id,'f4241000-0000-4000-8000-000000000001','f4244100-0000-4000-8000-000000000001',1,'Demande régionale numéro '||sequence_number,'NORMAL','MAD',jsonb_build_object('region_code',case sequence_number when 2 then 'SOUSS_MASSA' else 'CASABLANCA_SETTAT' end),true,repeat('a',64),repeat('b',64),'Fixture rotation',repeat(sequence_number::text,64),'f4240000-0000-4000-8000-000000000001' from request_fixture;
 set local session_replication_role=origin;
 
 
@@ -183,6 +184,20 @@ select ok((select 'REGION_MISMATCH'=any(exclusion_reasons) from public.matching_
 select ok((select exclusion_reasons=array['REGION_MISMATCH']::text[] from public.matching_candidates where matching_run_id=(select (value->>'matching_run_id')::uuid from region_matching where kind='OUT_REGION') and provider_organization_id='f4241000-0000-4000-8000-000000000002'),'region is the only reason the provider is excluded');
 select is((select count(*) from public.audit_events where action='provider.regions.declared' and organization_id='f4241000-0000-4000-8000-000000000002'),1::bigint,'the declaration is audited once');
 select is((select count(*) from public.event_outbox where event_type='ProviderRegionsDeclaredV1' and organization_id='f4241000-0000-4000-8000-000000000002'),1::bigint,'the declaration emits one outbox event');
+
+-- One-click availability: the dashboard declares FULL through the governed capacity
+-- command; a new request in a declared region then excludes the provider.
+create temporary table capacity_results(kind text primary key,value jsonb);
+grant select,insert on capacity_results to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"f4240000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);
+insert into capacity_results values('FULL',public.declare_provider_capacity('f4241000-0000-4000-8000-000000000002',null,'FULL',0,2,'Changement rapide de disponibilité depuis l’accueil','f4249000-0000-4000-8000-0000000000c1'));
+select set_config('request.jwt.claims','{"sub":"f4240000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
+insert into capacity_results values('MATCH_FULL',public.run_service_request_matching('f4243000-0000-4000-8000-000000000003','MATCH-V1',1,'func424-match-full','f4249000-0000-4000-8000-000000000013'));
+reset role;
+select is((select value->>'capacity_status' from capacity_results where kind='FULL'),'FULL','the provider declares itself full through the capacity command');
+select is((select capacity_status from public.provider_match_profiles where provider_organization_id='f4241000-0000-4000-8000-000000000002'),'FULL','the matching profile reflects the full status');
+select ok((select not eligible and 'CAPACITY_UNAVAILABLE'=any(exclusion_reasons) and not ('REGION_MISMATCH'=any(exclusion_reasons)) from public.matching_candidates where matching_run_id=(select (value->>'matching_run_id')::uuid from capacity_results where kind='MATCH_FULL') and provider_organization_id='f4241000-0000-4000-8000-000000000002'),'a full provider in a declared region no longer receives new requests');
 
 select * from finish();
 rollback;

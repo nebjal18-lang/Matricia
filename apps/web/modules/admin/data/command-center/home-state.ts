@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { PreparationOverview } from "@/modules/admin/screens/delivery-preparation/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminWorkSummary } from "./view-model";
@@ -28,6 +29,53 @@ export function adminGlobalStateCopy(state: AdminGlobalState, locale: Locale): {
 
 export type LaunchReadinessItem = { id: string; label: string; detail: string; done: boolean; href: string };
 export type LaunchReadiness = { items: LaunchReadinessItem[]; done: number; total: number; ready: boolean };
+
+/** Compteurs réseau calculés côté serveur sur toutes les organisations (hors test, archivées, suspendues). */
+export const networkReadinessCountsSchema = z.object({
+  active_franchises: z.number().int().nonnegative(),
+  clients: z.number().int().nonnegative(),
+  providers: z.number().int().nonnegative(),
+  verified_clients: z.number().int().nonnegative(),
+  verified_providers: z.number().int().nonnegative(),
+});
+export type NetworkReadinessCounts = z.infer<typeof networkReadinessCountsSchema>;
+
+/** Étapes réseau de la mise en place (franchise, inscriptions, acteurs confirmés). */
+export function buildNetworkReadiness(counts: NetworkReadinessCounts, locale: Locale, query: string): LaunchReadinessItem[] {
+  const fr = locale !== "ar";
+  const a = `/${locale}/administration`;
+  const { active_franchises: franchises, clients, providers, verified_clients: verifiedClients, verified_providers: verifiedProviders } = counts;
+  const count = (n: number, frWord: string, arWord: string) => (fr ? `${n} ${frWord}` : `${n} ${arWord}`);
+  return [
+    {
+      id: "franchise",
+      label: fr ? "Au moins une franchise active" : "امتياز نشط واحد على الأقل",
+      detail: count(franchises, "franchise(s) active(s).", "امتياز نشط."),
+      done: franchises > 0,
+      href: `${a}/candidatures-franchise${query}`,
+    },
+    {
+      id: "signups",
+      label: fr ? "Clients et sous-traitants inscrits" : "عملاء ومقاولون مسجلون",
+      detail: fr ? `${clients} client(s), ${providers} sous-traitant(s).` : `${clients} عميل، ${providers} مقاول.`,
+      done: clients > 0 && providers > 0,
+      href: `${a}/invitations-reseau${query}`,
+    },
+    {
+      id: "actors",
+      label: fr ? "Acteurs confirmés" : "فاعلون مؤكدون",
+      detail: fr ? `${verifiedClients} client(s) vérifié(s), ${verifiedProviders} sous-traitant(s) vérifié(s).` : `${verifiedClients} عميل مُتحقق، ${verifiedProviders} مقاول مُتحقق.`,
+      done: verifiedClients > 0 && verifiedProviders > 0,
+      href: verifiedClients === 0 ? `${a}/conformite-clients${query}` : `${a}/revues-capacites${query}`,
+    },
+  ];
+}
+
+export function withNetworkReadiness(readiness: LaunchReadiness, network: LaunchReadinessItem[]): LaunchReadiness {
+  const items = [...readiness.items, ...network];
+  const done = items.filter((item) => item.done).length;
+  return { items, done, total: items.length, ready: done === items.length };
+}
 
 /** Checklist « Prêt à lancer ? » calculée depuis la préparation de livraison réelle. */
 export function buildLaunchReadiness(overview: PreparationOverview, locale: Locale, query: string): LaunchReadiness {
