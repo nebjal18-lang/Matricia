@@ -87,6 +87,57 @@ export const PLATFORM_CORE_POT_ECONOMICS = Object.freeze({
   deductionCategories: Object.freeze(["REFUND_CREDIT_NOTE", "MARKETING_COST", "OPERATING_CHARGE"] as const),
 });
 
+/** Mission commission V2: one case of a versioned rule (rates live in the database, never here). */
+export type MissionCommissionCaseShares = {
+  franchisee: number;
+  neoxaJalil: number;
+  asmaMatricia: number;
+  /** Introduction bonus to the subcontractor that invited the client (0 outside the bonus cases). */
+  invitingProvider?: number;
+  denominator: number;
+};
+
+/** True when the three numerators are non-negative integers totalling exactly the denominator (100 %). */
+export function isCompleteMissionCommissionCase(shares: MissionCommissionCaseShares): boolean {
+  const values = [shares.franchisee, shares.neoxaJalil, shares.asmaMatricia, shares.invitingProvider ?? 0, shares.denominator];
+  if (!values.every((value) => Number.isSafeInteger(value) && value >= 0)) return false;
+  if (shares.denominator < 1 || shares.denominator > 1_000_000) return false;
+  return shares.franchisee + shares.neoxaJalil + shares.asmaMatricia + (shares.invitingProvider ?? 0) === shares.denominator;
+}
+
+/**
+ * Mirror of SQL private.mission_commission_split_v2: floor each share, then hand out the
+ * remaining minor units by largest remainder, ties by larger share, then franchisee, NEOXA, Asma, inviting provider.
+ */
+export function splitMissionCommissionNet(netMinor: bigint, shares: MissionCommissionCaseShares): {
+  franchiseeMinor: bigint;
+  neoxaJalilMinor: bigint;
+  asmaMatriciaMinor: bigint;
+  invitingProviderMinor: bigint;
+} {
+  if (netMinor < 0n) throw new RangeError("NET_COMMISSION_MUST_BE_NON_NEGATIVE");
+  if (!isCompleteMissionCommissionCase(shares)) throw new RangeError("SHARES_MUST_TOTAL_100");
+  const d = BigInt(shares.denominator);
+  const nums = [shares.franchisee, shares.neoxaJalil, shares.asmaMatricia, shares.invitingProvider ?? 0].map(BigInt);
+  const base = nums.map((n) => (netMinor * n) / d);
+  const rems = nums.map((n) => (netMinor * n) % d);
+  const adj = [0n, 0n, 0n, 0n];
+  let leftover = netMinor - base[0]! - base[1]! - base[2]! - base[3]!;
+  while (leftover > 0n) {
+    let pick = -1;
+    for (let i = 0; i < 4; i += 1) {
+      if (adj[i] !== 0n || nums[i] === 0n) continue;
+      if (pick < 0 || rems[i]! > rems[pick]! || (rems[i] === rems[pick] && nums[i]! > nums[pick]!)) pick = i;
+    }
+    adj[pick] = 1n;
+    leftover -= 1n;
+  }
+  return {
+    franchiseeMinor: base[0]! + adj[0]!, neoxaJalilMinor: base[1]! + adj[1]!,
+    asmaMatriciaMinor: base[2]! + adj[2]!, invitingProviderMinor: base[3]! + adj[3]!,
+  };
+}
+
 /** Exact bigint split for the platform pot remainder (Asma receives the rounding remainder). */
 export function allocatePlatformCorePotRemainder(distributableMinor: bigint): {
   neoxaJalilMinor: bigint;

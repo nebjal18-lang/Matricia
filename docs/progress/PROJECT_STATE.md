@@ -1,3 +1,13 @@
+## 2026-12-06 — Règle de commission sur les missions V2 (cas A à F, prime d'apport)
+
+Branche `claude/commission-regle-v2-69d39d` (base `feat/ux-all-pages-audit` fusionnée), commit local sans push.
+
+- Migration `20261206130000_mission_commission_rule_v2.sql` : versions de règle datées et immuables (taux 20 %, taux cas F 10 %, frais versionnés, arrondi au plus grand reste), 9 cas (A–E, F, F_FRANCHISE, PRIME, PRIME_FRANCHISE), décisions avec seconde validation (mode administrateur unique respecté), répartition par paiement confirmé (version figée à `paid_at`, idempotente, audit + Outbox), ledger à 4 lignes de somme exacte, prime d'apport unique par client (clé primaire + verrou), invitation « Inviter mon client » (`invite_provider_client_v1`, `accept_provider_client_invitation_v1`), RLS restrictive.
+- Écran `/administration/finance/regle-commission` FR/AR : version active, parts par cas, exemple calculé par la base, décisions en attente, formulaire de nouvelle version, historique.
+- Preuves : pgTAP 0426 51/51 (exécuté en transaction annulée sur le Docker local) ; typecheck 0 ; lint 0 erreur ; tests web 4752 passés (1 ignoré) ; legal-v41 12/12.
+- Reste : écran « Inviter mon client » de l'espace sous-traitant, envoi du courriel par le worker et page d'acceptation client ; validation de Mme Asma (taux, frais, date d'effet, cas F_FRANCHISE, franchise IT) ; Gold Master à mettre à jour après validation ; audit indépendant.
+- Prochaine étape : fusion par la session de coordination.
+
 ## 2026-12-06 — Tableau de bord admin (plan docs/audits/ADMIN_DASHBOARD_PLAN_2026-12-05.md)
 
 Branche `claude/refonte-espace-admin-ba0a2f`, commits locaux, sans push.
