@@ -53,7 +53,7 @@ describe("QuotePreviewWorkbench", () => {
     const html = renderToStaticMarkup(
       <QuotePreviewWorkbench locale="fr" query="" quoteId="nouveau" invitation={null} organizationName="Atlas BTP" />,
     );
-    expect(html).toContain("Enregistrez une version serveur");
+    expect(html).toContain("Enregistrez le devis pour afficher son aperçu.");
     expect(html).not.toContain("7750000");
   });
 });

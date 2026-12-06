@@ -158,11 +158,11 @@ export function ServicesCatalogPanel({
               </table>
             </div>
           )}
-        <nav className="franchise-pagination" aria-label={c.page}>
-          <span>{serverPage?.groups.SERVICE.total??rows.length} · {safePage}/{pageCount}</span>
+        {pageCount > 1 ? <nav className="franchise-pagination" aria-label={c.page}>
+          <span>{locale==="ar"?`الصفحة ${safePage} من ${pageCount}`:`Page ${safePage} sur ${pageCount}`}</span>
           {safePage>1?<button type="button" onClick={()=>navigate({page:String(safePage-1)})}>{locale==="ar"?"السابق":"Précédent"}</button>:null}
           {safePage<pageCount?<button type="button" onClick={()=>navigate({page:String(safePage+1)})}>{locale==="ar"?"التالي":"Suivant"}</button>:null}
-        </nav>
+        </nav> : null}
         <p className="client-access-note">{c.clientsNote}</p>
       </article>
     </>

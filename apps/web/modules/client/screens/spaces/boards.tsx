@@ -1,4 +1,5 @@
 import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
+import { clientRequestStatusGroups } from "@/modules/client/data/rfq/status-groups";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Cloud, FileText, Folder, Goal, MessageSquare, Scale, Search, Target } from "lucide-react";
 import type { ReactNode } from "react";
@@ -330,13 +331,6 @@ export function DiagnosticsBoard({
           ) : null}
         </div>
       </section>
-      <article className="client-quote-banner">
-        <div>
-          <h2>{c.pace}</h2>
-          <p>{c.paceLead}</p>
-        </div>
-        <blockquote>{c.quote}</blockquote>
-      </article>
     </main>
   );
 }
@@ -346,9 +340,9 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
   const c = spaceCopy(locale);
   const list = rows;
   const kpis = [
-        { id: "k1", title: c.toComplete, detail: (() => { const n = rows.filter((row) => row.tone === "violet" || row.tone === "peach").length; if (!n) return c.emptyBoard; const draft = rows.find((row) => row.tone === "violet"); return draft ? `${n} · ${draft.next}` : String(n); })(), href: rows.find((row) => row.tone === "violet")?.href ?? `/${locale}/client/demandes${query}`, tone: "peach" as const },
-        { id: "k2", title: c.offersToCompare, detail: rows.filter((row) => row.tone === "mint").length ? String(rows.filter((row) => row.tone === "mint").length) : c.emptyBoard, href: compareHref, tone: "violet" as const },
-        { id: "k3", title: c.questions, detail: c.msgTitle, href: `/${locale}/messagerie${query}`, tone: "mint" as const },
+        { id: "k1", title: c.toComplete, detail: rows.filter((row) => row.tone === "violet" || row.tone === "peach").length ? String(rows.filter((row) => row.tone === "violet" || row.tone === "peach").length) : "0", href: `/${locale}/client/documents${query}`, tone: "peach" as const },
+        { id: "k2", title: c.offersToCompare, detail: rows.filter((row) => row.tone === "mint").length ? String(rows.filter((row) => row.tone === "mint").length) : "0", href: compareHref, tone: "violet" as const },
+        { id: "k3", title: c.questions, detail: locale === "ar" ? "فتح الرسائل" : "Ouvrir la messagerie", href: `/${locale}/messagerie${query}`, tone: "mint" as const },
       ];
   return (
     <main className="client-page">
@@ -376,14 +370,17 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
                 <span className="sr-only">{c.allStatuses}</span>
                 <select defaultValue={statusFilter??""} name="statut">
                   <option value="">{c.allStatuses}</option>
-                  {Object.entries(getClientRfqMessages(locale).statuses).map(([code,label])=><option key={code} value={code}>{label}</option>)}
+                  {clientRequestStatusGroups(locale).map((group)=><optgroup key={group.id} label={group.label}>{group.statuses.map((code)=><option key={code} value={code}>{getClientRfqMessages(locale).statuses[code as keyof ReturnType<typeof getClientRfqMessages>["statuses"]] ?? code}</option>)}</optgroup>)}
                 </select>
               </label>
               <button type="submit" className="client-ghost-link">{locale==='fr'?'Rechercher':'بحث'}</button>
             </form>
           </header>
           {list.length === 0 ? (
-            <p>{c.emptyBoard}</p>
+            <div className="client-empty-state">
+              <p>{locale === "ar" ? "لا توجد طلبات بعد. صفوا احتياجكم لتتلقوا عروض موردين موثوقين." : "Vous n’avez pas encore de demande. Décrivez votre besoin pour recevoir des offres de prestataires vérifiés."}</p>
+              <Link href={`/${locale}/client/demandes/nouvelle${query}`} className="client-cta">{locale === "ar" ? "وصف احتياج" : "Décrire un besoin"}</Link>
+            </div>
           ) : (
             <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.allRequests}>
               <table className="client-space-table">
@@ -408,7 +405,6 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
           <p>{c.compareLead}</p>
           <Cta href={compareHref} soft>{c.compareCta}</Cta>
           <div className="client-quote-art" aria-hidden />
-          <blockquote>{c.quote}</blockquote>
         </article>
       </section>
       <article className="client-card client-priority-head">
@@ -525,13 +521,6 @@ export function MissionsBoard({ locale, query, view }: { locale: Locale; query: 
           </article>
         </div>
       </section>
-      <article className="client-quote-banner client-collab-banner">
-        <div>
-          <h2>{c.collaboration}</h2>
-          <p>{c.collaborationLead}</p>
-        </div>
-        <blockquote>{locale === "ar" ? "أبعد اليوم، من أجل الغد." : "Plus loin aujourd’hui, pour demain."}</blockquote>
-      </article>
     </main>
   );
 }
@@ -679,14 +668,6 @@ export function FinancesBoard({ locale, query, rows, omitRegister = false }: { l
             <p>{c.understandLead}</p>
             <p>{c.understandNote}</p>
             <p>{c.questionHelp}</p>
-          </article>
-          <article className="client-card">
-            <header><h2>{c.options}</h2></header>
-            <ul className="client-feed">
-              <li><Link href={`/${locale}/client/abonnement${query}`}><span>{c.manageSub}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
-              <li><Link href={`/${locale}/client/credits${query}`}><span>{c.seeCredits}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
-              <li><Link href={`/${locale}/client/achats-groupes${query}`}><span>{c.volume}</span><ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link></li>
-            </ul>
           </article>
         </div>
       </section>

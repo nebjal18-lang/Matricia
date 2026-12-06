@@ -5,6 +5,7 @@ import { dashboardHomeCopy } from "@/modules/shared/module-hub-copy";
 import { filterDashboardActions, summarizeDashboardActions } from "@/modules/shared/lib/action-center/dashboard-summary";
 import type { ActionCenterLoadResult } from "@/modules/shared/lib/action-center/repository";
 import { applyDemoClientHome } from "@/modules/client/data/home/demo-scenario";
+import { loadClientHomeExtras, type ClientHomeExtras } from "@/modules/client/data/home/extras";
 import type { ClientHomeSnapshot } from "@/modules/client/data/home/repository";
 import { ClientDashboardHome } from "@/modules/client/screens/dashboard";
 import { filterClientFacingActions } from "@/modules/client/data/home/view-model";
@@ -41,12 +42,14 @@ function ClientHomeView({
   items,
   actionCenterError,
   suppressAlerts,
+  extras,
 }: {
   snapshot: ClientHomeSnapshot;
   shared: Shared;
   items: ReturnType<typeof filterClientFacingActions>;
   actionCenterError: boolean;
   suppressAlerts?: boolean;
+  extras?: ClientHomeExtras;
 }): ReactNode {
   const demoHome = applyDemoClientHome({
     locale: shared.locale,
@@ -76,15 +79,20 @@ function ClientHomeView({
       contextRejected={suppressAlerts ? false : shared.contextRejected}
       signOutAction={signOut}
       now={shared.now}
+      {...(extras ? { extras } : {})}
     />
   );
 }
 
 async function ClientDashboardResolved({ snapshot, shared }: { snapshot: ClientHomeSnapshot; shared: Shared }): Promise<ReactNode> {
-  const actionCenter = await shared.actionCenterPromise;
+  const [actionCenter, extras] = await Promise.all([
+    shared.actionCenterPromise,
+    loadClientHomeExtras({ organizationId: shared.organizationId, locale: shared.locale, now: shared.now }),
+  ]);
   const scopedRaw = actionCenter.status === "success" ? filterDashboardActions(actionCenter.value.items, shared.organizationId) : [];
   return (
     <ClientHomeView
+      extras={extras}
       snapshot={snapshot}
       shared={shared}
       items={filterClientFacingActions(scopedRaw, shared.hasPlatformRole)}

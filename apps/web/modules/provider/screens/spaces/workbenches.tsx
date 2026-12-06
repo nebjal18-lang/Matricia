@@ -7,6 +7,7 @@ import type { ProviderInvoiceDossier } from "@/modules/provider/data/billing/dos
 import { compareQuoteRevisions } from "@/modules/provider/data/quotes/revision-diff";
 import type { ProviderQuoteRevision } from "@/modules/provider/data/quotes/repository";
 import Link from "next/link";
+import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
 import {
   ArrowRight,
   Box,
@@ -31,7 +32,6 @@ import type { BillingDashboard } from "@/modules/provider/data/billing/model";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
 import { consultationDocumentHref, type ConsultationPackDocument, type ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
 import { workbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
-import { ProviderProfileRail } from "@/modules/provider/ui/provider-profile-rail";
 import { BillingPanel } from "@/modules/provider/screens/facturation/billing-panel";
 import type { BillingMessages } from "@/modules/provider/screens/facturation/messages";
 import type { MissionOption } from "@/modules/provider/screens/facturation/options";
@@ -664,7 +664,6 @@ export function CompanySecurityWorkbench({
   locale,
   query,
   organizationName,
-  userEmail,
   mfaEnabled = null,
   sessions = [],
   members = [],
@@ -684,35 +683,20 @@ export function CompanySecurityWorkbench({
   securityUnavailable?: boolean;
 }) {
   const w = workbenchCopy(locale);
-  const notificationsQuery = queryWithWorkspace(query, "provider");
   const name = organizationName
-    ? organizationDisplayLabel(organizationName, locale)
+    ? organizationDisplayName(organizationDisplayLabel(organizationName, locale))
     : (locale === "ar" ? "مؤسستكم" : "Votre entreprise");
   const mfaLabel = mfaEnabled === true ? w.mfaOn : mfaEnabled === false ? w.mfaOff : "—";
   return (
     <main className="client-page provider-workbench provider-company-security">
       <div className="provider-settings-layout">
-      <ProviderProfileRail locale={locale} query={query} active="company" />
       <div className="client-stack">
-      <p className="provider-breadcrumb"><span>{w.companyTitle}</span><span aria-hidden>›</span><span>{w.tabSecurity}</span></p>
-      <header className="provider-workbench-hero">
-        <p className="client-access-note">{locale === "ar" ? "تابعوا حالة حماية الحساب والفريق المصرح به أدناه." : "Consultez ci-dessous la protection du compte et l’équipe autorisée."}</p>
-      </header>
-      <nav className="client-tabs" aria-label={w.companyTitle}>
-        <Link href={`/${locale}/sous-traitant/identite${query}`}>{w.tabProfile}</Link>
-        <Link href={`/${locale}/sous-traitant/entreprise${query}#equipe`}>{w.tabTeam}</Link>
-        <Link href={`/${locale}/organisation/roles${query}#roles`}>{w.tabRoles}</Link>
-        <Link href={`/${locale}/organisation/roles${query}#invitations`}>{w.tabInvites}</Link>
-        <Link href={`/${locale}/securite/compte${query}`} aria-current="page">{w.tabSecurity}</Link>
-        <Link href={`/${locale}/securite/sessions${query}`}>{w.tabSessions}</Link>
-        <Link href={`/${locale}/notifications${notificationsQuery}`}>{w.tabPrefs}</Link>
-      </nav>
       <section className="provider-company-layout">
         <div className="client-stack">
           <article className="client-card" id="profil">
             <header className="client-priority-head">
               <h3>{w.companyIdentity}</h3>
-              <Link href={`/${locale}/sous-traitant/entreprise/contrat${query}`} className="client-text-link">{locale === "ar" ? "عقد الشراكة" : "Contrat partenaire"}</Link>
+              <Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{w.companyEdit}</Link>
             </header>
             <ul className="client-feed">
               <li><Building2 className="size-4" aria-hidden /><span><strong>{name}</strong></span></li>
@@ -721,8 +705,8 @@ export function CompanySecurityWorkbench({
             </ul>
           </article>
           <article className="client-card">
-            <header className="client-priority-head"><h3>{w.companyAccounting}</h3><Link href={`/${locale}/organisation${query}`} className="client-text-link">{w.companyEdit}</Link></header>
-            <p dir="ltr">{userEmail ?? "—"}</p>
+            <header className="client-priority-head"><h3>{w.companyAccounting}</h3><Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{w.companyEdit}</Link></header>
+            <p>{locale === "ar" ? "أضيفوا جهة الاتصال المحاسبية في هويتكم القانونية لتتوصل بالفواتير." : "Ajoutez le contact comptable dans votre identité juridique pour qu’il reçoive les factures."}</p>
           </article>
           <article className="client-card" id="equipe">
             <header className="client-priority-head"><h3>{w.companyOrgScope}</h3><span className="client-status-chip" data-tone="mint">{w.companyPrimaryOrg}</span></header>
@@ -749,7 +733,7 @@ export function CompanySecurityWorkbench({
           <article className="client-card" id="sessions">
             <header className="client-priority-head"><h3>{w.activeSessions}</h3><Link href={`/${locale}/securite/sessions${query}`} className="client-text-link">{w.seeHistory}</Link></header>
             {sessionsUnavailable ? <p role="alert">{locale === "ar" ? "تعذر تحميل الجلسات. راجعوا سجل الجلسات أو أعيدوا المحاولة." : "Chargement des sessions indisponible. Consultez leur historique ou réessayez."}</p> : sessions.length === 0 ? <p role="status">{w.sessionsEmpty}</p> : (
-              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={w.activeSessions}>
+              <div className="client-table-wrap" role="region" aria-label={w.activeSessions} tabIndex={0}>
                 <table className="client-space-table">
                   <thead><tr><th>{w.sessionDevice}</th><th>{w.sessionLast}</th><th>{w.sessionStatus}</th></tr></thead>
                   <tbody>

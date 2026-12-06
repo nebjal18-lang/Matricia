@@ -19,7 +19,6 @@ import { parseMessageCursor } from "@/app/[locale]/messagerie/history-navigation
 import { ProviderInboxBoard } from "@/modules/provider/screens/messages/inbox-board";
 import { ProviderDocumentsBoard } from "@/modules/provider/screens/spaces/boards";
 import { createInternalMessagingRepository } from "@/modules/shared/lib/internal-messaging/server-repository";
-import { loadNotificationCenter } from "@/modules/shared/lib/notifications/repository";
 import { getMessagingMessages } from "@/app/[locale]/messagerie/messages";
 import { providerFallbackPath } from "@/modules/shared/lib/connected-space/nested-fallbacks";
 import { loadQuotePrefills } from "@/modules/provider/screens/devis/prefill";
@@ -368,10 +367,7 @@ export async function ProviderMessagesPage({
     if(existing.value){const retained=new URLSearchParams({organizationId:space.selectedOrganizationId,...(search?{q:search}:{}),...(page>1?{page:String(page)}:{})});redirect(`/${locale}/sous-traitant/messages/${existing.value}?${retained}`);}
   }
   const repository = await createInternalMessagingRepository();
-  const [loaded, notifications] = await Promise.all([
-    loadProviderInbox(repository, { organizationId:space.selectedOrganizationId, threadId:requestedThread, search, page, cursor:cursor.cursor }),
-    loadNotificationCenter(locale as Locale, space.selectedOrganizationId ?? undefined),
-  ]);
+  const loaded = await loadProviderInbox(repository, { organizationId:space.selectedOrganizationId, threadId:requestedThread, search, page, cursor:cursor.cursor });
   const { inbox, options, history } = loaded;
   redirectIfUnauth(locale, [inbox, options, history].some(result => result?.status === "error" && result.reason === "UNAUTHENTICATED") ? "UNAUTHENTICATED" : undefined, query.organizationId);
   const threads = inbox.status === "success" ? inbox.value.inbox : [];
@@ -379,10 +375,8 @@ export async function ProviderMessagesPage({
   const retained = new URLSearchParams({ ...(space.selectedOrganizationId ? {organizationId:space.selectedOrganizationId} : {}), ...(search ? {q:search} : {}), ...(page > 1 ? {page:String(page)} : {}) });
   const selectedQuery = retained.size ? `?${retained}` : "";
   if (!requestedThread && matched) redirect(`/${locale}/sous-traitant/messages/${matched.id}${selectedQuery}`);
-  const inboxNotifications = notifications.status === "success"
-    ? notifications.dashboard.notifications.slice(0, 8).map((item) => ({ id:item.id, subject:item.subject, createdAt:item.created_at, href:item.cta_path?.startsWith("/") ? item.cta_path : null, unread:item.read_at === null })) : [];
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="messages" title={m.title} lead={m.description}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="messages" title={m.title} lead={locale === "ar" ? "محادثاتكم مع العملاء حول الاستشارات والعقود." : "Vos échanges avec les clients sur les consultations et les contrats."}>
       <ProviderInboxBoard
         locale={locale as Locale}
         query={selectedQuery}
@@ -399,8 +393,6 @@ export async function ProviderMessagesPage({
         options={options.status === "success" ? options.value.options : []}
         optionsError={options.status === "error"}
         preferredRfqId={query.rfq && recordId.test(query.rfq) ? query.rfq : undefined}
-        notifications={inboxNotifications}
-        notificationsUnavailable={notifications.status !== "success"}
       />
     </ProviderAppShell>
   );
@@ -488,7 +480,6 @@ export async function ProviderCompanyPage({
   const contextBoundary=providerContextBoundary(locale as Locale,space,"company",query.organizationId);
   if(contextBoundary)return contextBoundary;
   const w = workbenchCopy(locale as Locale);
-  const c = providerCopy(locale as Locale);
   const [security, sessions, roles] = await Promise.all([getAccountSecurity(), listMySessions(), loadProviderTeam(space.selectedOrganizationId)]);
   const roleMessages = getRoleMessages(locale as Locale);
   const dateLabel = (value: string | null) => {
@@ -497,7 +488,7 @@ export async function ProviderCompanyPage({
     return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={w.companyTitle} lead={w.companyLead} kicker={c.kicker}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={w.companyTitle} lead={w.companyLead}>
       <CompanySecurityWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}

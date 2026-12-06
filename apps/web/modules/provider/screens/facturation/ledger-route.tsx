@@ -5,7 +5,6 @@ import{loadBillingWorkspace}from"@/modules/provider/data/billing/workspace";
 import{ProviderBillingWorkspace}from"./workspace-panel";
 import{ProviderListPagination}from"@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
 import { loadProviderBilling, loadProviderCommissions } from "@/modules/provider/data/billing/repository";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { ProviderLedgerBoard, type LedgerKind } from "@/modules/provider/screens/facturation/ledger-board";
@@ -25,8 +24,8 @@ export async function renderProviderLedgerPage(
   const retryHref=path+(query.organizationId?`?organizationId=${encodeURIComponent(query.organizationId)}`:"")+(query.page?`${query.organizationId?"&":"?"}page=${encodeURIComponent(query.page)}`:"");
   if (space.status === "unauthenticated") redirect(connexionHref(locale,{next:retryHref}));
   const m = getBillingMessages(locale);
-  const title = kind === "pre-releve" ? m.preReleve : kind === "factures" ? m.facturesMatricia : kind === "echeancier" ? m.echeancier : m.commissionsTitle;
-  const lead = kind === "pre-releve" ? m.preReleveLead : kind === "factures" ? m.facturesMatriciaLead : kind === "echeancier" ? m.echeancierLead : m.commissionsLead;
+  const title = m.ledgerNav;
+  const lead = locale === "ar" ? "كشف الشهر والفواتير والعمولات وآجال الأداء لماتريسيا، في مكان واحد." : "Votre relevé du mois, vos factures, vos commissions et vos échéances Matricia, au même endroit.";
   const blocked=providerContextReadState(space,query.organizationId);
   if(blocked)return<ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}><ProviderReadState locale={locale} state={blocked} retryHref={retryHref}/></ProviderAppShell>;
   const result = await loadProviderBilling(space.selectedOrganizationId!,undefined,Math.max(1,Math.min(100000,Number.parseInt(query.page??"1",10)||1)));
@@ -42,16 +41,20 @@ export async function renderProviderLedgerPage(
   if (commissions && commissions.status === "error") {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}>
-        <Alert variant="destructive"><AlertTitle>{m.loadError}</AlertTitle><AlertDescription>{commissions.reason}</AlertDescription></Alert>
+        <ProviderReadState locale={locale} state="unavailable" retryHref={retryHref} unavailableMessage={m.loadError} />
       </ProviderAppShell>
     );
   }
   const workspace=kind==="pre-releve"?await loadBillingWorkspace(result.dashboard.organizationId):null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}>
-      <ProviderLedgerBoard locale={locale} query={space.selectedQuery} kind={kind} dashboard={result.dashboard} receipts={commissions?.status === "success" ? commissions.receipts : []} planKey={kind === "echeancier" ? crypto.randomUUID() : undefined} />
+      <ProviderLedgerBoard locale={locale} query={space.selectedQuery} kind={kind} dashboard={result.dashboard} receipts={commissions?.status === "success" ? commissions.receipts : []} planKey={kind === "echeancier" ? crypto.randomUUID() : undefined} today={casablancaToday()} />
+      {kind==="pre-releve"?(workspace?<ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/>:<p role="alert">{locale==="ar"?"تعذر تحميل كشف الشهر.":"Impossible de charger le relevé du mois."}</p>):null}
       <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation/${kind==="factures"?"factures-matricia":kind==="commissions"?"commissions":kind}`} query={space.selectedQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreInvoices)}/>
-      {kind==="pre-releve"?(workspace?<section className="client-card"><ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/></section>:<p role="alert" className="client-card">{locale==="ar"?"تعذر تحميل الكشف الأولي.":"Impossible de charger le pré-relevé."}</p>):null}
     </ProviderAppShell>
   );
+}
+
+function casablancaToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }

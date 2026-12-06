@@ -142,7 +142,7 @@ describe("client-home view-model", () => {
         { ...base, id: "d", title: "Document à relire", href: "/fr/client/documents" },
         { ...base, id: "m", kind: "MESSAGE", title: "Message client", href: "/fr/messagerie" },
       ],
-      milestones: [{ title: "Choisir un prestataire", status: "OPEN", dueAt: "2026-09-20T00:00:00Z" }],
+      milestones: [{ title: "Choisir un prestataire", status: "PENDING", dueAt: "2026-09-20T00:00:00Z" }],
     });
     expect(insights.documentsToReview).toBe(1);
     expect(insights.messagesToHandle).toBe(1);

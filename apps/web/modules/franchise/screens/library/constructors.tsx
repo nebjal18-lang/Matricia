@@ -8,12 +8,12 @@ import {
   FileText,
   Send,
 } from "lucide-react";
-import { getBuilderMessages } from "@/modules/shared/catalogue-builders/messages";
+import { getFranchiseBuilderMessages } from "@/modules/franchise/data/library/builder-messages";
 import { QuestionnaireBuilder } from "@/modules/shared/catalogue-builders/questionnaire-builder";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import type { FranchiseCatalogRow, FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { MandateBanner, StatusChip } from "./library-boards";
+import { StatusChip } from "./library-boards";
 import { FranchiseCatalogSubmitForm } from "./catalog-commands";
 import { FranchiseServiceCommandForms, FranchiseServiceDraftForm } from "./service-builder";
 import { FranchiseQuestionnaireSandbox } from "./sandbox-form";
@@ -89,7 +89,7 @@ export function FranchiseServiceConstructor({
   const deliverables=Array.isArray(storedDeliverables)?storedDeliverables.flatMap((item:unknown)=>{if(typeof item==="string")return[item];if(item&&typeof item==="object"){const text=(item as Record<string,unknown>)[locale==="ar"?"label_ar":"label_fr"];return typeof text==="string"?[text]:[];}return[];}):[];
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <header className="franchise-builder-head">
         <div>
           <h2>{service ? service.title : c.serviceConstructorTitle}</h2>
@@ -169,7 +169,6 @@ export function FranchiseServiceSimulation({ locale, workspace, service }: {
 }) {
   const c = libraryCopy(locale);
   return <main className="client-page">
-    <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
     <section className="client-card" aria-labelledby="service-simulation-title">
       <h2 id="service-simulation-title">{locale === "ar" ? "معاينة الخدمة" : "Simulation du service"} : {service.title}</h2>
       <p className="mt-2">{locale === "ar" ? "هذه معاينة للنسخة الحالية. لا تغيّر بيانات الخدمة." : "Aperçu de la version actuelle. Cette consultation ne modifie pas le service."}</p>
@@ -205,12 +204,11 @@ export function FranchiseQuestionnaireConstructor({
   const c = libraryCopy(locale);
   const selected = workspace.questionnaires.find((item) => item.id === selectedId) ?? workspace.questionnaires[0] ?? null;
   return <main className="client-page">
-    <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
     {createMode && !workspace.mandate.currentReleaseId ? <p className="client-access-note" role="status">
       {locale === "ar" ? "لا توجد نسخة منشورة نشطة لهذه المكتبة. يجب نشر نسخة من الدليل قبل إنشاء استبيان مرتبط بها." : "Aucune publication active pour cette bibliothèque. Une version du catalogue doit être publiée avant de créer un questionnaire lié à celle-ci."}
       {" "}<Link href={`/${locale}/franchise/bibliotheque/version${query}`} className="underline">{locale === "ar" ? "عرض إصدار المكتبة" : "Voir la version de la bibliothèque"}</Link>
     </p> : null}
-    {createMode || !selected ? <QuestionnaireBuilder locale={locale} messages={getBuilderMessages(locale)} library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryCode, currentReleaseId: workspace.mandate.currentReleaseId }} commandIdentity={commandIdentity} /> : <QuestionnaireCompositionEditor key={selected.draftVersionId ?? selected.id} workspace={workspace} selected={selected} locale={locale} organizationId={organizationId} />}
+    {createMode || !selected ? <QuestionnaireBuilder locale={locale} messages={getFranchiseBuilderMessages(locale)} library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName, currentReleaseId: workspace.mandate.currentReleaseId }} commandIdentity={commandIdentity} /> : <QuestionnaireCompositionEditor key={selected.draftVersionId ?? selected.id} workspace={workspace} selected={selected} locale={locale} organizationId={organizationId} />}
     <Link href={`/${locale}/franchise/questionnaires${query}`} className="franchise-tool">{c.cancel}</Link>
   </main>;
 }
@@ -229,7 +227,7 @@ export function FranchiseClientPreviewBranches({
   organizationId?: string | null;
 }) {
   const selected = workspace.questionnaires.find((item) => item.id === questionnaireId) ?? workspace.questionnaires[0] ?? null;
-  return <main className="client-page"><MandateBanner locale={locale} name={workspace.mandate.libraryName}/>
+  return <main className="client-page">
     <header className="franchise-builder-head"><div><h2>{locale === "ar" ? "محاكاة الاستبيان" : "Simulation du questionnaire"}</h2><p>{locale === "ar" ? "أدخلوا إجابات السيناريو لتقييم قواعد هذا الإصدار في الخادم. لا تؤثر المحاكاة على التشخيصات الحقيقية." : "Saisissez les réponses du scénario pour évaluer les règles de cette version sur le serveur. La simulation ne modifie aucun diagnostic réel."}</p></div></header>
     <section className="client-card"><FranchiseQuestionnaireSandbox key={selected?.id} locale={locale} workspace={workspace} organizationId={organizationId} selectedQuestionnaireId={selected?.id ?? null}/></section>
     <Link href={`/${locale}/franchise/questionnaires${query}`} className="franchise-tool">{locale === "ar" ? "العودة إلى الاستبيانات" : "Retour aux questionnaires"}</Link>
@@ -254,7 +252,7 @@ export function FranchiseRuleConstructor({
   organizationId?: string | null;
 }) {
   const selected = createMode ? null : workspace.rules.find((item) => item.id === selectedId) ?? workspace.rules[0] ?? null;
-  return <main className="client-page"><MandateBanner locale={locale} name={workspace.mandate.libraryName}/>
+  return <main className="client-page">
     <FranchiseRuleEditor key={selected?.id??"new"} locale={locale} workspace={workspace} selected={selected} organizationId={organizationId}/>
     {selected ? <FranchiseCatalogSubmitForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId}/> : null}
     <Link href={`/${locale}/franchise/regles${query}`} className="franchise-tool">{locale === "ar"?"العودة إلى القواعد":"Retour aux règles"}</Link>

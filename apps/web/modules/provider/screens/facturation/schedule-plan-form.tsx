@@ -29,7 +29,7 @@ export function SchedulePlanForm({
   const open = dashboard.invoices.filter((row) => row.outstandingMinor !== "0");
   const feedback = state.status === "success" ? m.success : state.status === "error" ? (state.reason === "VALIDATION" ? m.validation : state.reason === "FORBIDDEN" ? m.forbidden : state.reason === "CONFLICT" ? m.conflict : m.failed) : "";
   return (
-    <form action={action} className="client-stack rounded-xl border p-4">
+    <form action={action} className="client-stack">
       <input type="hidden" name="organizationId" value={dashboard.organizationId} />
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={keyValue} />
@@ -52,7 +52,7 @@ export function SchedulePlanForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${prefix}-amount1`}>{m.firstAmount}</Label>
-          <Input id={`${prefix}-amount1`} name="amount1" inputMode="decimal" dir="ltr" placeholder="625,25" required className={control} />
+          <Input id={`${prefix}-amount1`} name="amount1" inputMode="decimal" dir="ltr" required className={control} />
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${prefix}-due2`}>{m.secondDue}</Label>
@@ -60,14 +60,14 @@ export function SchedulePlanForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${prefix}-amount2`}>{m.secondAmount}</Label>
-          <Input id={`${prefix}-amount2`} name="amount2" inputMode="decimal" dir="ltr" placeholder="625,25" required className={control} />
+          <Input id={`${prefix}-amount2`} name="amount2" inputMode="decimal" dir="ltr" required className={control} />
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor={`${prefix}-reason`}>{m.planReason}</Label>
           <Textarea id={`${prefix}-reason`} name="reason" required minLength={10} maxLength={2000} />
         </div>
       </div>
-      <Button disabled={pending || open.length === 0} className="min-h-11">{pending ? m.pending : m.requestPlan}</Button>
+      <Button disabled={pending} className="client-cta min-h-11">{pending ? m.pending : m.requestPlan}</Button>
       <p role={state.status === "error" ? "alert" : "status"} aria-live="polite" className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-primary"}>{feedback}</p>
     </form>
   );

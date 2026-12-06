@@ -90,32 +90,30 @@ describe("quatre espaces connectés — documentation et nav", () => {
 
   it("aligne client et prestataire sur buildClientNav / buildProviderNav", () => {
     expect(buildClientPrimaryNav({ locale: "fr", selectedQuery: "" })).toHaveLength(9);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "" })).toHaveLength(18);
+    expect(buildClientNav({ locale: "fr", selectedQuery: "" })).toHaveLength(17);
     expect(buildClientNav({ locale: "fr", selectedQuery: "?organizationId=test" }).find((item) => item.key === "memberBoxes")?.href).toBe("/fr/client/boxes/mon-enveloppe?organizationId=test");
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(true);
-    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمشاريع والمهام");
-    expect(buildProviderNav("fr", "")).toHaveLength(19);
+    expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(false);
+    expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمهام");
+    expect(buildProviderNav("fr", "")).toHaveLength(6);
     for (const locale of ["fr", "ar"] as const) {
       const nav = buildProviderNav(locale, "?organizationId=test");
-      expect(nav.find(item => item.key === "contracts")?.href).toBe(`/${locale}/sous-traitant/contrats?organizationId=test`);
-      expect(nav.find(item => item.key === "questionnaires")?.href).toBe(`/${locale}/sous-traitant/questionnaires?organizationId=test`);
+      expect(nav.find(item => item.key === "missions")?.href).toBe(`/${locale}/sous-traitant/missions?organizationId=test`);
+      expect(nav.find(item => item.key === "company")?.href).toBe(`/${locale}/sous-traitant/qualification?organizationId=test`);
       for (const item of nav) expect(new URL(item.href, "https://matricia.invalid").searchParams.get("organizationId")).toBe("test");
       expect(new URL(nav.find(item => item.key === "home")!.href, "https://matricia.invalid").searchParams.get("workspace")).toBe("provider");
     }
-    expect(buildProviderNav("ar", "").find((item) => item.key === "marketing")).toMatchObject({ label: "التسويق", href: "/ar/sous-traitant/marketing" });
-    expect(buildProviderNav("fr", "").some((item) => item.key === "settings")).toBe(true);
+    expect(buildProviderNav("ar", "").find((item) => item.key === "company")).toMatchObject({ label: "مؤسستي", href: "/ar/sous-traitant/qualification" });
     expect(buildProviderNav("fr", "").some((item) => item.key === "messages")).toBe(true);
-    expect(buildProviderNav("fr", "").some((item) => item.key === "reputation")).toBe(true);
-    expect(buildProviderNav("fr", "").find((item) => item.key === "quotes")?.label).toBe("Mes devis");
+    expect(buildProviderNav("fr", "").find((item) => item.key === "opportunities")?.label).toBe("Demandes & devis");
   });
 
   it("aligne admin et franchisé sur buildAdminNav / buildFranchiseNav", () => {
     expect(buildAdminNav("fr", "")).toHaveLength(7);
     expect(buildAdminNav("fr", "").some((item) => item.href.includes("/administration/command-center"))).toBe(true);
-    expect(buildFranchiseNav("fr", "")).toHaveLength(17);
+    expect(buildFranchiseNav("fr", "")).toHaveLength(9);
     expect(buildFranchiseNav("fr", "").find((item) => item.key === "marketing")).toMatchObject({ label: "Marketing", href: "/fr/franchise/marketing" });
-    expect(buildFranchiseNav("fr", "").some((item) => item.href.includes("/franchise/finance"))).toBe(true);
+    expect(buildFranchiseNav("fr", "").some((item) => item.href.includes("/franchise/perimetre"))).toBe(true);
     expect(buildFranchiseNav("fr", "").some((item) => item.href.includes("/franchise/accueil"))).toBe(true);
   });
 
@@ -139,7 +137,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
       "client/recompenses",
       "securite/compte",
       "client/diagnostics/evolution",
-      "client/actions",
+      "organisation/approbations",
       "client/contrats",
       "client/recherche",
       "client/portefeuille",
@@ -172,7 +170,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
       "sous-traitant/reputation",
       "sous-traitant/planning",
       "sous-traitant/litiges",
-      "sous-traitant/achats",
+      "sous-traitant/mode-client",
       "sous-traitant/marketing",
     ]) {
       expect(source(relative)).toContain("ProviderAppShell");

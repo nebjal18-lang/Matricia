@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { queryWithWorkspace, translateLocalPath, withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Bell, Search, Sprout } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { HashAwareLink, WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
 import { Suspense, type ReactNode } from "react";
 import { ProviderLanguageLinks } from "./provider-language-links";
@@ -11,8 +11,8 @@ import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
-import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
-import { buildProviderNav, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
+import { buildProviderNav, buildProviderSectionTabs, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
+import { ProviderSectionTabs } from "./provider-section-tabs";
 import "@/modules/client/ui/client-experience.css";
 import "./provider-experience.css";
 import "./provider-page-standard.css";
@@ -22,7 +22,7 @@ export type { ProviderNavKey };
 const routeByActive: Record<ProviderNavKey, string> = {
   home: "tableau-de-bord",
   qualify: "sous-traitant/qualification",
-  questionnaires: "sous-traitant/questionnaires",
+  questionnaires: "sous-traitant/qualification",
   services: "sous-traitant/services",
   consult: "sous-traitant/consultations",
   quotes: "sous-traitant/devis",
@@ -32,7 +32,7 @@ const routeByActive: Record<ProviderNavKey, string> = {
   documents: "sous-traitant/documents",
   billing: "sous-traitant/facturation",
   disputes: "sous-traitant/litiges",
-  purchases: "sous-traitant/achats",
+  purchases: "sous-traitant/mode-client",
   reputation: "sous-traitant/reputation",
   marketing: "sous-traitant/marketing",
   messages: "sous-traitant/messages",
@@ -53,7 +53,6 @@ export function ProviderAppShell({
   lead,
   kicker,
   actions,
-  sceneHero = false,
   children,
 }: {
   locale: Locale;
@@ -67,8 +66,6 @@ export function ProviderAppShell({
   lead?: string;
   kicker?: string;
   actions?: ReactNode;
-  /** Photo hero mast — identity hubs only (identité / missions / devis). */
-  sceneHero?: boolean;
   children: ReactNode;
 }): ReactNode {
   const c = providerCopy(locale);
@@ -80,6 +77,8 @@ export function ProviderAppShell({
   const providerHomeHref = withDashboardWorkspaceHint(`/${locale}/tableau-de-bord${selectedQuery}`, locale, "provider");
   const homeHref = withDashboardWorkspaceHint(currentPath ?? `/${locale}/${route}${selectedQuery}`, locale, "provider");
   const altHref = translateLocalPath(homeHref, locale, alternate);
+  const activeSection = providerSectionOf[active];
+  const section = buildProviderSectionTabs(locale, selectedQuery, active);
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace provider-workspace">
@@ -101,7 +100,7 @@ export function ProviderAppShell({
           {nav.map((item) => {
             const Icon = item.icon;
             return (
-              <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined}>
+              <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined} aria-current={item.key === activeSection ? "page" : undefined}>
                 <Icon aria-hidden className="size-4" />
                 {item.label}
               </Link>
@@ -110,7 +109,6 @@ export function ProviderAppShell({
         </nav>
         <figure className="client-side-art">
           <Image src="/scenes/arch-city.png" alt="" width={220} height={120} className="client-side-art-image" />
-          <figcaption>{c.brandFooter}</figcaption>
         </figure>
       </aside>
       <div className="client-frame">
@@ -130,7 +128,7 @@ export function ProviderAppShell({
               {nav.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined}>
+                  <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined} aria-current={item.key === activeSection ? "page" : undefined}>
                     <Icon aria-hidden className="size-4" />
                     {item.label}
                   </Link>
@@ -150,13 +148,21 @@ export function ProviderAppShell({
             <label className="sr-only" htmlFor="provider-shell-search">{c.searchConsult}</label>
             <input id="provider-shell-search" name="q" placeholder={c.searchGlobal} />
           </form>
+          {organizations.length ? (
+            <ProviderOrganizationSelector
+              locale={locale}
+              organizations={organizations}
+              selectedOrganizationId={selectedOrganizationId}
+              returnPath={languagePath ?? `/${locale}/${route}`}
+              active={active}
+            />
+          ) : null}
           <Link href={`/${locale}/notifications${notificationsQuery}`} className="client-icon-btn" aria-label={locale === "ar" ? "الإشعارات" : "Notifications"}>
             <Bell className="size-4" />
           </Link>
           <Suspense fallback={<nav className="client-lang-switch" aria-label={locale === "ar" ? "اللغة" : "Langue"}><Link href={homeHref} aria-current="page">{locale.toUpperCase()}</Link><Link href={altHref}>{alternate.toUpperCase()}</Link></nav>}>
             <ProviderLanguageLinks locale={locale} fallback={homeHref} />
           </Suspense>
-          <span className="client-space-chip">{c.space}</span>
           <WorkspaceAccountMenu
             workspace="provider"
             locale={locale}
@@ -166,45 +172,21 @@ export function ProviderAppShell({
             label={c.space}
           />
         </div>
-        {title && sceneHero ? (
-          <div className="client-scene-mast">
-            <SpaceSceneHero
-              sceneSrc="/scenes/arch-city.png"
-              title={title}
-              meta={lead}
-              badge={kicker ? <span className="mat-status" data-tone="mint">{kicker}</span> : undefined}
-              actions={actions}
-              priority
-            />
-          </div>
-        ) : title ? (
+        {title ? (
           <header className="client-mast provider-mast">
             <div>
-              <p className="client-space-label">{c.space}</p>
               <h1>{title}</h1>
               {lead ? <p>{lead}</p> : null}
             </div>
-            <div className="client-offer-actions provider-mast-actions">
-              {actions}
-              {kicker ? (
-                <p className="provider-mast-tip">
-                  <Sprout className="size-4" aria-hidden />
-                  <span>{kicker}</span>
-                </p>
-              ) : null}
-            </div>
+            {actions || kicker ? (
+              <div className="client-offer-actions provider-mast-actions">
+                {kicker ? <span className="mat-status provider-mast-status">{kicker}</span> : null}
+                {actions}
+              </div>
+            ) : null}
           </header>
         ) : null}
-        {/* Organisation context sits under the page title, as in every other space; one organisation needs no switch. */}
-        {organizations.length > 1 ? (
-          <ProviderOrganizationSelector
-            locale={locale}
-            organizations={organizations}
-            selectedOrganizationId={selectedOrganizationId}
-            returnPath={languagePath ?? `/${locale}/${route}`}
-            active={active}
-          />
-        ) : null}
+        <ProviderSectionTabs label={section.label} tabs={section.tabs} active={active} />
         <div className="provider-page-standard">{children}</div>
       </div>
     </div>

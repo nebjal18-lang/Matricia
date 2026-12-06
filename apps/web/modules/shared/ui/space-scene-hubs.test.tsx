@@ -37,7 +37,13 @@ describe("Version A scene hero on identity hubs", () => {
     const provider = await readFile(new URL("../../provider/ui/provider-app-shell.tsx", import.meta.url), "utf8");
     const franchise = await readFile(new URL("../../franchise/ui/franchise-app-shell.tsx", import.meta.url), "utf8");
     const admin = await readFile(new URL("../../admin/ui/admin-app-shell.tsx", import.meta.url), "utf8");
-    for (const shell of [client, provider, franchise, admin]) {
+    // The provider space uses a single header template without scene hero
+    // (PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04, priority 13).
+    expect(provider).not.toContain("SpaceSceneHero");
+    // Franchise space uses one header template on every page (franchise content analysis 2026-12-04, priority 6).
+    expect(franchise).not.toContain("SpaceSceneHero");
+    expect(franchise).toContain("franchise-mast");
+    for (const shell of [client, admin]) {
       expect(shell).toContain("sceneHero");
       expect(shell).toContain("SpaceSceneHero");
       expect(shell).toContain("/scenes/arch-city.png");

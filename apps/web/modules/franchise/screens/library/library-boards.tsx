@@ -1,10 +1,11 @@
+import { franchiseHomePriorities } from "@/modules/franchise/data/library/home-priorities";
 import Link from "next/link";
 import { ArrowRight, Beaker, BookOpen, CheckCircle2, ClipboardList, FileText, Globe, LineChart, Lock, MessageSquare, Scale, Send, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, catalogStatusTone, type FranchiseCatalogRow, type FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { FranchiseMandatePerimeter, FranchiseRowMenu, validationChipLabel, validationChipTone, workflowChipLabel } from "./library-chrome";
+import { FranchiseRowMenu, validationChipLabel, validationChipTone, workflowChipLabel } from "./library-chrome";
 import { FranchiseCategoryCreateForm, FranchiseHierarchySubmitForm, FranchiseSubcategoryCreateForm } from "./catalog-commands";
 
 const pipelineIcons = [ClipboardList, FileText, Scale, Beaker, Send, Globe, Users] as const;
@@ -26,21 +27,6 @@ export function kindLabel(kind: FranchiseCatalogRow["kind"], locale: Locale) {
   if (kind === "SERVICE") return c.serviceKind;
   if (kind === "QUESTIONNAIRE") return c.questionnaireKind;
   return c.ruleKind;
-}
-
-export function MandateBanner({ locale, name }: { locale: Locale; name: string }) {
-  const c = libraryCopy(locale);
-  return (
-    <p className="franchise-mandate-banner" role="status">
-      <span className="franchise-pipe-icon" data-tone="sky" aria-hidden>
-        <Lock className="size-3.5" />
-      </span>
-      <span>
-        <strong>{c.scope}</strong>
-        <small>{c.scopeHelp} {name}</small>
-      </span>
-    </p>
-  );
 }
 
 export function StatusChip({ status, locale }: { status: string; locale: Locale }) {
@@ -79,18 +65,29 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
     title: item.title,
     tone: (["peach", "sky", "violet", "mint", "peach"] as const)[index] ?? "peach",
   }));
-  const activity = [...workspace.questionnaires, ...workspace.services, ...workspace.rules, ...workspace.releases.map((item) => ({ id: item.id, title: item.key, status: item.status, href: `/${locale}/franchise/validations${query}`, kind: "QUESTIONNAIRE" as const }))]
+  const activity = [...workspace.questionnaires, ...workspace.services, ...workspace.rules, ...workspace.releases.map((item) => ({ id: item.id, title: locale === "ar" ? "نشر المكتبة" : "Publication de la bibliothèque", status: item.status, href: `/${locale}/franchise/validations${query}`, kind: "QUESTIONNAIRE" as const }))]
     .slice(0, 5);
   const kpis = [
-    { label: c.drafts, help: c.draftsHelp, value: workspace.counts.drafts, href: `/${locale}/franchise/validations/brouillons${query}`, source: c.kpiSourceValidations },
-    { label: c.inReview, help: c.inReviewHelp, value: workspace.counts.inReview, href: `/${locale}/franchise/validations/en-cours${query}`, source: c.kpiSourceValidations },
-    { label: c.returns, help: c.returnsHelp, value: workspace.counts.returns, href: `/${locale}/franchise/validations/corrections${query}`, source: c.kpiSourceValidations },
-    { label: c.published, help: c.publishedHelp, value: workspace.counts.published, href: `/${locale}/franchise/validations/publications${query}`, source: c.kpiSourceValidations },
+    { label: c.drafts, help: c.draftsHelp, value: workspace.counts.drafts, href: `/${locale}/franchise/validations/brouillons${query}` },
+    { label: c.inReview, help: c.inReviewHelp, value: workspace.counts.inReview, href: `/${locale}/franchise/validations/en-cours${query}` },
+    { label: c.returns, help: c.returnsHelp, value: workspace.counts.returns, href: `/${locale}/franchise/validations/corrections${query}` },
+    { label: c.published, help: c.publishedHelp, value: workspace.counts.published, href: `/${locale}/franchise/validations/publications${query}` },
   ];
   return (
     <main className="client-page franchise-home-page">
       {(workspace.mandates?.length??0)>1?<nav aria-label={locale==="ar"?"اختيار التفويض":"Choisir le mandat"} className="flex flex-wrap gap-3">{workspace.mandates?.map((mandate,index)=><Link key={mandate.id} aria-current={mandate.id===workspace.mandate.franchiseId?"page":undefined} className="franchise-tool" href={`/${locale}/franchise/accueil?organizationId=${mandate.organizationId}&franchiseId=${mandate.id}`}>{locale==="ar"?`التفويض ${index+1} · ${mandate.type==="IT"?"تقنية المعلومات":"قياسي"}`:`Mandat ${index+1} · ${mandate.type==="IT"?"Informatique":"Standard"}`}</Link>)}</nav>:null}
       <p className="franchise-home-lead-mobile">{c.homeLeadMobile}</p>
+      <section className="client-card franchise-home-now" aria-labelledby="franchise-home-now">
+        <h2 id="franchise-home-now">{c.doNow}</h2>
+        <ul className="franchise-home-now-list">
+          {franchiseHomePriorities(workspace.counts, locale, query).map((item) => (
+            <li key={item.key} data-tone={item.tone}>
+              <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+              <Link href={item.href} className="franchise-tool franchise-tool-primary">{item.action}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="franchise-treat franchise-home-kpis">
         {kpis.map((item, index) => {
           const Icon = kpiIcons[index] ?? FileText;
@@ -101,7 +98,6 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
                 <strong dir="ltr">{item.value}</strong>
                 <small>{item.label}</small>
                 <small className="franchise-kpi-help">{item.help}</small>
-                <small className="franchise-kpi-source">{c.kpiSource} : {item.source}</small>
               </span>
               <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
             </Link>
@@ -229,7 +225,6 @@ export function FranchiseLibraryHomeBoard({ locale, query, workspace }: { locale
               ))}
             </ul>
           </article>
-          <FranchiseMandatePerimeter locale={locale} name={workspace.mandate.libraryName} />
           <article className="client-card franchise-reminders">
             <header><h2>{c.reminders}</h2></header>
             <ul className="franchise-dot-list">
@@ -290,7 +285,7 @@ export function FranchiseCatalogListBoard({
                 <span className="client-feed-icon" data-tone="violet"><KindIcon kind={item.kind} /></span>
                 <span>
                   <strong>{item.title}</strong>
-                  <small><bdi dir="ltr">{item.code}</bdi>{item.versionLabel ? ` · ${item.versionLabel}` : ""} · {catalogStatusLabel(item.status, locale)}</small>
+                  <small>{item.versionLabel ? `${item.versionLabel} · ` : ""}{catalogStatusLabel(item.status, locale)}</small>
                 </span>
                 <Link href={item.href} className="client-soft-link">{nextAction(item.status, locale)}</Link>
               </li>
@@ -326,7 +321,7 @@ export function FranchiseLibraryStructureBoard({
   ] as const;
   return (
     <main className="client-page" data-franchise-nested={view}>
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <nav className="franchise-inspector-tabs" aria-label={c.libraryTitle}>
         {tabs.map((tab) => (
           <Link key={tab.id} href={tab.href} data-active={view === tab.id ? "true" : undefined}>{tab.label}</Link>
@@ -378,7 +373,6 @@ export function FranchiseLibraryStructureBoard({
             )}
           </article>
         ) : null}
-        <FranchiseMandatePerimeter locale={locale} name={workspace.mandate.libraryName} />
       </section>
     </main>
   );
@@ -447,7 +441,7 @@ export function FranchiseWorkQueueBoard({
   }
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <section className="franchise-treat">
         {tabs.map((tab) => (
           <Link key={tab.id} href={bucketHref(tab.id)} className="franchise-kpi-tile" data-tone={tab.tone} data-active={bucket === tab.id ? "true" : undefined}>
@@ -579,7 +573,7 @@ export function FranchiseLibraryOverviewBoard({
   const versionLabel = `v${workspace.mandate.libraryRowVersion || 1}.0`;
   return (
     <main className="client-page">
-      <MandateBanner locale={locale} name={workspace.mandate.libraryName} />
+
       <section className="franchise-treat">
         <article className="franchise-kpi-tile" data-tone="violet">
           <span className="franchise-kpi-icon" data-tone="violet"><BookOpen className="size-4" aria-hidden /></span>
@@ -688,7 +682,6 @@ export function FranchiseLibraryOverviewBoard({
               ))}
             </ul>
           </article>
-          <FranchiseMandatePerimeter locale={locale} name={workspace.mandate.libraryName} />
         </aside>
       </section>
     </main>

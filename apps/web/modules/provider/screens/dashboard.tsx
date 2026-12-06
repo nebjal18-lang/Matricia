@@ -41,7 +41,7 @@ export function ProviderDashboardHome({
       active="home"
       title={c.homeTitle}
       lead={c.homeLead}
-      kicker={organizationName ?? c.kicker}
+      organizations={selectedOrganizationId && organizationName ? [{ id: selectedOrganizationId, name: organizationName }] : []}
     >
       <ProviderHomeBoard
         locale={locale}

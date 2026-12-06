@@ -88,36 +88,55 @@ describe("ClientDashboardHome", () => {
         contextRejected={false}
         signOutAction={async () => undefined}
         now="2026-09-19T10:00:00Z"
+        extras={{ health: { status: "none" }, subscription: { status: "ready", state: "ACTIVE", planCode: "GOLD", periodEnd: "2026-10-01T00:00:00Z", trialDaysLeft: null } }}
       />,
     );
 
     expect(html).toContain("Bonjour, Epitaphe Market.");
-    expect(html).toContain("À reprendre maintenant");
+    expect(html).toContain("À faire maintenant");
+    expect(html).toContain("id=\"a-traiter\"");
     expect(html).toContain("Déploiement de la marque");
-    expect(html).toContain("Comparer ce qui compte");
-    expect(html).toContain("Offre A");
-    expect(html).toContain("Périmètre");
-    expect(html).toContain("Conditions");
+    expect(html).toContain("Demandes en cours");
+    expect(html).toContain("Devis à examiner");
+    expect(html).toContain("Missions actives");
+    expect(html).toContain("Prochain jalon : Choisir un prestataire");
+    expect(html).toContain("Calendrier");
+    expect(html).toContain("Santé de l’entreprise");
+    expect(html).toContain("Faire mon prédiagnostic");
+    expect(html).toContain("Abonnement GOLD");
+    expect(html).toContain("Bilan &amp; priorités");
     expect(html).toContain("Ouvrir le menu");
-    expect(html).toContain("Comparer les offres reçues");
-    expect(html).toContain("Propulsons le savoir-faire marocain.");
-    expect(html).toContain("Prochain jalon");
-    expect(html).toContain("/fr/client/missions");
-    expect(html).toContain("Documents à examiner");
-    expect(html).toContain("Messages non lus");
-    expect(html).toContain("L’avancement de vos projets");
-    expect(html).toContain("client-home-spark");
-    expect(html).toContain("Bilans");
-    expect(html).toContain("Récompenses");
     expect(html).not.toMatch(/exemple illustratif/i);
-    expect(html).toContain("/fr/client/diagnostics");
-    expect(html).toContain("/fr/client/actions");
-    expect(html).toContain("/fr/client/contrats");
-    expect(html).toContain("/fr/client/portefeuille");
-    expect(html).toContain("/fr/client/credits");
-    expect(html).toContain("/fr/client/favoris");
-    expect(html).toContain("/fr/client/recherche");
-    expect(html).toContain("À traiter");
-    expect(html).toContain("Sites, projets et tâches");
+    expect(html).not.toContain("Comparer ce qui compte");
+    expect(html).not.toContain("Le Maroc avance avec ses entreprises");
+    expect(html).not.toContain("/fr/client/actions");
+    for (const path of ["/fr/client/diagnostics", "/fr/client/demandes", "/fr/client/missions", "/fr/client/finances", "/fr/organisation", "/fr/client/litiges", "/fr/client/favoris", "/fr/client/recherche", "/fr/client/credits"]) expect(html).toContain(path);
+  });
+
+  it("shows a single 3-step welcome when everything is empty", () => {
+    const html = renderToStaticMarkup(
+      <ClientDashboardHome
+        locale="ar"
+        userEmail={null}
+        organizationName="Atlas"
+        selectedOrganizationId="o"
+        selectedQuery=""
+        alternate="fr"
+        search=""
+        searchedItems={[]}
+        summary={summary as never}
+        snapshot={{ status: "success", stage: "new", counts: { openRequests: 0, quotesToReview: 0, activeMissions: 0, pendingDecisions: 0, upcomingDue: 0 }, lastRequestId: null, organizationName: "Atlas", featuredProject: null, comparison: null, insights: { documentsToReview: 0, nextMilestoneTitle: null, nextMilestoneDue: null, messagesToHandle: 0 } }}
+        membershipSwitcher={null}
+        actionCenterError={false}
+        showSignoutError={false}
+        contextRejected={false}
+        signOutAction={async () => undefined}
+        now="2026-12-04T10:00:00Z"
+        extras={{ health: { status: "none" }, subscription: { status: "none", canStartTrial: true } }}
+      />,
+    );
+    expect(html).toContain("مرحباً بكم في ماتريسيا");
+    expect(html).not.toContain("للقيام به الآن");
+    expect(html).toContain("/ar/client/diagnostics");
   });
 });

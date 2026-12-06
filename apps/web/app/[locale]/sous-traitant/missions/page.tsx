@@ -12,7 +12,7 @@ import { ProviderMissionsBoard } from "@/modules/provider/screens/spaces/boards"
 import { ProviderAmendmentPanel } from "@/modules/provider/screens/missions/amendment-panel";
 import { getProviderMissionMessages } from "@/modules/provider/screens/missions/messages";
 import { MissionsPanel } from "@/modules/provider/screens/missions/missions-panel";
-import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
@@ -44,11 +44,11 @@ export default async function ProviderMissionsPage({ params, searchParams }: { p
           ? "unavailable" as const
           : null;
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={c.misTitle} lead={c.misLead} languagePath={`/${locale}/sous-traitant/missions?${new URLSearchParams({...Object.fromEntries(Object.entries(query).filter((entry):entry is [string,string]=>typeof entry[1]==="string"))})}`} kicker={c.kicker} actions={<ProviderActions href="#missions-operation" label={c.openMission} />}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={c.misTitle} lead={c.misLead} languagePath={`/${locale}/sous-traitant/missions?${new URLSearchParams({...Object.fromEntries(Object.entries(query).filter((entry):entry is [string,string]=>typeof entry[1]==="string"))})}`}>
       {failureState ? <main className="client-page"><ProviderReadState locale={locale} state={failureState} retryHref={`/${locale}/sous-traitant/missions${space.selectedQuery}`} reason={typeof failureReason === "string" ? failureReason : undefined} /></main> : null}
       {result?.status==="success"?<ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/missions`} query={boardQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreMissions)}/>:null}
       {result?.status==="success"?<ProviderMissionsBoard locale={locale} query={boardQuery} rows={filterListRows(missionRowsFromDashboard(result.dashboard, locale, space.selectedQuery), query.q ?? "")} />:null}
-      {!failureState ? <details id="missions-operation" className="client-ops">
+      {!failureState && (result?.status !== "success" || result.dashboard.missions.length > 0 || (amendments?.status === "success" && amendments.value.items.length > 0)) ? <details id="missions-operation" className="client-ops">
         <summary>{c.opsMissions}</summary>
         {result?.status === "error" ? (
           <Alert variant={result.reason === "NO_PROVIDER_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_PROVIDER_ORGANIZATION" ? messages.noProvider : messages.loadError}</AlertTitle><AlertDescription>{result.reason==="NO_PROVIDER_ORGANIZATION"?messages.noProvider:locale==="ar"?"لم يتم تأكيد عدم وجود مهام. تحقق من المؤسسة والصلاحيات ثم أعد المحاولة.":"L’absence de missions n’est pas confirmée. Vérifiez l’organisation et vos droits, puis réessayez."}<a className="ms-2 underline" href={`/${locale}/sous-traitant/missions${space.selectedQuery}`}>{locale==="ar"?"إعادة المحاولة":"Réessayer"}</a></AlertDescription></Alert>

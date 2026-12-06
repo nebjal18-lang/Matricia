@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { providerDashboardCopy } from "@/modules/provider/data/home/copy";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { demoProviderSpaces } from "@/modules/provider/data/spaces/demo";
 import { providerWorkbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
@@ -41,36 +40,25 @@ describe("provider dashboard mockups", () => {
         <ProviderHomeBoard locale="fr" query="" actionItems={[]} />
       </ProviderAppShell>,
     );
-    expect(shell).toContain("ESPACE PRESTATAIRE");
-    expect(decodeURIComponent(shell)).toContain("/scenes/arch-city.png");
-    expect(shell).toContain(c.brandFooter);
+    expect(shell).not.toContain(c.brandFooter);
     expect(shell).toContain("Votre activité, en toute clarté");
-    expect(shell).toContain("À traiter maintenant");
-    expect(shell).toContain("Votre parcours professionnel");
-    expect(shell).toContain("provider-mast-tip");
+    expect(shell).toContain("À faire maintenant");
+    expect(shell).toContain("Mon travail");
+    expect(shell).not.toContain("Votre parcours professionnel");
     expect(shell).not.toMatch(/exemple illustratif/i);
     const css = readFileSync(join(providerUiDir, "provider-experience.css"), "utf8");
     expect(css).toContain("provider-home-grid");
     expect(css).toContain("provider-mast-tip");
   });
 
-  it("aligne buildProviderNav sur les libellés produit", () => {
+  it("aligne buildProviderNav sur le menu à 9 entrées", () => {
     const nav = buildProviderNav("fr", "");
-    expect(providerDashboardCopy.fr.navServices).toBe("Services & capacité");
-    expect(nav.find((item) => item.key === "services")?.label).toBe("Services & capacité");
-    expect(nav.find((item) => item.key === "quotes")?.label).toBe("Mes devis");
-    expect(nav.find((item) => item.key === "missions")?.label).toBe("Missions & livrables");
-    expect(nav.find((item) => item.key === "planning")?.href).toContain("/sous-traitant/planning");
-    expect(nav.find((item) => item.key === "planning")?.label).toBe("Planning");
-    expect(nav.find((item) => item.key === "reputation")?.label).toBe("Réputation");
+    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Argent", "Messages", "Mon entreprise"]);
+    expect(nav.find((item) => item.key === "opportunities")?.href).toContain("/sous-traitant/consultations");
+    expect(nav.find((item) => item.key === "missions")?.href).toContain("/sous-traitant/missions");
+    expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/qualification");
     expect(nav.find((item) => item.key === "messages")?.href).toContain("/sous-traitant/messages");
-    expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/entreprise");
-    expect(nav.find((item) => item.key === "modeClient")?.href).toContain("/sous-traitant/mode-client");
-    expect(nav.find((item) => item.key === "modeClient")?.label).toBe("Mode Client");
-    expect(nav.find((item) => item.key === "disputes")?.href).toContain("/sous-traitant/litiges");
-    expect(nav.find((item) => item.key === "disputes")?.label).toBe("Litiges");
-    expect(nav.find((item) => item.key === "purchases")?.href).toContain("/sous-traitant/achats");
-    expect(nav.find((item) => item.key === "purchases")?.label).toBe("Mes achats");
+    expect(nav.some((item) => item.href.includes("/achats") || item.href.includes("/questionnaires"))).toBe(false);
   });
 
   it("ouvre les listes vers des pages de détail 09-15", () => {
@@ -79,8 +67,8 @@ describe("provider dashboard mockups", () => {
     expect(demo.quotes[0]?.href).toContain("/sous-traitant/devis");
     expect(demo.missions[0]?.href).toContain("/sous-traitant/missions");
     const lists = renderToStaticMarkup(<ConsultationsBoard locale="fr" query="" />) + renderToStaticMarkup(<QuotesBoard locale="fr" query="" />);
-    expect(lists).toContain("Aucune consultation dans votre périmètre.");
-    expect(lists).toContain("Aucun devis enregistré.");
+    expect(lists).toContain("Aucune demande pour le moment.");
+    expect(lists).toContain("Pas encore de devis.");
     expect(lists).toContain("/sous-traitant/devis/nouveau");
     expect(lists).not.toContain("/sous-traitant/consultations/cr1");
     expect(lists).not.toContain("/sous-traitant/devis/d1");
@@ -106,7 +94,8 @@ describe("provider dashboard mockups", () => {
     expect(readFileSync(join(appDir, "entreprise/contrat/page.tsx"), "utf8")).toContain("Contrat partenaire");
     expect(readFileSync(join(appDir, "messages/page.tsx"), "utf8")).toContain("ProviderMessagesPage");
     expect(readFileSync(join(appDir, "litiges/page.tsx"), "utf8")).toContain("createServerDisputesRepository");
-    expect(readFileSync(join(appDir, "achats/page.tsx"), "utf8")).toContain("ProviderPurchasesBoard");
+    expect(readFileSync(join(appDir, "achats/page.tsx"), "utf8")).toContain("providerLegacyRedirect");
+    expect(readFileSync(join(appDir, "mode-client/page.tsx"), "utf8")).toContain("ProviderPurchasesBoard");
     expect(readFileSync(join(appDir, "facturation/pre-releve/page.tsx"), "utf8")).toContain("pre-releve");
     expect(readFileSync(join(appDir, "facturation/factures-matricia/page.tsx"), "utf8")).toContain("factures");
     expect(readFileSync(join(appDir, "facturation/echeancier/page.tsx"), "utf8")).toContain("echeancier");

@@ -56,7 +56,9 @@ describe("espace Marketing prestataire et franchisé", () => {
     const html = renderToStaticMarkup(<MarketingPanel workspace dashboard={scopeMarketingDashboard(dashboard, own)} locale="fr" m={getMarketingMessages("fr")} keys={keys} dimensionLabels={{ [own]: "Atlas Services", [library]: "Maintenance", [service]: "Maintenance CVC", [actor]: "Vous" }} brandDefaults={{ source: "PROFILE", primaryColor: "#121d58", tone: "PROFESSIONAL", primaryCta: "DIAGNOSTIC", trackedUrl: "https://matricia.ma/fr/diagnostic", allowedHost: "matricia.ma", hashtags: "#AtlasServices", forbiddenTerms: "" }} />);
     const options = [...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1] ?? "");
     expect(options.some((text) => /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text))).toBe(false);
-    expect(options).toEqual(expect.arrayContaining(["Atlas Services", "LinkedIn · Français · Approuvé"]));
+    expect(options).toEqual(expect.arrayContaining(["LinkedIn · Français · Approuvé"]));
+    // A single organization is carried as a hidden field instead of a one-choice selector.
+    expect(html).toContain(`<input type="hidden" name="organizationId" value="${own}"/>`);
     const performanceHtml = renderToStaticMarkup(<MarketingPanel dashboard={scopeMarketingDashboard(dashboard, own)} locale="fr" m={getMarketingMessages("fr")} keys={keys} dimensionLabels={{ [own]: "Atlas Services", [library]: "Maintenance", [service]: "Maintenance CVC", [actor]: "Vous" }} />);
     const performanceOptions = [...performanceHtml.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((match) => match[1] ?? "");
     expect(performanceOptions.some((text) => /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text))).toBe(false);
@@ -72,7 +74,7 @@ describe("espace Marketing prestataire et franchisé", () => {
     for (const relative of ["sous-traitant/marketing/page.tsx", "franchise/marketing/page.tsx"]) {
       const code = readFileSync(join(process.cwd(), "app", "[locale]", relative), "utf8");
       expect(code).toContain("loadWorkspaceMarketingDashboard(space.selectedOrganizationId)");
-      expect(code).toContain("<MarketingPanel workspace");
+      expect(code).toMatch(relative.startsWith("sous-traitant/") ? /<ProviderMarketingWizard/ : /<MarketingPanel workspace/);
       expect(code).not.toContain("getSupabaseAdminClient");
     }
   });

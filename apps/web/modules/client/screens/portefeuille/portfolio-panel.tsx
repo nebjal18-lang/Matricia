@@ -30,6 +30,7 @@ import {
   scheduleEvent,
 } from "./actions";
 import {AllocationTargetSearch} from "./target-search";
+import { FormDialog } from "@/modules/client/ui/form-dialog";
 import type { Messages } from "./messages";
 
 type Keys = { site: string; project: string; task: string; contract: string; budget: string; center: string; allocation: string; event: string };
@@ -93,16 +94,19 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
     const site = sites.find((item) => item.id === id);
     return site ? nameOf(locale, site.nameFr, site.nameAr) : m.none;
   };
-  const projectCode = (id: string | null) => projects.find((item) => item.id === id)?.code ?? m.none;
-  const libraryName = (id: string | null) => {
-    const library = data.libraries.find((item) => item.id === id);
-    return library ? nameOf(locale, library.nameFr, library.nameAr) : m.none;
-  };
+  const projectCode = (id: string | null) => { const project = projects.find((item) => item.id === id); return project ? nameOf(locale, project.nameFr, project.nameAr) : m.none; };
   const orgTasks = data.tasks.filter((task) => projects.some((project) => project.id === task.projectId));
 
   return (
     <section className="client-portfolio" aria-labelledby={`org-${org.id}`}>
-      <h2 id={`org-${org.id}`} className="client-portfolio-org">{org.name}</h2>
+      <h2 id={`org-${org.id}`} className="sr-only">{m.title}</h2>
+      {canPortfolio || canBudget ? <div className="client-dialog-actions">
+        {canPortfolio ? <FormDialog triggerLabel={m.newSite} title={m.newSite} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"}><SiteForm locale={locale} orgId={org.id} m={m} keyValue={keys.site} /></FormDialog> : null}
+        {canPortfolio ? <FormDialog triggerLabel={m.newProject} title={m.newProject} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><ProjectForm locale={locale} orgId={org.id} sites={sites} m={m} keyValue={keys.project} /></FormDialog> : null}
+        {canPortfolio ? <FormDialog triggerLabel={m.newTask} title={m.newTask} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><TaskForm locale={locale} projects={projects} members={data.members} m={m} keyValue={keys.task} /></FormDialog> : null}
+        {canPortfolio ? <FormDialog triggerLabel={m.linkContract} title={m.linkContract} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><ContractForm locale={locale} projects={projects} contracts={contracts.filter((item) => !item.projectId)} m={m} keyValue={keys.contract} /></FormDialog> : null}
+        {canPortfolio ? <FormDialog triggerLabel={m.newEvent} title={m.newEvent} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><EventForm locale={locale} orgId={org.id} projects={projects} m={m} keyValue={keys.event} /></FormDialog> : null}
+      </div> : <p className="client-card">{m.readOnly}</p>}
 
       <article className="client-card">
         <header><h3>{m.sites}</h3></header>
@@ -111,13 +115,11 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
             {sites.map((site) => (
               <li key={site.id}>
                 <strong>{nameOf(locale, site.nameFr, site.nameAr)}</strong>
-                <span>{site.code}</span>
               </li>
             ))}
           </ul>
         )}
       </article>
-      {canPortfolio ? <SiteForm locale={locale} orgId={org.id} m={m} keyValue={keys.site} /> : null}
 
       <div className="client-portfolio-grid">
         <article className="client-card">
@@ -166,13 +168,6 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
         ))}
       </article>
 
-      {canPortfolio ? (
-        <div className="client-portfolio-forms">
-          <ProjectForm locale={locale} orgId={org.id} sites={sites} m={m} keyValue={keys.project} />
-          <TaskForm locale={locale} projects={projects} members={data.members} m={m} keyValue={keys.task} />
-          <ContractForm locale={locale} projects={projects} contracts={contracts.filter((item) => !item.projectId)} m={m} keyValue={keys.contract} />
-        </div>
-      ) : <p className="client-card">{m.readOnly}</p>}
 
       <div className="client-portfolio-grid">
         <article className="client-card">
@@ -188,7 +183,7 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
                   <strong>{budget.fiscalYear} · {exactMoney(budget.amountMinor, budget.currency)}</strong>
                   <Badge>{label(m.budgetStatuses, budget.status)}</Badge>
                 </div>
-                <p>{m.library}: {libraryName(budget.libraryId)} · {m.site}: {siteName(budget.siteId)} · {m.project}: {projectCode(budget.projectId)}</p>
+                <p>{m.site}: {siteName(budget.siteId)} · {m.project}: {projectCode(budget.projectId)}</p>
                 <dl className="client-fact-grid">
                   <div><dt>{m.used}</dt><dd dir="ltr">{exactMoney(net.toString(), budget.currency)}</dd></div>
                   <div><dt>{m.remaining}</dt><dd dir="ltr">{exactMoney(consumption.remainingMinor, budget.currency)}</dd></div>
@@ -228,10 +223,10 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
       </div>
 
       {canBudget ? (
-        <div className="client-portfolio-forms">
-          <BudgetForm locale={locale} orgId={org.id} projects={projects} sites={sites} data={data} m={m} keyValue={keys.budget} />
-          <CenterForm locale={locale} orgId={org.id} m={m} keyValue={keys.center} />
-          <AllocationForm locale={locale} orgId={org.id} projects={projects} sites={sites} libraries={data.libraries} tasks={orgTasks} contracts={contracts} targets={(data.allocationTargets ?? []).filter(item => item.organizationId === org.id)} targetsStatus={data.allocationTargetsStatus ?? "success"} targetsTruncated={data.allocationTargetsTruncated ?? false} invoiceError={data.allocationInvoiceError} budgets={budgets.filter((item) => item.status === "APPROVED")} centers={centers.filter((item) => item.status === "ACTIVE")} m={m} keyValue={keys.allocation} />
+        <div className="client-dialog-actions">
+          <FormDialog triggerLabel={m.newBudget} title={m.newBudget} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><BudgetForm locale={locale} orgId={org.id} projects={projects} sites={sites} data={data} m={m} keyValue={keys.budget} /></FormDialog>
+          <FormDialog triggerLabel={m.newCenter} title={m.newCenter} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><CenterForm locale={locale} orgId={org.id} m={m} keyValue={keys.center} /></FormDialog>
+          <FormDialog triggerLabel={m.newAllocation} title={m.newAllocation} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"} variant="secondary"><AllocationForm locale={locale} orgId={org.id} projects={projects} sites={sites} libraries={data.libraries} tasks={orgTasks} contracts={contracts} targets={(data.allocationTargets ?? []).filter(item => item.organizationId === org.id)} targetsStatus={data.allocationTargetsStatus ?? "success"} targetsTruncated={data.allocationTargetsTruncated ?? false} invoiceError={data.allocationInvoiceError} budgets={budgets.filter((item) => item.status === "APPROVED")} centers={centers.filter((item) => item.status === "ACTIVE")} m={m} keyValue={keys.allocation} /></FormDialog>
         </div>
       ) : null}
 
@@ -249,7 +244,6 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
           </ol>
         )}
       </article>
-      {canPortfolio ? <EventForm locale={locale} orgId={org.id} projects={projects} m={m} keyValue={keys.event} /> : null}
     </section>
   );
 }
@@ -285,13 +279,11 @@ function SiteForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId: 
       <CardContent>
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
-          <Field label={m.code}><Input name="siteCode" pattern="[A-Z][A-Z0-9_-]+" required /></Field>
           <Field label={m.nameFr}><Input name="nameFr" required /></Field>
           <Field label={m.nameAr}><Input name="nameAr" dir="rtl" required /></Field>
           <Field label={m.city}><Input name="city" required /></Field>
           <Field label={m.addressLine}><Input name="addressLine" required minLength={3} /></Field>
-          <Field label={m.regionCode}><Input name="regionCode" dir="ltr" pattern="[A-Z]{2}-[A-Z0-9_-]{1,37}" /></Field>
-          <Field label={m.reason}><Input name="changeReason" required minLength={3} /></Field>
+          <input type="hidden" name="regionCode" value="" />
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
@@ -309,7 +301,7 @@ function ProjectForm({ locale, orgId, sites, m, keyValue, project }: { locale: "
       <CardContent>
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={commandKey} />
-          {project ? <><input type="hidden" name="projectId" value={project.id}/><input type="hidden" name="expectedRowVersion" value={project.rowVersion}/><Select name="status" label={m.status} defaultValue={project.status}>{["DRAFT","PLANNED","ACTIVE","ON_HOLD","COMPLETED","CANCELLED"].map(value=><option key={value} value={value}>{label(m.projectStatuses,value)}</option>)}</Select></> : <Field label={m.code}><Input name="projectCode" pattern="[A-Z][A-Z0-9_-]+" required /></Field>}
+          {project ? <><input type="hidden" name="projectId" value={project.id}/><input type="hidden" name="expectedRowVersion" value={project.rowVersion}/><Select name="status" label={m.status} defaultValue={project.status}>{["DRAFT","PLANNED","ACTIVE","ON_HOLD","COMPLETED","CANCELLED"].map(value=><option key={value} value={value}>{label(m.projectStatuses,value)}</option>)}</Select></> : null}
           <Select name="siteId" defaultValue={project?.siteId??""} label={m.site} required={false}><option value="">{m.none}</option>{sites.map((item) => <option key={item.id} value={item.id}>{nameOf(locale, item.nameFr, item.nameAr)}</option>)}</Select>
           <Field label={m.nameFr}><Input name="nameFr" defaultValue={project?.nameFr??""} required /></Field>
           <Field label={m.nameAr}><Input name="nameAr" defaultValue={project?.nameAr??""} dir="rtl" required /></Field>
@@ -319,7 +311,6 @@ function ProjectForm({ locale, orgId, sites, m, keyValue, project }: { locale: "
             <Field label={m.start}><Input name="startedOn" defaultValue={project?.startedOn??""} type="date" /></Field>
             <Field label={m.target}><Input name="targetEndOn" defaultValue={project?.targetEndOn??""} type="date" /></Field>
           </div>
-          <Field label={m.reason}><Input name="changeReason" required minLength={3} /></Field>
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
@@ -339,7 +330,7 @@ function TaskForm({ locale, projects, m, keyValue, task, members }: { locale: "f
           <Hidden locale={locale} keyValue={commandKey} />
           <input type="hidden" name="expectedRowVersion" value={task?.rowVersion??0}/>
           <Select name="projectId" label={m.project} defaultValue={task?.projectId}>{projects.filter(item=>!task||item.id===task.projectId).map((item) => <option key={item.id} value={item.id}>{item.code} · {nameOf(locale, item.nameFr, item.nameAr)}</option>)}</Select>
-          <Field label={m.code}><Input name="taskKey" defaultValue={task?.key??""} readOnly={!!task} pattern="[A-Z][A-Z0-9_-]+" required /></Field>
+          {task ? <input type="hidden" name="taskKey" value={task.key} /> : null}
           <Select name="taskType" label={m.taskType} defaultValue={task?.type}><option value="TASK">{locale === "ar" ? "مهمة" : "Tâche"}</option><option value="MILESTONE">{locale === "ar" ? "مرحلة" : "Jalon"}</option></Select>
           <Select name="status" label={m.status} defaultValue={task?.status}>{taskStatuses.map((item) => <option key={item} value={item}>{label(m.taskStatuses, item)}</option>)}</Select>
           <Field label={`${m.due} · ${locale === "fr" ? "heure du Maroc" : "توقيت المغرب"}`}><Input name="dueAt" type="datetime-local" defaultValue={task?.dueAt ? casablancaIsoToLocal(task.dueAt) ?? "" : ""} /></Field>
@@ -349,7 +340,6 @@ function TaskForm({ locale, projects, m, keyValue, task, members }: { locale: "f
           <Field label={m.descriptionAr}><Textarea name="descriptionAr" defaultValue={task?.descriptionAr??""} dir="rtl" /></Field>
           <Select name="assigneeUserId" label={locale==="ar"?"المسؤول":"Responsable"} required={false} defaultValue={task?.assigneeUserId??""}><option value="">{m.none}</option>{members?.filter(member=>projects.some(p=>p.organizationId===member.organizationId)).map(member=><option key={member.userId} value={member.userId}>{member.label==="SELF"?(locale==="ar"?"أنا":"Moi"):member.label}</option>)}</Select>
           <Field label={locale==="ar"?"معايير الإنجاز، معيار في كل سطر":"Critères d’achèvement, un par ligne"}><Textarea name="acceptanceCriteria" defaultValue={task?.acceptanceCriteria?.map(item=>typeof item==="object"&&item!==null&&"text"in item?String(item.text):typeof item==="string"?item:JSON.stringify(item)).join("\n")??""}/></Field>
-          <Field label={m.reason}><Input name="changeReason" required minLength={3} /></Field>
           <Button disabled={pending || projects.length === 0}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
@@ -376,7 +366,7 @@ function ContractForm({ locale, projects, contracts, m, keyValue }: { locale: "f
   );
 }
 
-function BudgetForm({ locale, orgId, projects, sites, data, m, keyValue }: { locale: "fr" | "ar"; orgId: string; projects: Portfolio["projects"]; sites: Portfolio["sites"]; data: Portfolio; m: Messages; keyValue: string }) {
+function BudgetForm({ locale, orgId, projects, sites, m, keyValue }: { locale: "fr" | "ar"; orgId: string; projects: Portfolio["projects"]; sites: Portfolio["sites"]; data?: Portfolio; m: Messages; keyValue: string }) {
   const [state, action, pending] = useActionState(saveBudget, idle);
   return (
     <Card>
@@ -386,7 +376,7 @@ function BudgetForm({ locale, orgId, projects, sites, data, m, keyValue }: { loc
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Field label={m.year}><Input name="fiscalYear" type="number" min="2000" max="2200" defaultValue={new Date().getFullYear()} required /></Field>
           <Field label={m.currency}><Input name="currency" value="MAD" readOnly /></Field>
-          <Select name="libraryId" label={m.library} required={false}><option value="">{m.none}</option>{data.libraries.map((item) => <option key={item.id} value={item.id}>{nameOf(locale, item.nameFr, item.nameAr)}</option>)}</Select>
+          <input type="hidden" name="libraryId" value="" />
           <Select name="siteId" label={m.site} required={false}><option value="">{m.none}</option>{sites.map((item) => <option key={item.id} value={item.id}>{nameOf(locale, item.nameFr, item.nameAr)}</option>)}</Select>
           <Select name="projectId" label={m.project} required={false}><option value="">{m.none}</option>{projects.map((item) => <option key={item.id} value={item.id}>{nameOf(locale, item.nameFr, item.nameAr)} · {item.code}</option>)}</Select>
           <Field label={m.amount}><Input name="amount" inputMode="decimal" dir="ltr" required /></Field>
@@ -409,10 +399,8 @@ function CenterForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId
       <CardContent>
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
-          <Field label={m.code}><Input name="centerCode" pattern="[A-Z][A-Z0-9_-]+" required /></Field>
           <Field label={m.nameFr}><Input name="nameFr" required /></Field>
           <Field label={m.nameAr}><Input name="nameAr" dir="rtl" required /></Field>
-          <Field label={m.reason}><Input name="changeReason" required minLength={3} /></Field>
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>

@@ -16,7 +16,7 @@ const copy = {
   fr: {
     organization: "Organisation franchisée",
     choose: "Choisir une organisation",
-    show: "Ouvrir le contexte",
+    show: "Changer d’organisation",
     opening: "Ouverture…",
     selectTitle: "Choisissez votre organisation franchisée",
     selectHelp: "Plusieurs organisations sont autorisées pour votre compte. Sélectionnez celle dont vous souhaitez consulter le périmètre.",
@@ -38,7 +38,7 @@ const copy = {
   ar: {
     organization: "مؤسسة الامتياز",
     choose: "اختيار مؤسسة",
-    show: "فتح السياق",
+    show: "تغيير المؤسسة",
     opening: "جارٍ الفتح…",
     selectTitle: "اختاروا مؤسسة الامتياز",
     selectHelp: "يرتبط حسابكم بعدة مؤسسات مصرح بها. اختاروا المؤسسة التي ترغبون في الاطلاع على نطاقها.",

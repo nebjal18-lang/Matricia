@@ -1,22 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  CalendarDays,
-  CheckCircle2,
-  CircleDollarSign,
-  ClipboardList,
-  FileText,
-  MessageSquare,
-  Paperclip,
-  Scale,
-  Search,
-  Sparkles,
-  Zap,
-} from "lucide-react";
-import type { ComponentType, CSSProperties, ReactNode } from "react";
+import { ArrowUpRight, Bell, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
 import { Button } from "@/modules/shared/ui/button";
 import { dashboardHomeCopy } from "@/modules/shared/module-hub-copy";
@@ -28,74 +13,17 @@ import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import type { ClientHomeSnapshot } from "@/modules/client/data/home/repository";
 import {
-  buildClientHomePriorityRows,
   isResumeRequestStatus,
   toClientDeadlineRows,
   toClientInboxRows,
-  type ClientJourneyStepId,
-  type ClientPrioritySituation,
+  toClientPriorityRows,
 } from "@/modules/client/data/home/view-model";
 import { ClientWorkspaceNav } from "@/modules/client/ui/client-workspace-nav";
+import { isEmptyHome, sortByUrgency } from "@/modules/client/data/home/extras-model";
+import type { ClientHomeExtras } from "@/modules/client/data/home/extras";
+import { ClientHomeActivity, ClientHomeCalendar, ClientHomeHealth, ClientHomeKpis, ClientHomePlanLine, ClientHomeTodo, ClientHomeWelcome } from "@/modules/client/screens/home/home-sections";
 import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
-
-type FeaturedSteps = NonNullable<Extract<ClientHomeSnapshot, { status: "success" }>["featuredProject"]>["steps"];
-
-function featuredStatusLabel(status: string, c: (typeof clientDashboardCopy)[Locale]) {
-  if (status === "DRAFT") return c.statusDraft;
-  if (status === "INFORMATION_REQUIRED") return c.statusInformationRequired;
-  if (status === "NO_PROVIDER_AVAILABLE") return c.statusNoProvider;
-  if (["READY", "MATCHING", "RFQ_OPEN"].includes(status)) return c.statusMatching;
-  if (status === "QUOTES_RECEIVED" || status === "CLIENT_REVIEW") return c.quotesReceived;
-  if (status === "PROVIDER_SELECTED" || status === "CONTRACT_PENDING") return c.statusChoice;
-  if (["CONTRACTED", "MISSION_ACTIVE", "IN_PROGRESS"].includes(status)) return c.statusMission;
-  if (["COMPLETED", "CLOSED"].includes(status)) return c.statusCompleted;
-  if (status === "CANCELLED") return c.statusCancelled;
-  if (status === "EXPIRED") return c.statusExpired;
-  return c.statusUnavailable;
-}
-
-function homeStepLabel(id: "need" | "proposals" | "choice" | "mission", c: (typeof clientDashboardCopy)[Locale]) {
-  if (id === "proposals") return c.homeStepProposals;
-  if (id === "choice") return c.homeStepChoice;
-  if (id === "mission") return c.homeStepMission;
-  return c.homeStepNeed;
-}
-
-function compactHomeSteps(steps: FeaturedSteps) {
-  const need = steps.find((step) => step.id === "need");
-  const consultation = steps.find((step) => step.id === "consultation");
-  const quotes = steps.find((step) => step.id === "quotes");
-  const contract = steps.find((step) => step.id === "contract");
-  const mission = steps.find((step) => step.id === "mission");
-  const proposalsCurrent = Boolean(consultation?.current || quotes?.current);
-  const proposalsDone = Boolean(quotes?.done || contract?.done || mission?.done);
-  return [
-    { id: "need" as const, done: Boolean(need?.done), current: Boolean(need?.current) },
-    { id: "proposals" as const, done: proposalsDone && !proposalsCurrent, current: proposalsCurrent },
-    { id: "choice" as const, done: Boolean(contract?.done), current: Boolean(contract?.current) },
-    { id: "mission" as const, done: Boolean(mission?.done), current: Boolean(mission?.current) },
-  ];
-}
-
-function journeyNext(id: ClientJourneyStepId | undefined, c: (typeof clientDashboardCopy)[Locale]) {
-  if (id === "consultation") return c.nextConsultation;
-  if (id === "quotes") return c.nextQuotes;
-  if (id === "contract") return c.nextContract;
-  if (id === "mission") return c.nextMission;
-  if (id === "delivery") return c.nextDelivery;
-  return c.nextNeed;
-}
-
-function actionIcon(situation: ClientPrioritySituation): ComponentType<{ className?: string }> {
-  if (situation === "MESSAGE") return MessageSquare;
-  if (situation === "DOCUMENT") return Paperclip;
-  if (situation === "CONTRACT") return FileText;
-  if (situation === "DELIVERABLE" || situation === "APPROVAL") return CheckCircle2;
-  if (situation === "INVOICE") return CircleDollarSign;
-  if (situation === "QUOTES") return Scale;
-  return ClipboardList;
-}
 
 export function ClientDashboardHome({
   locale,
@@ -114,6 +42,7 @@ export function ClientDashboardHome({
   contextRejected,
   signOutAction,
   now,
+  extras,
 }: {
   locale: Locale;
   userEmail: string | null;
@@ -131,31 +60,16 @@ export function ClientDashboardHome({
   contextRejected: boolean;
   signOutAction: (formData: FormData) => Promise<void>;
   now: string;
+  /** Company health and subscription line; absent while streaming. */
+  extras?: ClientHomeExtras;
 }): ReactNode {
   const m = dashboardHomeCopy[locale];
   const c = clientDashboardCopy[locale];
   const space = spaceCopy(locale);
+  const todoRows = sortByUrgency(toClientPriorityRows(searchedItems, locale, selectedQuery), 3);
   const project = snapshot.status === "success" ? snapshot.featuredProject : null;
-  const comparison = snapshot.status === "success" ? snapshot.comparison : null;
   const counts = snapshot.status === "success" ? snapshot.counts : null;
-  const compareHref = comparison
-    ? `/${locale}/client/demandes/${comparison.requestId}/offres${selectedQuery}`
-    : null;
-  const featuredOfferHref = comparison?.columns[0]
-    ? `/${locale}/client/demandes/${comparison.requestId}/offres/${comparison.columns[0].quoteId}${selectedQuery}`
-    : null;
   const insights = snapshot.insights;
-  const currentStep = project?.steps.find((step) => step.current);
-  const homeSteps = project ? compactHomeSteps(project.steps) : null;
-  const nextStepCopy = journeyNext(currentStep?.id, c);
-  const priorityRows = buildClientHomePriorityRows({
-    items: searchedItems,
-    featured: project,
-    locale,
-    organizationQuery: selectedQuery,
-    nextStepLabel: nextStepCopy,
-  });
-  const pendingDecisions = counts?.pendingDecisions ?? null;
   const resumeDraft = Boolean(project && isResumeRequestStatus(project.status));
   const mastPrimaryHref = resumeDraft && project ? project.href : `/${locale}/besoin${selectedQuery}`;
   const mastPrimaryLabel = resumeDraft ? c.resumeRequest : c.primaryNeed;
@@ -167,15 +81,10 @@ export function ClientDashboardHome({
     missionsHref: `/${locale}/client/missions${selectedQuery}`,
     now,
     organizationQuery: selectedQuery,
+    limit: 5,
   });
-  const progressRows = counts
-    ? [
-        { label: c.kpiRequests, value: counts.openRequests, href: `/${locale}/client/demandes${selectedQuery}` },
-        { label: c.kpiQuotes, value: counts.quotesToReview, href: `/${locale}/client/demandes${selectedQuery}` },
-        { label: c.kpiMissions, value: counts.activeMissions, href: `/${locale}/client/missions${selectedQuery}` },
-      ].flatMap((row) => (row.value === null ? [] : [{ label: row.label, value: row.value, href: row.href }]))
-    : [];
-  const progressMax = progressRows.reduce((max, row) => Math.max(max, row.value), 1);
+  const nextMilestone = deadlines.find((row) => row.id === "milestone") ?? null;
+  const emptyHome = isEmptyHome({ counts, actionCount: searchedItems.length, health: extras?.health ?? { status: "unavailable" }, hasFeaturedProject: Boolean(project) });
   const notifCount = summary.total > 0 ? Math.min(summary.total, 9) : 0;
 
   const helloName = organizationName?.trim()
@@ -260,13 +169,6 @@ export function ClientDashboardHome({
                   {mastPrimaryLabel}
                   <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 </Link>
-                {!resumeDraft ? <p className="client-ambition-script">{c.ambitionScript}</p> : null}
-                {priorityRows[0] && priorityRows[0].href !== mastPrimaryHref ? (
-                  <Link href={priorityRows[0].href} className="client-text-link client-home-next-action">
-                    {priorityRows[0].title}
-                    <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
-                  </Link>
-                ) : null}
               </div>
             }
             priority
@@ -278,242 +180,18 @@ export function ClientDashboardHome({
           {showSignoutError ? <Alert variant="destructive"><AlertDescription>{m.signOutError}</AlertDescription></Alert> : null}
           {contextRejected ? <Alert variant="destructive"><AlertDescription>{m.contextRejected}</AlertDescription></Alert> : null}
 
-          <section className="client-home-hero">
-            <article className="client-card client-featured" aria-labelledby="featured-project">
-              {project ? (
-                <>
-                  <header>
-                    <span className="client-status-pill" data-tone={resumeDraft ? "peach" : ((project.status === "QUOTES_RECEIVED" || project.status === "CLIENT_REVIEW") ? "violet" : "mint")}>{featuredStatusLabel(project.status, c)}</span>
-                  </header>
-                  <div className="client-featured-head">
-                    <h2 id="featured-project">{project.title}</h2>
-                    {project.quoteCount > 0 ? (
-                      <p>{comparison?.description || `${project.quoteCount} ${c.stepQuotes.toLowerCase()}`}</p>
-                    ) : (
-                      <p>{c.featuredProject}</p>
-                    )}
-                  </div>
-                  {homeSteps ? (
-                    <ol className="client-home-pipeline">
-                      {homeSteps.map((step) => (
-                        <li key={step.id} data-state={step.current ? "current" : step.done ? "done" : "todo"}>
-                          <span aria-hidden />
-                          <span>{homeStepLabel(step.id, c)}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  <div className="client-featured-note">
-                    <p><Sparkles aria-hidden className="size-4" />{nextStepCopy}</p>
-                  </div>
-                  {!resumeDraft ? <Link href={project.href} className="client-text-link">{c.openDemand}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link> : null}
-                </>
-              ) : (
-                <>
-                  <header>
-                    <h2 id="featured-project">{c.featuredProject}</h2>
-                  </header>
-                  <p>{c.noProject} <Link href={`/${locale}/besoin${selectedQuery}`}>{c.primaryNeed}</Link></p>
-                </>
-              )}
-            </article>
-
-            <article className="client-card" aria-labelledby="treat-now">
-              <header>
-                <h2 id="treat-now"><Zap aria-hidden className="size-4" />{c.treatNow}</h2>
-                <span className="client-card-meta" dir="ltr">{priorityRows.length}</span>
-                <Link href={`/${locale}/client/actions${selectedQuery}`} className="client-text-link">{c.treatApprovals}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link>
-              </header>
-              {actionCenterError ? <p role="alert">{m.feedError}</p> : priorityRows.length === 0 ? (
-                <p>{c.noActions} <Link href={`/${locale}/client/diagnostics${selectedQuery}`}>{c.primaryDiagnostic}</Link></p>
-              ) : (
-                <section className="client-treat">
-                  {priorityRows.map((row) => {
-                    const Icon = actionIcon(row.situation);
-                    return (
-                      <Link key={row.id} href={row.href} className="client-treat-tile">
-                        <span className="client-action-icon" data-tone={row.tone} aria-hidden><Icon className="size-4" /></span>
-                        <div>
-                          <strong>{row.title}</strong>
-                          <small>{row.dossier}</small>
-                        </div>
-                        <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
-                      </Link>
-                    );
-                  })}
-                </section>
-              )}
-            </article>
-
-            <article className={`client-card client-decisions${pendingDecisions === null || pendingDecisions === 0 ? " client-decisions-compact" : ""}`} aria-labelledby="decisions-ring">
-              <header>
-                <h2 id="decisions-ring">{c.kpiDecisions}</h2>
-              </header>
-              {pendingDecisions === null ? (
-                <p className="client-unavailable-compact" role="status">{c.snapshotCompactUnavailable}</p>
-              ) : pendingDecisions === 0 ? (
-                <p className="client-unavailable-compact">{c.decisionsEmpty}</p>
-              ) : (
-                <div className="client-decisions-ring-wrap">
-                  <div
-                    className="client-decisions-ring"
-                    style={{ "--decisions-fill": `${Math.min(100, pendingDecisions * 20 + 12)}%` } as CSSProperties}
-                    role="img"
-                    aria-label={`${pendingDecisions} ${c.decisionsPending}`}
-                  >
-                    <span dir="ltr">{pendingDecisions}</span>
-                  </div>
-                  <p><strong dir="ltr">{pendingDecisions}</strong> {c.decisionsPending}</p>
-                  <small>{c.decisionsCaption}</small>
-                  <em className="client-decisions-script">{c.decisionsScript}</em>
-                  <Link href={`/${locale}/client/actions${selectedQuery}`} className="client-text-link">{c.treatApprovals}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link>
-                </div>
-              )}
-            </article>
-          </section>
-
-          <section className="client-board client-board-compare client-home-analytics">
-            <article className="client-card" aria-labelledby="progress-title">
-              <header>
-                <h2 id="progress-title">{c.projectProgress}</h2>
-                <small>{c.progressLead}</small>
-              </header>
-              {counts === null || progressRows.length < 3 ? (
-                <p className="client-unavailable-compact" role="status">{c.snapshotCompactUnavailable}</p>
-              ) : progressRows.every((row) => row.value === 0) ? (
-                <p>{c.progressEmpty}</p>
-              ) : (
-                <div className="client-home-spark">
-                  <svg viewBox="0 0 320 120" role="img" aria-label={c.projectProgress}>
-                    {progressRows.map((row, index) => {
-                      const height = Math.round((row.value / progressMax) * 80);
-                      const color = index === 0 ? "#1d4ed8" : index === 1 ? "#9a3412" : "#166534";
-                      return <g key={row.label}><title>{`${row.label}: ${row.value}`}</title><rect x={24 + index * 100} y={100 - height} height={height} width={64} fill={color} rx={4} /></g>;
-                    })}
-                  </svg>
-                  <ul className="client-home-progress">
-                    {progressRows.map((row, index) => (
-                      <li key={row.label}>
-                        <Link href={row.href}>
-                          <span data-tone={["violet", "peach", "mint"][index]} />
-                          <span>{row.label}</span>
-                          <strong dir="ltr">{row.value}</strong>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </article>
-
-            <article className="client-card client-compare" aria-labelledby="compare-title">
-              <header>
-                <h2 id="compare-title"><Scale aria-hidden className="size-4" />{c.compareWhatMatters}</h2>
-                {compareHref ? <Link href={compareHref} className="client-text-link">{c.compareTitle}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link> : null}
-              </header>
-              {comparison && comparison.columns.length > 0 ? (
-                <div className="client-home-criteria">
-                  {comparison.columns.slice(0, 2).map((column, index) => {
-                    const maxDeliverables = Math.max(...comparison.columns.map((item) => item.deliverablesCount), 1);
-                    const durations = comparison.columns.map((item) => item.durationDays).filter((value) => value > 0);
-                    const minDays = durations.length > 0 ? Math.min(...durations) : 0;
-                    const prices = comparison.columns
-                      .map((item) => {
-                        try {
-                          return BigInt(item.totalMinor);
-                        } catch {
-                          return 0n;
-                        }
-                      })
-                      .filter((value) => value > 0n);
-                    const minPrice = prices.length > 0 ? prices.reduce((left, right) => (left < right ? left : right)) : 0n;
-                    const scopePct = Math.round((column.deliverablesCount / maxDeliverables) * 100);
-                    const delayPct = column.durationDays > 0 && minDays > 0 ? Math.round((minDays / column.durationDays) * 100) : 0;
-                    let price = 0n;
-                    try {
-                      price = BigInt(column.totalMinor);
-                    } catch {
-                      price = 0n;
-                    }
-                    const termsPct = price > 0n && minPrice > 0n ? Number((minPrice * 100n) / price) : 0;
-                    return (
-                      <div key={column.quoteId} className="client-home-criteria-offer">
-                        <strong>{column.label || (index === 0 ? c.offerA : c.offerB)}</strong>
-                        <div className="client-home-bar-row">
-                          <span>{c.scope}</span>
-                          <div className="client-home-bar-track" aria-hidden><span data-offer={index === 0 ? "a" : "b"} style={{ width: `${scopePct}%` }} /></div>
-                          <em dir="ltr">{scopePct}%</em>
-                        </div>
-                        <div className="client-home-bar-row">
-                          <span>{c.timeline}</span>
-                          <div className="client-home-bar-track" aria-hidden><span data-offer={index === 0 ? "a" : "b"} style={{ width: `${delayPct}%` }} /></div>
-                          <em dir="ltr">{delayPct}%</em>
-                        </div>
-                        <div className="client-home-bar-row">
-                          <span>{c.terms}</span>
-                          <div className="client-home-bar-track" aria-hidden><span data-offer={index === 0 ? "a" : "b"} data-tone="mint" style={{ width: `${termsPct}%` }} /></div>
-                          <em dir="ltr">{termsPct}%</em>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <p className="client-home-bar-caption">{comparison.description}</p>
-                  {featuredOfferHref ? <Link href={featuredOfferHref} className="client-text-link">{c.seeDetail}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link> : null}
-                </div>
-              ) : <p>{c.noComparison}</p>}
-            </article>
-          </section>
-
-          <section className="client-insights client-home-insights">
-            <Link href={`/${locale}/client/documents${selectedQuery}`} className="client-card client-insight-kpi" data-tone="violet">
-              <span className="client-feed-icon" data-tone="violet" aria-hidden><FileText className="size-4" /></span>
-              <h2>{c.documentsInsight}</h2>
-              {insights.documentsToReview === null ? <p>{c.unavailable}</p> : (
-                <>
-                  <strong dir="ltr">{insights.documentsToReview}</strong>
-                  <p>{documents[0]?.title ?? c.documentsCaption}</p>
-                </>
-              )}
-            </Link>
-            <Link href={deadlines[0]?.href ?? `/${locale}/client/missions${selectedQuery}`} className="client-card client-insight-kpi" data-tone="peach">
-              <span className="client-feed-icon" data-tone="peach" aria-hidden><CalendarDays className="size-4" /></span>
-              <h2>{c.nextMilestone}</h2>
-              {deadlines.length === 0 ? <p>{c.noMilestone}</p> : (
-                <>
-                  <strong>{deadlines[0]?.title}</strong>
-                  <p>{c.milestonePlan}</p>
-                </>
-              )}
-            </Link>
-            {insights.messagesToHandle != null && insights.messagesToHandle > 0 ? (
-            <Link href={`/${locale}/messagerie${selectedQuery}`} className="client-card client-insight-kpi" data-tone="mint">
-              <span className="client-feed-icon" data-tone="mint" aria-hidden><MessageSquare className="size-4" /></span>
-              <h2>{c.unreadMessages}</h2>
-              <strong dir="ltr">{insights.messagesToHandle}</strong>
-              <p>{messages[0]?.title ?? c.messagesContinue}</p>
-            </Link>
-            ) : (
-            <div className="client-card client-insight-kpi" data-tone="mint">
-              <span className="client-feed-icon" data-tone="mint" aria-hidden><MessageSquare className="size-4" /></span>
-              <h2>{c.unreadMessages}</h2>
-              {insights.messagesToHandle === null ? <p>{c.unavailable}</p> : (
-                <>
-                  <strong dir="ltr">0</strong>
-                  <p>{c.messagesContinue}</p>
-                </>
-              )}
-            </div>
-            )}
-            <aside className="client-card client-home-art" aria-hidden>
-              <Image src="/scenes/medina-terrace.png" alt="" width={600} height={900} />
-              <p>{c.orgCaption}</p>
-            </aside>
-          </section>
-
-          <footer className="client-home-footer-strip">
-            <p>{c.homeFooterStrip}</p>
-            <p className="client-home-footer-right">{c.homeFooterRight}</p>
-          </footer>
+          {emptyHome ? <ClientHomeWelcome locale={locale} query={selectedQuery} /> : (
+            <>
+              <ClientHomeTodo locale={locale} query={selectedQuery} rows={todoRows} error={actionCenterError} errorText={m.feedError} pendingApprovals={searchedItems.some((item) => item.kind === "APPROVAL")} />
+              <ClientHomeKpis locale={locale} query={selectedQuery} counts={counts} nextMilestone={nextMilestone} />
+              <div className="client-home-columns">
+                {extras ? <ClientHomeHealth locale={locale} query={selectedQuery} health={extras.health} /> : null}
+                <ClientHomeCalendar locale={locale} rows={deadlines} subscription={extras?.subscription ?? { status: "unavailable" }} />
+                <ClientHomeActivity locale={locale} messages={messages} documents={documents} />
+              </div>
+              {extras ? <ClientHomePlanLine locale={locale} query={selectedQuery} subscription={extras.subscription} /> : null}
+            </>
+          )}
 
           {snapshot.status === "error" ? <p role="alert" className="admin-notice">{snapshot.reason === "FORBIDDEN" ? c.snapshotForbidden : c.snapshotError}</p> : snapshot.partialSources?.length ? <div role="status" className="admin-notice">{snapshot.partialSources.map((item) => <p key={item.source}>{item.source === "missions" ? c.kpiMissions : c.kpiRequests} : {item.reason === "FORBIDDEN" ? c.snapshotForbidden : c.snapshotError}</p>)}</div> : null}
         </main>

@@ -28,7 +28,7 @@ describe("provider nested workbenches 09-15", () => {
     ].join("\n");
     expect(html).toContain("provider-workbench");
     expect(html).toContain("Adéquation avec votre qualification");
-    expect(html).toContain("Créer un devis multiligne");
+    expect(html).toContain("Nouveau devis");
     expect(html).toContain("Réviser et soumettre le devis");
     expect(html).toContain("Mission et livraison");
     expect(html).toContain("Facture et règlement");

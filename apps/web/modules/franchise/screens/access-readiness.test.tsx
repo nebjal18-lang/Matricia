@@ -2,7 +2,7 @@ import Requests from "@/app/[locale]/franchise/demandes/page";
 import Quality from "@/app/[locale]/franchise/qualite/page";
 import Finance from "@/app/[locale]/franchise/finance/page";
 import Perimeter from "@/app/[locale]/franchise/perimetre/page";
-import Network from "@/app/[locale]/franchise/reseau/page";
+import Network from "@/app/[locale]/franchise/fournisseurs/page";
 import Followups from "@/app/[locale]/franchise/relances/page";
 import Digest from "@/app/[locale]/franchise/digest/page";
 import Performance from "@/app/[locale]/franchise/performance/page";

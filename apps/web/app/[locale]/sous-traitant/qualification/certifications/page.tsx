@@ -7,6 +7,7 @@ import { loadProviderDashboard } from "@/modules/provider/data/qualification/rep
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderDocument } from "@/modules/provider/data/qualification/model";
 
@@ -88,8 +89,8 @@ export default async function ProviderCertificationsPage({
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/qualification/certifications` }));
   const documents = result.status === "success" ? result.dashboard.documents : [];
   const copy = locale === "ar"
-    ? { title: "الشهادات والمراجع", lead: "الشهادات والرخص والمراجع المودعة في ملف التأهيل.", certs: "الشهادات والرخص", refs: "مراجع المشاريع", emptyCerts: "لا شهادة أو رخصة مسجّلة.", emptyRefs: "لا مرجع أو محفظة مسجّلة.", error: "تعذر تحميل الإثباتات." }
-    : { title: "Certifications et références", lead: "Licences, assurances de compétence et références déjà versées au dossier de qualification.", certs: "Certifications et licences", refs: "Références de projets", emptyCerts: "Aucune certification ou licence enregistrée.", emptyRefs: "Aucune référence ou portfolio enregistré.", error: "Impossible de charger les preuves." };
+    ? { title: "الشهادات والمراجع", lead: "الشهادات والرخص والمراجع المودعة في ملف التأهيل.", certs: "الشهادات والرخص", refs: "مراجع المشاريع", emptyCerts: "لا شهادة أو رخصة مسجّلة. أمثلة: ISO 9001، شهادة الضمان الاجتماعي CNSS، رخصة مهنية.", emptyRefs: "لا مرجع مسجّل. مثال: شهادة إنجاز من عميل سابق مع وصف المشروع.", error: "تعذر تحميل الإثباتات." }
+    : { title: "Certifications et références", lead: "Licences, assurances de compétence et références déjà versées au dossier de qualification.", certs: "Certifications et licences", refs: "Références de projets", emptyCerts: "Aucune certification ou licence enregistrée. Exemples : ISO 9001, attestation CNSS, licence professionnelle.", emptyRefs: "Aucune référence enregistrée. Exemple : attestation de bonne exécution d’un client avec la description du projet.", error: "Impossible de charger les preuves." };
 
   return (
     <ProviderAppShell
@@ -102,7 +103,7 @@ export default async function ProviderCertificationsPage({
       lead={copy.lead}
       kicker={result.status === "error" ? copy.error : undefined}
     >
-      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<>{(result.dashboard.documentPage??1)>1||result.dashboard.documentsHasMore?<nav aria-label={locale==="ar"?"صفحات الشهادات":"Pages des certifications"}>{(result.dashboard.documentPage??1)>1?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)-1}`}>{locale==="ar"?"السابق":"Précédente"}</Link>:null}<span>{result.dashboard.documentPage??1}</span>{result.dashboard.documentsHasMore?<Link className="client-ghost-link" href={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}&page=${(result.dashboard.documentPage??1)+1}`}>{locale==="ar"?"التالي":"Suivante"}</Link>:null}</nav>:null}
+      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<><ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/qualification/certifications`} query={space.selectedQuery} page={result.dashboard.documentPage??1} hasMore={Boolean(result.dashboard.documentsHasMore)}/>
         <Table locale={locale} title={copy.certs} empty={copy.emptyCerts} rows={documents.filter((item) => CERT_KINDS.has(item.kind))} query={space.selectedQuery} />
         <Table locale={locale} title={copy.refs} empty={copy.emptyRefs} rows={documents.filter((item) => REF_KINDS.has(item.kind))} query={space.selectedQuery} />
       </>}</main>

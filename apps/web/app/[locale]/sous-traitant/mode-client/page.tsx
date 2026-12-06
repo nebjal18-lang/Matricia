@@ -4,10 +4,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
-import { actorRolesLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ActivateClientRoleForm } from "@/modules/provider/screens/mode-client/activate-form";
+import { ProviderPurchasesBoard } from "@/modules/provider/screens/achats/purchases-board";
+import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
+import { loadSubscriptionDashboard } from "@/modules/shared/lib/subscriptions/repository";
+import { loadVolumeProcurement } from "@/modules/shared/lib/volume-procurement/repository";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -27,8 +30,8 @@ export default async function ProviderModeClientPage({
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/mode-client` }));
   const ar = locale === "ar";
   const copy = ar
-    ? { title: "وضع العميل", lead: "سياقان، منصة واحدة — دون إنشاء مؤسسة ثانية.", current: "السياق المهني الحالي", switch: "متابعة كعميل", request: "تفعيل دور العميل", pending: "طلب دور العميل معلّق.", isolated: "الاستشارات والعروض المهنية تبقى في فضاء المقدّم.", activeRole: "الدور النشط", providerRole: "مقدّم خدمة", clientReady: "دور العميل مفعّل لهذه المؤسسة.", purchases: "فتح مشترياتي", stayOrg: "تبقى المؤسسة نفسها عند التبديل." }
-    : { title: "Mode Client", lead: "Deux contextes, une seule plateforme — sans recréer l’organisation.", current: "Contexte professionnel actuel", switch: "Continuer en Mode Client", request: "Activer le rôle Client", pending: "Une demande de rôle Client est en attente.", isolated: "Vos consultations et devis professionnels restent dans l’espace prestataire.", activeRole: "Rôle actif", providerRole: "Prestataire", clientReady: "Le rôle Client est activé pour cette organisation.", purchases: "Ouvrir Mes achats", stayOrg: "L’organisation reste la même lors du bascule." };
+    ? { title: "شراء خدمات (وضع العميل)", lead: "يمكن لمؤسستكم أيضاً شراء خدمات على ماتريسيا بنفس الحساب ونفس الفريق.", current: "مؤسستكم", switch: "فتح وضع العميل", request: "شراء خدمات لمؤسستكم", pending: "طلب تفعيل وضع العميل قيد الدراسة.", isolated: "تبقى استشاراتكم وعروضكم المهنية في فضاء مقدم الخدمات.", stay: "البقاء في فضاء مقدم الخدمات", none: "لا توجد مؤسسة نشطة لهذا الطلب.", activeRole: "دوركم الحالي", providerRole: "مقدّم خدمة", clientReady: "وضع العميل مفعّل لهذه المؤسسة.", purchases: "فتح مشترياتي", stayOrg: "تبقى المؤسسة نفسها عند التبديل." }
+    : { title: "Acheter des services (Mode Client)", lead: "Votre entreprise peut aussi acheter des services sur Matricia, avec le même compte et la même équipe.", current: "Votre entreprise", switch: "Ouvrir le Mode Client", request: "Acheter des services pour votre entreprise", pending: "Votre demande d’activation du Mode Client est en cours d’examen.", isolated: "Vos consultations et devis professionnels restent dans l’espace prestataire.", stay: "Rester dans l’espace prestataire", none: "Aucune entreprise active pour cette demande.", activeRole: "Votre rôle actuel", providerRole: "Prestataire", clientReady: "Le Mode Client est activé pour cette entreprise.", purchases: "Ouvrir mes achats", stayOrg: "Votre entreprise reste la même quand vous changez de mode." };
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (
@@ -49,6 +52,9 @@ export default async function ProviderModeClientPage({
   const clientQuery = new URLSearchParams(space.selectedQuery);
   if (organizationId) clientQuery.set("organizationId", organizationId);
   const clientHref = withDashboardWorkspaceHint(`/${locale}/tableau-de-bord?${clientQuery}`, locale, "client");
+  const [subscription, volume] = hasClient && organizationId
+    ? await Promise.all([loadSubscriptionDashboard(organizationId), loadVolumeProcurement(organizationId)])
+    : [null, null];
 
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="modeClient" title={copy.title} lead={copy.lead}>
@@ -57,9 +63,8 @@ export default async function ProviderModeClientPage({
         <section className="client-board client-board-compare">
           <article className="client-card">
             <header><h2>{copy.current}</h2></header>
-            <p><strong>{current?.displayName ?? space.organizationName ?? "—"}</strong></p>
-            <p>{current?.currentRoles.length ? actorRolesLabel(current.currentRoles, locale) : (ar ? "دور مهني" : "Rôle professionnel")}</p>
-            <Link href={providerHref} className="client-ghost-link">{ar ? "البقاء كمقدّم خدمة" : "Rester en mode professionnel"}</Link>
+            <p><strong>{organizationDisplayName(current?.displayName ?? space.organizationName ?? "")}</strong></p>
+            <Link href={providerHref} className="client-ghost-link">{copy.stay}</Link>
           </article>
           <article className="client-card">
             <header><h2>{copy.request}</h2></header>
@@ -68,7 +73,7 @@ export default async function ProviderModeClientPage({
                 <p role="status">{copy.clientReady}</p>
                 <div className="client-offer-actions">
                   <Link href={clientHref} className="client-cta">{copy.switch}</Link>
-                  <Link href={`/${locale}/sous-traitant/achats${space.selectedQuery}`} className="client-ghost-link">{copy.purchases}</Link>
+                  <Link href="#achats" className="client-ghost-link">{copy.purchases}</Link>
                 </div>
               </>
             ) : pending ? (
@@ -76,11 +81,20 @@ export default async function ProviderModeClientPage({
             ) : organizationId ? (
               <ActivateClientRoleForm locale={locale} organizationId={organizationId} idempotencyKey={randomUUID()} />
             ) : (
-              <p role="status">{ar ? "لا مؤسسة نشطة لطلب الدور." : "Aucune organisation active pour demander le rôle."}</p>
+              <p role="status">{copy.none}</p>
             )}
             <p className="client-access-note">{copy.isolated}</p>
           </article>
         </section>
+        {hasClient ? (
+          <ProviderPurchasesBoard
+            locale={locale}
+            query={space.selectedQuery}
+            hasClientRole
+            subscription={subscription?.status === "success" ? subscription.dashboard : null}
+            volume={volume?.status === "success" ? volume.dashboard : null}
+          />
+        ) : null}
       </main>
     </ProviderAppShell>
   );

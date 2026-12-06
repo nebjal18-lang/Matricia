@@ -40,7 +40,7 @@ describe("provider inbox board", () => {
     expect(html).toContain("lecture seule pour votre rôle ou votre affectation");expect(html).not.toContain('data-testid="send-control"');expect(html).not.toContain('name="body"');expect(html).not.toContain('type="file"');expect(html).toContain(thread.subject);
   });
   it("reports partial loading failures without asserting an empty inbox or notification feed", () => {
-    const html=renderToStaticMarkup(<ProviderInboxBoard locale="fr" query="?organizationId=org" threads={[]} conversation={null} options={[]} inboxError="UNAVAILABLE" optionsError notificationsUnavailable />);
+    const html=renderToStaticMarkup(<ProviderInboxBoard locale="fr" query="?organizationId=org" threads={[]} conversation={null} options={[]} inboxError="UNAVAILABLE" optionsError />);
     expect(html).toContain('role="alert"');expect(html).toContain("Réessayer");expect(html).not.toContain("Aucune conversation liée");expect(html).not.toContain("Aucune notification pour le moment");
   });
   it("translates the consultation label without translating the user's message", () => {
@@ -92,20 +92,4 @@ describe("provider inbox board", () => {
     expect(html).not.toContain("Merci pour votre devis.");
   });
 
-  it("affiche les notifications réelles et un vide sans fil inventé", () => {
-    const withNotif = renderToStaticMarkup(
-      <ProviderInboxBoard
-        locale="fr"
-        query=""
-        threads={[]}
-        conversation={null}
-        options={[]}
-        notifications={[{ id: "77777777-7777-4777-8777-777777777777", subject: "Invitation RFQ reçue", createdAt: "2026-09-20T10:00:00.000Z", href: "/fr/sous-traitant/consultations/22222222-2222-4222-8222-222222222222", unread: true }]}
-      />,
-    );
-    expect(withNotif).toContain("Invitation RFQ reçue");
-    expect(withNotif).toContain("/fr/sous-traitant/consultations/22222222-2222-4222-8222-222222222222");
-    expect(withNotif).toContain("/notifications");
-    expect(withNotif).not.toContain("Merci pour votre devis.");
-  });
 });

@@ -63,7 +63,7 @@ async function linksOn(page: Page, url: URL) {
   try {
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 15_000 }).catch(() => undefined);
-    return page.locator("a[href]:not([download])").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")).filter((href): href is string => Boolean(href)));
+    return await page.locator("a[href]:not([download])").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")).filter((href): href is string => Boolean(href)));
   } catch {
     return [];
   }
@@ -82,8 +82,11 @@ async function inspect(page: Page, url: URL, template: string, space: Space, loc
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       lang: document.documentElement.lang, dir: document.documentElement.dir,
       fatal: /Application error|Internal Server Error|ChunkLoadError/u.test(document.body.innerText) }));
-    const expectedAlias = template === "client/demandes/[requestId]/comparaison"
-      && observed.pathname === url.pathname.replace(/\/comparaison\/?$/u, "/offres");
+    const expectedAlias = (template === "client/demandes/[requestId]/comparaison"
+      && observed.pathname === url.pathname.replace(/\/comparaison\/?$/u, "/offres"))
+      // The admin client fiche is a tab of the single organization fiche.
+      || (template === "administration/clients/[organizationId]"
+        && observed.pathname === url.pathname.replace("/administration/clients/", "/administration/entreprises/"));
     const issues = [
       observed.pathname !== url.pathname.replace(/\/$/u, "") && !expectedAlias && "redirected",
       (response?.status() ?? 500) >= 400 && "http-error",

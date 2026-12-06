@@ -215,7 +215,7 @@ export function NeedFlow({
           }
         }
         const handoff = diagnosticPriority
-          ? diagnosticNeedHandoff(window.localStorage.getItem("matricia.public-diagnostic.v2"), diagnosticPriority, locale)
+          ? diagnosticNeedHandoff((window.localStorage.getItem("matricia.public-diagnostic.v3") ?? window.localStorage.getItem("matricia.public-diagnostic.v2")), diagnosticPriority, locale)
           : null;
         setStorageNotice(parsed.status === "expired" || parsed.status === "invalid" ? parsed.status : null);
         if (handoff && parsed.draft?.need.trim() && parsed.draft.diagnosticPriority !== diagnosticPriority) {

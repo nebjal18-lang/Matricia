@@ -23,7 +23,7 @@ const dashboard: BillingDashboard = {
 describe("provider ledger boards", () => {
   it("affiche le pré-relevé depuis les payables serveur", () => {
     const html = renderToStaticMarkup(<ProviderLedgerBoard locale="fr" query="" kind="pre-releve" dashboard={dashboard} />);
-    expect(html).toContain("Pré-relevé Matricia");
+    expect(html).toContain("Ce que je dois à Matricia");
     expect(html).toContain("Commission à constater");
     expect(html).toContain("1");
     expect(html).not.toContain("77500");
@@ -31,14 +31,14 @@ describe("provider ledger boards", () => {
 
   it("laisse le tableau vide sans inventer de reçu", () => {
     const html = renderToStaticMarkup(<ProviderLedgerBoard locale="fr" query="" kind="commissions" dashboard={dashboard} receipts={[]} />);
-    expect(html).toContain("Historique des commissions");
+    expect(html).not.toContain("Historique des commissions");
     expect(html).toContain("Aucune donnée enregistrée.");
   });
 
   it("propose un échéancier sans inventer de dates", () => {
     const html = renderToStaticMarkup(<ProviderLedgerBoard locale="fr" query="" kind="echeancier" dashboard={dashboard} planKey="11111111-1111-4111-8111-111111111111" />);
-    expect(html).toContain("Demander un échéancier");
-    expect(html).toContain("Deux échéances après aujourd’hui");
+    expect(html).toContain("Demander un étalement");
+    expect(html).toContain("Proposez deux dates de paiement à venir");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
   });
 });

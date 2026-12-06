@@ -20,10 +20,13 @@ for (const locale of ["fr", "ar"] as const) {
 
     await page.goto(`/${locale}/diagnostic`);
     await page.evaluate(() => {
+      localStorage.removeItem("matricia.public-diagnostic.v3");
       localStorage.removeItem("matricia.public-diagnostic.v2");
       localStorage.removeItem("matricia.public-need");
     });
     await page.reload();
+    await page.locator('[data-choice="general"]').click();
+    await page.getByRole("button", { name: copy.diagnostic.next, exact: true }).click();
     const choices = [3, 1, 1, 2, 1, 4, 1] as const;
     for (const [index, choice] of choices.entries()) {
       const question = copy.diagnostic.questions[index]!;

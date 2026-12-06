@@ -11,6 +11,8 @@ for (const locale of ["fr", "ar"] as const) {
     await diagnosticEntry.click();
     await expect(page).toHaveURL(new RegExp("/" + locale + "/diagnostic"));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.locator('[data-choice="general"]').click();
+    await page.locator("main").getByRole("button").last().click();
     for (let index = 0; index < 7; index += 1) {
       await page.locator('[role="radiogroup"] [role="radio"], [role="group"] > button').first().click();
       await page.locator("main").getByRole("button").last().click();
