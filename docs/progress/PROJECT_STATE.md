@@ -1,10 +1,18 @@
+## 2026-12-06 — Tableau de bord admin (plan docs/audits/ADMIN_DASHBOARD_PLAN_2026-12-05.md)
+
+Branche `claude/refonte-espace-admin-ba0a2f`, commits locaux, sans push.
+
+- Fait : menu en 7 rubriques (§22.1) ; bande d'état (§18) ; checklist « Prêt à lancer ? » (préparation + franchise active, inscriptions, acteurs vérifiés) ; fiche organisation unique ; journal d'audit ; vues Exceptions et Signalements ; écran Avoirs ; Ctrl+K ; accueil par rôle (vue métier par défaut, bascule pour les rôles globaux ; droits toujours décidés par la RLS des files) ; mesure du traitement sur 8 semaines (clos, clos en retard, durée médiane, prise en charge médiane, tendance) calculée depuis `admin_work_items` sans migration ; revue des questionnaires lisible ; formulaires experts repliés ; couleurs d'action unifiées ; pied du menu latéral.
+- Gates : typecheck 0, lint 0 erreur, web 4658 passés / 1 ignoré.
+- Vérifié à l'écran : jusqu'au lot 4 (audit admin 72/72, 0 axe). Reste à contrôler : Avoirs, 4 points, accueil par rôle, mesure, checklist réseau.
+- Non fait : fusion des écrans support/assistance et command-center/operations (contenus différents : décision produit nécessaire) ; la checklist réseau lit les 50 organisations du tableau de supervision ; test chronométré avec un admin réel ; audit indépendant.
+
 ## 2026-12-06 — Mode administrateur unique (gouvernance des offres)
 
 - Migration `20261206090000_single_admin_bootstrap_v1.sql` : mode limité dans le temps (1 à 30 jours, motif obligatoire, AAL2 et rôle de gouvernance financière) qui autorise l’unique administrateur de la plateforme à décider ses propres propositions d’offres, de règles d’avantages et de conditions de box. Chaque auto-validation est auditée (`governance.single_admin_bootstrap.self_approval`) et émet `SingleAdminBootstrapSelfApprovalV1` dans l’Event Outbox. Le mode cesse dès qu’un second administrateur existe ; activation et fermeture sont idempotentes, auditées et publiées dans l’Outbox.
 - Écran `/administration/finance/abonnements` : panneau FR/AR « Mode administrateur unique » (état, activation confirmée, fermeture), visible des seuls administrateurs de gouvernance.
 - Preuves : pgTAP 0425 18/18 ; 0422, 0097, 0245, 0184, 0202 verts ; tests web 4678 passés (1 ignoré) ; typecheck 0 ; lint 0 erreur.
-- Migration appliquée en local uniquement. Production : application de la migration et attribution du rôle de gouvernance à décider par le responsable.
-- Prochaine étape : en production, activer le mode puis proposer et publier les offres Premium, Gold et Platinum et leurs box.
+- Production (2026-12-06) : migrations 20261204090000 à 20261206090000 appliquées et inscrites à l’historique ; compte de démonstration retiré des rôles d’administration ; offres Premium, Gold et Platinum et leurs box publiées en mode administrateur unique, mode refermé ; second administrateur de gouvernance rétabli.
 
 ## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
 
