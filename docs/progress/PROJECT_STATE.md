@@ -29,6 +29,17 @@ Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés
 
 Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
 
+## 2026-12-05 — Tableau de bord franchisé piloté par le métier, actions assistées
+
+- Accueil `/{fr,ar}/franchise/accueil` réécrit selon le Gold Master V4 (§11–16, FRANCHISE-QUESTIONS) : titre « Pilotez votre franchise ».
+- Modèle serveur unique `apps/web/modules/franchise/data/home/dashboard-model.ts` (`buildFranchiseDashboardModel`), sans calcul dans l'UI. Sources chargées et périmétrées par `loadFranchiseHomeSources` (CRM, gouvernance, plans correctifs). Une source en échec est signalée indisponible, jamais remplacée par zéro.
+- Blocs : activation (bibliothèque, mandat actif, droit d'entrée réglé ou en retenue ≤ 6 mois, « non applicable » pour la franchise IT, décisions centrales en attente) ; « À faire maintenant » multi-sources trié par urgence ; 4 indicateurs ; Ma bibliothèque (services, questionnaires publiés, questions, règles, versions, manques) ; score de contrôle (axes, plan d'amélioration, mention « aucune résiliation automatique ») ; réseau et invitations (relance > 7 jours) ; activité clients (diagnostics → contrats) ; finance en lecture seule (base distribuable, part du franchisé, reste du droit d'entrée en unités mineures BigInt) ; activité récente.
+- Chaque action est assistée : bouton + guide « Comment faire ? » (explication et étapes) en FR et AR (`apps/web/modules/franchise/screens/home/dashboard-board.tsx`).
+- Tests : `dashboard-model.test.ts` (18 cas : activation, IT sans droit d'entrée, gouvernance indisponible, bibliothèque, priorités, score, réseau, finance exacte, AR). Gates : typecheck 0, lint 0, test 0 (apps/web 726 fichiers, 4527 tests).
+- Audit visuel franchisé 3 (GO coordination, `VISUAL_MATRIX_SPACES=franchise VISUAL_MATRIX_AXE=1`) : FR/AR × 360/1280, 26/36 routes rendues par rapport (les 10 autres exigent un identifiant), `axeExecuted=true` sur 26/26 dans les 4 rapports, 0 violation axe, 0 lien cassé ; accueil rendu « Pilotez votre franchise » / « أديروا امتيازكم », captures relues. Rapport : `.tmp/visual-route-matrix/b2d7a780-0a61-406c-a434-29dd55c57b1a`. Redirection `franchise/reseau` rétablie dans la matrice (e976aeba).
+- Matrice dynamique : non exécutée, échec à l'étape configuration, avant toute page (« Local GoTrue credentials could not be verified » dans `loadSafeConfiguration`) — environnement local, pas le code.
+- Non fait : parcours pas à pas dédiés (assistants multi-écrans avec brouillon serveur) pour chaque action — les guides renvoient aux formulaires existants.
+
 ## 2026-12-05 — Refonte de l'espace franchisé (contenu, menu, accueil), terminée
 
 - Analyse : `docs/audits/FRANCHISE_SPACE_CONTENT_ANALYSIS_2026-12-04.md` (24 pages auditées : 3 ✅, 9 ⚠️, 12 ❌ ; table de 11 priorités avec statut).

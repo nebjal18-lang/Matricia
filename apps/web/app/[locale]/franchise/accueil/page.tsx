@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
+import { buildFranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
+import { FranchiseDashboardBoard } from "@/modules/franchise/screens/home/dashboard-board";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
-import { FranchiseLibraryHomeBoard } from "@/modules/franchise/screens/library/library-boards";
-import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
+import { loadFranchiseHomeSources, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 
 export default async function FranchiseHomePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string }> }) {
@@ -12,6 +14,11 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
   const { space, result } = await requireFranchiseLibrary({ returnPath: `/${locale}/franchise/accueil`, returnQuery: query, locale, organizationId: query.organizationId, franchiseId:query.franchiseId });
   const c = libraryCopy(locale);
   const mandateReady = result.status === "success";
+  const sources = result.status === "success" ? await loadFranchiseHomeSources(result.workspace, locale) : null;
+  if (sources?.unauthenticated) redirect(connexionHref(locale, { next: space.currentPath }));
+  const model = result.status === "success" && sources
+    ? buildFranchiseDashboardModel({ locale, query: space.selectedQuery, now: new Date().toISOString(), library: result.workspace, crm: sources.crm, governance: sources.governance, plans: sources.plans })
+    : null;
   const organizationName =
     space.organizationName
     ?? space.organizations.find((item) => item.id === space.selectedOrganizationId)?.name
@@ -23,7 +30,7 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/accueil${space.selectedQuery}`} organizationName={organizationName} />
       ) : (
-        <FranchiseLibraryHomeBoard locale={locale} query={space.selectedQuery} workspace={result.workspace} />
+        model ? <FranchiseDashboardBoard locale={locale} model={model} libraryName={result.workspace.mandate.libraryName} /> : null
       )}
     </FranchiseAppShell>
   );
