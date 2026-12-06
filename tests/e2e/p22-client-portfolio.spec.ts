@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const headings = { fr: "Portefeuille Client", ar: "محفظة العميل" } as const;
+const headings = { fr: "Sites et tâches", ar: "المواقع والمهام" } as const;
 
 for (const locale of ["fr", "ar"] as const) {
   test(`${locale.toUpperCase()} Client portfolio is isolated, keyboard reachable and accessible`, async ({ browser }, testInfo) => {

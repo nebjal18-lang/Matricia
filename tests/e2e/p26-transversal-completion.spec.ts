@@ -9,7 +9,7 @@ type Surface = { route: string; heading: Record<Locale, string>; evidence?: Reco
 
 const clientSurfaces: Surface[] = [
   { route: "client/documents", heading: { fr: "Documents", ar: "الوثائق" }, evidence: { fr: "Liaisons et historique", ar: "الروابط والسجل" } },
-  { route: "client/portefeuille", heading: { fr: "Portefeuille Client", ar: "محفظة العميل" }, evidence: { fr: "Centres de coûts", ar: "مراكز التكلفة" } },
+  { route: "client/portefeuille", heading: { fr: "Sites et tâches", ar: "المواقع والمهام" }, evidence: { fr: "Centres de coûts", ar: "مراكز التكلفة" } },
   { route: "client/recompenses", heading: { fr: "Récompenses, parrainage et ROI", ar: "المكافآت والإحالة والعائد" }, evidence: { fr: "Tous les montants et crédits restent en entiers exacts", ar: "تبقى جميع المبالغ والأرصدة أعداداً صحيحة دقيقة" } },
   { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" }, evidence: { fr: "Enregistrement sécurisé", ar: "حفظ آمن" } },
 ];
@@ -23,7 +23,7 @@ const adminSurfaces: Surface[] = [
   { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" }, evidence: { fr: "Répertoire plateforme", ar: "دليل المنصة" } },
   { route: "administration/approbations-finance", heading: { fr: "Approbations métier et commissions", ar: "موافقات الأعمال والعمولات" }, evidence: { fr: "Réconcilier au payable réel", ar: "مطابقة حدث الدفع" } },
   { route: "administration/finance", heading: { fr: "Finance du jour : paiements et sorties", ar: "مالية اليوم: المدفوعات والمصروفات" }, evidence: { fr: "Encaissements du jour", ar: "تحصيلات اليوم" } },
-  { route: "administration/incitations", heading: { fr: "Récompenses, badges et parrainage", ar: "المكافآت والشارات والإحالة" }, evidence: { fr: "Les créations et décisions exigent AAL2.", ar: "تتطلب الإنشاءات والقرارات AAL2." } },
+  { route: "administration/incitations", heading: { fr: "Récompenses, badges et parrainage", ar: "المكافآت والشارات والإحالة" }, evidence: { fr: "Les créations et décisions exigent l’authentification renforcée.", ar: "تتطلب الإنشاءات والقرارات المصادقة المعززة." } },
   { route: "administration/clonage", heading: { fr: "Clonage de contenu avec provenance", ar: "استنساخ المحتوى مع المصدر" }, evidence: { fr: "Cloner une checklist de service", ar: "استنساخ قائمة تحقق للخدمة" } },
   { route: "administration/questionnaires/analytique", heading: { fr: "Abandons des questionnaires", ar: "التخلي عن الاستبيانات" }, evidence: { fr: "Confidentialité garantie", ar: "خصوصية مضمونة" } },
   { route: "administration/anti-abus", heading: { fr: "Contrôle des abus", ar: "مراقبة إساءة الاستخدام" }, evidence: { fr: "File de revue", ar: "قائمة المراجعة" } },
