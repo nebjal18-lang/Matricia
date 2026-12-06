@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { casablancaTransitions, casablancaTzdbVersion } from "./display-casablanca-data";
-import { casablancaDayKey, formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
+import { casablancaDayKey, formatDateCasablanca, formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
 
 describe("display helpers", () => {
   it.each(["fr", "ar"] as const)("keeps bigint cents and currency scales exact in %s", locale => {
@@ -82,5 +82,18 @@ describe("display helpers", () => {
     }
     expect(casablancaDayKey("2026-12-05T12:00:00Z")).toBe("2026-12-05");
     expect(casablancaDayKey("not a date")).toBe("");
+  });
+});
+
+describe("formatDateCasablanca", () => {
+  it("is the date part of the Casablanca date-time, in both locales", () => {
+    for (const locale of ["fr", "ar"] as const) {
+      for (const instant of ["2026-12-05T23:30:00Z", "2026-03-15T00:30:00Z", "2026-07-01T12:00:00Z"]) {
+        expect(formatDateTimeCasablanca(instant, locale).startsWith(formatDateCasablanca(instant, locale))).toBe(true);
+      }
+    }
+  });
+  it("returns the raw value when the date is invalid", () => {
+    expect(formatDateCasablanca("pas une date", "fr")).toBe("pas une date");
   });
 });
