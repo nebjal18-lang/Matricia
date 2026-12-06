@@ -91,28 +91,29 @@ export default async function ClientContractsPage({
                         {workflowStatusLabel(contract.status, locale)}
                       </p>
                       {card.nextDue ? <p className="mt-1 text-sm">{locale === "fr" ? "Prochaine échéance : " : "الاستحقاق القادم: "}{card.nextDue.title} — {serializedDateLabel(card.nextDue.dueAt, undefined, locale)}</p> : null}
-                      <p className="mt-1 text-sm text-muted-foreground">{c.contractsSign} {contract.signatureCount}/2</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{card.nextStep}</p>
                     </div>
                     <p className="font-semibold" dir="ltr">{formatExactMoney(contract.priceMinor, contract.currency, locale)}</p>
                   </header>
-                  <ContractSnapshot contract={contract} locale={locale} messages={messages} sourceAvailable={sourceAvailable} />
-                  {result.status==="success"&&["DRAFT","PENDING_SIGNATURE"].includes(contract.status)?<SelectedQuoteIdentity navigationQuery={query} locale={locale} organizationId={result.dashboard.organizationId} quoteVersionId={contract.selectedQuoteVersionId} contract={{id:contract.id,versionId:contract.versionId,contentHash:contract.contentHash,status:contract.status}}/>:null}
                   {result.status === "success" && contract.status === "DRAFT" ? (
                     <SubmitContractForm contract={contract} locale={locale} messages={messages} />
                   ) : null}
                   {result.status === "success" && contract.status === "PENDING_SIGNATURE" ? (
                     <SignContractForm contract={contract} organizationId={result.dashboard.organizationId} locale={locale} messages={messages} />
                   ) : null}
-                  {contract.status!=="DRAFT"&&contract.status!=="PENDING_SIGNATURE"?<SignatureReadinessNotice locale={locale} {...(contract.signatureReadiness === undefined ? {} : {readiness: contract.signatureReadiness})}/>:null}
-                  {missionId ? (
-                    <Link href={`/${locale}/client/missions/${missionId}${space.selectedQuery}`} className="client-text-link">
-                      {c.contractsOpenMission}
+                  {contract.status !== "DRAFT" && contract.status !== "PENDING_SIGNATURE" ? (
+                    <Link href={missionId ? `/${locale}/client/missions/${missionId}${space.selectedQuery}` : `/${locale}/client/missions${space.selectedQuery}`} className="client-cta">
+                      {missionId ? c.contractsOpenMission : messages.missions}
                     </Link>
-                  ) : (
-                    <Link href={`/${locale}/client/missions${space.selectedQuery}`} className="client-text-link">
-                      {messages.missions}
-                    </Link>
-                  )}
+                  ) : null}
+                  <details className="client-ops">
+                    <summary>{locale === "fr" ? "Détails du contrat" : "تفاصيل العقد"}</summary>
+                    <div className="space-y-4">
+                      <ContractSnapshot contract={contract} locale={locale} messages={messages} sourceAvailable={sourceAvailable} />
+                      {result.status === "success" && ["DRAFT", "PENDING_SIGNATURE"].includes(contract.status) ? <SelectedQuoteIdentity navigationQuery={query} locale={locale} organizationId={result.dashboard.organizationId} quoteVersionId={contract.selectedQuoteVersionId} contract={{ id: contract.id, versionId: contract.versionId, contentHash: contract.contentHash, status: contract.status }} /> : null}
+                      {contract.status !== "DRAFT" && contract.status !== "PENDING_SIGNATURE" ? <SignatureReadinessNotice locale={locale} {...(contract.signatureReadiness === undefined ? {} : { readiness: contract.signatureReadiness })} /> : null}
+                    </div>
+                  </details>
                 </li>
               );
             })}
