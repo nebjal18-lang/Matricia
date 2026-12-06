@@ -1,0 +1,63 @@
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+
+const fr = {
+  title: "Inviter mon client",
+  lead: "Invitez un client avec qui vous travaillez déjà. Une fois l’invitation acceptée, vos missions avec ce client bénéficient d’une commission réduite.",
+  how: "Votre client reçoit un courriel. Il se connecte avec cette adresse, choisit son organisation et accepte : le lien entre vous est alors enregistré définitivement.",
+  formTitle: "Nouvelle invitation",
+  email: "Adresse courriel de votre client",
+  recipientLocale: "Langue du courriel",
+  french: "Français",
+  arabic: "Arabe",
+  submit: "Envoyer l’invitation",
+  mfa: "L’envoi demande l’authentification renforcée (second facteur).",
+  listTitle: "Invitations envoyées",
+  empty: "Aucune invitation pour le moment.",
+  sentOn: "Créée le",
+  expires: "Expire le",
+  display: { PENDING: "En cours d’envoi", SENT: "Envoyée", ACCEPTED: "Acceptée", EXPIRED: "Expirée" },
+  results: {
+    QUEUED: "Invitation enregistrée. Le courriel part dans quelques instants.",
+    VALIDATION: "Vérifiez l’adresse courriel.",
+    FORBIDDEN: "Seuls le propriétaire ou un gestionnaire de l’entreprise peuvent inviter un client.",
+    MFA_REQUIRED: "Activez ou vérifiez votre second facteur pour envoyer une invitation.",
+    ALREADY_PENDING: "Une invitation est déjà en cours pour cette adresse.",
+    RATE_LIMITED: "Limite de 50 invitations par jour atteinte. Réessayez demain.",
+    KEY_UNCONFIGURED: "L’envoi d’invitations n’est pas configuré sur cet environnement.",
+    UNAVAILABLE: "Service indisponible. Réessayez.",
+  },
+  loadFailed: "Impossible de charger vos invitations.",
+  security: "Configurer ou vérifier le second facteur",
+};
+
+const ar: typeof fr = {
+  title: "دعوة عميلي",
+  lead: "ادعوا عميلاً تعملون معه بالفعل. بعد قبول الدعوة، تستفيد مهامكم مع هذا العميل من عمولة مخفّضة.",
+  how: "يتلقى عميلكم رسالة بريدية. يسجّل الدخول بهذا البريد، ويختار مؤسسته ويقبل الدعوة، فيُسجَّل الرابط بينكم نهائياً.",
+  formTitle: "دعوة جديدة",
+  email: "البريد الإلكتروني لعميلكم",
+  recipientLocale: "لغة الرسالة",
+  french: "الفرنسية",
+  arabic: "العربية",
+  submit: "إرسال الدعوة",
+  mfa: "يتطلب الإرسال المصادقة المعزّزة (العامل الثاني).",
+  listTitle: "الدعوات المرسلة",
+  empty: "لا توجد دعوات حالياً.",
+  sentOn: "أُنشئت في",
+  expires: "تنتهي في",
+  display: { PENDING: "قيد الإرسال", SENT: "أُرسلت", ACCEPTED: "مقبولة", EXPIRED: "منتهية" },
+  results: {
+    QUEUED: "تم تسجيل الدعوة. ستُرسل الرسالة خلال لحظات.",
+    VALIDATION: "تحققوا من البريد الإلكتروني.",
+    FORBIDDEN: "يمكن لمالك المؤسسة أو مسيّرها فقط دعوة عميل.",
+    MFA_REQUIRED: "فعّلوا العامل الثاني أو تحققوا منه لإرسال دعوة.",
+    ALREADY_PENDING: "توجد دعوة جارية لهذا البريد.",
+    RATE_LIMITED: "تم بلوغ حد 50 دعوة في اليوم. أعيدوا المحاولة غداً.",
+    KEY_UNCONFIGURED: "إرسال الدعوات غير مهيّأ في هذه البيئة.",
+    UNAVAILABLE: "الخدمة غير متاحة. أعيدوا المحاولة.",
+  },
+  loadFailed: "تعذّر تحميل دعواتكم.",
+  security: "إعداد العامل الثاني أو التحقق منه",
+};
+
+export const providerClientInvitationCopy: Record<Locale, typeof fr> = { fr, ar };

@@ -77,10 +77,11 @@ select is((select array[franchisee_numerator,neoxa_jalil_numerator,asma_matricia
 
 -- "Inviter mon client": P3 invites C3, C3 accepts; the origin is frozen.
 select pg_temp.act_as('fc426000-0000-4000-8000-000000000005');
-select is(public.invite_provider_client_v1(pg_temp.org('a3'),'fc426b00-0000-4000-8000-000000000003','c3-426@example.invalid','fr',repeat('c',64),'mc426-key-invite')->>'outcome','PROVIDER_CLIENT_INVITATION_QUEUED','a provider invites its own client');
+select is(public.invite_provider_client_v1(pg_temp.org('a3'),'fc426b00-0000-4000-8000-000000000003','commission-6-426@example.invalid','fr',repeat('c',64),'mc426-key-invite')->>'outcome','PROVIDER_CLIENT_INVITATION_QUEUED','a provider invites its own client');
 select is((select count(*) from public.event_outbox where event_type='ProviderClientInvitationQueuedV1' and aggregate_id='fc426b00-0000-4000-8000-000000000003'),1::bigint,'the invitation is queued in the outbox');
+update public.provider_client_invitations set sent_at=now(),provider_message_id='msg-426',delivery_mode='EXTERNAL' where id='fc426b00-0000-4000-8000-000000000003';
 select pg_temp.act_as('fc426000-0000-4000-8000-000000000006');
-select throws_ok($$select public.accept_provider_client_invitation_v1('fc426b00-0000-4000-8000-000000000003',repeat('d',64),pg_temp.org('c3'),'mc426-key-accept-bad')$$,'22023','PROVIDER_CLIENT_INVITATION_INVALID','a wrong token is refused');
+select throws_ok($$select public.accept_provider_client_invitation_v1('fc426b00-0000-4000-8000-000000000003',repeat('d',64),pg_temp.org('c3'),'mc426-key-accept-bad')$$,'42501','PROVIDER_CLIENT_RECIPIENT_DENIED','a wrong token is refused');
 select is(public.accept_provider_client_invitation_v1('fc426b00-0000-4000-8000-000000000003',repeat('c',64),pg_temp.org('c3'),'mc426-key-accept')->>'outcome','PROVIDER_CLIENT_REFERRAL_REGISTERED','the invited client accepts');
 select throws_ok($$update public.provider_client_referrals set provider_organization_id=pg_temp.org('a1') where client_organization_id=pg_temp.org('c3')$$,'55000','IMMUTABLE_MISSION_COMMISSION_RECORD','the provider attribution never changes');
 

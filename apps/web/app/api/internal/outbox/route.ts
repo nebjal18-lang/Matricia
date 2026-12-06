@@ -1,5 +1,6 @@
 import { scanOneFinanceCostDocument } from "@/modules/shared/lib/finance-cost-proofs/scan-consumer";
 import { consumeFranchiseNetworkInvitation } from "@/modules/franchise/data/network/invitation-consumer";
+import { consumeProviderClientInvitation } from "@/modules/provider/data/client-invitations/consumer";
 import { consumeVerifiedPaymentInbox } from "@/modules/shared/lib/payment-dispatch/consumer";
 import { consumeGovernedSignatureEnvelope } from "@/modules/shared/lib/signature-runtime/yousign";
 import { consumeClientCommercialDocumentIssued } from "@/modules/client/data/billing/issued-consumer";
@@ -152,6 +153,12 @@ export async function POST(request: Request): Promise<Response> {
     if (!id.success || id.data !== parsed.data.aggregateId) return Response.json({ code: "FRANCHISE_NETWORK_EVENT_INVALID" }, { status: 400, headers });
     const result = await consumeFranchiseNetworkInvitation(parsed.data.id, id.data);
     return Response.json({ outcome: result.code }, { status: result.ok ? 202 : 503, headers: { ...headers, ...(result.ok ? { "x-matricia-outbox-consumer": "FRANCHISE_NETWORK_INVITATION" } : {}) } });
+  }
+  if (parsed.data.eventType === "ProviderClientInvitationQueuedV1") {
+    const id = z.string().uuid().safeParse(parsed.data.payload.invitation_id);
+    if (!id.success || id.data !== parsed.data.aggregateId) return Response.json({ code: "PROVIDER_CLIENT_EVENT_INVALID" }, { status: 400, headers });
+    const result = await consumeProviderClientInvitation(parsed.data.id, id.data);
+    return Response.json({ outcome: result.code }, { status: result.ok ? 202 : 503, headers: { ...headers, ...(result.ok ? { "x-matricia-outbox-consumer": "PROVIDER_CLIENT_INVITATION" } : {}) } });
   }
   if (parsed.data.eventType === "ClientCommercialDocumentIssuedV1") {
     const id = z.string().uuid().safeParse(parsed.data.payload.document_id ?? parsed.data.aggregateId);

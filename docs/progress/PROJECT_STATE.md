@@ -1,3 +1,12 @@
+## 2026-12-06 — Cas F côté interface : « Inviter mon client »
+
+- Écran sous-traitant `/{locale}/sous-traitant/inviter-client` (FR/AR RTL, 360 px, MFA) avec suivi des invitations.
+- Courriel d'invitation envoyé par le worker via l'Event Outbox (`ProviderClientInvitationQueuedV1` → `/api/internal/outbox`, en-tête `PROVIDER_CLIENT_INVITATION`) ; lien signé HMAC, seul le hash est stocké.
+- Page d'acceptation `/{locale}/invitation-prestataire` (noindex, no-referrer) : adresse invitée, jeton, envoi effectif et invitation active vérifiés en base ; l'acceptation fige l'attribution.
+- Migration `20261206140000_provider_client_invitation_delivery_v1.sql`.
+- Preuves : pgTAP 0426 51/51 et 0427 15/15 (Docker local) ; web typecheck 0, lint 0 erreur, vitest 4761 réussis / 1 ignoré ; worker typecheck 0, 184/184.
+- Prochaine étape : validation de la règle V2 par Mme Asma, puis audit indépendant.
+
 ## 2026-12-06 — Règle de commission sur les missions V2 (cas A à F, prime d'apport)
 
 Branche `claude/commission-regle-v2-69d39d` (base `feat/ux-all-pages-audit` fusionnée), commit local sans push.

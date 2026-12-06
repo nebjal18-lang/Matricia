@@ -35,6 +35,7 @@ const routeByActive: Record<ProviderNavKey, string> = {
   purchases: "sous-traitant/mode-client",
   reputation: "sous-traitant/reputation",
   marketing: "sous-traitant/marketing",
+  inviteClient: "sous-traitant/inviter-client",
   messages: "sous-traitant/messages",
   modeClient: "sous-traitant/mode-client",
   company: "sous-traitant/entreprise",

@@ -51,6 +51,6 @@ Version 1 : commission 20 %, cas F 10 % ; frais `PAYMENT_FEE`, `MISSION_REFUND`,
 - Frais supérieurs à la commission : refusés (la proposition ne dit pas comment les traiter).
 - La franchise de rattachement d'une mission est choisie par la finance à la répartition (aucun lien mission → franchise n'existe dans le schéma).
 - Le prix HT est saisi à la répartition et plafonné au montant payé déclaré ; le moteur de facturation de commission prestataire existant (`provider_payable_events.commission_basis_points`) n'est pas encore aligné sur ce taux.
-- « Inviter mon client » : base de données prête ; l'écran de l'espace sous-traitant, l'envoi du courriel (worker, événement `ProviderClientInvitationQueuedV1`) et la page d'acceptation côté client restent à faire.
+- « Inviter mon client » (cas F) : écran sous-traitant `/{locale}/sous-traitant/inviter-client`, courriel FR/AR envoyé par le worker via l'Event Outbox (`ProviderClientInvitationQueuedV1`, consommateur `PROVIDER_CLIENT_INVITATION`, migration `20261206140000_provider_client_invitation_delivery_v1.sql`) et page d'acceptation `/{locale}/invitation-prestataire` : le client connecté avec l'adresse invitée choisit son organisation et confirme ; l'attribution est alors figée.
 - Cas F_FRANCHISE (1/6 franchisé) : à confirmer avec Mme Asma ; administrable.
 - Gold Master : à mettre à jour après la validation de Mme Asma (section 6 de la proposition). Non modifié ici.
