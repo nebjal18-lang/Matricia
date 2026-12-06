@@ -5,7 +5,8 @@ Branche `claude/refonte-espace-admin-ba0a2f`, commits locaux, sans push.
 - Fait : menu en 7 rubriques (§22.1) ; bande d'état (§18) ; checklist « Prêt à lancer ? » (préparation + franchise active, inscriptions, acteurs vérifiés) ; fiche organisation unique ; journal d'audit ; vues Exceptions et Signalements ; écran Avoirs ; Ctrl+K ; accueil par rôle (vue métier par défaut, bascule pour les rôles globaux ; droits toujours décidés par la RLS des files) ; mesure du traitement sur 8 semaines (clos, clos en retard, durée médiane, prise en charge médiane, tendance) calculée depuis `admin_work_items` sans migration ; revue des questionnaires lisible ; formulaires experts repliés ; couleurs d'action unifiées ; pied du menu latéral.
 - Gates : typecheck 0, lint 0 erreur, web 4658 passés / 1 ignoré.
 - Vérifié à l'écran : jusqu'au lot 4 (audit admin 72/72, 0 axe). Reste à contrôler : Avoirs, 4 points, accueil par rôle, mesure, checklist réseau.
-- Non fait : fusion des écrans support/assistance et command-center/operations (contenus différents : décision produit nécessaire) ; la checklist réseau lit les 50 organisations du tableau de supervision ; test chronométré avec un admin réel ; audit indépendant.
+- Décision utilisateur (2026-12-06) : support/assistance et command-center/operations restent des écrans séparés (contenus différents) ; seuls les doublons de menu ont été retirés.
+- Non fait : la checklist réseau lit les 50 organisations du tableau de supervision ; test chronométré avec un admin réel ; audit indépendant.
 
 ## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
 
