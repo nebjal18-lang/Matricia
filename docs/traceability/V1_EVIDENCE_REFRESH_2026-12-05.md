@@ -16,7 +16,7 @@ Autorité : Gold Master V4 FINAL. Périmètre : `MAT-FUNC-001` à `MAT-FUNC-068`
 - Tests unitaires cités : **5 fichiers, 46/46 verts**.
 - Contrôle visuel le même jour (matrice statique et dynamique, FR/AR, 360/1280, axe) : admin 72/72, client 36/36, prestataire 44/44 pages dynamiques ; pages statiques client/admin/prestataire toutes rendues.
 - Matching par région (`MAT-FUNC-018`) : nouveau test `0424_provider_region_matching_behavioral` 15/15.
-- Suite E2E fonctionnelle locale (`test:e2e:local-workflows`) : non rejouée, port 5173 occupé par un autre serveur de développement au moment du rejeu. Les 12 scénarios E2E historiques cités par le registre exigent l'environnement de recette hébergé et n'ont pas été rejoués.
+- Suite E2E fonctionnelle locale (`test:e2e:local-workflows`, 64 tests) : rejouée ; seuls échecs, le smoke authentifié (hydratation du centre de pilotage, titres renommés par les refontes), corrigés puis rejoués 16/16 verts (commit `6c848603`). Matrice dynamique franchisé 40/40. Les 12 scénarios E2E historiques cités par le registre exigent l’environnement de recette hébergé et n’ont pas été rejoués.
 
 ## Écarts qui empêchent `VERIFIED`
 
@@ -99,6 +99,5 @@ Autorité : Gold Master V4 FINAL. Périmètre : `MAT-FUNC-001` à `MAT-FUNC-068`
 
 ## Prochaine étape
 
-1. Rejouer `test:e2e:local-workflows` dès qu'un créneau 5173 est libre, puis compléter ce document.
 2. Rejouer `0060` et `0104` sur une base vierge.
 3. Audit indépendant (agent ou personne distincte du code) exigence par exigence ; seules ses signatures `APPROVED:…` font passer une ligne à `VERIFIED`.
