@@ -2848,3 +2848,19 @@
   .admin-launch-item { grid-template-columns: auto 1fr; }
   .admin-launch-action { grid-column: 2; justify-self: start; }
 }
+
+/* Recherche globale : indication du raccourci clavier */
+.admin-search-kbd {
+  margin-inline-start: auto;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid #c4ccc7;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #3d4a43;
+  font-size: 0.75rem;
+  font-family: inherit;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .admin-search-kbd { display: none; }
+}

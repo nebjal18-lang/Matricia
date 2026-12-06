@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { type AdminNavKey } from "@/modules/admin/ui/admin-nav";
 import { buildAdminSections, resolveAdminSection } from "@/modules/admin/ui/admin-sections";
+import { AdminSearchShortcut } from "@/modules/admin/ui/admin-search-shortcut";
 import { AdminSideGroup } from "@/modules/admin/ui/admin-side-group";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
@@ -141,7 +142,9 @@ export function AdminAppShell({
             {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
             <Search aria-hidden className="size-4" />
             <label className="sr-only" htmlFor="admin-shell-search">{searchPlaceholder ?? c.search}</label>
-            <input id="admin-shell-search" name="q" placeholder={searchPlaceholder ?? c.search} />
+            <input id="admin-shell-search" name="q" placeholder={searchPlaceholder ?? c.search} aria-keyshortcuts="Control+K Meta+K /" aria-describedby="admin-shell-search-hint" />
+            <kbd id="admin-shell-search-hint" className="admin-search-kbd" aria-label={locale === "ar" ? "اختصار: Ctrl + K" : "Raccourci : Ctrl + K"}>Ctrl K</kbd>
+            <AdminSearchShortcut inputId="admin-shell-search" />
           </form>
           <Link href={alternateHref} hrefLang={alternate} className="admin-lang">
             <span data-active={locale === "fr" ? "true" : undefined}>{c.langFr}</span>
