@@ -43,7 +43,7 @@ export async function declareProviderCapacity(_:ProviderActionState,data:FormDat
 }
 export async function declareProviderRegions(_:ProviderActionState,data:FormData):Promise<ProviderActionState>{
   if(!isLocale(text(data,"locale")))return{status:"error",reason:"VALIDATION"};
-  const parsed=providerRegionsInputSchema.safeParse({organizationId:text(data,"organizationId"),regionCodes:data.getAll("regionCodes").map(String),reason:text(data,"reason"),idempotencyKey:text(data,"idempotencyKey")});
+  const parsed=providerRegionsInputSchema.safeParse({organizationId:text(data,"organizationId"),regionCodes:data.getAll("regionCodes").map(String),reason:text(data,"reason").trim()||(text(data,"locale")==="ar"?"تحديث جهات التدخل":"Mise à jour des régions d’intervention"),idempotencyKey:text(data,"idempotencyKey")});
   if(!parsed.success)return{status:"error",reason:"VALIDATION"};const v=parsed.data;
   return rpc("declare_provider_regions",{p_provider_organization_id:v.organizationId,p_region_codes:v.regionCodes,p_reason:v.reason,p_idempotency_key:v.idempotencyKey});
 }
