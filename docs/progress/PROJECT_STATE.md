@@ -46,6 +46,23 @@ Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés
 
 Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
 
+## 2026-12-06 — Assistants franchisé, lot 0 (socle commun)
+
+- Migration `supabase/migrations/20261206120000_franchise_wizard_drafts_v1.sql` :
+  - table `franchise_wizard_drafts`, RLS forcée, lecture limitée à son propre brouillon ouvert dans une franchise accessible, aucun droit d'écriture direct ;
+  - écriture uniquement par `save_franchise_wizard_draft_v1` et `close_franchise_wizard_draft_v1` (security definer, `search_path` figé, concurrence optimiste par `row_version`) ;
+  - démarrage, abandon et fin audités dans `audit_events` ;
+  - un seul brouillon ouvert par utilisateur, franchise et type d'assistant ; expiration après 30 jours.
+- Test SQL `supabase/tests/franchise_wizard_drafts_rls.test.sql` (14 assertions) : propriétaire, autre franchise, rôle client, conflit de version. Non exécuté : aucun clone de base réservé (`DB_TEST_RESERVED_LOCAL_CLONE_REQUIRED`). Migration non appliquée à la base Docker partagée.
+- Moteur pur `apps/web/modules/franchise/data/wizard/wizard-engine.ts` :
+  - 9 assistants (questionnaire, service, règle, import, invitations client et sous-traitant, relance, activation, plan correctif), étapes et aides FR/AR ;
+  - champs requis bilingues, blocages, étape atteignable, récapitulatif final.
+- Dépôt `wizard/repository.ts`, actions serveur `screens/wizard/actions.ts`, composant `ui/wizard/wizard-shell.tsx` :
+  - progression, focus, annonce `aria-live`, aide par étape, « Enregistrer et continuer » désactivé avec son motif ;
+  - vérification finale ; envoi affiché seulement quand tout est complet ; abandon du brouillon.
+- Tests : moteur 9, composant 3. Gates : typecheck 0, lint 0 ; tests apps/web 4538 réussis, 1 échec aléatoire préexistant (`client/screens/litiges/actions.test.ts`, vert seul).
+- Suite : lot 1, assistant « Créer un questionnaire » branché sur les constructeurs existants et sur la reprise depuis l'accueil.
+
 ## 2026-12-05 — Tableau de bord franchisé piloté par le métier, actions assistées
 
 - Accueil `/{fr,ar}/franchise/accueil` réécrit selon le Gold Master V4 (§11–16, FRANCHISE-QUESTIONS) : titre « Pilotez votre franchise ».
