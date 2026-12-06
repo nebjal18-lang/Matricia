@@ -3,7 +3,7 @@
 // UI wherever the screen exists; governed RPCs with the actor's own session
 // otherwise; direct SQL only to prepare/clean fixtures (platform roles, cleanup).
 // Steps the product cannot perform are recorded as annotations, never simulated.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
@@ -367,6 +367,34 @@ test("franchise IT: candidature, activation, network invitations and money terms
     expect(terms).toMatchObject({ franchise_type: "IT", entry_fee_minor: "0", franchisee_share_bps: 5000, neoxa_share_bps: 5000, matricia_share_bps: 0, distribution_basis: "DISTRIBUTABLE_PROFIT", rule_type: "IT" });
     await candidate.goto(`/fr/franchise/finance?organizationId=${candidateOrganizationId}&franchiseId=${franchiseId}`);
     await expect(candidate.locator("body")).not.toContainText("MANDATE_REQUIRED");
+  });
+
+  await test.step("10. l'invité sous-traitant crée son compte et sa société prestataire", async () => {
+    const address = invited.PROVIDER[0];
+    const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='PROVIDER'`;
+    expect(invitation, "provider invitation").toBeTruthy();
+    const inviteeContext = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
+    const page = await inviteeContext.newPage();
+    page.setDefaultTimeout(30_000);
+    // Real sign-up with the invited address (Supabase Auth OTP read in the local Mailpit).
+    const userId = await registerViaUi(page, address);
+    // Same destination as the invitation page's own "create my organisation" link.
+    const providerOrganizationId = await createOrganizationViaUi(page, `Sous-traitant IT ${run}`, "PROVIDER_OWNER");
+    const [owner] = await sql`select o.status, private.has_org_role(o.id, array['PROVIDER_OWNER'], ${userId}::uuid) owner from public.organizations o where o.id=${providerOrganizationId}::uuid`;
+    expect(owner).toMatchObject({ status: "PENDING", owner: true });
+    if (invitation!.status === "SENT") {
+      await elevateBrowserSession(inviteeContext);
+      const token = createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitation!.id}`).digest("base64url");
+      await page.goto(`/fr/rejoindre-reseau?${new URLSearchParams({ invitationId: invitation!.id, token })}`);
+      await page.getByRole("button", { name: "Ouvrir mon invitation" }).click();
+      await expect.poll(async () => (await sql`select status from public.franchise_network_invitations where id=${invitation!.id}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("OPENED");
+      // A PENDING provider is not offered: the page sends the invitee back to provider onboarding.
+      await expect(page.locator("a[href*='role=fournisseur']")).toBeVisible();
+    } else {
+      recordGap("Invité sous-traitant : compte et société prestataire créés, mais l'invitation reste QUEUED (pas d'origine https) ; /rejoindre-reseau ne peut pas l'ouvrir.");
+    }
+    recordGap("Invité sous-traitant : l'acceptation (accept_franchise_network_invitation_v1) n'accepte qu'une organisation ACTIVE ; une société prestataire ne devient ACTIVE qu'après la qualification complète (revue société VERIFIED, identifiants ICE/IF/RC, pièces d'identité scannées, revalidate_provider_identity_v1 par un admin aal2), non enchaînée par ce test.");
+    await inviteeContext.close();
   });
 
   await Promise.all([candidateContext.close(), adminA.context.close(), adminB.context.close()]);
