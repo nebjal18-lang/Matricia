@@ -51,6 +51,10 @@ export function RegionsForm({ organizationId, locale, messages, current, idempot
         <input type="hidden" name="idempotencyKey" value={key} />
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{messages.regionsLegend}</legend>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setSelected(new Set(moroccoRegions.map((region) => region.code)))}>{locale === "ar" ? "كل المغرب" : "Tout le Maroc"}</Button>
+            <Button type="button" variant="outline" className="min-h-11" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>{locale === "ar" ? "إلغاء التحديد" : "Tout décocher"}</Button>
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {moroccoRegions.map((region) => (
               <label key={region.code} className="flex min-h-11 items-center gap-3 rounded-md border px-3">
@@ -68,9 +72,12 @@ export function RegionsForm({ organizationId, locale, messages, current, idempot
           </div>
         </fieldset>
         <div className="min-w-0 space-y-2">
-          <Label htmlFor={`${prefix}-reason`}>{messages.regionsReason}</Label>
-          <Textarea id={`${prefix}-reason`} name="reason" required minLength={3} maxLength={500} />
+          <Label htmlFor={`${prefix}-reason`}>{messages.regionsReason} <span className="font-normal text-muted-foreground">({locale === "ar" ? "اختياري" : "facultatif"})</span></Label>
+          <Textarea id={`${prefix}-reason`} name="reason" maxLength={500} placeholder={locale === "ar" ? "مثال: فتح فرع جديد في الرباط" : "Ex. : ouverture d’une agence à Rabat"} />
         </div>
+        <p className="text-sm text-muted-foreground" aria-live="polite">{selected.size === 0
+          ? (locale === "ar" ? "اختاروا جهة واحدة على الأقل للحفظ." : "Cochez au moins une région pour enregistrer.")
+          : locale === "ar" ? `${selected.size} جهة مختارة` : `${selected.size} région${selected.size > 1 ? "s" : ""} sélectionnée${selected.size > 1 ? "s" : ""}`}</p>
         <Button disabled={pending || selected.size === 0} className="min-h-11 w-full sm:w-auto">
           {pending ? messages.pending : messages.saveRegions}
         </Button>

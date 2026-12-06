@@ -84,12 +84,12 @@ export default async function ProviderQualificationPage({ params, searchParams }
               {result.dashboard.profile && result.dashboard.canManage !== false ? <InterventionForm organizationId={result.dashboard.organizationId} current={result.dashboard.interventionModes ?? []} version={result.dashboard.interventionModeVersion ?? 0} locale={locale} idempotencyKey={randomUUID()} /> : null}
               {result.dashboard.profile ? <WorkScopeForm dashboard={result.dashboard} locale={locale} idempotencyKey={randomUUID()} /> : null}
               <QualificationForms dashboard={result.dashboard} locale={locale} messages={messages} keys={{ profile: randomUUID(), service: randomUUID(), capacity: randomUUID(), document: randomUUID() }} />
-              {regions === null ? (
-                <Alert variant="destructive" className="mt-6"><AlertTitle>{messages.regionsLoadError}</AlertTitle></Alert>
-              ) : result.dashboard.profile && result.dashboard.canManage !== false ? (
-                <div className="mt-6"><RegionsForm organizationId={result.dashboard.organizationId} locale={locale} messages={messages} current={regions} idempotencyKey={randomUUID()} /></div>
-              ) : null}
             </details>
+            {regions === null ? (
+              <Alert variant="destructive" className="mt-6"><AlertTitle>{messages.regionsLoadError}</AlertTitle></Alert>
+            ) : result.dashboard.profile && result.dashboard.canManage !== false ? (
+              <div className="mt-6"><RegionsForm organizationId={result.dashboard.organizationId} locale={locale} messages={messages} current={regions} idempotencyKey={randomUUID()} /></div>
+            ) : null}
           </>
         )}
       </main>
