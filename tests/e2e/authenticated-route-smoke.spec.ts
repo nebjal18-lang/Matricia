@@ -34,7 +34,7 @@ const surfaces: Record<Role, readonly Surface[]> = {
     { route: "franchise/questionnaires", heading: { fr: "Questions & questionnaires", ar: "الأسئلة والاستبيانات" } },
     { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" } },
     { route: "franchise/marketing", heading: { fr: "Marketing", ar: "التسويق" } },
-    { route: "franchise/accueil", heading: { fr: "Préparez vos contenus", ar: "جهّزوا محتوياتكم" } },
+    { route: "franchise/accueil", heading: { fr: "Pilotez votre franchise", ar: "أديروا امتيازكم" } },
   ],
   admin: [
     { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" } },
@@ -122,7 +122,7 @@ async function assertHealthyDocument(page: Page, locale: Locale, surface: Surfac
       }));
       expect(dimensions.content, `Horizontal overflow on /${locale}/${surface.route}`).toBeLessThanOrEqual(dimensions.viewport);
     }).toPass({ timeout: 5_000, intervals: [100, 250, 500] });
-    expect(pageErrors, `Unhandled browser error on /${locale}/${surface.route}: ${pageErrors.map(message=>[message.split("\n")[0]?.slice(0,220),...message.split("\n").filter(line=>/^\s*[+-] /u.test(line)).slice(0,6).map(line=>line.trim().slice(0,160))].join(" / ")).join("; ")}`).toEqual([]);
+    expect(pageErrors, `Unhandled browser error on /${locale}/${surface.route}: ${pageErrors.map(message=>[message.split("\n")[0]?.slice(0,220),...message.split("\n").filter(line=>/^\s*[+-] /u.test(line)&&!/^\s*- (A server|Variable|Date formatting|External|Invalid)/u.test(line)).slice(0,6).map(line=>line.trim().slice(0,160))].join(" / ")).join("; ")}`).toEqual([]);
   } finally {
     page.off("pageerror", recordPageError);
   }

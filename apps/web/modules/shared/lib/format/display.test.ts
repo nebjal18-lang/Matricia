@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { casablancaTransitions, casablancaTzdbVersion } from "./display-casablanca-data";
-import { formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
+import { casablancaDayKey, formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
 
 describe("display helpers", () => {
   it.each(["fr", "ar"] as const)("keeps bigint cents and currency scales exact in %s", locale => {
@@ -71,5 +71,16 @@ describe("display helpers", () => {
   it("formats minor amounts as MAD currency", () => {
     expect(formatMinorAmount(12550, "MAD", "fr")).toMatch(/125[,.]50/);
     expect(formatMinorAmount("9900", "MAD", "fr")).toMatch(/99[,.]00/);
+  });
+
+  it("gives the Casablanca civil day from bundled transitions", () => {
+    // Same civil fields as the wall clock used for display, never the host ICU.
+    for (const instant of ["2026-12-05T12:00:00Z", "2026-12-05T23:30:00Z", "2027-03-01T23:30:00Z"]) {
+      const [day, month, year] = formatDateTimeCasablanca(instant, "fr").split(",")[0]!.split(" ");
+      const months = ["jan.", "fév.", "mar.", "avr.", "mai", "jui.", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+      expect(casablancaDayKey(instant)).toBe(`${year}-${String(months.indexOf(month!) + 1).padStart(2, "0")}-${day!.padStart(2, "0")}`);
+    }
+    expect(casablancaDayKey("2026-12-05T12:00:00Z")).toBe("2026-12-05");
+    expect(casablancaDayKey("not a date")).toBe("");
   });
 });

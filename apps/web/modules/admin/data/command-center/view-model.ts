@@ -1,5 +1,5 @@
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { casablancaDayKey, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import type { AdminWorkItem } from "./model";
 
 export type AdminWorkSummary = {
@@ -18,7 +18,8 @@ export type AdminWorkSummary = {
 const priorityRank: Record<AdminWorkItem["priority"], number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
 function dayInMorocco(value: string | Date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+  // Bundled transitions, not host ICU: server and browser must agree (hydration).
+  return casablancaDayKey(value);
 }
 
 export function isWorkOverdue(dueAt: string, currentTime: string) {
