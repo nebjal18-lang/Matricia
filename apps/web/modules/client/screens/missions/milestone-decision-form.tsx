@@ -30,6 +30,6 @@ export function MilestoneDecisionForm({ milestone, locale, messages }: {
       <Button name="decision" value="ACCEPTED" disabled={pending} className="min-h-11">{locale === "ar" ? "قبول المرحلة" : "Accepter le jalon"}</Button>
       <Button name="decision" value="REJECTED" disabled={pending} variant="outline" className="min-h-11">{locale === "ar" ? "رفض المرحلة" : "Refuser le jalon"}</Button>
     </div>
-    {state.status !== "idle" ? <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-primary"}>{state.status === "success" ? messages.success : state.reason === "FORBIDDEN" ? messages.forbidden : state.reason === "CONFLICT" ? messages.conflict : state.reason === "VALIDATION" ? messages.validation : messages.failed}</p> : null}
+    {state.status !== "idle" ? <p role={state.status === "error" ? "alert" : "status"} className={state.status === "error" ? "text-sm text-destructive" : "text-sm text-primary"}>{state.status === "success" ? messages.success : state.reason === "FORBIDDEN" ? messages.forbidden : state.reason === "CONFLICT" ? messages.conflict : state.reason === "VALIDATION" ? messages.validation : state.reason === "MILESTONE_NOT_READY" ? messages.milestoneNotReady : messages.failed}</p> : null}
   </form>;
 }
