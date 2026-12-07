@@ -2206,3 +2206,10 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Accueil : priorité « Reprendre : … » pour tout brouillon d’assistant ouvert.
 - Gates : typecheck OK, lint OK (0 erreur), tests web 4733 passés / 1 ignoré.
 - Prochaine étape : lot 2 (assistants service, règle, import CSV, correction des retours).
+
+## 2026-12-07 — Franchise refonte V2, phase 1 (socle)
+
+- Bandeau commun Objectif · Où vous en êtes · Prochaine action (`franchise-page-goal.tsx`) intégré au shell, objectif FR/AR pour chaque page ; composants état vide et aide repliée.
+- Accueil : statut (étapes d’activation ou tâches prioritaires) et action la plus urgente.
+- Gates : typecheck OK, lint 0 erreur, tests franchise 592/592 ; 3 tests client/fournisseur instables sous charge, verts isolément (hors périmètre).
+- Prochaine étape : phase 2, page par page.

@@ -2790,3 +2790,24 @@
   gap: 0.35rem;
   list-style: decimal;
 }
+
+.franchise-goal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #d8dee6);
+  border-radius: 0.75rem;
+  background: var(--card, #fff);
+}
+.franchise-goal-item { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.franchise-goal-item p { margin: 0; overflow-wrap: anywhere; }
+.franchise-goal-item .franchise-tool { justify-self: start; }
+.franchise-goal-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground, #4b5563); }
+[dir="rtl"] .franchise-goal-label { text-transform: none; letter-spacing: 0; }
+.franchise-empty { display: grid; gap: 0.4rem; padding: 1rem; border: 1px dashed var(--border, #d8dee6); border-radius: 0.75rem; }
+.franchise-empty p { margin: 0; }
+.franchise-how { margin-top: 0.75rem; }
+.franchise-how > summary { cursor: pointer; font-weight: 600; }
+.franchise-how > div { margin-top: 0.5rem; }
