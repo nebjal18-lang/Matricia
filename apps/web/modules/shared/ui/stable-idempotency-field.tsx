@@ -27,3 +27,13 @@ export function useStableIdempotencyKey(rotateToken?: string | number | boolean)
   }, [rotateToken]);
   return key;
 }
+
+/**
+ * Keeps the first server-issued command identity for the life of a client form, so a
+ * server re-render (revalidation after an error) never mints a new idempotency key for
+ * a retry of the same command.
+ */
+export function usePinnedCommandIdentity<T extends { idempotencyKey: string; correlationId: string }>(identity: T): T {
+  const [pinned] = useState(identity);
+  return pinned;
+}
