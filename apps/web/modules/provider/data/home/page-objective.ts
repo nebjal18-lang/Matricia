@@ -16,6 +16,10 @@ export type ProviderObjectiveFacts = {
   matriciaBalance: MatriciaBalance | null;
   documentsExpired: number | null;
   documentsExpiringSoon: number | null;
+  /** Declared intervention regions; 0 blocks every request. */
+  regionCount?: number | null;
+  /** Global availability used by matching (AVAILABLE, LIMITED, FULL, PAUSED). */
+  capacityStatus?: string | null;
 };
 
 export type ProviderObjectiveStatus = {
@@ -128,7 +132,11 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
     if (facts.consultationsDue === null) return null;
     const due = facts.consultationsDue, quotes = n(facts.quotesInProgress);
     if (due > 0) return { status: ar ? `${due} طلب للرد · ${quotes} عرض قيد الانتظار` : `${plural(due, "demande à répondre", "demandes à répondre")} · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "todo", action: { label: ar ? "الرد على الأقدم" : "Répondre à la plus ancienne", href: `${base}/consultations${query}` } };
-    return { status: ar ? `لا طلب جديد · ${quotes} عرض قيد الانتظار` : `Aucune nouvelle demande · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "ok", action: null };
+    // Explain why nothing arrives, from the matching exclusion rules (REGION_MISMATCH, CAPACITY_UNAVAILABLE, contract).
+    if (facts.regionCount === 0) return { status: ar ? "لا طلب: لم تصرحوا بأي جهة تدخل." : "Aucune demande : aucune région d’intervention déclarée.", tone: "urgent", action: { label: ar ? "التصريح بجهاتي" : "Déclarer mes régions", href: `${base}/qualification${query}#zones` } };
+    if (facts.capacityStatus === "FULL" || facts.capacityStatus === "PAUSED") return { status: ar ? "لا طلب: توفركم «ممتلئ» أو «متوقف»." : "Aucune demande : votre disponibilité est « Complet » ou « En pause ».", tone: "todo", action: { label: ar ? "تغيير توفري" : "Changer ma disponibilité", href: `/${locale}/tableau-de-bord${query}` } };
+    if (q && q.partnerContract !== "signed") return { status: ar ? "لا طلب جديد: عقد الشراكة غير موقع." : "Pas de nouvelle demande : contrat partenaire non signé.", tone: "urgent", action: { label: ar ? "عرض العقد" : "Voir le contrat", href: `${base}/entreprise/contrat${query}` } };
+    return { status: ar ? `لا طلب جديد · ${quotes} عرض قيد الانتظار` : `Aucune nouvelle demande · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "ok", action: { label: ar ? "التحقق من خدماتي" : "Vérifier mes services", href: `${base}/services${query}` } };
   }
 
   if (section === "missions") {

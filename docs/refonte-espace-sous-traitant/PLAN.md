@@ -106,3 +106,17 @@ Rappels : Matricia ne prélève jamais ; un paiement partiel ne repousse pas l�
 - Commits locaux, sans push ; coordination prévenue à chaque commit.
 - Port 5173 uniquement après « GO ».
 - Aucune donnée ou environnement de production modifié.
+
+## Avancement (2026-12-06)
+
+| Phase | État | Commit |
+|---|---|---|
+| 0 Cadrage | Fiches objectif intégrées au code (`page-objective.ts`) ; maquette non produite à la demande « développe toutes les phases » ; décisions RIB et retenue consignées dans `docs/DECISIONS_REQUIRED.md` | — |
+| 1 Socle | Fait : titre = menu, objectif, « où vous en êtes » + action, alerte de restriction, onglets à la ligne, image retirée | c9fd1e9a |
+| 2 Pages | Argent en deux colonnes + cycle mensuel + « J’ai payé » (comptes comptables présélectionnés) ; demandes, devis et messagerie vides allégés ; liens vers formulaires repliés qui les ouvrent | suivant |
+| 3 Fiscalité | HT/TVA/TTC et source du taux expliqués, pénalité séparée, ICE/IF reliés à l’identité ; RIB et retenue en attente de décision | suivant |
+| 4 Aide | Raison « pas de demande » (régions, disponibilité, contrat) ; « Comment ça marche ? » mission, avenant, litige, contrat partenaire ; conseils par section | suivant |
+| 5 Bugs | Contrat compté dans les étapes ; questionnaire jamais fait avant les services | c9fd1e9a |
+| 6 Preuve | Tests verts ; contrôle visuel FR/AR/360 px et validation utilisateur à faire | — |
+
+Reste à faire : facture client préremplie depuis la mission, checklist détaillée par mission, documents requis par service avec motif de refus, aide par question du questionnaire, calendrier unique, explication du calcul de réputation, test E2E du cycle financier, contrôle visuel.

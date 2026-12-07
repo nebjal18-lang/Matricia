@@ -69,7 +69,7 @@ describe("provider dashboard mockups", () => {
     const lists = renderToStaticMarkup(<ConsultationsBoard locale="fr" query="" />) + renderToStaticMarkup(<QuotesBoard locale="fr" query="" />);
     expect(lists).toContain("Aucune demande pour le moment.");
     expect(lists).toContain("Pas encore de devis.");
-    expect(lists).toContain("/sous-traitant/devis/nouveau");
+    expect(lists).not.toContain("client-table-wrap");
     expect(lists).not.toContain("/sous-traitant/consultations/cr1");
     expect(lists).not.toContain("/sous-traitant/devis/d1");
   });

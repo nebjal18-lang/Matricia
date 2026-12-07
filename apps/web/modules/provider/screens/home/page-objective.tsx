@@ -17,6 +17,8 @@ export function objectiveFacts(snapshot: Extract<ProviderHomeSnapshot, { status:
     matriciaBalance: snapshot.matriciaBalance ?? null,
     documentsExpired: snapshot.advice?.documentsExpired ?? null,
     documentsExpiringSoon: snapshot.advice?.documentsExpiringSoon ?? null,
+    regionCount: snapshot.advice?.regionCount ?? null,
+    capacityStatus: snapshot.advice?.capacityStatus ?? null,
   };
 }
 

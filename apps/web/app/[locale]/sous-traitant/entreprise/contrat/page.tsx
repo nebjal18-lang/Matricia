@@ -1,3 +1,4 @@
+import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -100,6 +101,7 @@ export default async function ProviderPartnerContractPage({
           </article>
         </section>
       </main>
+      <ProviderHowItWorks topic="partnerContract" locale={locale} />
     </ProviderAppShell>
   );
 }

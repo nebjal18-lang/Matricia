@@ -568,11 +568,29 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
   );
 }
 
+
+/** A list with nothing in it and no filter applied: one sentence and one way forward, no table. */
+function unfilteredEmpty(list: readonly unknown[], current: string, query: string): boolean {
+  return list.length === 0 && current === "all" && !new URLSearchParams(query.replace(/^\?/u, "")).get("q");
+}
+
+function ProviderEmptyPage({ text, href, label }: { text: string; href: string; label: string }) {
+  return (
+    <main className="client-page">
+      <section className="client-card provider-empty">
+        <p role="status">{text}</p>
+        <Link href={href} className="client-ghost-link">{label}</Link>
+      </section>
+    </main>
+  );
+}
+
 export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale: Locale; query: string; rows?: readonly ProviderListRow[]; empty?: string; tab?: string | undefined }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
   const list = rows ?? (canApplyProviderSpaceDemo() ? demo.consultRows : []);
   const current = tab || "all";
+  if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا يوجد طلب حاليا. تصلكم الطلبات حسب خدماتكم وجهاتكم وتوفركم." : "Aucune demande pour le moment. Les demandes arrivent selon vos services, vos régions et votre disponibilité.")} href={`/${locale}/sous-traitant/services${query}`} label={locale === "ar" ? "التحقق من خدماتي" : "Vérifier mes services"} />;
   return (
     <main className="client-page">
       <section className="client-board client-board-compare">
@@ -643,6 +661,7 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
   const demo = demoProviderSpaces(locale, query);
   const list = rows ?? (canApplyProviderSpaceDemo() ? demo.quotes : []);
   const current = tab || "all";
+  if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا عرض بعد. أجيبوا عن طلب لإعداد أول عرض." : "Pas encore de devis. Répondez à une demande pour préparer votre premier devis.")} href={`/${locale}/sous-traitant/consultations${query}`} label={locale === "ar" ? "عرض الطلبات" : "Voir les demandes"} />;
   return (
     <main className="client-page">
       <section className="client-board client-board-compare">

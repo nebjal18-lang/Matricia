@@ -65,13 +65,15 @@ export function ProviderInboxBoard({
       <section className="provider-messages-grid" id="messages">
         <article className="client-card provider-thread-list">
           <header><h2>{m.threads}</h2></header>
-          <form method="get" action={base} role="search" className="grid gap-2">
-            {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
-            <label htmlFor="provider-inbox-search">{tr("Rechercher une conversation", "البحث عن محادثة")}</label>
-            <input id="provider-inbox-search" name="q" defaultValue={search} maxLength={120} className="min-h-11 rounded border px-3" />
-            <button className="client-cta" type="submit">{tr("Rechercher", "بحث")}</button>
-          </form>
-          {inboxError ? <p role="alert">{errorMessage(inboxError)} <Link href={`${base}${query}`}>{tr("Réessayer", "إعادة المحاولة")}</Link></p> : threads.length === 0 ? <p>{m.empty}</p> : (
+          {threads.length > 0 || search ? (
+            <form method="get" action={base} role="search" className="grid gap-2">
+              {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
+              <label htmlFor="provider-inbox-search">{tr("Rechercher une conversation", "البحث عن محادثة")}</label>
+              <input id="provider-inbox-search" name="q" defaultValue={search} maxLength={120} className="min-h-11 rounded border px-3" />
+              <button className="client-cta" type="submit">{tr("Rechercher", "بحث")}</button>
+            </form>
+          ) : null}
+          {inboxError ? <p role="alert">{errorMessage(inboxError)} <Link href={`${base}${query}`}>{tr("Réessayer", "إعادة المحاولة")}</Link></p> : threads.length === 0 ? <p>{search ? m.empty : tr("Aucune conversation pour le moment. Une conversation s’ouvre quand vous répondez à une demande de client.", "لا محادثة حاليا. تفتح المحادثة عندما تردون على طلب عميل.")} {search ? null : <Link href={`/${locale}/sous-traitant/consultations${query}`}>{tr("Voir les demandes", "عرض الطلبات")}</Link>}</p> : (
             <ul className="client-feed">
               {threads.map((thread) => (
                 <li key={thread.id}>

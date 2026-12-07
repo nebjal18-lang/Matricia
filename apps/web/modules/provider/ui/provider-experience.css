@@ -1620,3 +1620,24 @@
 .provider-objective-ok { border-inline-start: 4px solid #1f7a4d; }
 .provider-restriction { border-color: #b4321f; background: #fff1ee; color: #5c1a0e; }
 .provider-restriction h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+
+/* Refonte V2 — Argent. */
+.provider-money-columns { display: grid; gap: 1rem; margin: 0 1rem 1rem; }
+@media (min-width: 900px) { .provider-money-columns { grid-template-columns: 1fr 1fr; } }
+.provider-money-column { display: flex; flex-direction: column; gap: 0.6rem; }
+.provider-money-figure { font-size: 1.15rem; font-weight: 700; color: var(--client-ink); }
+.provider-money-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; }
+.provider-money-howto summary { cursor: pointer; font-weight: 650; }
+.provider-money-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.3rem; }
+.provider-money-tax { font-size: 0.85rem; color: var(--client-muted); }
+.provider-money-cycle { margin: 0 1rem 1rem; }
+.provider-cycle { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; counter-reset: cycle; }
+@media (min-width: 900px) { .provider-cycle { grid-template-columns: repeat(6, 1fr); } }
+.provider-cycle li { counter-increment: cycle; display: grid; gap: 0.25rem; padding: 0.7rem; border: 1px solid var(--client-line); border-radius: 12px; font-size: 0.85rem; }
+.provider-cycle li strong::before { content: counter(cycle) ". "; }
+.provider-cycle li[data-current="true"] { border-color: var(--mat-violet); background: #f4f1ff; box-shadow: 0 0 0 2px var(--mat-violet) inset; }
+
+/* Refonte V2 — « Comment ça marche ? ». */
+.provider-howto { margin: 0 1rem 1rem; }
+.provider-howto summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.provider-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.35rem; }

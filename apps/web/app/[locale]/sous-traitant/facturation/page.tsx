@@ -1,5 +1,8 @@
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
-import Link from "next/link";
+import { ProviderBillingOverview } from "@/modules/provider/screens/facturation/billing-overview";
+import { summarizeMatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
+import { loadProviderSnapshotOnce } from "@/modules/provider/data/home/cached-snapshot";
+import { casablancaToday } from "@/modules/client/data/documents/expiry";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -12,7 +15,7 @@ import { BillingBoard } from "@/modules/provider/screens/spaces/boards";
 import { BillingPanel } from "@/modules/provider/screens/facturation/billing-panel";
 import { getBillingMessages } from "@/modules/provider/screens/facturation/messages";
 import { loadBillingMissionOptions } from "@/modules/provider/screens/facturation/options";
-import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
@@ -34,16 +37,12 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   const result = await loadProviderBilling(space.selectedOrganizationId ?? undefined, undefined, /^\d{1,6}$/.test(query.page ?? "") ? Number(query.page) : 1);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/facturation` }));
   const missions = result.status === "success" ? await loadBillingMissionOptions(result.dashboard.organizationId, locale) : [];
+  const today = casablancaToday();
+  const snapshot = space.selectedOrganizationId ? await loadProviderSnapshotOnce(space.selectedOrganizationId, locale) : null;
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead} actions={missions.length > 0 ? <ProviderActions href="#facturation-operation" label={c.createInvoice} /> : undefined}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead}>
       <ProviderSectionAdvice section="billing" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
-      <section className="client-card provider-billing-split" aria-labelledby="provider-billing-split-title">
-        <div>
-          <h2 id="provider-billing-split-title">{locale === "ar" ? "ما أدين به لماتريسيا" : "Ce que je dois à Matricia"}</h2>
-          <p>{locale === "ar" ? "هذه الصفحة لفواتيركم الموجهة لعملائكم. عمولات ماتريسيا وفواتيرها وآجالها في صفحة مستقلة." : "Cette page concerne vos factures à vos clients. Les commissions, factures et échéances Matricia sont regroupées à part."}</p>
-        </div>
-        <Link href={`/${locale}/sous-traitant/facturation/pre-releve${space.selectedQuery}`} className="client-ghost-link">{locale === "ar" ? "عرض مستحقات ماتريسيا" : "Voir ce que je dois à Matricia"}</Link>
-      </section>
+      <ProviderBillingOverview locale={locale} query={space.selectedQuery} balance={result.status === "success" ? summarizeMatriciaBalance(result.dashboard.invoices, today) : null} clientInvoicesOutstanding={snapshot?.status === "success" ? snapshot.counts.invoicesOutstanding : null} canDeclare={missions.length > 0} today={today} />
       {result.status === "success" ? <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation`} query={space.selectedQuery} page={result.dashboard.listPage ?? 1} hasMore={Boolean(result.dashboard.hasMoreInvoices)} /> : null}
       <BillingBoard locale={locale} query={space.selectedQuery} dashboard={result.status === "success" ? result.dashboard : null} />
       <details id="facturation-operation" className="client-ops">

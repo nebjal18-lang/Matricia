@@ -61,3 +61,12 @@ describe("provider page objective", () => {
     expect(providerRestriction(facts, "fr", q)).toBeNull();
   });
 });
+
+describe("why no request arrives", () => {
+  const ready = { ...facts, consultationsDue: 0 };
+  it("names the matching blocker in priority order", () => {
+    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 0 }, "fr", q)?.status).toContain("aucune région");
+    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "FULL" }, "fr", q)?.status).toContain("Complet");
+    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "AVAILABLE" }, "fr", q)?.action?.href).toBe("/fr/sous-traitant/services?organizationId=x");
+  });
+});
