@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeProviderQualificationProgress } from "../qualification/progress";
-import { providerObjectiveStatus, providerRestriction, providerSectionObjective, type ProviderObjectiveFacts } from "./page-objective";
+import { providerMessagesStatus, providerObjectiveStatus, providerRestriction, providerSectionObjective, type ProviderObjectiveFacts } from "./page-objective";
 
 const qualified = computeProviderQualificationProgress({
   profileExists: true, overallStatus: "ACTIVE", serviceCount: 1, documentCount: 1, capacityDeclared: true,
@@ -49,6 +49,12 @@ describe("provider page objective", () => {
     expect(providerObjectiveStatus("missions", { ...facts, activeMissions: 2, deliverablesDue: 1 }, "ar", q)?.tone).toBe("urgent");
   });
 
+  it("states the inbox for the messages page", () => {
+    expect(providerMessagesStatus(0, "fr", q)?.action?.href).toBe("/fr/sous-traitant/consultations?organizationId=x");
+    expect(providerMessagesStatus(3, "fr", q)?.status).toBe("3 conversations");
+    expect(providerMessagesStatus(null, "ar", q)).toBeNull();
+  });
+
   it("returns nothing when the facts are unreadable", () => {
     expect(providerObjectiveStatus("missions", { ...facts, activeMissions: null }, "fr", q)).toBeNull();
     expect(providerObjectiveStatus("home", { ...facts, qualification: null }, "fr", q)).toBeNull();
@@ -67,6 +73,9 @@ describe("why no request arrives", () => {
   it("names the matching blocker in priority order", () => {
     expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 0 }, "fr", q)?.status).toContain("aucune région");
     expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "FULL" }, "fr", q)?.status).toContain("Complet");
-    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "AVAILABLE" }, "fr", q)?.action?.href).toBe("/fr/sous-traitant/services?organizationId=x");
+    const open = providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "AVAILABLE" }, "fr", q);
+    expect(open?.status).toContain("Aucune nouvelle demande");
+    // The empty requests card carries the link: no second button in the status bar.
+    expect(open?.action).toBeNull();
   });
 });

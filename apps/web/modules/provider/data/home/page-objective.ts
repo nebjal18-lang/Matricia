@@ -91,6 +91,18 @@ export function providerRestriction(facts: ProviderObjectiveFacts, locale: Local
 }
 
 /** Where the provider stands on the page objective, with the single next action (data layer, no UI logic). */
+/** Messages page: the inbox total comes from the page itself (no unread counter exists). */
+export function providerMessagesStatus(total: number | null, locale: Locale, query: string): ProviderObjectiveStatus | null {
+  if (total === null) return null;
+  const ar = locale === "ar";
+  if (total === 0) return {
+    status: ar ? "لا توجد محادثة بعد. تبدأ المحادثة من طلب أو مهمة." : "Aucune conversation. Une conversation s’ouvre depuis une demande ou une mission.",
+    tone: "ok",
+    action: { label: ar ? "عرض الطلبات" : "Voir les demandes", href: `/${locale}/sous-traitant/consultations${query}` },
+  };
+  return { status: ar ? `${total} محادثة` : plural(total, "conversation", "conversations"), tone: "ok", action: null };
+}
+
 export function providerObjectiveStatus(section: ProviderSectionKey, facts: ProviderObjectiveFacts, locale: Locale, query: string): ProviderObjectiveStatus | null {
   const ar = locale === "ar";
   const base = `/${locale}/sous-traitant`;
@@ -136,15 +148,16 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
     if (facts.regionCount === 0) return { status: ar ? "لا طلب: لم تصرحوا بأي جهة تدخل." : "Aucune demande : aucune région d’intervention déclarée.", tone: "urgent", action: { label: ar ? "التصريح بجهاتي" : "Déclarer mes régions", href: `${base}/qualification${query}#zones` } };
     if (facts.capacityStatus === "FULL" || facts.capacityStatus === "PAUSED") return { status: ar ? "لا طلب: توفركم «ممتلئ» أو «متوقف»." : "Aucune demande : votre disponibilité est « Complet » ou « En pause ».", tone: "todo", action: { label: ar ? "تغيير توفري" : "Changer ma disponibilité", href: `/${locale}/tableau-de-bord${query}` } };
     if (q && q.partnerContract !== "signed") return { status: ar ? "لا طلب جديد: عقد الشراكة غير موقع." : "Pas de nouvelle demande : contrat partenaire non signé.", tone: "urgent", action: { label: ar ? "عرض العقد" : "Voir le contrat", href: `${base}/entreprise/contrat${query}` } };
-    return { status: ar ? `لا طلب جديد · ${quotes} عرض قيد الانتظار` : `Aucune nouvelle demande · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "ok", action: { label: ar ? "التحقق من خدماتي" : "Vérifier mes services", href: `${base}/services${query}` } };
+    return { status: ar ? `لا طلب جديد · ${quotes} عرض قيد الانتظار` : `Aucune nouvelle demande · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "ok", action: null };
   }
 
   if (section === "missions") {
     if (facts.activeMissions === null) return null;
     if (facts.activeMissions === 0) return {
-      status: ar ? "لا مهمة جارية. تبدأ المهمة عند قبول عرضكم وتوقيع العقد." : "Aucune mission en cours. Une mission commence quand le client accepte votre devis et signe le contrat.",
+      // The empty missions card already explains how a mission starts and links to the requests.
+      status: ar ? "لا مهمة جارية." : "Aucune mission en cours.",
       tone: "ok",
-      action: { label: ar ? "عرض الطلبات" : "Voir les demandes", href: `${base}/consultations${query}` },
+      action: null,
     };
     const deliver = n(facts.deliverablesDue);
     return {

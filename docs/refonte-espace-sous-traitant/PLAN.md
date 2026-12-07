@@ -117,6 +117,19 @@ Rappels : Matricia ne prélève jamais ; un paiement partiel ne repousse pas l�
 | 3 Fiscalité | HT/TVA/TTC et source du taux expliqués, pénalité séparée, ICE/IF reliés à l’identité ; RIB et retenue en attente de décision | suivant |
 | 4 Aide | Raison « pas de demande » (régions, disponibilité, contrat) ; « Comment ça marche ? » mission, avenant, litige, contrat partenaire ; conseils par section | suivant |
 | 5 Bugs | Contrat compté dans les étapes ; questionnaire jamais fait avant les services | c9fd1e9a |
-| 6 Preuve | Tests verts ; contrôle visuel FR/AR/360 px et validation utilisateur à faire | — |
+| 6 Preuve | Contrôle visuel local (2026-12-07, port 5174, Supabase Docker) : 6 pages FR desktop, AR 360 px ; défauts corrigés (voir ci-dessous) ; validation utilisateur page par page à faire | suivant |
 
 Reste à faire : facture client préremplie depuis la mission, checklist détaillée par mission, documents requis par service avec motif de refus, aide par question du questionnaire, calendrier unique, explication du calcul de réputation, test E2E du cycle financier, contrôle visuel.
+
+## Contrôle visuel du 2026-12-07
+
+Compte de test local rattaché à deux sous-traitants Docker (qualifié sans activité ; dossier en cours avec une mission terminée). Défauts trouvés et corrigés :
+
+- Accueil : le bandeau « Où vous en êtes » n’apparaissait jamais (identifiant d’entreprise lu avec « &workspace=provider » collé).
+- Mon dossier : le bandeau disait « dossier complet » alors que la carte affichait 5 étapes sur 6 (questionnaire non lu par l’accueil).
+- Messages : pas de sélecteur d’entreprise, bouton « Ouvrir » vers la même page, accroche hors sujet, trois colonnes vides ; ajout du statut « Où vous en êtes ».
+- Argent : liens de la colonne Matricia alignés à droite et coupés en pleine phrase ; liste, check-list et rapprochement vides affichés sans facture.
+- Demandes et Missions : deux boutons identiques (bandeau et carte vide).
+- Titres : « Consultations », « Facturation », « Missions & livrables » ajoutés au nom du menu ; « Espace prestataire » remplacé par « Espace sous-traitant ».
+
+Restent ouverts : secteur vide dans l’identité (donnée de profil), cadre « À faire maintenant » qui répète « Rien d’urgent », tableau des missions qui défile horizontalement à 360 px, pas de compteur de messages non lus côté serveur.

@@ -3,7 +3,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderSectionKey } from "@/modules/provider/ui/provider-nav";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
 import { loadProviderSnapshotOnce } from "@/modules/provider/data/home/cached-snapshot";
-import { providerObjectiveStatus, providerRestriction, type ProviderObjectiveFacts } from "@/modules/provider/data/home/page-objective";
+import { providerObjectiveStatus, providerRestriction, type ProviderObjectiveFacts, type ProviderObjectiveStatus } from "@/modules/provider/data/home/page-objective";
 
 export function objectiveFacts(snapshot: Extract<ProviderHomeSnapshot, { status: "success" }>): ProviderObjectiveFacts {
   return {
@@ -26,17 +26,18 @@ export function objectiveFacts(snapshot: Extract<ProviderHomeSnapshot, { status:
  * "Où vous en êtes · Prochaine action" under the page objective, plus the account
  * restriction banner. Reads real facts; renders nothing when they are unavailable.
  */
-export async function ProviderObjectiveStatusBar({ section, locale, organizationId, query }: {
+export async function ProviderObjectiveStatusBar({ section, locale, organizationId, query, override = null }: {
   section: ProviderSectionKey;
   locale: Locale;
   organizationId: string;
   query: string;
+  override?: ProviderObjectiveStatus | null;
 }) {
   const snapshot = await loadProviderSnapshotOnce(organizationId, locale);
   if (snapshot.status !== "success") return null;
   const facts = objectiveFacts(snapshot);
   const restriction = providerRestriction(facts, locale, query);
-  const status = providerObjectiveStatus(section, facts, locale, query);
+  const status = override ?? providerObjectiveStatus(section, facts, locale, query);
   const ar = locale === "ar";
   return (
     <>

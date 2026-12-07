@@ -1630,6 +1630,8 @@
 .provider-money-howto summary { cursor: pointer; font-weight: 650; }
 .provider-money-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.3rem; }
 .provider-money-tax { font-size: 0.85rem; color: var(--client-muted); }
+/* Links inside a sentence or an action row stay inline (client-text-link is a right-aligned block by default). */
+.provider-money-tax .client-text-link, .provider-money-actions .client-text-link { display: inline; margin: 0; text-decoration: underline; text-underline-offset: 2px; }
 .provider-money-cycle { margin: 0 1rem 1rem; }
 .provider-cycle { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; counter-reset: cycle; }
 @media (min-width: 900px) { .provider-cycle { grid-template-columns: repeat(6, 1fr); } }

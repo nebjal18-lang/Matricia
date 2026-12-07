@@ -44,7 +44,7 @@ export default async function ProviderSettingsPage({
   const notificationsLoaded = notif.status === "success";
   if (!capacityLoaded && !notificationsLoaded) {
     return (
-      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead} kicker={locale === "ar" ? "فضاء المقاول من الباطن" : "Espace prestataire"}>
+      <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead} kicker={locale === "ar" ? "فضاء المقاول من الباطن" : "Espace sous-traitant"}>
         <ProviderReadState
           locale={locale}
           state="unavailable"

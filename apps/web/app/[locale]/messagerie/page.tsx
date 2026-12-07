@@ -12,8 +12,8 @@ import { resolveConnectedSpace } from "@/modules/shared/lib/account-security/con
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { MessagesBoard, SpaceActions } from "@/modules/client/screens/spaces/boards";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
-import { providerCopy } from "@/modules/provider/data/spaces/copy";
-import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { providerMessagesStatus } from "@/modules/provider/data/home/page-objective";
 import { OpenThreadForm, SendMessageForm } from "./messaging-forms";
 import { getMessagingMessages } from "./messages";
 
@@ -110,20 +110,26 @@ export default async function MessagingPage({ params, searchParams }: { params: 
   );
 
   if (workspaceShell === "provider") {
-    const p = providerCopy(locale);
+    const total = inbox.status === "success" ? inbox.value.total : null;
+    // Empty inbox, no search, no thread to open: one sentence and the page that unblocks, no empty columns.
+    const nothingYet = total === 0 && !needle && !query.fil && result.status === "success" && result.value.options.length === 0;
     return (
       <ProviderAppShell
         locale={locale}
         selectedQuery={space.selectedQuery}
         selectedOrganizationId={space.selectedOrganizationId}
         userEmail={space.userEmail}
+        organizations={space.selectedOrganizationId && space.organizationName ? [{ id: space.selectedOrganizationId, name: space.organizationName }] : []}
         active="messages"
         title={m.title}
         lead={m.description}
-        kicker={p.kicker}
-        actions={<ProviderActions href={`/${locale}/messagerie${space.selectedQuery}`} label={m.open} />}
+        objectiveStatus={providerMessagesStatus(total, locale, space.selectedQuery)}
       >
-        {board}
+        {nothingYet ? (
+          <section className="client-card provider-empty">
+            <p role="status">{locale === "ar" ? "ستظهر محادثاتكم هنا عندما يراسلكم عميل حول طلب أو مهمة." : "Vos conversations apparaîtront ici quand un client vous écrira au sujet d’une demande ou d’une mission."}</p>
+          </section>
+        ) : board}
       </ProviderAppShell>
     );
   }

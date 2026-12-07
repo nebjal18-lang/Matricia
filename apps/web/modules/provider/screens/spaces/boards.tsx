@@ -946,6 +946,8 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
   const live = dashboard !== undefined || !canApplyProviderSpaceDemo();
   const hasInvoices = Boolean(live && dashboard && dashboard.invoices.length > 0);
   const hasPayments = Boolean(live && dashboard && (dashboard.payments.length > 0 || dashboard.allocations.length > 0));
+  // Nothing billed and nothing paid yet: the overview above already says so; no empty list, checklist or reconciliation block.
+  if (live && dashboard && !hasInvoices && !hasPayments) return null;
   return (
     <main className="client-page">
       <section className="client-space-kpis">

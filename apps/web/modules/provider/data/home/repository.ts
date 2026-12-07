@@ -6,6 +6,7 @@ import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
 import { loadProviderQuotes } from "@/modules/provider/data/quotes/repository";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
+import { loadProviderQualificationQuestionnaire, questionnaireProgressCounts } from "@/modules/provider/data/qualification/questionnaire";
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
 import { loadProviderReputation } from "@/modules/provider/data/reputation/repository";
 import { consultationRowsFromInvitations } from "@/modules/provider/data/spaces/list-rows";
@@ -83,13 +84,15 @@ export async function loadProviderHomeSnapshot(input: {
       }
     };
 
-    const [quotes, qualification, missions, billing, reputation, globalAvailability] = await Promise.all([
+    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire] = await Promise.all([
       loadProviderQuotes(input.organizationId ?? undefined, { mode: "consultations", tab: "answer", page: 1 }),
       loadProviderDashboard(input.organizationId ?? undefined),
       loadProviderMissions(input.locale, input.organizationId ?? undefined),
       withSoftBudget(loadProviderBilling(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
       withSoftBudget(loadProviderReputation(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
       withSoftBudget(loadProviderGlobalAvailability(input.organizationId), null, 800),
+      // Same questionnaire facts as the "Mon dossier" page, so both show the same step count.
+      input.organizationId ? withSoftBudget(loadProviderQualificationQuestionnaire(input.organizationId), null, 800) : Promise.resolve(null),
     ]);
 
     if (quotes.status === "error" && quotes.reason === "UNAUTHENTICATED") {
@@ -215,7 +218,7 @@ export async function loadProviderHomeSnapshot(input: {
           documentCount: qualification.dashboard.documents.length,
           requiredDocumentsComplete: qualification.dashboard.requiredDocumentsComplete,
           capacityDeclared: qualification.dashboard.services.length > 0 && qualification.dashboard.services.every((service) => service.capacityStatus !== "NOT_DECLARED"),
-          questionnaire: null,
+          questionnaire: questionnaire?.status === "success" ? questionnaireProgressCounts(questionnaire.dashboard) : null,
           partnerContractStatus: qualification.dashboard.profile?.partnerContractStatus ?? null,
           activeMissions: missionsOk ? missions.dashboard.missions.filter((mission) => !MISSION_DONE.has(mission.status)).length : 0,
         })

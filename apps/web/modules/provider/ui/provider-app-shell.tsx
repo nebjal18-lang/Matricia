@@ -12,7 +12,7 @@ import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 import { buildProviderNav, buildProviderSectionTabs, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
 import { ProviderSectionTabs } from "./provider-section-tabs";
-import { providerSectionObjective } from "@/modules/provider/data/home/page-objective";
+import { providerSectionObjective, type ProviderObjectiveStatus } from "@/modules/provider/data/home/page-objective";
 import { ProviderObjectiveStatusBar } from "@/modules/provider/screens/home/page-objective";
 import "@/modules/client/ui/client-experience.css";
 import "./provider-experience.css";
@@ -54,6 +54,7 @@ export function ProviderAppShell({
   lead,
   kicker,
   actions,
+  objectiveStatus,
   children,
 }: {
   locale: Locale;
@@ -67,6 +68,8 @@ export function ProviderAppShell({
   lead?: string;
   kicker?: string;
   actions?: ReactNode;
+  /** Page-computed "où vous en êtes" when the shared snapshot has no fact for this page (messages). */
+  objectiveStatus?: ProviderObjectiveStatus | null;
   children: ReactNode;
 }): ReactNode {
   const c = providerCopy(locale);
@@ -82,7 +85,9 @@ export function ProviderAppShell({
   const section = buildProviderSectionTabs(locale, selectedQuery, active);
   // Every page states its menu, its objective, then where the provider stands (refonte V2, phase 1).
   const menuLabel = nav.find((item) => item.key === activeSection)?.label ?? title;
-  const pageLabel = title && title !== menuLabel ? title : null;
+  // With a tab row the highlighted tab already names the page: no second, differently-worded title.
+  // A menu root page is named by its menu only; a sub-page without tabs adds its own name.
+  const pageLabel = section.tabs.length < 2 && active !== activeSection && title && title !== menuLabel ? title : null;
   const objective = activeSection ? providerSectionObjective(activeSection, locale) : lead;
 
   return (
@@ -190,7 +195,7 @@ export function ProviderAppShell({
         ) : null}
         {selectedOrganizationId && activeSection ? (
           <Suspense fallback={null}>
-            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} />
+            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} />
           </Suspense>
         ) : null}
         <ProviderSectionTabs label={section.label} tabs={section.tabs} active={active} />

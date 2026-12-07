@@ -41,7 +41,9 @@ describe("provider dashboard mockups", () => {
       </ProviderAppShell>,
     );
     expect(shell).not.toContain(c.brandFooter);
-    expect(shell).toContain("Votre activité, en toute clarté");
+    // The home page is named by its menu entry; its objective sentence replaces the old tagline.
+    expect(shell).not.toContain("Votre activité, en toute clarté");
+    expect(shell).toContain("Objectif :");
     expect(shell).toContain("À faire maintenant");
     expect(shell).toContain("Mon travail");
     expect(shell).not.toContain("Votre parcours professionnel");
