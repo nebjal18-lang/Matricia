@@ -2811,3 +2811,6 @@
 .franchise-how { margin-top: 0.75rem; }
 .franchise-how > summary { cursor: pointer; font-weight: 600; }
 .franchise-how > div { margin-top: 0.5rem; }
+
+/* Refonte V2 phase 1: no decorative pattern behind the side menu footer. */
+.franchise-workspace .client-side { background: #fff; }

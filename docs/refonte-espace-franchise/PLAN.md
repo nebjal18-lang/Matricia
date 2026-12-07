@@ -102,3 +102,13 @@ Assistants restants (lots 2 à 5 suspendus) : service, règle, import CSV (valid
 | 2 Pages (1re passe) | « Où vous en êtes » + action calculés (page-goals.ts) : bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; statut masqué si la source est indisponible ; doublon d’action de l’accueil retiré. Restent : réseau, relances, documents, messages, marketing, mandat/finance, titres = menu, bandeau de restriction, contrôle à l’écran | phase 2a |
 | 2 Pages (2e passe) | Statut + action ajoutés : réseau (inviter un sous-traitant), relances, documents (à renouveler), finance (relevés émis). Bloqués : bandeau de restriction (le mandat chargé n’expose aucun statut suspendu/restreint : source serveur à ajouter), titres = menu (passe de libellés), messages et marketing (chargeurs propres), contrôle à l’écran | phase 2b |
 | 3 à 5 | Non commencées (lots 0–1 antérieurs : `127e35e9`, `0b9bfcbc`) | — |
+
+## Contrôle visuel du 2026-12-07
+
+Serveur local sur le port 5177 (Supabase Docker vérifié par les garde-fous P05), compte démo « franchise active sans réseau » créé par  (identifiants dans , ignoré par Git). Dix pages vues en FR 1280 px et AR 360 px : bandeau présent partout, aucun débordement horizontal. Défauts corrigés :
+
+- Réseau, services, questionnaires, règles : deux boutons d’action (en-tête et bandeau) ; le bandeau ne répète plus l’action de l’en-tête.
+- Réseau : « sous-traitant » / « متعامل » au lieu de « professionnel » / « مهني » du menu ; état vide qui dit pourquoi inviter.
+- Barre latérale : motif décoratif qui chevauchait le texte du pied ; retiré.
+
+Restent : comptes démo candidat et franchise avec réseau et revenus, validation de l’utilisateur page par page, titres = menu, bandeau de restriction, messages, marketing.

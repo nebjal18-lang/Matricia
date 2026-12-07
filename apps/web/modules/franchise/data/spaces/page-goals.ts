@@ -3,6 +3,9 @@ import type { FranchiseSpaceBoardData } from "@/modules/franchise/data/spaces/de
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 /**
+ * Pages whose header already carries the main button (services, questionnaires, rules,
+ * network) get no second action here, so each page keeps a single main action.
+ *
  * « Où vous en êtes » and the single next action of each franchise page
  * (refonte V2, phase 2, fiches 0.1 of docs/refonte-espace-franchise/PLAN.md).
  * Pure: computed from data the page already loaded, never from invented values.
@@ -33,11 +36,11 @@ export function libraryPageGoal(page: LibraryGoalPage, workspace: Pick<Franchise
         nextAction: returns > 0 ? corrections : services === 0 ? newService : questionnaires === 0 ? newQuestionnaire : rules === 0 ? newRule : undefined,
       };
     case "services":
-      return { status: t(`${services} service(s) dans votre bibliothèque`, `${services} خدمة في مكتبتكم`), nextAction: newService };
+      return { status: t(`${services} service(s) dans votre bibliothèque`, `${services} خدمة في مكتبتكم`) };
     case "questionnaires":
-      return { status: t(`${questionnaires} questionnaire(s) dans votre bibliothèque`, `${questionnaires} استبيان في مكتبتكم`), nextAction: newQuestionnaire };
+      return { status: t(`${questionnaires} questionnaire(s) dans votre bibliothèque`, `${questionnaires} استبيان في مكتبتكم`) };
     case "rules":
-      return { status: t(`${rules} règle(s) dans votre bibliothèque`, `${rules} قاعدة في مكتبتكم`), nextAction: newRule };
+      return { status: t(`${rules} règle(s) dans votre bibliothèque`, `${rules} قاعدة في مكتبتكم`) };
     case "validations":
       return {
         status: t(`${returns} à corriger · ${inReview} en validation · ${drafts} brouillon(s)`, `${returns} للتصحيح · ${inReview} قيد المصادقة · ${drafts} مسودة`),
@@ -74,8 +77,7 @@ export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoa
     case "network":
       if (unavailable.has("OPERATIONS")) return null;
       return {
-        status: board.providerDossiers.length === 0 ? t("Aucun sous-traitant dans votre réseau.", "لا يوجد متعاملون في شبكتكم.") : t(`${board.providerDossiers.length} sous-traitant(s) dans votre réseau`, `${board.providerDossiers.length} متعامل في شبكتكم`),
-        nextAction: { href: `${base}/fournisseurs/inviter${query}`, label: t("Inviter un sous-traitant", "دعوة متعامل") },
+        status: board.providerDossiers.length === 0 ? t("Aucun professionnel dans votre réseau : invitez-en un pour que vos clients reçoivent des devis.", "لا يوجد مهنيون في شبكتكم: ادعوا مهنيًا ليتلقى عملاؤكم عروض الأسعار.") : t(`${board.providerDossiers.length} professionnel(s) dans votre réseau`, `${board.providerDossiers.length} مهني في شبكتكم`),
       };
     case "finance": {
       const statements = board.finance.filter((row) => row.kind === "statement").length;

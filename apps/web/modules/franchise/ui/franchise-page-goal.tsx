@@ -20,7 +20,7 @@ export const FRANCHISE_PAGE_GOALS: Record<FranchiseNavKey, Bilingual> = {
   rules: { fr: "Transformer les réponses en anomalies et recommandations.", ar: "تحويل الإجابات إلى ملاحظات وتوصيات." },
   validations: { fr: "Faire publier vos éléments par Matricia.", ar: "نشر عناصركم من طرف Matricia." },
   perimeter: { fr: "Connaître le périmètre couvert par votre mandat.", ar: "معرفة النطاق الذي يغطيه تفويضكم." },
-  network: { fr: "Constituer un réseau de sous-traitants fiables.", ar: "بناء شبكة من المتعاملين الموثوقين." },
+  network: { fr: "Constituer un réseau de professionnels fiables.", ar: "بناء شبكة من المهنيين الموثوقين." },
   requests: { fr: "Qu'aucune demande client ne reste sans réponse.", ar: "ألّا يبقى أي طلب عميل دون رد." },
   quality: { fr: "Garder un réseau fiable.", ar: "الحفاظ على شبكة موثوقة." },
   performance: { fr: "Suivre les résultats de votre franchise.", ar: "متابعة نتائج امتيازكم." },

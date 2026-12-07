@@ -32,8 +32,8 @@ describe("franchise page goals", () => {
     expect(spacePageGoal("requests", board({ unavailableSections: ["CRM"] }), "fr", "")).toBeNull();
     expect(spacePageGoal("quality", board({ unavailableSections: ["QUALITY"] }), "fr", "")).toBeNull();
   });
-  it("network always offers an invitation; finance counts only statements", () => {
-    expect(spacePageGoal("network", board(), "fr", "")?.nextAction?.href).toBe("/fr/franchise/fournisseurs/inviter");
+  it("network leaves the invitation to its header; finance counts only statements", () => {
+    expect(spacePageGoal("network", board(), "fr", "")?.nextAction).toBeUndefined();
     expect(spacePageGoal("network", board({ unavailableSections: ["OPERATIONS"] }), "fr", "")).toBeNull();
     expect(spacePageGoal("finance", board({ finance: [{ kind: "statement" }, { kind: "payout" }] }), "fr", "")?.status).toBe("1 relevé(s) émis");
   });
