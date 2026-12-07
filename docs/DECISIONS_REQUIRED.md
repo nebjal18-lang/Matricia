@@ -27,3 +27,33 @@ Les travaux indépendants continuent; cette liste ne contient que les choix exte
 - Décision/coordination requise : responsables habilités, références de validation et preuves datées; autorisation de production distincte après checklist verte.
 - Option sûre en attendant : conserver les capacités concernées non publiées ou fail-closed, sans inventer une approbation.
 - Impact : ne bloque pas les tests de développement, mais empêche de signer la release production comme complète.
+
+## DR-005 — attribution « amené par la franchise »
+
+- État : les invitations sous-traitant et client existent ; aucune attribution durable et versionnée « amené par » n'est enregistrée ni affichée.
+- Décision requise : qui fait foi (invitation acceptée, code, déclaration), durée de validité, preuve, procédure de contestation entre franchises.
+- Option sûre en attendant : ne rien afficher comme attribué ; aucun calcul de part qui en dépende.
+
+## DR-006 — commission missions V2
+
+- État : proposition `docs/finance/PROPOSITION_REGLE_COMMISSION_MISSIONS_V2.md` (cas A à F, prime d'apport unique) adoptée par Jalil, non validée par Mme Asma ; en conflit avec la règle 50/25/25 d'`AGENTS.md`.
+- Décision requise : validation écrite de Mme Asma, mise à jour du Gold Master / `AGENTS.md` / `docs/finance`, première version de règle administrable.
+- Option sûre en attendant : règle existante inchangée ; aucune nouvelle part codée ni affichée.
+
+## DR-007 — rattachement de l'opérateur franchise IT (Hatim Ahmitech)
+
+- État : constat d'audit FR-1, l'opérateur IT n'est rattaché à aucun mandat franchise ; la règle 50 % Hatim Ahmitech / 50 % Jalil-NEOXA / 0 % Mme Asma, sans droit d'entrée, ne peut pas s'appliquer.
+- Décision requise : organisation, mandat et périmètre IT à créer, par qui et à quelle date.
+- Option sûre en attendant : pas de relevé ni de part IT affichés.
+
+## DR-008 — solde du droit d'entrée
+
+- État : formule affichée « principal − (paiements + retenues) + |annulations| », non validée par la Finance.
+- Décision requise : formule officielle et traitement des retenues et annulations.
+- Option sûre en attendant : montant marqué « à valider par la Finance ».
+
+## DR-009 — délais affichés aux franchisés
+
+- État : délais de réponse à une demande, de relance et de contestation d'un relevé non fixés par une règle versionnée.
+- Décision requise : valeurs et source réglementaire ou contractuelle.
+- Option sûre en attendant : ne pas afficher de délai chiffré.
