@@ -2219,3 +2219,9 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Statut et action par page (`modules/franchise/data/spaces/page-goals.ts`, testé) sur bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; accueil sans action en double.
 - Gates : typecheck OK, lint 0 erreur, tests franchise 597/597.
 - Prochaine étape : phase 2b (réseau, relances, documents, messages, marketing, mandat/finance, titres, bandeau de restriction).
+
+## 2026-12-07 — Franchise refonte V2, phase 2b
+
+- Statut et action : réseau, relances, documents, finance (tests page-goals 598/598 franchise).
+- Gates : typecheck OK, lint 0 erreur.
+- Reste : bandeau de restriction (statut de mandat non exposé), titres = menu, messages, marketing, contrôle visuel FR/AR.

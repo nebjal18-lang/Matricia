@@ -46,9 +46,9 @@ export function libraryPageGoal(page: LibraryGoalPage, workspace: Pick<Franchise
   }
 }
 
-export type SpaceGoalPage = "requests" | "followups" | "quality" | "documents" | "messages";
+export type SpaceGoalPage = "requests" | "followups" | "quality" | "documents" | "messages" | "network" | "finance";
 
-export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoardData, "requests" | "followups" | "quality" | "documents" | "renewals" | "messages" | "unavailableSections">, locale: Locale, query: string): PageGoal | null {
+export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoardData, "requests" | "followups" | "quality" | "documents" | "renewals" | "messages" | "unavailableSections" | "providerDossiers" | "finance">, locale: Locale, query: string): PageGoal | null {
   const ar = locale === "ar";
   const t = (fr: string, arText: string) => (ar ? arText : fr);
   const base = `/${locale}/franchise`;
@@ -70,6 +70,16 @@ export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoa
     case "documents": {
       const expiring = board.renewals.length;
       return { status: t(`${board.documents.length} document(s) · ${expiring} à renouveler`, `${board.documents.length} وثيقة · ${expiring} للتجديد`) };
+    }
+    case "network":
+      if (unavailable.has("OPERATIONS")) return null;
+      return {
+        status: board.providerDossiers.length === 0 ? t("Aucun sous-traitant dans votre réseau.", "لا يوجد متعاملون في شبكتكم.") : t(`${board.providerDossiers.length} sous-traitant(s) dans votre réseau`, `${board.providerDossiers.length} متعامل في شبكتكم`),
+        nextAction: { href: `${base}/fournisseurs/inviter${query}`, label: t("Inviter un sous-traitant", "دعوة متعامل") },
+      };
+    case "finance": {
+      const statements = board.finance.filter((row) => row.kind === "statement").length;
+      return { status: statements === 0 ? t("Aucun relevé émis : le premier suit la première clôture.", "لا يوجد كشف صادر: يصدر الأول بعد أول إقفال.") : t(`${statements} relevé(s) émis`, `${statements} كشف صادر`) };
     }
     case "messages":
       return { status: board.messages.length === 0 ? t("Aucune conversation.", "لا توجد محادثات.") : t(`${board.messages.length} conversation(s)`, `${board.messages.length} محادثة`) };

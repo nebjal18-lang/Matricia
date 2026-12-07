@@ -1,4 +1,5 @@
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -24,7 +25,7 @@ export default async function FranchiseFollowupsPage({ params, searchParams }: {
   const mandateName = franchiseMandateName(library);
   const board=await loadFranchiseSpaceFromLibrary({locale,query:space.selectedQuery,result:library});
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="followups" title={c.folTitle} lead={c.folLead} kicker={c.kicker} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="followups" {...(spacePageGoal("followups", board, locale, space.selectedQuery) ?? {})} title={c.folTitle} lead={c.folLead} kicker={c.kicker} mandateName={mandateName}>
       <FollowupsBoard locale={locale} query={space.selectedQuery} mandateName={mandateName} board={board} />
       <details id="relances" className="client-ops" open>
         <summary>{c.opsFollow}</summary>

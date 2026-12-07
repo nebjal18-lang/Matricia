@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
@@ -17,7 +18,7 @@ export default async function FranchiseDocumentsPage({ params, searchParams }: {
   const board = result.status === "success" ? await loadFranchiseSpaceFromLibrary({ locale, query: space.selectedQuery, result }) : undefined;
   const view = query.vue === "verifier" ? "verifier" : null;
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={s.docsTitleRich} lead={s.docsLeadRich} kicker={c.scope} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" {...((board ? spacePageGoal("documents", board, locale, space.selectedQuery) : null) ?? {})} title={s.docsTitleRich} lead={s.docsLeadRich} kicker={c.scope} mandateName={mandateName}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/documents`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/documents${space.selectedQuery}`} />
