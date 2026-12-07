@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { libraryPageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { notFound } from "next/navigation";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -14,7 +15,7 @@ export default async function FranchiseServicesPage({ params, searchParams }: { 
   const { space, result } = await requireFranchiseLibrary({ returnPath: `/${locale}/franchise/services`, returnQuery: query, locale, organizationId: query.organizationId, franchiseId:query.franchiseId,catalog:{kind:"SERVICE",page:query.page,search:query.q,status:query.status,categoryId:query.category,language:query.language,completeness:query.completeness,validation:query.validation,objectId:query.serviceId} });
   const c = libraryCopy(locale);
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="services" title={c.servicesTitle} lead={c.servicesLead} kicker={c.scope} mandateName={result.status === "success" ? result.workspace.mandate.libraryName : null} actions={result.status === "success" ? <FranchiseSecurityPanel locale={locale} /> : null}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="services" {...(result.status === "success" ? libraryPageGoal("services", result.workspace, locale, space.selectedQuery) : {})} title={c.servicesTitle} lead={c.servicesLead} kicker={c.scope} mandateName={result.status === "success" ? result.workspace.mandate.libraryName : null} actions={result.status === "success" ? <FranchiseSecurityPanel locale={locale} /> : null}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/services`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/services${space.selectedQuery}`} />

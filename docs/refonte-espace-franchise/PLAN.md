@@ -99,4 +99,5 @@ Assistants restants (lots 2 à 5 suspendus) : service, règle, import CSV (valid
 |---|---|---|
 | 0 Cadrage | **Validé par l’utilisateur le 2026-12-07** (« Oui, valide ») : fiches objectif, socle, comptes démo, logiques ouvertes. Non couverts : maquette 0.3 (validation à l’écran à obtenir) et décisions DR-005 à DR-009, toujours ouvertes | 8bfefa99 |
 | 1 Socle | Fait : bandeau Objectif · Où vous en êtes · Prochaine action dans le shell (objectif pour les 17 pages), composants état vide et « Comment ça marche ? » ; accueil branché (statut + tâche la plus urgente). Restent pour la phase 2 : statut et action des autres pages, titres = menu, bandeau de restriction du mandat | phase 1 |
-| 2 à 5 | Non commencées (lots 0–1 antérieurs : `127e35e9`, `0b9bfcbc`) | — |
+| 2 Pages (1re passe) | « Où vous en êtes » + action calculés (page-goals.ts) : bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; statut masqué si la source est indisponible ; doublon d’action de l’accueil retiré. Restent : réseau, relances, documents, messages, marketing, mandat/finance, titres = menu, bandeau de restriction, contrôle à l’écran | phase 2a |
+| 3 à 5 | Non commencées (lots 0–1 antérieurs : `127e35e9`, `0b9bfcbc`) | — |

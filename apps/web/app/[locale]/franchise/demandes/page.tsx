@@ -1,4 +1,5 @@
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { notFound } from "next/navigation";
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { FranchiseRequestsBoard } from "@/modules/franchise/screens/spaces/boards";
@@ -15,7 +16,7 @@ export default async function FranchiseRequestsPage({ params, searchParams }: { 
   const mandateName = franchiseMandateName(result);
   const board = await loadFranchiseSpaceFromLibrary({ locale, query: space.selectedQuery, result });
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="requests" title={c.reqTitle} lead={c.reqLead} kicker={c.kicker} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="requests" {...(spacePageGoal("requests", board, locale, space.selectedQuery) ?? {})} title={c.reqTitle} lead={c.reqLead} kicker={c.kicker} mandateName={mandateName}>
       <FranchiseRequestsBoard locale={locale} query={space.selectedQuery} mandateName={mandateName} board={board} search={query.q} stageFilter={query.stage} ownerFilter={query.owner} page={query.page} />
     </FranchiseAppShell>
   );

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { libraryPageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
@@ -12,7 +13,7 @@ export default async function FranchiseLibraryPage({ params, searchParams }: { p
   const { space, result } = await requireFranchiseLibrary({ returnPath: `/${locale}/franchise/bibliotheque`, returnQuery: query, locale, organizationId: query.organizationId, franchiseId:query.franchiseId });
   const c = libraryCopy(locale);
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="library" title={c.libraryTitle} lead={c.libraryLead} kicker={c.scope} mandateName={result.status === "success" ? result.workspace.mandate.libraryName : null}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="library" {...(result.status === "success" ? libraryPageGoal("library", result.workspace, locale, space.selectedQuery) : {})} title={c.libraryTitle} lead={c.libraryLead} kicker={c.scope} mandateName={result.status === "success" ? result.workspace.mandate.libraryName : null}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/bibliotheque`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/bibliotheque${space.selectedQuery}`} />

@@ -31,10 +31,8 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
     : model.priorities.length > 0
       ? (ar ? `مهام ذات أولوية: ${model.priorities.length}` : `Tâches prioritaires : ${model.priorities.length}`)
       : (ar ? "لا شيء عاجل اليوم." : "Rien d'urgent aujourd'hui.");
-  const first = model?.priorities[0];
-  const homeAction = first ? { href: first.action.href, label: first.action.label } : undefined;
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="home" title={c.homeTitle} lead={c.homeLead} kicker={c.scope} sceneHero mandateName={mandateReady ? result.workspace.mandate.libraryName : null} mandateReady={mandateReady} status={homeStatus} nextAction={homeAction}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="home" title={c.homeTitle} lead={c.homeLead} kicker={c.scope} sceneHero mandateName={mandateReady ? result.workspace.mandate.libraryName : null} mandateReady={mandateReady} status={homeStatus}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/accueil`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/accueil${space.selectedQuery}`} organizationName={organizationName} />
