@@ -105,7 +105,7 @@ Assistants restants (lots 2 à 5 suspendus) : service, règle, import CSV (valid
 
 ## Contrôle visuel du 2026-12-07
 
-Serveur local sur le port 5177 (Supabase Docker vérifié par les garde-fous P05), compte démo « franchise active sans réseau » créé par  (identifiants dans , ignoré par Git). Dix pages vues en FR 1280 px et AR 360 px : bandeau présent partout, aucun débordement horizontal. Défauts corrigés :
+Serveur local sur le port 5177 (Supabase Docker vérifié par les garde-fous P05), compte démo « franchise active sans réseau » créé par `scripts/franchise-demo/provision-franchise-demo.mjs` (identifiants dans `scripts/franchise-demo/.auth/`, ignoré par Git). Dix pages vues en FR 1280 px et AR 360 px : bandeau présent partout, aucun débordement horizontal. Défauts corrigés :
 
 - Réseau, services, questionnaires, règles : deux boutons d’action (en-tête et bandeau) ; le bandeau ne répète plus l’action de l’en-tête.
 - Réseau : « sous-traitant » / « متعامل » au lieu de « professionnel » / « مهني » du menu ; état vide qui dit pourquoi inviter.
