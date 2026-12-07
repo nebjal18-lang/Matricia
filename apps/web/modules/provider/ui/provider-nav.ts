@@ -27,6 +27,7 @@ export type ProviderNavKey =
   | "purchases"
   | "reputation"
   | "marketing"
+  | "inviteClient"
   | "messages"
   | "modeClient"
   | "company"
@@ -67,6 +68,7 @@ const pagePath: Record<ProviderNavKey, string> = {
   purchases: "sous-traitant/mode-client",
   reputation: "sous-traitant/reputation",
   marketing: "sous-traitant/marketing",
+  inviteClient: "sous-traitant/inviter-client",
   messages: "sous-traitant/messages",
   modeClient: "sous-traitant/mode-client",
   company: "sous-traitant/entreprise",
@@ -89,6 +91,7 @@ export const providerSectionOf: Record<ProviderNavKey, ProviderSectionKey> = {
   services: "company",
   reputation: "company",
   marketing: "company",
+  inviteClient: "company",
   company: "company",
   settings: "company",
   modeClient: "company",
@@ -114,6 +117,7 @@ const labels = {
       services: "Services et disponibilité",
       documents: "Documents",
       marketing: "Marketing",
+      inviteClient: "Inviter mon client",
       certifications: "Certifications",
       identity: "Identité juridique",
       reputation: "Réputation",
@@ -141,6 +145,7 @@ const labels = {
       services: "الخدمات والتوفر",
       documents: "المستندات",
       marketing: "التسويق",
+      inviteClient: "دعوة عميلي",
       certifications: "الشهادات",
       identity: "الهوية القانونية",
       reputation: "السمعة",
@@ -204,6 +209,7 @@ export function buildProviderSectionTabs(
         { path: "sous-traitant/documents", href: p("documents"), label: t.documents },
         { path: "sous-traitant/reputation", href: p("reputation"), label: t.reputation },
         { path: "sous-traitant/marketing", href: p("marketing"), label: t.marketing },
+        { path: "sous-traitant/inviter-client", href: p("inviter-client"), label: t.inviteClient },
         { path: "sous-traitant/entreprise", href: p("entreprise"), label: t.company },
         { path: "sous-traitant/parametres", href: p("parametres"), label: t.settings },
         { path: "sous-traitant/mode-client", href: p("mode-client"), label: t.modeClient },

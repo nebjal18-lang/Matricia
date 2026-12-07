@@ -29,6 +29,7 @@ export function FinanceWorkshops({
         { href: `/${locale}/administration/finance/recompenses${q}`, label: m.linkRewards },
         { href: `/${locale}/administration/approbations-finance${q}`, label: m.linkCommissions },
         { href: `/${locale}/administration/finance/rapprochements-couts${q}`, label: financeCostProofCopy[locale].openReconciliation || m.linkCostProof },
+        { href: `/${locale}/administration/finance/regle-commission`, label: m.linkCommissionRule },
       ],
     },
     {

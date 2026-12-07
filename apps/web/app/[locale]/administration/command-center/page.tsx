@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminSearchResults } from "@/modules/admin/screens/command-center/search";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -12,8 +13,12 @@ import { CommandCenterPanel } from "@/modules/admin/screens/command-center/comma
 import { getCommandCenterMessages } from "@/modules/admin/screens/command-center/messages";
 import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
-import { adminGlobalState, buildLaunchReadiness } from "@/modules/admin/data/command-center/home-state";
+import { loadAdminWorkMetrics } from "@/modules/admin/data/command-center/work-metrics-repository";
+import { WorkMetricsPanel } from "@/modules/admin/screens/command-center/work-metrics-panel";
+import { loadAdminNetworkReadinessCounts } from "@/modules/admin/data/command-center/network-readiness-repository";
+import { adminGlobalState, buildLaunchReadiness, buildNetworkReadiness, withNetworkReadiness } from "@/modules/admin/data/command-center/home-state";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
+import { availableRoleViews, filterByRoleView, resolveRoleView, roleViewLabel } from "@/modules/admin/data/command-center/role-views";
 import { filterWorkItemsByKind, parseWorkKindFilter, workKindFilterLabel } from "@/modules/admin/data/command-center/work-kind-filter";
 import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
 import { AdminLaunchReadiness, AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
@@ -33,7 +38,7 @@ export default async function AdminCommandCenterPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string; q?: string; actionPage?: string; actionStatus?: string; type?: string }>;
+  searchParams: Promise<{ organizationId?: string; q?: string; actionPage?: string; actionStatus?: string; type?: string; vue?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -53,6 +58,11 @@ export default async function AdminCommandCenterPage({
   if (query.q?.trim()) currentParams.set("q", query.q.trim());
   if (query.actionPage) currentParams.set("actionPage", query.actionPage);
   if (query.actionStatus) currentParams.set("actionStatus", query.actionStatus);
+  const platformAccess = await loadMyPlatformAccess();
+  const roles = platformAccess.status === "ok" ? platformAccess.roles : new Set<string>();
+  const roleView = resolveRoleView(query.vue, roles);
+  const roleViews = availableRoleViews(roles);
+  if (query.vue && roleView === query.vue) currentParams.set("vue", roleView);
   const kindFilter = parseWorkKindFilter(query.type);
   if (kindFilter) currentParams.set("type", kindFilter);
   const currentQuery = currentParams.size ? `?${currentParams.toString()}` : "";
@@ -60,12 +70,23 @@ export default async function AdminCommandCenterPage({
   const keyCount = result.status === "success" ? result.dashboard.workItems.length * 2 + result.dashboard.actions.length + 1 : 1;
   const enrichment = supervision.status === "success" ? supervision.value.work_enrichment : {};
   const nowIso = new Date().toISOString();
-  const globalState = result.status === "success" ? adminGlobalState(summarizeAdminWork(result.dashboard.workItems, nowIso)) : null;
-  const platformAccess = await loadMyPlatformAccess();
+  const workMetrics = result.status === "success" ? await loadAdminWorkMetrics(nowIso) : null;
+  const visibleItems = result.status === "success" ? filterByRoleView(result.dashboard.workItems, roleView) : [];
+  const globalState = result.status === "success" ? adminGlobalState(summarizeAdminWork(visibleItems, nowIso)) : null;
+  const viewHref = (view: string) => {
+    const params = new URLSearchParams(space.selectedQuery.startsWith("?") ? space.selectedQuery.slice(1) : space.selectedQuery);
+    if (kindFilter) params.set("type", kindFilter);
+    params.set("vue", view);
+    return `/${locale}/administration/command-center?${params.toString()}`;
+  };
   const preparation = platformAccess.status === "ok" && platformAccess.requirementSatisfied && hasPlatformRole(platformAccess.roles, PLATFORM_ADMIN_ROLES)
     ? await loadDeliveryPreparationWorkspace(platformAccess.client, {})
     : null;
-  const readiness = preparation?.status === "success" ? buildLaunchReadiness(preparation.workspace.overview, locale, space.selectedQuery) : null;
+  const baseReadiness = preparation?.status === "success" ? buildLaunchReadiness(preparation.workspace.overview, locale, space.selectedQuery) : null;
+  const networkCounts = baseReadiness ? await loadAdminNetworkReadinessCounts() : null;
+  const readiness = baseReadiness && networkCounts
+    ? withNetworkReadiness(baseReadiness, buildNetworkReadiness(networkCounts, locale, space.selectedQuery))
+    : baseReadiness;
   const metrics = buildHubMetrics("home", supervision.status === "success" ? supervision.value : null, locale);
 
   return (
@@ -91,11 +112,21 @@ export default async function AdminCommandCenterPage({
 
       <div className="client-page admin-command-home">
         {globalState ? <AdminStateBand state={globalState} locale={locale} /> : null}
+        {roleViews.length > 1 ? (
+          <nav className="client-tabs admin-role-views mb-4" aria-label={fr ? "Vue par métier" : "العرض حسب المهنة"}>
+            {roleViews.map((view) => (
+              <Link key={view} href={viewHref(view)} data-active={view === roleView ? "true" : undefined} aria-current={view === roleView ? "page" : undefined}>
+                {roleViewLabel(view, locale)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {readiness && !kindFilter ? <AdminLaunchReadiness readiness={readiness} locale={locale} /> : null}
+        {workMetrics && !kindFilter ? <WorkMetricsPanel metrics={workMetrics.status === "success" ? workMetrics.metrics : null} truncated={workMetrics.status === "success" && workMetrics.truncated} locale={locale} /> : null}
         {kindFilter ? (
           <p className="client-card admin-kind-filter mb-4 p-4">
             {workKindFilterLabel(kindFilter, locale)}{" "}
-            <a href={`/${locale}/administration/command-center${space.selectedQuery}`}>{fr ? "Voir tous les dossiers" : "عرض كل الملفات"}</a>
+            <Link href={`/${locale}/administration/command-center${space.selectedQuery}`}>{fr ? "Voir tous les dossiers" : "عرض كل الملفات"}</Link>
           </p>
         ) : null}
         {result.status === "error" ? (
@@ -113,7 +144,7 @@ export default async function AdminCommandCenterPage({
           </section>
         ) : (
           <CommandCenterPanel
-            dashboard={kindFilter ? { ...result.dashboard, workItems: filterWorkItemsByKind(result.dashboard.workItems, kindFilter) } : result.dashboard}
+            dashboard={{ ...result.dashboard, workItems: kindFilter ? filterWorkItemsByKind(visibleItems, kindFilter) : visibleItems }}
             query={currentQuery}
             locale={locale}
             m={m}

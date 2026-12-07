@@ -1,10 +1,38 @@
+## 2026-12-06 — Cas F côté interface : « Inviter mon client »
+
+- Écran sous-traitant `/{locale}/sous-traitant/inviter-client` (FR/AR RTL, 360 px, MFA) avec suivi des invitations.
+- Courriel d'invitation envoyé par le worker via l'Event Outbox (`ProviderClientInvitationQueuedV1` → `/api/internal/outbox`, en-tête `PROVIDER_CLIENT_INVITATION`) ; lien signé HMAC, seul le hash est stocké.
+- Page d'acceptation `/{locale}/invitation-prestataire` (noindex, no-referrer) : adresse invitée, jeton, envoi effectif et invitation active vérifiés en base ; l'acceptation fige l'attribution.
+- Migration `20261206140000_provider_client_invitation_delivery_v1.sql`.
+- Preuves : pgTAP 0426 51/51 et 0427 15/15 (Docker local) ; web typecheck 0, lint 0 erreur, vitest 4761 réussis / 1 ignoré ; worker typecheck 0, 184/184.
+- Prochaine étape : validation de la règle V2 par Mme Asma, puis audit indépendant.
+
+## 2026-12-06 — Règle de commission sur les missions V2 (cas A à F, prime d'apport)
+
+Branche `claude/commission-regle-v2-69d39d` (base `feat/ux-all-pages-audit` fusionnée), commit local sans push.
+
+- Migration `20261206130000_mission_commission_rule_v2.sql` : versions de règle datées et immuables (taux 20 %, taux cas F 10 %, frais versionnés, arrondi au plus grand reste), 9 cas (A–E, F, F_FRANCHISE, PRIME, PRIME_FRANCHISE), décisions avec seconde validation (mode administrateur unique respecté), répartition par paiement confirmé (version figée à `paid_at`, idempotente, audit + Outbox), ledger à 4 lignes de somme exacte, prime d'apport unique par client (clé primaire + verrou), invitation « Inviter mon client » (`invite_provider_client_v1`, `accept_provider_client_invitation_v1`), RLS restrictive.
+- Écran `/administration/finance/regle-commission` FR/AR : version active, parts par cas, exemple calculé par la base, décisions en attente, formulaire de nouvelle version, historique.
+- Preuves : pgTAP 0426 51/51 (exécuté en transaction annulée sur le Docker local) ; typecheck 0 ; lint 0 erreur ; tests web 4752 passés (1 ignoré) ; legal-v41 12/12.
+- Reste : écran « Inviter mon client » de l'espace sous-traitant, envoi du courriel par le worker et page d'acceptation client ; validation de Mme Asma (taux, frais, date d'effet, cas F_FRANCHISE, franchise IT) ; Gold Master à mettre à jour après validation ; audit indépendant.
+- Prochaine étape : fusion par la session de coordination.
+
+## 2026-12-06 — Tableau de bord admin (plan docs/audits/ADMIN_DASHBOARD_PLAN_2026-12-05.md)
+
+Branche `claude/refonte-espace-admin-ba0a2f`, commits locaux, sans push.
+
+- Fait : menu en 7 rubriques (§22.1) ; bande d'état (§18) ; checklist « Prêt à lancer ? » (préparation + franchise active, inscriptions, acteurs vérifiés) ; fiche organisation unique ; journal d'audit ; vues Exceptions et Signalements ; écran Avoirs ; Ctrl+K ; accueil par rôle (vue métier par défaut, bascule pour les rôles globaux ; droits toujours décidés par la RLS des files) ; mesure du traitement sur 8 semaines (clos, clos en retard, durée médiane, prise en charge médiane, tendance) calculée depuis `admin_work_items` sans migration ; revue des questionnaires lisible ; formulaires experts repliés ; couleurs d'action unifiées ; pied du menu latéral.
+- Gates : typecheck 0, lint 0 erreur, web 4658 passés / 1 ignoré.
+- Vérifié à l'écran : jusqu'au lot 4 (audit admin 72/72, 0 axe). Reste à contrôler : Avoirs, 4 points, accueil par rôle, mesure, checklist réseau.
+- Décision utilisateur (2026-12-06) : support/assistance et command-center/operations restent des écrans séparés (contenus différents) ; seuls les doublons de menu ont été retirés.
+- Non fait : la checklist réseau lit les 50 organisations du tableau de supervision ; test chronométré avec un admin réel ; audit indépendant.
+
 ## 2026-12-06 — Mode administrateur unique (gouvernance des offres)
 
 - Migration `20261206090000_single_admin_bootstrap_v1.sql` : mode limité dans le temps (1 à 30 jours, motif obligatoire, AAL2 et rôle de gouvernance financière) qui autorise l’unique administrateur de la plateforme à décider ses propres propositions d’offres, de règles d’avantages et de conditions de box. Chaque auto-validation est auditée (`governance.single_admin_bootstrap.self_approval`) et émet `SingleAdminBootstrapSelfApprovalV1` dans l’Event Outbox. Le mode cesse dès qu’un second administrateur existe ; activation et fermeture sont idempotentes, auditées et publiées dans l’Outbox.
 - Écran `/administration/finance/abonnements` : panneau FR/AR « Mode administrateur unique » (état, activation confirmée, fermeture), visible des seuls administrateurs de gouvernance.
 - Preuves : pgTAP 0425 18/18 ; 0422, 0097, 0245, 0184, 0202 verts ; tests web 4678 passés (1 ignoré) ; typecheck 0 ; lint 0 erreur.
-- Migration appliquée en local uniquement. Production : application de la migration et attribution du rôle de gouvernance à décider par le responsable.
-- Prochaine étape : en production, activer le mode puis proposer et publier les offres Premium, Gold et Platinum et leurs box.
+- Production (2026-12-06) : migrations 20261204090000 à 20261206090000 appliquées et inscrites à l’historique ; compte de démonstration retiré des rôles d’administration ; offres Premium, Gold et Platinum et leurs box publiées en mode administrateur unique, mode refermé ; second administrateur de gouvernance rétabli.
 
 ## 2026-12-05 — Intégration des refontes (PR #50) et pages publiques
 
@@ -36,6 +64,23 @@ Référence : `docs/audits/CLIENT_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, priorit
 Tests : `pnpm typecheck` ✓, `pnpm lint` ✓, `pnpm test` ✓ (web 4400 passés, 1 ignoré). Nouveaux tests : `mission-alignment.test.ts`, `extras-model.test.ts`, `client-nav.test.ts`, `client-legacy-routes.test.ts`, `derived-fields.test.ts`, `status-groups.test.ts`, accueil vide (`dashboard.test.tsx`).
 
 Prochaine étape : carte métier Contrats après libération des fichiers réservés ; agrégat « montant à régler » pour l'accueil et Finances.
+
+## 2026-12-06 — Assistants franchisé, lot 0 (socle commun)
+
+- Migration `supabase/migrations/20261206120000_franchise_wizard_drafts_v1.sql` :
+  - table `franchise_wizard_drafts`, RLS forcée, lecture limitée à son propre brouillon ouvert dans une franchise accessible, aucun droit d'écriture direct ;
+  - écriture uniquement par `save_franchise_wizard_draft_v1` et `close_franchise_wizard_draft_v1` (security definer, `search_path` figé, concurrence optimiste par `row_version`) ;
+  - démarrage, abandon et fin audités dans `audit_events` ;
+  - un seul brouillon ouvert par utilisateur, franchise et type d'assistant ; expiration après 30 jours.
+- Test SQL `supabase/tests/franchise_wizard_drafts_rls.test.sql` (14 assertions) : propriétaire, autre franchise, rôle client, conflit de version. Non exécuté : aucun clone de base réservé (`DB_TEST_RESERVED_LOCAL_CLONE_REQUIRED`). Migration non appliquée à la base Docker partagée.
+- Moteur pur `apps/web/modules/franchise/data/wizard/wizard-engine.ts` :
+  - 9 assistants (questionnaire, service, règle, import, invitations client et sous-traitant, relance, activation, plan correctif), étapes et aides FR/AR ;
+  - champs requis bilingues, blocages, étape atteignable, récapitulatif final.
+- Dépôt `wizard/repository.ts`, actions serveur `screens/wizard/actions.ts`, composant `ui/wizard/wizard-shell.tsx` :
+  - progression, focus, annonce `aria-live`, aide par étape, « Enregistrer et continuer » désactivé avec son motif ;
+  - vérification finale ; envoi affiché seulement quand tout est complet ; abandon du brouillon.
+- Tests : moteur 9, composant 3. Gates : typecheck 0, lint 0 ; tests apps/web 4538 réussis, 1 échec aléatoire préexistant (`client/screens/litiges/actions.test.ts`, vert seul).
+- Suite : lot 1, assistant « Créer un questionnaire » branché sur les constructeurs existants et sur la reprise depuis l'accueil.
 
 ## 2026-12-05 — Tableau de bord franchisé piloté par le métier, actions assistées
 
@@ -2172,3 +2217,11 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Captures relues (Acteurs FR 1280, Centre de pilotage AR 360) : empreintes hexadécimales retirées des noms de dossier, « SLA » et « film » retirés en AR ; ces derniers textes n'ont pas été recapturés.
 - Non fait : revue des questionnaires (composant franchise), formulaires experts restants en fenêtre, unification des couleurs d'action, alignement du titre « Entrée dans le réseau », chevauchement du pied du menu latéral.
 - Prochaine étape : revue de code, puis commit sur demande.
+
+## 2026-12-06 — Franchise lot 1 : assistant « Créer un questionnaire »
+
+- Assistant guidé par défaut sur `/franchise/questionnaires/nouveau` (identité FR/AR, section, sensibilité, relecture) ; `?mode=expert` conserve le formulaire complet.
+- Soumission serveur : règles re-vérifiées, appel de la commande gouvernée `createQuestionnaireAction` (autorisation, idempotence, audit inchangés), brouillon fermé en COMPLETED.
+- Accueil : priorité « Reprendre : … » pour tout brouillon d’assistant ouvert.
+- Gates : typecheck OK, lint OK (0 erreur), tests web 4733 passés / 1 ignoré.
+- Prochaine étape : lot 2 (assistants service, règle, import CSV, correction des retours).

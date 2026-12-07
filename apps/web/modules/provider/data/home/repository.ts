@@ -1,5 +1,7 @@
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import {interventionModeLabel} from "@/modules/provider/data/qualification/intervention-modes";
+import { countDocumentExpiry, type ProviderAdviceInput } from "./advice";
+import { loadProviderGlobalAvailability } from "@/modules/provider/data/availability/repository";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
 import { loadProviderQuotes } from "@/modules/provider/data/quotes/repository";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
@@ -37,6 +39,8 @@ export type ProviderHomeSnapshot =
       qualification?: ProviderQualificationProgress | null;
       /** Amount owed to Matricia; null when billing is unavailable. */
       matriciaBalance?: MatriciaBalance | null;
+      /** Facts feeding the contextual advice block; fields are null when their source is unreadable. */
+      advice?: ProviderAdviceInput;
     }
   | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "NO_PROVIDER_ORGANIZATION"; counts: ProviderHomeCounts; blockers: ProviderBlocker[] };
 
@@ -77,12 +81,13 @@ export async function loadProviderHomeSnapshot(input: {
       }
     };
 
-    const [quotes, qualification, missions, billing, reputation] = await Promise.all([
+    const [quotes, qualification, missions, billing, reputation, globalAvailability] = await Promise.all([
       loadProviderQuotes(input.organizationId ?? undefined, { mode: "consultations", tab: "answer", page: 1 }),
       loadProviderDashboard(input.organizationId ?? undefined),
       loadProviderMissions(input.locale, input.organizationId ?? undefined),
       withSoftBudget(loadProviderBilling(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
       withSoftBudget(loadProviderReputation(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
+      withSoftBudget(loadProviderGlobalAvailability(input.organizationId), null, 800),
     ]);
 
     if (quotes.status === "error" && quotes.reason === "UNAUTHENTICATED") {
@@ -183,7 +188,8 @@ export async function loadProviderHomeSnapshot(input: {
       : [];
     const capacityServices = qualOk ? qualification.dashboard.services : [];
     const capacity = {
-      status: qualOk ? capacitySummaryStatus(capacityServices) : "UNAVAILABLE",
+      // The organization-wide declaration drives matching; per-service capacity is the fallback summary.
+      status: globalAvailability ?? (qualOk ? capacitySummaryStatus(capacityServices) : "UNAVAILABLE"),
       modalities:qualOk?qualification.dashboard.interventionModes?.map(mode=>interventionModeLabel(mode,input.locale)).join(" · ")||"—":"—",
       domains: [...new Set(capacityServices.map((service) => input.locale === "ar" ? service.libraryLabel.ar : service.libraryLabel.fr))].filter(Boolean).join(" · ") || "—",
       zones: qualOk ? qualification.dashboard.regionCodes?.map((code) => moroccoRegionLabel(code, input.locale)).join(" · ") || "—" : "—",
@@ -214,9 +220,20 @@ export async function loadProviderHomeSnapshot(input: {
       : null;
     const matriciaBalance = billingOk ? summarizeMatriciaBalance(billing.dashboard.invoices, casablancaDate(input.now)) : null;
 
+    const expiry = qualOk ? countDocumentExpiry(qualification.dashboard.documents, casablancaDate(input.now)) : null;
+    const advice: ProviderAdviceInput = {
+      regionCount: qualOk && Array.isArray(qualification.dashboard.regionCodes) ? qualification.dashboard.regionCodes.length : null,
+      documentsExpired: expiry ? expiry.expired : null,
+      documentsExpiringSoon: expiry ? expiry.expiringSoon : null,
+      capacityStatus: capacity.status,
+      consultationsDue: safeCounts.consultationsDue,
+      matriciaOverdue: matriciaBalance ? matriciaBalance.overdue : null,
+    };
+
     return {
       status: "success",
       stage,
+      advice,
       qualification: qualificationProgress,
       matriciaBalance,
       profileComplete,

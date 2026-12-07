@@ -14,6 +14,8 @@
 
 Le bénéfice IT et les bases 50/25/25 restent des ledgers franchise distincts. Hatim conserve 50 % du bénéfice distribuable IT.
 
+**Commission sur les missions (2026-12-06) :** la règle V2 (`PROPOSITION_REGLE_COMMISSION_MISSIONS_V2.md`, mise en œuvre dans `REGLE_COMMISSION_MISSIONS_V2_IMPLEMENTATION.md`) remplace le partage 50/25/25 pour la commission des missions. Le pot Core + droits d'entrée ci-dessous est inchangé.
+
 ## B — Pot Core + droits d’entrée (nouveau, distinct)
 
 **Entrent dans le pot (HT acquis, définitifs) :**

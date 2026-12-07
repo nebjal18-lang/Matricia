@@ -12,6 +12,7 @@ describe("provider section tabs", () => {
       "sous-traitant/documents",
       "sous-traitant/reputation",
       "sous-traitant/marketing",
+      "sous-traitant/inviter-client",
       "sous-traitant/entreprise",
       "sous-traitant/parametres",
       "sous-traitant/mode-client",

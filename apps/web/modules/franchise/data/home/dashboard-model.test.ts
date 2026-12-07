@@ -200,6 +200,20 @@ describe("buildFranchiseDashboardModel — finance", () => {
   });
 });
 
+describe("buildFranchiseDashboardModel — assistant drafts", () => {
+  it("offers to resume an open assistant draft at its current step", () => {
+    const model = build({ drafts: [{ kind: "QUESTIONNAIRE", stepIndex: 1, payload: { titleFr: "Diagnostic", titleAr: "تشخيص", descriptionFr: "Évaluer vos pratiques.", descriptionAr: "تقييم ممارساتكم الحالية." } }] });
+    const resume = model.priorities.find((item) => item.key === "draft-QUESTIONNAIRE");
+    expect(resume).toMatchObject({ title: "Reprendre : Créer un questionnaire", detail: "Brouillon enregistré, étape 2 sur 4 (« Première partie »)." });
+    expect(resume?.action.href).toBe("/fr/franchise/questionnaires/nouveau?franchiseId=f");
+  });
+
+  it("ignores drafts of assistants without their own page", () => {
+    const model = build({ drafts: [{ kind: "FOLLOWUP", stepIndex: 0, payload: {} }] });
+    expect(model.priorities.some((item) => item.key.startsWith("draft-"))).toBe(false);
+  });
+});
+
 describe("buildFranchiseDashboardModel — Arabic", () => {
   it("translates priorities and guides", () => {
     const model = build({ locale: "ar" });

@@ -9,11 +9,13 @@ const mocks = vi.hoisted(() => ({
   clientIssued: vi.fn(),
   paymentDispatch:vi.fn(),
   networkInvitation: vi.fn(),
+  providerClientInvitation: vi.fn(),
   signatureDispatch: vi.fn(),
 }));
 
 vi.mock("@/modules/shared/lib/finance-cost-proofs/scan-consumer", () => ({ scanOneFinanceCostDocument: mocks.financeScan }));
 vi.mock("@/modules/franchise/data/network/invitation-consumer", () => ({ consumeFranchiseNetworkInvitation: mocks.networkInvitation }));
+vi.mock("@/modules/provider/data/client-invitations/consumer", () => ({ consumeProviderClientInvitation: mocks.providerClientInvitation }));
 vi.mock("@/modules/shared/lib/payment-dispatch/consumer",()=>({consumeVerifiedPaymentInbox:mocks.paymentDispatch}));
 vi.mock("@/modules/shared/lib/signature-runtime/yousign",()=>({consumeGovernedSignatureEnvelope:mocks.signatureDispatch}));
 vi.mock("@/modules/client/data/billing/issued-consumer", () => ({ consumeClientCommercialDocumentIssued: mocks.clientIssued }));
@@ -76,6 +78,17 @@ describe("internal outbox receiver", () => {
     expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("FRANCHISE_NETWORK_INVITATION");
     expect(mocks.networkInvitation).toHaveBeenCalledWith("42", envelope.aggregateId);
     mocks.networkInvitation.mockResolvedValue({ ok: false, code: "EMAIL_PROVIDER_503" });
+    const failed = await POST(request(event)); expect(failed.status).toBe(503); expect(failed.headers.get("x-matricia-outbox-consumer")).toBeNull();
+    const mismatch = await POST(request({ ...event, aggregateId: "11111111-1111-4111-8111-111111111111" })); expect(mismatch.status).toBe(400);
+  });
+
+  it("routes provider client invitations to their own consumer", async () => {
+    mocks.providerClientInvitation.mockReset().mockResolvedValue({ ok: true, code: "PROVIDER_CLIENT_INVITATION_SENT" });
+    const event = { ...envelope, eventType: "ProviderClientInvitationQueuedV1", payload: { invitation_id: envelope.aggregateId } };
+    const response = await POST(request(event));
+    expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("PROVIDER_CLIENT_INVITATION");
+    expect(mocks.providerClientInvitation).toHaveBeenCalledWith("42", envelope.aggregateId);
+    mocks.providerClientInvitation.mockResolvedValue({ ok: false, code: "EMAIL_PROVIDER_503" });
     const failed = await POST(request(event)); expect(failed.status).toBe(503); expect(failed.headers.get("x-matricia-outbox-consumer")).toBeNull();
     const mismatch = await POST(request({ ...event, aggregateId: "11111111-1111-4111-8111-111111111111" })); expect(mismatch.status).toBe(400);
   });

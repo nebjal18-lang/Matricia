@@ -3,6 +3,7 @@ import { franchiseeAllocation, type FranchiseDashboard } from "@/modules/franchi
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { FranchiseCorrectivePlan } from "@/modules/franchise/data/quality/repository";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { evaluateWizard, WIZARD_ROUTES, type WizardKind, type WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
 
 /**
  * Franchise home dashboard, computed on the server from sources the caller is
@@ -96,6 +97,8 @@ export type FranchiseDashboardInput = {
   crm: FranchiseCrmDashboard | null;
   governance: FranchiseDashboard | null;
   plans: FranchiseCorrectivePlan[] | null;
+  /** Open assistant drafts of the signed-in user (resume them from « À faire maintenant »). */
+  drafts?: Array<{ kind: WizardKind; stepIndex: number; payload: WizardPayload }>;
 };
 
 const STALE_INVITATION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -409,6 +412,24 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
 
   // ---------- Priorities (« À faire maintenant ») ----------
   const priorities: DashboardPriority[] = [];
+  for (const draft of input.drafts ?? []) {
+    const route = WIZARD_ROUTES[draft.kind];
+    if (!route) continue;
+    const evaluation = evaluateWizard(draft.kind, draft.payload, draft.stepIndex, locale);
+    const stepLabel = t(`étape ${evaluation.current + 1} sur ${evaluation.steps.length}`, `الخطوة ${evaluation.current + 1} من ${evaluation.steps.length}`);
+    priorities.push({
+      key: `draft-${draft.kind}`,
+      tone: "action",
+      title: t(`Reprendre : ${evaluation.title}`, `استئناف: ${evaluation.title}`),
+      detail: t(`Brouillon enregistré, ${stepLabel} (« ${evaluation.steps[evaluation.current]!.title} »).`, `مسودة محفوظة، ${stepLabel} («${evaluation.steps[evaluation.current]!.title}»).`),
+      action: {
+        label: t("Reprendre", "استئناف"),
+        href: `${base}/${route}${query}`,
+        help: t("Vous reprenez exactement là où vous vous êtes arrêté ; rien n'a été envoyé.", "تستأنفون من حيث توقفتم بالضبط؛ لم يُرسل أي شيء."),
+        steps: evaluation.steps.map((step) => step.title),
+      },
+    });
+  }
   for (const step of steps) {
     if (!step.done && step.action) priorities.push({ key: `activation-${step.key}`, tone: "critical", title: step.title, detail: step.detail, action: step.action });
   }
