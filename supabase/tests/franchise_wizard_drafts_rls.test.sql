@@ -1,6 +1,6 @@
 begin;
 set local search_path=public,extensions;
-select plan(14);
+select plan(15);
 -- pgTAP lives in the extensions schema; the role switches below must still reach it (rolled back).
 grant usage on schema extensions to authenticated;
 
@@ -54,7 +54,7 @@ select set_config('request.jwt.claim.role','authenticated',true);
 create temp table p84w on commit drop as select public.save_franchise_wizard_draft_v1('d8400000-0000-4000-8000-000000000001','QUESTIONNAIRE',1,'{"serviceId":"s1"}'::jsonb,null) as r;
 select is((select (r->>'row_version')::int from p84w),1,'ALLOW: owner creates a draft');
 select is((select (public.save_franchise_wizard_draft_v1('d8400000-0000-4000-8000-000000000001','QUESTIONNAIRE',2,'{"serviceId":"s1","title":"Audit"}'::jsonb,1)->>'row_version')::int),2,'ALLOW: owner saves the next step');
-select throws_ok($$select public.save_franchise_wizard_draft_v1('d8400000-0000-4000-8000-000000000001','QUESTIONNAIRE',3,'{}'::jsonb,1)$$,'40001',null,'DENY: stale row version is a conflict');
+select throws_ok($$select public.save_franchise_wizard_draft_v1('d8400000-0000-4000-8000-000000000001','QUESTIONNAIRE',3,'{}'::jsonb,1)$$,'PT409',null,'DENY: stale row version is a conflict');
 select is((select count(*)::int from public.franchise_wizard_drafts),1,'owner reads exactly their own open draft');
 select throws_ok($$select public.save_franchise_wizard_draft_v1('d8400000-0000-4000-8000-000000000002','QUESTIONNAIRE',0,'{}'::jsonb,null)$$,'42501',null,'DENY: owner cannot write in another franchise');
 
@@ -70,5 +70,10 @@ select set_config('request.jwt.claim.sub','a8400000-0000-4000-8000-000000000001'
 select is((select public.close_franchise_wizard_draft_v1((select (r->>'id')::uuid from p84w),2,'DISCARDED')->>'status'),'DISCARDED','ALLOW: owner discards the draft');
 select is((select count(*)::int from public.franchise_wizard_drafts),0,'a closed draft is no longer readable');
 reset role;
+reset role;
+select ok(
+  (select bool_and(pg_get_functiondef(p.oid) like '%PT409%' and pg_get_functiondef(p.oid) not like '%40001%') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('save_franchise_wizard_draft_v1','close_franchise_wizard_draft_v1')),
+  'les conflits de brouillon lèvent PT409, jamais 40001'
+);
 select * from finish();
 rollback;

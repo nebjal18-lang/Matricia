@@ -27,7 +27,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
 function mapError(error: { code?: string; message?: string }): WizardActionState {
   if (error.code === "42501" || /DENIED/u.test(error.message ?? "")) return { status: "error", reason: "FORBIDDEN" };
-  if (error.code === "40001" || /CONFLICT/u.test(error.message ?? "")) return { status: "error", reason: "CONFLICT" };
+  if (/CONFLICT/u.test(error.message ?? "")) return { status: "error", reason: "CONFLICT" };
   if (error.code === "22023") return { status: "error", reason: "VALIDATION" };
   return { status: "error", reason: "FAILED" };
 }
