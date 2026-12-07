@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import { evaluatePrediagnostic, PrediagnosticInputError } from "./engine";
+import { rulesV1 } from "./fixtures";
+import { NONE, UNKNOWN, domainIds, type Answer, type EvaluationResult, type PrediagnosticState } from "./types";
+
+const base = (domain: PrediagnosticState["domain"], answers: Answer[] = [], sector = "COMM", size = "PE"): PrediagnosticState => ({ domain, sector, size, answers });
+const evaluate = (state: PrediagnosticState) => evaluatePrediagnostic(rulesV1, state);
+const a = (question: string, option: string): Answer => ({ question, option });
+
+/** Plays a whole path: `picks` answers known questions, any other question gets `fallback`. */
+function play(state: PrediagnosticState, picks: Record<string, string>, fallback: string = NONE) {
+  const answers = [...state.answers];
+  for (let guard = 0; guard < 40; guard++) {
+    const step = evaluate({ ...state, answers });
+    if (step.kind !== "question") return { step, answers };
+    answers.push(a(step.question.id, picks[step.question.id] ?? fallback));
+  }
+  throw new Error("no end");
+}
+const resultOf = (step: EvaluationResult) => {
+  if (step.kind !== "result") throw new Error(`expected a result, got ${step.kind}`);
+  return step;
+};
+const questionOf = (step: EvaluationResult) => {
+  if (step.kind !== "question") throw new Error(`expected a question, got ${step.kind}`);
+  return step.question;
+};
+
+describe("prediagnostic engine — questions", () => {
+  it("starts the finance funnel with the bookkeeping situation, in FR and AR, with the two fixed answers", () => {
+    const question = questionOf(evaluate(base("finance")));
+    expect(question.id).toBe("ACC-S1");
+    expect(question.fr).toBe("Où en est votre comptabilité aujourd'hui ?");
+    expect(question.ar).toBe("أين وصلت محاسبتكم اليوم؟");
+    expect(question.options.map((option) => option.id)).toEqual(["a", "b", "c", "d", "e", NONE, UNKNOWN]);
+    expect(question.options.at(-2)).toMatchObject({ fr: "Aucune de ces situations" });
+  });
+
+  it("answers « none » with new situations of the same category, then closes it", () => {
+    expect(questionOf(evaluate(base("finance", [a("ACC-S1", NONE)]))).id).toBe("ACC-R1");
+    const after = questionOf(evaluate(base("finance", [a("ACC-S1", NONE), a("ACC-R1", NONE)])));
+    expect(after.id).not.toMatch(/^ACC-[RC]1$/);
+  });
+
+  it("answers « I don't know » with simple facts, and keeps the topic to verify when still unknown", () => {
+    expect(questionOf(evaluate(base("finance", [a("ACC-S1", UNKNOWN)]))).id).toBe("ACC-C1");
+    const { step } = play(base("finance", [a("ACC-S1", UNKNOWN), a("ACC-C1", UNKNOWN)]), {});
+    expect(resultOf(step).toVerify).toContainEqual({ question: "ACC-S1" });
+  });
+
+  it("routes a two-library domain with its routing question", () => {
+    expect(questionOf(evaluate(base("customers"))).id).toBe("CLI-A1");
+    expect(questionOf(evaluate(base("customers", [a("CLI-A1", "c")]))).id).toBe("COM-S1");
+    expect(questionOf(evaluate(base("customers", [a("CLI-A1", "a")]))).id).toBe("SALES-S2");
+    expect(questionOf(evaluate(base("operations", [a("OPS-A1", "d")]))).id).toBe("BTP-S1");
+  });
+
+  it("asks the question that best separates the leading services", () => {
+    // A bank asking for clean statements points to financing: the financing question jumps ahead of the default order.
+    expect(rulesV1.domains[0]?.orders.DEFAULT?.[1]).toBe("ACC-S3");
+    expect(questionOf(evaluate(base("finance", [a("ACC-S1", "e")]))).id).toBe("ACC-S5");
+  });
+
+  it("deepens when two close services are tied", () => {
+    const question = questionOf(evaluate(base("team", [a("HR-S1", "a"), a("HR-S2", "a"), a("HR-S3", "e"), a("HR-S4", "e")])));
+    expect(question.id).toBe("HR-P1");
+  });
+
+  it("deepens after an answer that calls for it", () => {
+    expect(questionOf(evaluate(base("operations", [a("OPS-A1", "d"), a("BTP-S1", "e")]))).id).toBe("BTP-P1");
+  });
+
+  it("adapts to the context: hidden options, excluded services and reduced domains", () => {
+    const fine = [a("ACC-S1", "a"), a("ACC-S3", "a"), a("ACC-S2", "a"), a("ACC-S4", "a"), a("ACC-S5", "a")];
+    const trade = questionOf(evaluate(base("finance", fine, "COMM", "PE")));
+    expect(trade.id).toBe("ACC-S6");
+    expect(trade.options.map((option) => option.id)).toEqual(["a", "b", "c", "d", "e", NONE, UNKNOWN]);
+    const services = questionOf(evaluate(base("finance", fine, "SERV", "PE")));
+    expect(services.id).toBe("ACC-S6");
+    expect(services.options.map((option) => option.id)).toEqual(["a", "b", "c", NONE, UNKNOWN]);
+
+    const food = play(base("quality", [], "SERV", "PE"), {}, NONE);
+    expect(food.answers.map((answer) => answer.question)).not.toContain("QHSE-S5");
+
+    const solo = play(base("team", [], "SERV", "SOLO"), {}, NONE);
+    expect(solo.answers[0]?.question).toBe("HR-S2");
+    expect(solo.answers.map((answer) => answer.question)).not.toContain("HR-S3");
+  });
+});
+
+describe("prediagnostic engine — results", () => {
+  it("finds the cause before its symptom, with the evidence that revealed each need", () => {
+    const result = resultOf(evaluate(base("finance", [
+      a("ACC-S1", "b"), a("ACC-S2", "e"), a("ACC-S3", "a"), a("ACC-S4", "a"), a("ACC-S5", "a"), a("ACC-S6", "a"),
+    ])));
+    const services = result.needs.map((need) => need.service);
+    expect(services.indexOf("ACC-CLEANUP")).toBeLessThan(services.indexOf("ACC-TAX-REVIEW"));
+    expect(result.needs.find((need) => need.service === "ACC-TAX-REVIEW")?.relatedTo).toBe("ACC-CLEANUP");
+    expect(result.needs[0]).toMatchObject({ service: "ACC-CLEANUP", level: "NET", evidence: [a("ACC-S1", "b")] });
+  });
+
+  it("puts an urgent need first", () => {
+    const result = resultOf(evaluate(base("finance", [
+      a("ACC-S1", "b"), a("ACC-S2", "c"), a("ACC-S3", "a"), a("ACC-S4", "a"), a("ACC-S5", "a"), a("ACC-S6", "a"),
+    ])));
+    expect(result.needs[0]).toMatchObject({ service: "ACC-TAX-AUDIT", urgent: true });
+    expect(result.needs.length).toBeLessThanOrEqual(3);
+  });
+
+  it("stops once a need is clear and enough questions were asked", () => {
+    const { step, answers } = play(base("digital"), { "IT-S1": "c", "IT-S2": "a", "IT-S3": NONE, "IT-R3": NONE, "IT-S4": "a" });
+    const result = resultOf(step);
+    expect(answers.length).toBeLessThanOrEqual(rulesV1.thresholds.maxQuestions);
+    expect(result.needs[0]).toMatchObject({ service: "IT-SOC-MDR", level: "NET", urgent: true });
+  });
+
+  it("proposes the related need of another domain", () => {
+    const { step } = play(base("quality", [], "IND", "PE"), { "QHSE-S4": "b" }, NONE);
+    expect(resultOf(step).related).toContainEqual({ service: "INS-WORK-ACC", because: a("QHSE-S4", "b") });
+  });
+
+  it("returns no need when nothing is detected", () => {
+    const { step } = play(base("finance"), {}, NONE);
+    expect(resultOf(step).needs).toEqual([]);
+  });
+});
+
+describe("prediagnostic engine — general check-up", () => {
+  it("asks one question per domain in the sector order and finds a domain", () => {
+    expect(questionOf(evaluate(base("general"))).id).toBe("G-CLI");
+    expect(questionOf(evaluate(base("general", [], "IND"))).id).toBe("G-QUA");
+    const found = evaluate(base("general", [a("G-CLI", "b")]));
+    expect(found).toMatchObject({ kind: "domain_found", domain: "customers", start: "COM", points: 3 });
+  });
+
+  it("continues when the visitor declines the proposed domain, and ends on the best two domains to verify", () => {
+    const declined = { ...base("general", [a("G-CLI", "b")]), declinedDomains: ["customers" as const] };
+    expect(questionOf(evaluate(declined)).id).toBe("G-ACC");
+    const { step } = play(base("general"), { "G-CLI": UNKNOWN, "G-ACC": UNKNOWN }, NONE);
+    const result = resultOf(step);
+    expect(result.needs).toEqual([]);
+    expect(result.otherDomains.map((entry) => entry.domain)).toEqual(["customers", "finance"]);
+  });
+
+  it("carries the general answers into the domain: start, hints and question count", () => {
+    const state: PrediagnosticState = { ...base("customers"), generalAnswers: [a("G-CLI", "b")], start: "COM" };
+    const step = evaluate(state);
+    expect(step).toMatchObject({ kind: "question", asked: 1 });
+    expect(questionOf(step).id).toBe("COM-S1");
+  });
+});
+
+describe("prediagnostic engine — safety", () => {
+  it("rejects a tampered state", () => {
+    expect(() => evaluate(base("finance", [a("ACC-S1", "z")]))).toThrow(PrediagnosticInputError);
+    expect(() => evaluate(base("finance", [a("IT-S1", "a")]))).toThrow(PrediagnosticInputError);
+    expect(() => evaluate(base("finance", [a("ACC-S1", "a"), a("ACC-S1", "b")]))).toThrow(PrediagnosticInputError);
+    expect(() => evaluate(base("finance", [], "MARS"))).toThrow(PrediagnosticInputError);
+    expect(() => evaluate({ ...base("finance"), domain: "astrology" as never })).toThrow(PrediagnosticInputError);
+  });
+
+  it("always ends within the question limit, whatever the answers, context and domain", () => {
+    let seed = 42;
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (const domain of [...domainIds, "general" as const]) {
+      for (const sector of rulesV1.sectors.map((entry) => entry.code)) {
+        for (const size of rulesV1.sizes.map((entry) => entry.code)) {
+          for (let run = 0; run < 3; run++) {
+            const answers: Answer[] = [];
+            let step = evaluate(base(domain, answers, sector, size));
+            while (step.kind === "question") {
+              const options = step.question.options;
+              answers.push(a(step.question.id, options[Math.floor(random() * options.length)]!.id));
+              step = evaluate(base(domain, answers, sector, size));
+            }
+            expect(answers.length).toBeLessThanOrEqual(rulesV1.thresholds.maxQuestions);
+            if (step.kind === "result") expect(step.needs.length).toBeLessThanOrEqual(rulesV1.thresholds.maxNeeds);
+          }
+        }
+      }
+    }
+  });
+});

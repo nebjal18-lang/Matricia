@@ -1,3 +1,11 @@
+## 2026-12-06 — Prédiagnostic intelligent, étape 2 : moteur et règles versionnées
+
+- Contenu validé par Jalil-NEOXA (`docs/refonte-sans-catalogue/prediagnostic/`, 113 questions FR/AR, 200 services) converti en règles v1 par `scripts/prediagnostic/build-rules-v1.mjs`.
+- Paquet `@matricia/prediagnostic-engine` : moteur pur (scores par service, question suivante qui départage les services en tête, relances « Aucune » et constats « Je ne sais pas », approfondissements, contexte secteur/taille, causes racines, urgence, arrêt, bilan général) et validateur (couverture +3 des 200 services, libellés bilingues, références).
+- Migration `20261206190000_prediagnostic_rules_v1.sql` : versions et décisions immuables, empreinte calculée par la base, lecture publique `get_prediagnostic_rules_v1()` de la seule version approuvée en vigueur, RLS (gouvernance bibliothèque), version 1 publiée et auditée.
+- Preuves : vitest moteur 22/22 ; pgTAP prediagnostic_rules_v1 20/20 (Docker local) ; typecheck 0 ; lint 0 erreur ; web 4764 réussis / 1 ignoré ; worker 184/184.
+- Prochaine étape : étape 3, écran public adaptatif FR/AR branché sur le moteur côté serveur ; relecture arabe du contenu.
+
 ## 2026-12-06 — Cas F côté interface : « Inviter mon client »
 
 - Écran sous-traitant `/{locale}/sous-traitant/inviter-client` (FR/AR RTL, 360 px, MFA) avec suivi des invitations.

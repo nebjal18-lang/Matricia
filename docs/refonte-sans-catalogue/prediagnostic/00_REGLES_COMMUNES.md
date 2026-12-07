@@ -77,10 +77,10 @@ Les colonnes « Visible » des fichiers indiquent quand une question est masqué
 
 ## 5. Arrêt et résultat (valeurs initiales, administrables)
 
-- **Besoin net :** le service a reçu au moins une réponse `+3` et devance le service suivant d'au moins **2 points**, ou il atteint **6 points**. Beaucoup de services ne sont désignés que par une seule situation : un seuil fixe ne suffit pas.
+- **Besoin net :** une situation le désigne directement (`+3`) et son score reste d'au moins 3 points, ou il atteint **6 points**. Beaucoup de services ne sont désignés que par une seule situation : un seuil fixe ne suffit pas.
 - **Besoin probable :** 2 points ou plus, sans être « net ».
 - **À vérifier :** sujet issu d'un « Je ne sais pas » non levé.
-- Arrêt quand le premier service est « net », quand plus aucune question ne peut changer le classement, ou après **12 questions**.
+- Arrêt quand le premier besoin est « net » et devance le deuxième d'au moins **2 points**, après au moins **5 questions** ; ou quand plus aucune question n'est possible ; ou après **12 questions**.
 - Résultat : 1 à 3 besoins. Un besoin avec `⚡` passe devant les autres.
 - **Cause racine :** quand deux services détectés sont liés par une règle de cause racine, la cause est affichée en premier et l'autre devient « besoin lié ».
 
