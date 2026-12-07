@@ -97,5 +97,5 @@ Assistants restants (lots 2 à 5 suspendus) : service, règle, import CSV (valid
 
 | Phase | État | Commit |
 |---|---|---|
-| 0 Cadrage | Rédigé, **en attente de validation écrite de l’utilisateur** | ce commit |
+| 0 Cadrage | **Validé par l’utilisateur le 2026-12-07** (« Oui, valide ») : fiches objectif, socle, comptes démo, logiques ouvertes. Non couverts : maquette 0.3 (validation à l’écran à obtenir) et décisions DR-005 à DR-009, toujours ouvertes | 8bfefa99 |
 | 1 à 5 | Non commencées (lots 0–1 antérieurs : `127e35e9`, `0b9bfcbc`) | — |
