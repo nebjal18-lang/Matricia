@@ -36,12 +36,14 @@ describe("buildSectionAdvice", () => {
     expect(advice?.href).toBe("/ar/sous-traitant/services?organizationId=x");
   });
 
-  it("puts a Matricia overdue before unpaid client invoices, in French and Arabic", () => {
-    const facts = { ...none, matriciaOverdue: true, invoicesOutstanding: 2 };
+  it("puts a Matricia overdue before missions to collect, in French and Arabic", () => {
+    const facts = { ...none, matriciaOverdue: true, invoicesOutstanding: 2, clientBillableNow: 2 };
     expect(buildSectionAdvice("billing", facts, "fr", q).map((item) => item.title)).toEqual([
-      "Vous avez un retard de paiement envers Matricia", "2 factures clients non payées",
+      "Vous avez un retard de paiement envers Matricia", "2 missions réceptionnées à encaisser",
     ]);
-    expect(buildSectionAdvice("billing", { ...none, invoicesOutstanding: 1 }, "fr", q)[0]?.title).toBe("1 facture client non payée");
+    expect(buildSectionAdvice("billing", { ...none, clientBillableNow: 1 }, "fr", q)[0]?.title).toBe("1 mission réceptionnée à encaisser");
+    // Unpaid Matricia invoices are never shown as client invoices.
+    expect(buildSectionAdvice("billing", { ...none, invoicesOutstanding: 3 }, "fr", q)).toEqual([]);
     expect(buildSectionAdvice("billing", facts, "ar", q)[0]?.href).toBe("/ar/sous-traitant/facturation/pre-releve?organizationId=x");
   });
 

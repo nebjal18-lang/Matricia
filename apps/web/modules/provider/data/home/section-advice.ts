@@ -10,6 +10,8 @@ export type ProviderSectionFacts = {
   activeMissions: number | null;
   consultationsDue: number | null;
   invoicesOutstanding: number | null;
+  /** Received missions whose client still owes part of the contract price. */
+  clientBillableNow?: number | null;
   matriciaOverdue: boolean | null;
   documentsExpired: number | null;
   documentsExpiringSoon: number | null;
@@ -95,12 +97,14 @@ export function buildSectionAdvice(section: ProviderAdviceSection, facts: Provid
       actionLabel: ar ? "عرض مستحقات ماتريسيا" : "Voir ce que je dois",
       href: `${base}/facturation/pre-releve${query}`,
     });
-    if (facts.invoicesOutstanding && facts.invoicesOutstanding > 0) add({
+    // invoicesOutstanding counts Matricia invoices; what clients owe comes from the receivables.
+    const billable = facts.clientBillableNow ?? 0;
+    if (billable > 0) add({
       kind: "INVOICES_UNPAID", tone: "violet",
-      title: ar ? `${facts.invoicesOutstanding} فاتورة عميل غير مؤداة` : facts.invoicesOutstanding > 1 ? `${facts.invoicesOutstanding} factures clients non payées` : "1 facture client non payée",
-      why: ar ? "تحققوا من تاريخ الاستحقاق وراسلوا العميل عبر الرسائل إن لزم." : "Vérifiez l’échéance et relancez le client par la messagerie si besoin.",
-      actionLabel: ar ? "مراسلة العميل" : "Ouvrir les messages",
-      href: `${base}/messages${query}`,
+      title: ar ? `${billable} مهمة مستلمة للتحصيل` : billable > 1 ? `${billable} missions réceptionnées à encaisser` : "1 mission réceptionnée à encaisser",
+      why: ar ? "فوتروا عميلكم ثم صرحوا بالتحصيل: هو أساس عمولة ماتريسيا." : "Facturez votre client, puis déclarez l’encaissement : c’est la base de la commission Matricia.",
+      actionLabel: ar ? "التصريح بتحصيل" : "Déclarer un encaissement",
+      href: `${base}/facturation${query}#provider-client-receipt`,
     });
   }
 

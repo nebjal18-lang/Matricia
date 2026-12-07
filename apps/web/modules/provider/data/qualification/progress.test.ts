@@ -67,4 +67,10 @@ describe("computeProviderQualificationProgress", () => {
   it("uses the required-documents flag when the server provides it", () => {
     expect(computeProviderQualificationProgress({ ...base, documentCount: 4, requiredDocumentsComplete: false }).steps.find((step) => step.id === "documents")?.done).toBe(false);
   });
+  it("keeps the services step open while no intervention region is declared (audit PR-6)", () => {
+    const base = { profileExists: true, overallStatus: "QUALIFICATION_IN_PROGRESS", serviceCount: 1, documentCount: 1, capacityDeclared: true, questionnaire: null, partnerContractStatus: "SIGNED", activeMissions: 0 };
+    expect(computeProviderQualificationProgress({ ...base, regionCount: 0 }).nextStep).toBe("services");
+    expect(computeProviderQualificationProgress({ ...base, regionCount: 2 }).steps.find((step) => step.id === "services")?.done).toBe(true);
+    expect(computeProviderQualificationProgress({ ...base, regionCount: null }).steps.find((step) => step.id === "services")?.done).toBe(true);
+  });
 });

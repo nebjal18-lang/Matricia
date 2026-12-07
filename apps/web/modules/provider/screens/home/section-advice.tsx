@@ -18,6 +18,7 @@ export async function ProviderSectionAdvice({ section, locale, organizationId, q
     activeMissions: snapshot.counts.activeMissions,
     consultationsDue: snapshot.counts.consultationsDue,
     invoicesOutstanding: snapshot.counts.invoicesOutstanding,
+    clientBillableNow: snapshot.clientReceivables?.billableNow ?? null,
     matriciaOverdue: snapshot.advice?.matriciaOverdue ?? null,
     documentsExpired: snapshot.advice?.documentsExpired ?? null,
     documentsExpiringSoon: snapshot.advice?.documentsExpiringSoon ?? null,

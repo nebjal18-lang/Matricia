@@ -1643,3 +1643,10 @@
 .provider-howto { margin: 0 1rem 1rem; }
 .provider-howto summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
 .provider-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.35rem; }
+/* Argent — missions still to collect, one row each. */
+.provider-money-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.provider-money-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--client-line, #e5e7eb); }
+.provider-money-list span { display: grid; gap: 0.15rem; min-width: 0; }
+.provider-money-list strong { overflow-wrap: anywhere; }
+.provider-money-list small { color: var(--client-muted); }
+.provider-money-list .client-text-link { display: inline-flex; margin: 0; }

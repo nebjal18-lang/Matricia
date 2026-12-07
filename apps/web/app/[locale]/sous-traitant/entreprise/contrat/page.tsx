@@ -56,6 +56,7 @@ export default async function ProviderPartnerContractPage({
     profileExists: profile !== null,
     overallStatus: profile?.overallStatus ?? null,
     serviceCount: result.dashboard.services.length,
+    regionCount: result.dashboard.regionCodes?.length ?? null,
     documentCount: result.dashboard.documents.length,
     capacityDeclared: false,
     questionnaire: null,

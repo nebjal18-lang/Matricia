@@ -3,6 +3,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import { formatMinor } from "@/modules/provider/data/billing/model";
 import type { MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
+import { totalReceivables, type ClientReceivable } from "@/modules/provider/data/billing/client-receivables";
 import { billingCycleSteps, currentBillingCycleStep, daysUntil, type BillingCycleStep } from "@/modules/provider/data/billing/cycle";
 
 const stepCopy: Record<BillingCycleStep, { fr: [string, string]; ar: [string, string] }> = {
@@ -15,11 +16,12 @@ const stepCopy: Record<BillingCycleStep, { fr: [string, string]; ar: [string, st
 };
 
 /** "Argent" in two columns: what clients owe me, what I owe Matricia, and the monthly cycle. */
-export function ProviderBillingOverview({ locale, query, balance, clientInvoicesOutstanding, canDeclare, today }: {
+export function ProviderBillingOverview({ locale, query, balance, receivables, canDeclare, today }: {
   locale: Locale;
   query: string;
   balance: MatriciaBalance | null;
-  clientInvoicesOutstanding: number | null;
+  /** Per mission: contract price minus declared receipts; null when unreadable. */
+  receivables: readonly ClientReceivable[] | null;
   canDeclare: boolean;
   today: string;
 }) {
@@ -34,11 +36,24 @@ export function ProviderBillingOverview({ locale, query, balance, clientInvoices
       <div className="provider-money-columns">
         <section className="client-card provider-money-column" aria-labelledby="money-clients-title">
           <h2 id="money-clients-title">{tr("Mes clients me doivent", "ما يدين لي به العملاء")}</h2>
-          <p className="provider-money-figure">{clientInvoicesOutstanding === null
+          <p className="provider-money-figure">{receivables === null
             ? tr("Information indisponible pour le moment.", "المعلومة غير متاحة حاليا.")
-            : clientInvoicesOutstanding === 0
-              ? tr("Aucune facture client en attente de paiement.", "لا فاتورة عميل في انتظار الأداء.")
-              : tr(`${clientInvoicesOutstanding} facture${clientInvoicesOutstanding > 1 ? "s" : ""} client non payée${clientInvoicesOutstanding > 1 ? "s" : ""}`, `${clientInvoicesOutstanding} فاتورة عميل غير مؤداة`)}</p>
+            : receivables.length === 0
+              ? tr("Rien à encaisser : tous vos contrats sont encaissés.", "لا شيء للتحصيل: كل عقودكم محصلة.")
+              : totalReceivables(receivables).map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" + ")}</p>
+          {receivables && receivables.length > 0 ? (
+            <ul className="provider-money-list">
+              {receivables.slice(0, 5).map((row) => (
+                <li key={row.missionId}>
+                  <span>
+                    <strong>{row.label}</strong>
+                    <small>{tr(`Reste ${formatMinor(row.remainingMinor, row.currency, locale)} sur ${formatMinor(row.contractedMinor, row.currency, locale)}`, `المتبقي ${formatMinor(row.remainingMinor, row.currency, locale)} من ${formatMinor(row.contractedMinor, row.currency, locale)}`)}{row.billableNow ? "" : tr(" · à facturer après la réception", " · للفوترة بعد الاستلام")}</small>
+                  </span>
+                  {row.billableNow ? <HashAwareLink href={`${base}${query ? `${query}&` : "?"}mission=${row.missionId}#provider-client-receipt`} className="client-text-link">{tr("Déclarer l’encaissement", "التصريح بالتحصيل")}</HashAwareLink> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p>{tr("Quand votre client vous paie, déclarez l’encaissement : il sert de base à la commission Matricia.", "عندما يؤدي العميل، صرحوا بالتحصيل: هو أساس عمولة ماتريسيا.")}</p>
           {canDeclare
             ? <HashAwareLink href={`${base}${query}#provider-client-receipt`} className="client-ghost-link">{tr("Déclarer un encaissement client", "التصريح بتحصيل من العميل")}</HashAwareLink>

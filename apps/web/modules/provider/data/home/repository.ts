@@ -8,6 +8,7 @@ import { loadProviderMissions } from "@/modules/provider/data/missions/repositor
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
 import { loadProviderQualificationQuestionnaire, questionnaireProgressCounts } from "@/modules/provider/data/qualification/questionnaire";
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
+import { loadProviderClientReceivables, totalReceivables } from "@/modules/provider/data/billing/client-receivables";
 import { loadProviderReputation } from "@/modules/provider/data/reputation/repository";
 import { consultationRowsFromInvitations } from "@/modules/provider/data/spaces/list-rows";
 import { computeProviderQualificationProgress, type ProviderQualificationProgress } from "@/modules/provider/data/qualification/progress";
@@ -44,6 +45,8 @@ export type ProviderHomeSnapshot =
       advice?: ProviderAdviceInput;
       /** Stored overall provider status (restrictions included); null when unreadable. */
       profileStatus?: string | null;
+      /** Still to collect from clients; null when unreadable. */
+      clientReceivables?: { totals: Array<{ currency: string; amountMinor: string }>; billableNow: number; missions: number } | null;
     }
   | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "NO_PROVIDER_ORGANIZATION"; counts: ProviderHomeCounts; blockers: ProviderBlocker[] };
 
@@ -84,7 +87,7 @@ export async function loadProviderHomeSnapshot(input: {
       }
     };
 
-    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire] = await Promise.all([
+    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire, receivables] = await Promise.all([
       loadProviderQuotes(input.organizationId ?? undefined, { mode: "consultations", tab: "answer", page: 1 }),
       loadProviderDashboard(input.organizationId ?? undefined),
       loadProviderMissions(input.locale, input.organizationId ?? undefined),
@@ -93,6 +96,7 @@ export async function loadProviderHomeSnapshot(input: {
       withSoftBudget(loadProviderGlobalAvailability(input.organizationId), null, 800),
       // Same questionnaire facts as the "Mon dossier" page, so both show the same step count.
       input.organizationId ? withSoftBudget(loadProviderQualificationQuestionnaire(input.organizationId), null, 800) : Promise.resolve(null),
+      input.organizationId ? withSoftBudget(loadProviderClientReceivables(input.organizationId, input.locale), null, 800) : Promise.resolve(null),
     ]);
 
     if (quotes.status === "error" && quotes.reason === "UNAUTHENTICATED") {
@@ -215,6 +219,7 @@ export async function loadProviderHomeSnapshot(input: {
           profileExists: qualification.dashboard.profile !== null,
           overallStatus: qualification.dashboard.profile?.overallStatus ?? null,
           serviceCount: qualification.dashboard.services.length,
+          regionCount: qualification.dashboard.regionCodes?.length ?? null,
           documentCount: qualification.dashboard.documents.length,
           requiredDocumentsComplete: qualification.dashboard.requiredDocumentsComplete,
           capacityDeclared: qualification.dashboard.services.length > 0 && qualification.dashboard.services.every((service) => service.capacityStatus !== "NOT_DECLARED"),
@@ -241,6 +246,7 @@ export async function loadProviderHomeSnapshot(input: {
       advice,
       qualification: qualificationProgress,
       profileStatus,
+      clientReceivables: receivables?.status === "success" ? { totals: totalReceivables(receivables.rows), billableNow: receivables.rows.filter((row) => row.billableNow).length, missions: receivables.rows.length } : null,
       matriciaBalance,
       profileComplete,
       counts: safeCounts,

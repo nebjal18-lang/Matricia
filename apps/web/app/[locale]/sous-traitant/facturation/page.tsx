@@ -1,7 +1,7 @@
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
+import { loadProviderClientReceivables } from "@/modules/provider/data/billing/client-receivables";
 import { ProviderBillingOverview } from "@/modules/provider/screens/facturation/billing-overview";
 import { summarizeMatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
-import { loadProviderSnapshotOnce } from "@/modules/provider/data/home/cached-snapshot";
 import { casablancaToday } from "@/modules/client/data/documents/expiry";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
@@ -19,7 +19,7 @@ import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
-export default async function ProviderBillingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?: string }> }) {
+export default async function ProviderBillingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?: string; mission?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const space = await resolveProviderSpace({ locale, organizationId: query.organizationId });
@@ -36,13 +36,17 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   }
   const result = await loadProviderBilling(space.selectedOrganizationId ?? undefined, undefined, /^\d{1,6}$/.test(query.page ?? "") ? Number(query.page) : 1);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/facturation` }));
-  const missions = result.status === "success" ? await loadBillingMissionOptions(result.dashboard.organizationId, locale) : [];
+  const [missions, receivables] = result.status === "success"
+    ? await Promise.all([loadBillingMissionOptions(result.dashboard.organizationId, locale), loadProviderClientReceivables(result.dashboard.organizationId, locale)])
+    : [[], null];
+  const receivableRows = receivables?.status === "success" ? receivables.rows : null;
+  // "Déclarer l’encaissement" from a mission row preselects it and its remaining amount.
+  const preselected = typeof query.mission === "string" ? receivableRows?.find((row) => row.missionId === query.mission) ?? null : null;
   const today = casablancaToday();
-  const snapshot = space.selectedOrganizationId ? await loadProviderSnapshotOnce(space.selectedOrganizationId, locale) : null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead}>
       <ProviderSectionAdvice section="billing" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
-      <ProviderBillingOverview locale={locale} query={space.selectedQuery} balance={result.status === "success" ? summarizeMatriciaBalance(result.dashboard.invoices, today) : null} clientInvoicesOutstanding={snapshot?.status === "success" ? snapshot.counts.invoicesOutstanding : null} canDeclare={missions.length > 0} today={today} />
+      <ProviderBillingOverview locale={locale} query={space.selectedQuery} balance={result.status === "success" ? summarizeMatriciaBalance(result.dashboard.invoices, today) : null} receivables={receivableRows} canDeclare={missions.length > 0} today={today} />
       {result.status === "success" ? <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation`} query={space.selectedQuery} page={result.dashboard.listPage ?? 1} hasMore={Boolean(result.dashboard.hasMoreInvoices)} /> : null}
       <BillingBoard locale={locale} query={space.selectedQuery} dashboard={result.status === "success" ? result.dashboard : null} />
       <details id="facturation-operation" className="client-ops">
@@ -50,7 +54,7 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
         {result.status === "error" ? (
           <Alert variant={result.reason === "NO_BILLING_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_BILLING_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle></Alert>
         ) : (
-          <BillingPanel dashboard={result.dashboard} missions={missions} locale={locale} m={m} keys={Array.from({ length: 6 }, () => crypto.randomUUID())} />
+          <BillingPanel dashboard={result.dashboard} missions={missions} preselected={preselected ? { missionId: preselected.missionId, remainingMinor: preselected.remainingMinor } : null} locale={locale} m={m} keys={Array.from({ length: 6 }, () => crypto.randomUUID())} />
         )}
       </details>
     </ProviderAppShell>

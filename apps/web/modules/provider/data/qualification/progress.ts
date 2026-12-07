@@ -26,6 +26,8 @@ export type ProviderQualificationProgressInput = {
   profileExists: boolean;
   overallStatus: string | null;
   serviceCount: number;
+  /** Declared intervention regions; the matching excludes a provider without any (audit PR-6). Unknown when absent. */
+  regionCount?: number | null | undefined;
   documentCount: number;
   requiredDocumentsComplete?: boolean | undefined;
   capacityDeclared: boolean;
@@ -54,7 +56,8 @@ export function computeProviderQualificationProgress(input: ProviderQualificatio
   const questionnaireDone = input.serviceCount > 0 && (input.questionnaire === null || input.questionnaire.published === 0 || input.questionnaire.submitted > 0);
   const steps: ProviderQualificationStep[] = [
     { id: "company", done: input.profileExists },
-    { id: "services", done: input.serviceCount > 0 },
+    // A service without any intervention region never receives a request: both are needed.
+    { id: "services", done: input.serviceCount > 0 && (input.regionCount === null || input.regionCount === undefined || input.regionCount > 0) },
     { id: "documents", done: documentsDone },
     { id: "questionnaire", done: questionnaireDone },
     { id: "capacity", done: input.serviceCount > 0 && input.capacityDeclared },

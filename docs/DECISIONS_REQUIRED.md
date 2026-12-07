@@ -34,3 +34,9 @@ Les travaux indépendants continuent; cette liste ne contient que les choix exte
 - Décision requise (Finance) : RIB de Matricia par devise et format exact de la référence de virement ; règle de retenue à la source applicable aux commissions facturées au sous-traitant (applicable ou non, taux, justificatif).
 - Option sûre en attendant : ne pas afficher de RIB inventé ; laisser la retenue à la source hors calcul côté sous-traitant.
 - Impact : le sous-traitant doit obtenir le RIB sur la facture Matricia ou auprès de Matricia tant que la valeur n’est pas configurée.
+
+## Espace sous-traitant — signature du contrat partenaire (audit PR-9, 2026-12-07)
+- État : le statut du contrat partenaire (`partner_contract_status = SIGNED`) est une simple déclaration de l'administration ; aucun document signé n'est produit par la plateforme. L'espace sous-traitant explique la procédure et liste les pièces déposées.
+- Décision requise (Juridique / direction) : texte versionné du contrat partenaire sous-traitant, niveau de signature électronique attendu (simple ou avancée) et prestataire de signature retenu en production.
+- Option sûre en attendant : ne rien afficher comme « signé électroniquement » ; conserver la décision admin tracée, sans inventer de modèle de contrat.
+- Impact : la preuve de signature reste hors plateforme tant que le modèle n'est pas validé.

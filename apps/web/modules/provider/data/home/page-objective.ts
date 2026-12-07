@@ -20,6 +20,8 @@ export type ProviderObjectiveFacts = {
   regionCount?: number | null;
   /** Global availability used by matching (AVAILABLE, LIMITED, FULL, PAUSED). */
   capacityStatus?: string | null;
+  /** Still to collect from clients (contract price minus declared receipts); null when unreadable. */
+  clientReceivables?: { totals: Array<{ currency: string; amountMinor: string }>; billableNow: number } | null;
 };
 
 export type ProviderObjectiveStatus = {
@@ -170,14 +172,17 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
   if (section === "billing") {
     const balance = facts.matriciaBalance;
     const owed = balance && balance.due.length > 0 ? balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" + ") : null;
-    const clients = n(facts.invoicesOutstanding);
+    // invoicesOutstanding counts unpaid Matricia invoices, never client invoices: clients are read from receivables.
+    const receivables = facts.clientReceivables ?? null;
+    const toCollect = receivables && receivables.totals.length > 0 ? receivables.totals.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" + ") : null;
+    const billable = receivables?.billableNow ?? 0;
     const parts: string[] = [];
-    parts.push(ar ? `${clients} فاتورة عميل غير مؤداة` : plural(clients, "facture client non payée", "factures clients non payées"));
+    if (receivables) parts.push(toCollect ? (ar ? `للتحصيل من العملاء: ${toCollect}` : `À encaisser de vos clients : ${toCollect}`) : (ar ? "لا شيء للتحصيل" : "Rien à encaisser"));
     parts.push(owed ? (ar ? `عليكم لماتريسيا ${owed}${balance?.nextDueOn ? ` قبل ${balance.nextDueOn}` : ""}` : `Dû à Matricia : ${owed}${balance?.nextDueOn ? ` avant le ${balance.nextDueOn}` : ""}`) : (ar ? "لا شيء مستحق لماتريسيا" : "Rien à payer à Matricia"));
-    if (balance === null && facts.invoicesOutstanding === null) return null;
+    if (balance === null && receivables === null) return null;
     if (balance?.overdue) return { status: parts.join(" · "), tone: "urgent", action: { label: ar ? "أداء ماتريسيا" : "Payer Matricia", href: `${base}/facturation/factures-matricia${query}` } };
     if (owed) return { status: parts.join(" · "), tone: "todo", action: { label: ar ? "عرض ما علي" : "Voir ce que je dois", href: `${base}/facturation/factures-matricia${query}` } };
-    if (n(facts.activeMissions) > 0 || clients > 0) return { status: parts.join(" · "), tone: "ok", action: { label: ar ? "التصريح بتحصيل" : "Déclarer un encaissement", href: `${base}/facturation${query}#facturation-operation` } };
+    if (billable > 0) return { status: parts.join(" · "), tone: "todo", action: { label: ar ? "التصريح بتحصيل" : "Déclarer un encaissement", href: `${base}/facturation${query}#provider-client-receipt` } };
     return { status: parts.join(" · "), tone: "ok", action: null };
   }
 

@@ -272,7 +272,7 @@ export function ProviderHomeBoard({
       {live ? <ProviderHomeKpis locale={locale} query={query} counts={counts} /> : null}
       {live ? (
         <section className="client-board provider-home-grid">
-          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} counts={counts} />
+          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} receivables={snapshot?.status === "success" ? snapshot.clientReceivables ?? null : null} />
           <article className="client-card provider-reputation-card" aria-labelledby="provider-home-reputation">
             <header><h2 id="provider-home-reputation"><Star aria-hidden className="size-4" />{ar ? "سمعتي" : "Ma réputation"}</h2></header>
             {reputation?.published === null
@@ -445,7 +445,9 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
   const delayLead = live
     ? (declared[0]?.leadTimeDays !== null && declared[0] ? `${declared[0].leadTimeDays} j` : c.capacityUnset)
     : c.indicativeDelay;
-  const zonesLead = live ? regions?.map(code=>moroccoRegionLabel(code,locale)).join(" · ")||c.capacityUnset : demo.capacity.zones;
+  // Without any region the matching excludes the provider (audit PR-6): say it, do not just show "to fill in".
+  const noRegion = live && (regions?.length ?? 0) === 0;
+  const zonesLead = live ? regions?.map(code=>moroccoRegionLabel(code,locale)).join(" · ")||(locale==="ar"?"لا توجد جهة: لن تصلكم أي طلبات":"Aucune région : vous ne recevez aucune demande") : demo.capacity.zones;
   const modalitiesLead = live ? interventionModes?.map(mode=>interventionModeLabel(mode,locale)).join(" · ")||c.capacityUnset : c.presentialRemote;
   const capacityByServiceLead = live
     ? (declared.length ? String(declared.length) : c.capacityUnset)
@@ -543,7 +545,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
               </span>
               <Cta href={capacityHref}>{c.refresh}</Cta>
             </li>
-            <li><span><strong>{c.zones}</strong><small>{zonesLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
+            <li><span><strong>{c.zones}</strong><small role={noRegion ? "alert" : undefined}>{zonesLead}</small></span><Cta href={`/${locale}/sous-traitant/qualification${query}#zones`}>{noRegion ? (locale==="ar"?"التصريح بجهاتي":"Déclarer mes régions") : c.refresh}</Cta></li>
             <li><span><strong>{c.modalities}</strong><small>{modalitiesLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
             <li><span><strong>{c.delays}</strong><small>{delayLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
             <li><span><strong>{c.capacityByService}</strong><small>{capacityByServiceLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>

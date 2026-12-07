@@ -19,6 +19,7 @@ export function objectiveFacts(snapshot: Extract<ProviderHomeSnapshot, { status:
     documentsExpiringSoon: snapshot.advice?.documentsExpiringSoon ?? null,
     regionCount: snapshot.advice?.regionCount ?? null,
     capacityStatus: snapshot.advice?.capacityStatus ?? null,
+    clientReceivables: snapshot.clientReceivables ?? null,
   };
 }
 
