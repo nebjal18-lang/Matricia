@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rules/v1.json": "./rules/prediagnostic-rules-v1.json"
+  },
   "scripts": {
     "test": "vitest run",
     "build": "tsc --noEmit",

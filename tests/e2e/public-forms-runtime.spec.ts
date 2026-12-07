@@ -64,6 +64,8 @@ for (const locale of ["fr", "ar"] as const) {
     const c = copy[locale];
     const mutations: string[] = [];
     page.on("request", (request) => {
+      // The prediagnostic evaluates each step through a read-only server action on its own page.
+      if (request.method() === "POST" && new URL(request.url()).pathname === `/${locale}/diagnostic`) return;
       if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) {
         mutations.push(`${request.method()} ${new URL(request.url()).pathname}`);
       }
@@ -97,17 +99,18 @@ for (const locale of ["fr", "ar"] as const) {
     await page.locator('[data-choice="general"]').click();
     await expect(diagnosticNext).toBeEnabled();
     await diagnosticNext.click();
-    for (let step = 0; step < 7; step += 1) {
-      await page.locator('[role="radiogroup"] [role="radio"], [role="group"] > button').first().click();
-      await expect(diagnosticNext).toBeEnabled();
+    // Context, then situations only: the prediagnostic offers no free-text field.
+    for (const choice of ["SERV", "TPE"]) {
+      await page.locator(`[data-choice="${choice}"]`).click();
       await diagnosticNext.click();
     }
-    const diagnosticText = page.locator("textarea").first();
+    await expect(page.locator("[data-kind='G']")).toBeVisible();
     await expect(diagnosticNext).toBeDisabled();
-    await diagnosticText.fill(locale === "fr" ? "Clarifier le suivi des actions internes." : "تنظيم متابعة الإجراءات الداخلية.");
-    await page.locator("main").getByRole("button").last().click();
-    await page.locator("main").getByRole("button").last().click();
+    await page.locator('[data-choice="NONE"]').click();
+    await expect(diagnosticNext).toBeEnabled();
+    await diagnosticNext.click();
     await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.locator("main textarea")).toHaveCount(0);
 
     await page.goto(`/${locale}/besoin?source=diagnostic`);
     await expect(page).toHaveURL(new RegExp(`/${locale}/besoin\\?source=diagnostic`));

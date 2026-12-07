@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { getPublicJourneyCopy } from "../../../apps/web/modules/public/data/journey/copy";
-import { diagnosticQuestionIds } from "../../../apps/web/modules/public/data/journey/diagnostic-contract";
 
 test.setTimeout(90_000);
 
@@ -15,60 +14,51 @@ for (const locale of ["fr", "ar"] as const) {
     const copy = getPublicJourneyCopy(locale);
     const mutations: string[] = [];
     page.on("request", (request) => {
+      // The prediagnostic evaluates each step through a read-only server action on its own page.
+      if (request.method() === "POST" && new URL(request.url()).pathname === `/${locale}/diagnostic`) return;
+      // The prediagnostic evaluates each step through a read-only server action on its own page.
+      if (request.method() === "POST" && new URL(request.url()).pathname === `/${locale}/diagnostic`) return;
       if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) mutations.push(`${request.method()} ${new URL(request.url()).pathname}`);
     });
 
     await page.goto(`/${locale}/diagnostic`);
     await page.evaluate(() => {
-      localStorage.removeItem("matricia.public-diagnostic.v3");
-      localStorage.removeItem("matricia.public-diagnostic.v2");
+      localStorage.removeItem("matricia.public-prediagnostic.v4");
       localStorage.removeItem("matricia.public-need");
     });
     await page.reload();
-    await page.locator('[data-choice="general"]').click();
-    await page.getByRole("button", { name: copy.diagnostic.next, exact: true }).click();
-    const choices = [3, 1, 1, 2, 1, 4, 1] as const;
-    for (const [index, choice] of choices.entries()) {
-      const question = copy.diagnostic.questions[index]!;
-      await expect(page.getByRole("heading", { level: 2, name: String(question[0]), exact: true })).toBeVisible();
-      await page.getByRole(index === 2 ? "button" : "radio", { name: question[2][choice]!, exact: true }).click();
-      await page.getByRole("button", { name: copy.diagnostic.next, exact: true }).click();
+    const next = page.getByRole("button", { name: copy.diagnostic.next, exact: true });
+    const choose = async (choice: string) => {
+      const step = await page.locator("[data-step]").getAttribute("data-step");
+      await page.locator(`[data-choice="${choice}"]`).click();
+      await next.click();
+      await expect(page.locator("[data-step]")).not.toHaveAttribute("data-step", step ?? "");
+    };
+    await choose("operations");
+    await choose("BTPI");
+    await choose("PE");
+    // The routing question and the first situation are chosen, every other one is « I do not know ».
+    const shown: string[] = [];
+    let situations = 0;
+    for (let guard = 0; guard < 14; guard += 1) {
+      const step = (await page.locator("[data-step]").getAttribute("data-step"))!;
+      if (step === "result") break;
+      shown.push(await page.locator("main h1").innerText());
+      const kind = await page.locator("[data-step]").getAttribute("data-kind");
+      await choose(kind === "A" ? "a" : situations++ === 0 ? "b" : "UNKNOWN");
     }
-    const declaredAction = "Organiser mon chantier — خطتي الأصلية";
-    await page.getByRole("textbox", { name: String(copy.diagnostic.questions[7]![0]) }).fill(declaredAction);
-    await page.getByRole("button", { name: copy.diagnostic.next, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.recapTitle })).toBeVisible();
-    const expectedAnswers = [...choices.map((choice, index) => copy.diagnostic.questions[index]![2][choice]!), declaredAction];
-    for (const [index, id] of diagnosticQuestionIds.entries()) {
-      const row = page.locator(`[data-question="${id}"]`);
-      await expect(row).toContainText(copy.diagnostic.questionLabels[id]);
-      await expect(row).toContainText(expectedAnswers[index]!);
-    }
-    await page.getByRole("button", { name: copy.diagnostic.analyze, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}/diagnostic/resultat$`));
-    await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.resultTitle })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-step='result']")).toBeVisible();
+    await expect(page.locator("[data-service]").first()).toHaveAttribute("data-level", /NET|PROBABLE/);
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.resultTitle })).toBeVisible();
-    await expect(page.getByText(copy.diagnostic.priorities.security[0], { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: copy.diagnostic.viewDetail, exact: true }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: copy.diagnostic.priorities.organization[0] })).toBeVisible();
-    const trace = page.locator("[data-answer-trace]");
-    await expect(trace.locator('[data-question="priority_tracking"]')).toContainText(copy.diagnostic.questions[3]![0]);
-    await expect(trace.locator('[data-question="priority_tracking"]')).toContainText(copy.diagnostic.questions[3]![2][2]!);
-    await expect(trace).not.toContainText(copy.diagnostic.priorities.organization[3]);
-    const plan = page.getByRole("region", { name: copy.diagnostic.detailPlanTitle });
-    await expect(plan.locator("[data-action-step]")).toHaveCount(3);
-    for (const [index, action] of copy.diagnostic.actionPlans.organization.entries()) {
-      const step = plan.locator(`[data-action-step="${index + 1}"]`);
-      await expect(step).toContainText(action.action);
-      await expect(step).toContainText(action.deliverable);
-      await expect(step).toContainText(action.owner);
-      await expect(step).toContainText(action.done);
-    }
-    await expect(page.getByRole("link", { name: copy.diagnostic.detailHelp })).toHaveAttribute("href", `/${locale}/a-propos`);
+    await page.getByRole("button", { name: locale === "fr" ? "Reprendre" : "الاستئناف", exact: true }).click();
+    await expect(page.locator("[data-step='result']")).toBeVisible();
+    const answers = page.locator("details").filter({ hasText: locale === "fr" ? "Vos réponses" : "إجاباتكم" });
+    await answers.locator("summary").click();
+    for (const question of shown) await expect(answers).toContainText(question);
     await expectNoHorizontalOverflow(page);
-    await page.getByRole("link", { name: copy.diagnostic.prepareNeed, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/${locale}/besoin\\?`));
+    await page.locator("[data-handoff]").click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/besoin\\?source=diagnostic&library=`));
+    await expect(page.locator("textarea").first()).not.toHaveValue("");
 
     // Create the same French free-text draft first, then verify its Arabic
     // continuation. Only catalogue labels change language, never user input.

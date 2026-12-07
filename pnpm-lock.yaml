@@ -69,6 +69,9 @@ importers:
       '@matricia/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@matricia/prediagnostic-engine':
+        specifier: workspace:*
+        version: link:../../packages/prediagnostic-engine
       '@matricia/signature-v41':
         specifier: workspace:*
         version: link:../../packages/signature-v41

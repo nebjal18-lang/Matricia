@@ -1,3 +1,15 @@
+## 2026-12-06 — Prédiagnostic intelligent, étape 3 : écran public adaptatif FR/AR
+
+- `/{locale}/diagnostic` sert le nouvel écran `AdaptivePrediagnosticFlow` : sujet, secteur et taille, puis une question à la fois décidée par le moteur côté serveur (action `evaluatePublicPrediagnostic`, règles publiées lues par `get_prediagnostic_rules_v1()` avec la clé publique et sans cookie, cache 60 s). Le client ne choisit que des situations listées ; « Aucune de ces situations » et « Je ne sais pas » déclenchent relances et constats.
+- Bilan général : proposition d'un domaine (« Approfondir ce sujet » / « Poursuivre le bilan général »), réponses reportées dans le domaine, domaines à vérifier en fin de bilan.
+- Résultat : besoins nets ou probables avec le nom public du service (FR/AR approuvé), urgence, raisons, cause racine, liens vers d'autres domaines, points à vérifier, récapitulatif des réponses ; « Préparer ma demande » ouvre `/besoin` prérempli (bibliothèque, service si le besoin est net).
+- Brouillon local `matricia.public-prediagnostic.v4` (codes seulement, 7 jours), reprise proposée, version de règles vérifiée (un brouillon d'une autre version est écarté).
+- Correctif transversal : le proxy n'écrit plus le cookie `matricia_locale` quand il est inchangé ; il provoquait un rafraîchissement complet de la page après chaque action serveur.
+- E2E remplacés/adaptés : `prediagnostic-domaines`, `public/diagnostic-need-integrity`, `design-premium-public`, `refonte-sans-catalogue-public`, `public-forms-runtime` ; `public/diagnostic-priority-handoff` supprimé (ancien bilan à 8 questions, plus accessible).
+- Preuves : E2E public 98/98 (bureau et mobile 360, FR/AR, axe WCAG 2.1 AA, sans débordement) ; vitest web 4775 réussis / 1 ignoré ; moteur 22/22 ; typecheck 0 ; lint 0 erreur.
+- Écart connu jusqu'à l'étape 4 : l'enregistrement du résultat dans l'espace client n'est pas encore branché sur le nouveau format (les RPC n'acceptent que l'ancien schéma) ; l'ancien composant reste dans le code jusqu'à l'étape 8.
+- Prochaine étape : étape 4, enregistrement dans l'espace client et historique des diagnostics.
+
 ## 2026-12-06 — Prédiagnostic intelligent, étape 2 : moteur et règles versionnées
 
 - Contenu validé par Jalil-NEOXA (`docs/refonte-sans-catalogue/prediagnostic/`, 113 questions FR/AR, 200 services) converti en règles v1 par `scripts/prediagnostic/build-rules-v1.mjs`.
