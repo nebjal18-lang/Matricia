@@ -111,7 +111,7 @@ Rappels : Matricia ne prélève jamais ; un paiement partiel ne repousse pas l�
 
 | Phase | État | Commit |
 |---|---|---|
-| 0 Cadrage | Fiches objectif intégrées au code (`page-objective.ts`) ; maquette non produite à la demande « développe toutes les phases » ; décisions RIB et retenue consignées dans `docs/DECISIONS_REQUIRED.md` | — |
+| 0 Cadrage | **Validé par l’utilisateur le 2026-12-07** (« Oui, valide », relayé par la coordination) : objectifs par page, bandeau Objectif · Où vous en êtes · Prochaine action, Argent en deux colonnes. Non couverts par cette validation : maquette 0.3 (validation à l’écran à obtenir, pages réelles servies en local sur le port 5174) et décisions Finance 0.4 (RIB, référence de virement, retenue à la source, délais affichés), toujours ouvertes | — |
 | 1 Socle | Fait : titre = menu, objectif, « où vous en êtes » + action, alerte de restriction, onglets à la ligne, image retirée | c9fd1e9a |
 | 2 Pages | Argent en deux colonnes + cycle mensuel + « J’ai payé » (comptes comptables présélectionnés) ; demandes, devis et messagerie vides allégés ; liens vers formulaires repliés qui les ouvrent | suivant |
 | 3 Fiscalité | HT/TVA/TTC et source du taux expliqués, pénalité séparée, ICE/IF reliés à l’identité ; RIB et retenue en attente de décision | suivant |
