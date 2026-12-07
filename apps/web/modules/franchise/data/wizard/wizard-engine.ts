@@ -62,9 +62,9 @@ export const WIZARDS: Record<WizardKind, WizardDefinition> = {
     title: ["Créer un service", "إنشاء خدمة"],
     outcome: ["Le service est enregistré en brouillon. Soumettez-le quand son questionnaire est prêt.", "تُسجَّل الخدمة كمسودة. قدِّموها عندما يكون استبيانها جاهزاً."],
     steps: [
-      { key: "category", title: ["Catégorie", "الفئة"], help: ["Rangez le service dans la bonne catégorie : vos clients le trouveront plus facilement.", "صنِّفوا الخدمة في الفئة المناسبة ليجدها عملاؤكم بسهولة."], fields: [{ key: "categoryId", label: ["Catégorie", "الفئة"] }] },
+      { key: "category", title: ["Catégorie", "الفئة"], help: ["Rangez le service dans la bonne catégorie : vos clients le trouveront plus facilement.", "صنِّفوا الخدمة في الفئة المناسبة ليجدها عملاؤكم بسهولة."], fields: [{ key: "subcategoryId", label: ["Catégorie", "الفئة"] }] },
       { key: "identity", title: ["Nom et description", "الاسم والوصف"], help: ["Décrivez le résultat obtenu par le client, en français et en arabe.", "صِفوا النتيجة التي يحصل عليها العميل بالفرنسية والعربية."], fields: [{ key: "name", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "description", label: ["Description", "الوصف"], bilingual: true, minLength: 20 }] },
-      { key: "deliverables", title: ["Livrables", "المخرجات"], help: ["Listez ce que le client reçoit à la fin (rapport, plan d'action…).", "اذكروا ما يتسلمه العميل في النهاية (تقرير، خطة عمل…)."], fields: [{ key: "deliverables", label: ["Livrables", "المخرجات"], minLength: 3 }] },
+      { key: "deliverables", title: ["Livrables", "المخرجات"], help: ["Listez ce que le client reçoit à la fin (rapport, plan d'action…).", "اذكروا ما يتسلمه العميل في النهاية (تقرير، خطة عمل…)."], fields: [{ key: "deliverables", label: ["Livrables (un par ligne)", "المخرجات (واحد في كل سطر)"], bilingual: true, minLength: 3 }] },
       STEP_REVIEW,
     ],
   },
@@ -228,5 +228,5 @@ export function isWizardKind(value: string): value is WizardKind {
 
 /** Franchise route of each assistant that has its own page (relative to /{locale}/franchise/). */
 export const WIZARD_ROUTES: Partial<Record<WizardKind, string>> = {
-  QUESTIONNAIRE: "questionnaires/nouveau",
+  QUESTIONNAIRE: "questionnaires/nouveau", SERVICE: "services/nouveau",
 };
