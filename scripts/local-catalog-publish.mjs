@@ -97,7 +97,9 @@ try {
   assert.equal(environment?.environment, 'DEVELOPMENT', 'LOCAL_CATALOG_PUBLISH_DEVELOPMENT_DATABASE_REQUIRED');
   const releases = await sql`select r.id::text, r.row_version, l.code from public.catalog_releases r join public.catalog_libraries l on l.id=r.library_id
     where r.status='DRAFT' and l.status in ('DRAFT','IN_REVIEW','APPROVED') and l.code !~ '^(E2E|LOT)' and (${only ?? null}::text is null or l.code=${only ?? null}) order by l.code`;
-  assert.ok(releases.length > 0, 'LOCAL_CATALOG_PUBLISH_NOTHING_IN_DRAFT');
+  const questionnaires = await sql`select v.id::text version_id, v.questionnaire_id::text, v.status, l.code from public.questionnaire_versions v join public.questionnaires q on q.id=v.questionnaire_id and q.current_draft_version_id=v.id
+    join public.catalog_libraries l on l.id=v.library_id where v.status in ('DRAFT','CENTRAL_REVIEW','APPROVED') and l.code !~ '^(E2E|LOT)' and (${only ?? null}::text is null or l.code=${only ?? null}) order by l.code, v.audience, q.code`;
+  assert.ok(releases.length + questionnaires.length > 0, 'LOCAL_CATALOG_PUBLISH_NOTHING_IN_DRAFT');
   const a = await publisher('a'), b = await publisher('b');
   for (const release of releases) {
     const items = await sql`select object_type, object_id::text, version_id::text from public.catalog_release_items where release_id=${release.id}::uuid`;
@@ -126,6 +128,30 @@ try {
     summary.push({ library: release.code, approvedVersions: approved, release: done.release_status, library_status: done.library_status });
     console.log(JSON.stringify(summary.at(-1)));
   }
+  // Questionnaires (with their questions and rules): A submits the bundle, B reviews it
+  // (decide_franchise_questionnaire_bundle publishes the reviewed questions and rules),
+  // then the approved questionnaire version is published. Libraries must be published first.
+  const published = new Map(), invalid = new Map();
+  for (const item of questionnaires) {
+    const [library] = await sql`select status from public.catalog_libraries where code=${item.code}`;
+    if (library.status !== 'PUBLISHED') continue;
+    // The product refuses a bundle whose questions fail private.is_valid_question_metadata:
+    // such questionnaires stay unpublished and are reported, never forced.
+    const [check] = await sql`select count(*)::int bad from public.questionnaire_version_questions x join public.question_versions q on q.id=x.question_version_id where x.questionnaire_version_id=${item.version_id}::uuid and not private.is_valid_question_metadata(q)`;
+    if (check.bad > 0) { invalid.set(item.code, (invalid.get(item.code) ?? 0) + 1); continue; }
+    let [state] = await sql`select q.row_version identity_row_version, v.row_version version_row_version, v.status from public.questionnaires q join public.questionnaire_versions v on v.questionnaire_id=q.id where v.id=${item.version_id}::uuid`;
+    if (state.status === 'DRAFT') await call(a.client, 'submit_franchise_catalog_questionnaire', { p_questionnaire_id: item.questionnaire_id, p_version_id: item.version_id, p_expected_identity_row_version: state.identity_row_version, p_expected_version_row_version: state.version_row_version, p_idempotency_key: `local-questionnaire-submit-${item.version_id}` });
+    if (state.status === 'DRAFT' || state.status === 'CENTRAL_REVIEW') {
+      const [request] = await sql`select id::text, row_version from public.catalog_change_requests where target_type='QUESTIONNAIRE' and target_version_id=${item.version_id}::uuid and status='IN_REVIEW' order by requested_at desc limit 1`;
+      assert.ok(request, `QUESTIONNAIRE_CHANGE_REQUEST_MISSING:${item.version_id}`);
+      await call(b.client, 'decide_franchise_questionnaire_bundle', { p_change_request_id: request.id, p_decision: 'APPROVE', p_reason: `Revue indépendante locale du questionnaire ${item.code} (test, non production)`, p_expected_row_version: request.row_version, p_translation_confirmed: true, p_idempotency_key: `local-questionnaire-review-${request.id}` });
+    }
+    [state] = await sql`select v.row_version version_row_version, v.status from public.questionnaire_versions v where v.id=${item.version_id}::uuid`;
+    assert.equal(state.status, 'APPROVED', `QUESTIONNAIRE_NOT_APPROVED:${item.version_id}`);
+    await call(b.client, 'publish_questionnaire_version', { p_questionnaire_version_id: item.version_id, p_expected_row_version: state.version_row_version, p_idempotency_key: `local-questionnaire-publish-${item.version_id}`, p_correlation_id: randomUUID() });
+    published.set(item.code, (published.get(item.code) ?? 0) + 1);
+  }
+  for (const code of new Set([...published.keys(), ...invalid.keys()])) console.log(JSON.stringify({ library: code, questionnairesPublished: published.get(code) ?? 0, questionnairesBlockedByInvalidQuestions: invalid.get(code) ?? 0 }));
 } finally {
   if (users.length) await sql`delete from public.platform_user_roles where user_id=any(${users}::uuid[])`;
   for (const id of users) await service.auth.admin.updateUserById(id, { ban_duration: '876000h', app_metadata: { p05_e2e_fixture: true, p05_e2e_neutralized: true } });

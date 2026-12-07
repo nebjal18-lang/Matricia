@@ -1,6 +1,6 @@
 begin;
 set local search_path=public,extensions;
-select plan(41);
+select plan(43);
 
 select ok((select count(*)=5 and bool_and(p.prosecdef and p.proconfig::text like '%search_path=pg_catalog%') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in('begin_catalog_import','stage_catalog_import_rows','validate_catalog_import','commit_catalog_import','get_catalog_import_report')),'all five import RPCs are SECURITY DEFINER with fixed search paths');
 select ok(not exists(select 1 from (values('public.catalog_source_files'),('public.catalog_import_chunks'),('public.catalog_import_chunk_rows'))t(name) cross join(values('anon'),('authenticated'),('service_role'))r(role) where has_table_privilege(r.role,t.name,'SELECT,INSERT,UPDATE,DELETE')),'source, chunk and row-link evidence tables expose no direct runtime privilege');
@@ -96,6 +96,10 @@ select is((select public.validate_catalog_import(f.batch_id,(public.get_catalog_
 select ok((select public.get_catalog_import_report(batch_id)#>'{errors,0}' from p06_import_fixture)@>jsonb_build_object('source_file','catalogue/Matricia_Catalogue_Metier_V1/questions_all.jsonl','line_number',1,'business_key','Q-RFQ-TST-1','error_code','QUESTION_TYPE_INVALID'),'invalid report identifies the deterministic source row without exposing its payload');
 rollback to savepoint invalid_payload;
 
+-- A TABLE question carries its columns in a structured_schema distinct from its validation rules.
+update public.catalog_import_rows set payload=payload||jsonb_build_object('answer_type','TABLE','structured_schema','{"version":"1","kind":"TABLE","minRows":1,"maxRows":50,"columns":[{"key":"ELEMENT","type":"SHORT_TEXT","nullable":false,"validation":{"maxLength":500}},{"key":"QUANTITE","type":"INTEGER","nullable":false,"numeric":{"precision":12,"scale":0,"rounding":"HALF_EVEN"},"validation":{"minimum":"0"}}]}'::jsonb) where batch_id=(select batch_id from p06_import_fixture) and business_key='Q-RFQ-TST-2';
+update public.catalog_import_rows set row_hash=private.canonical_request_hash(payload) where batch_id=(select batch_id from p06_import_fixture) and business_key='Q-RFQ-TST-2';
+
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f3000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}',true);
 update p06_import_fixture f set validate_response=public.validate_catalog_import(f.batch_id,(public.get_catalog_import_report(f.batch_id)->>'row_version')::integer,'baseline-test-validate','f3020000-0000-0000-0000-000000000002');
@@ -121,6 +125,8 @@ select set_config('request.jwt.claims','{"sub":"f3000000-0000-0000-0000-00000000
 update p06_import_fixture set commit_response=public.commit_catalog_import(batch_id,commit_expected,'baseline-test-commit','f3020000-0000-0000-0000-000000000003');
 reset role;
 select is((select commit_response->>'outcome' from p06_import_fixture),'CATALOG_IMPORT_COMMITTED'::text,'commit materializes the validated slice');
+select is((select v.structured_schema from public.question_versions v where v.id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-2:1')),'{"version":"1","kind":"TABLE","minRows":1,"maxRows":50,"columns":[{"key":"ELEMENT","type":"SHORT_TEXT","nullable":false,"validation":{"maxLength":500}},{"key":"QUANTITE","type":"INTEGER","nullable":false,"numeric":{"precision":12,"scale":0,"rounding":"HALF_EVEN"},"validation":{"minimum":"0"}}]}'::jsonb,'a TABLE question stores the structured_schema of its payload, not its validation rules');
+select ok((select private.is_valid_question_metadata(v) and v.validation_schema='{}'::jsonb from public.question_versions v where v.id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-2:1')),'the imported TABLE question passes the questionnaire metadata review');
 select ok((select count(*) from public.catalog_libraries where code='TST')=1 and(select count(*) from public.catalog_categories where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=4 and(select count(*) from public.catalog_subcategories where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=8 and(select count(*) from public.catalog_services where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=20,'commit creates deterministic catalogue identities');
 select ok((select count(*) from public.questionnaires where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=22 and(select count(*) from public.question_bank_questions where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=600,'commit creates 22 targeted questionnaires and 600 question identities');
 select ok((select count(*)=600 and bool_and(status='DRAFT' and translation_review_status='PENDING' and source_phase is not null and source_import_batch_id=(select batch_id from p06_import_fixture) and source_file='catalogue/Matricia_Catalogue_Metier_V1/questions_all.jsonl' and source_line_number is not null and source_row_hash=content_hash) from public.question_versions where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))),'question versions remain DRAFT/PENDING and preserve phase, service and source provenance');

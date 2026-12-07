@@ -54,6 +54,25 @@ function toMinor(value: string | number): string {
   return String(value);
 }
 
+/**
+ * PostgREST receives `in.(...)` filters in the request URL: a fixed item count
+ * (250 UUIDs, or long storage paths) exceeded the gateway URI limit ("URI too long")
+ * and made the whole providers panel unavailable. Chunks are bounded by encoded length.
+ */
+export function boundedFilterChunks(values: readonly string[], maxEncodedLength = 3000, maxItems = 100): string[][] {
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let length = 0;
+  for (const value of values) {
+    const encoded = encodeURIComponent(value).length + 3;
+    if (current.length && (current.length >= maxItems || length + encoded > maxEncodedLength)) { chunks.push(current); current = []; length = 0; }
+    current.push(value);
+    length += encoded;
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
+}
+
 async function readRows<T>(schema: z.ZodType<T>, result: { data: unknown; error: unknown }): Promise<QueryResult<T>> {
   if (result.error) return { status: "error", reason: "QUERY_FAILED" };
   const parsed = schema.safeParse(result.data);
@@ -94,7 +113,7 @@ export async function loadAdminProviders(): Promise<Result> {
     }
     return{data:null,error:{code:"ADMIN_BOUNDED_EXPORT_JOB_REQUIRED"}};
   }
-  async function byIds(table:string,columns:string,column:string,values:string[]){const rows:unknown[]=[];for(let i=0;i<values.length;i+=250){const result=await allRows(table,columns,table==="provider_document_scan_jobs"?"storage_object_path":"id",true,{column,ids:values.slice(i,i+250)});if(result.error)return result;rows.push(...(result.data??[]));}return{data:rows,error:null};}
+  async function byIds(table:string,columns:string,column:string,values:string[]){const rows:unknown[]=[];for(const ids of boundedFilterChunks(values)){const result=await allRows(table,columns,table==="provider_document_scan_jobs"?"storage_object_path":"id",true,{column,ids});if(result.error)return result;rows.push(...(result.data??[]));}return{data:rows,error:null};}
   const [profilesResult, servicesResult, documentsResult, statementsResult, invoicesResult, paymentsResult, allocationsResult, accountsResult, creditNotesResult, plansResult, planDecisionsResult, casesResult, caseDecisionsResult] = await Promise.all([
     allRows("provider_profiles","provider_organization_id,company_status,overall_status,partner_contract_status,row_version","updated_at",false),
     allRows("provider_services","id,provider_organization_id,service_id,request_status","updated_at",false),

@@ -12,6 +12,10 @@ import postgres from "postgres";
 import { totp } from "../../scripts/p05-e2e/totp.mjs";
 // @ts-expect-error JavaScript helper shared with the provider qualification runners.
 import { localFixturePdf } from "./helpers/local-fixture-pdf.mjs";
+// @ts-expect-error untyped local E2E helper module
+import { activateClient, commerceFixture, ensureServiceTaxRule, liftProviderOnboardingRestrictions, prepareProviderQualification, requestToContract } from "./helpers/franchise-commerce-chain.mjs";
+// @ts-expect-error untyped local E2E helper module
+import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMission, completeLinkedLocalMockSignature, createLinkedLocalContractPolicies, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
 
 const requireFromWeb = createRequire(resolve(process.cwd(), "apps/web/package.json"));
 // The Supabase SDKs live in the web workspace; tests/e2e has no own type root for them.
@@ -168,6 +172,148 @@ async function auditAndOutbox(organizationId: string, since: Date) {
   return row as { audits: number; events: number };
 }
 
+type Actor = { client: any; cookies: Map<string, { name: string; value: string }>; userId: string; organizationId: string | null; email: string };
+type CommerceFixture = { resources: Record<string, any> };
+let networkProvider: { context: BrowserContext; organizationId: string; userId: string; address: string } | null = null;
+let commerceFixtureState: CommerceFixture | null = null;
+
+/** Native session client bound to the actor's own browser cookies (TOTP elevation stays in its jar). */
+async function actorFor(context: BrowserContext, organizationId: string | null, address: string): Promise<Actor> {
+  const jar = new Map((await context.cookies(env.baseUrl)).map(({ name, value }) => [name, { name, value }]));
+  const client = createServerClient(env.supabaseUrl, env.publishableKey, {
+    cookies: { getAll: () => [...jar.values()], setAll: (changes: CookieChange[]) => { for (const change of changes) { if (!change.value || change.options?.maxAge === 0) jar.delete(change.name); else jar.set(change.name, { name: change.name, value: change.value }); } } },
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: true },
+  });
+  const user = await client.auth.getUser();
+  expect(user.error).toBeNull();
+  return { client, cookies: jar, userId: user.data.user!.id as string, organizationId, email: address };
+}
+
+async function acceptNetworkInvitation(page: Page, invitationId: string, organizationId: string, prospect: "PROVIDER" | "CLIENT") {
+  const token = createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitationId}`).digest("base64url");
+  await page.goto(`/fr/rejoindre-reseau?${new URLSearchParams({ invitationId, token })}`);
+  await page.getByRole("button", { name: "Ouvrir mon invitation" }).click();
+  const accept = page.locator("form").filter({ has: page.locator("select[name=organizationId]") }).first();
+  await accept.locator("select[name=organizationId]").selectOption(organizationId);
+  await accept.locator("input[name=confirmed]").check();
+  await accept.getByRole("button", { name: "Enregistrer mon organisation" }).click();
+  await expect.poll(async () => (await sql`select status from public.franchise_network_invitations where id=${invitationId}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("REGISTERED");
+  const [referral] = await sql`select r.target_organization_id::text, r.prospect_type, r.source_franchise_id::text from public.franchise_network_referrals r where r.invitation_id=${invitationId}::uuid`;
+  expect(referral).toMatchObject({ target_organization_id: organizationId, prospect_type: prospect, source_franchise_id: franchiseId });
+}
+
+async function commerceSteps({ browser, adminA, adminB, candidateContext, invited }: { browser: import("@playwright/test").Browser; adminA: { context: BrowserContext; userId: string }; adminB: { context: BrowserContext; userId: string }; candidateContext: BrowserContext; invited: { CLIENT: readonly string[] } }) {
+  const provider = networkProvider;
+  expect(provider, "qualified network provider from step 10").toBeTruthy();
+  const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const regionCode = "CASABLANCA_SETTAT";
+  const reviewerA = await actorFor(adminA.context, null, email("admin-a"));
+  const reviewerB = await actorFor(adminB.context, null, email("admin-b"));
+  const providerActor = await actorFor(provider!.context, provider!.organizationId, provider!.address);
+  let clientActor: Actor | null = null;
+  let clientContext: BrowserContext | null = null;
+
+  // IT service of the library: published, with its RFQ questionnaire, and no tax mapping still active from an earlier run.
+  const [catalog] = await sql`select s.id::text service, s.library_id::text library, s.current_published_version_id::text "serviceVersion", s.code, r.id::text release, rq.current_published_version_id::text "rfqQuestionnaire", pq.current_published_version_id::text "providerQuestionnaire", l.steward_organization_id::text steward
+    from public.catalog_services s join public.catalog_libraries l on l.id=s.library_id
+    join public.catalog_releases r on r.library_id=l.id and r.status='PUBLISHED'
+    join public.questionnaires rq on rq.library_id=l.id and rq.code='RFQ_'||s.code and rq.current_published_version_id is not null
+    join public.questionnaires pq on pq.library_id=l.id and pq.code='PROVIDER_IT' and pq.current_published_version_id is not null
+    where l.code='IT' and s.status='PUBLISHED' and not exists(select 1 from public.service_tax_category_mappings m where m.service_id=s.id and m.valid_until>=current_date)
+    order by s.code limit 1`;
+  expect(catalog, "an IT service free of an active development tax mapping").toBeTruthy();
+
+  await test.step("11. l'invité client crée son compte, est activé par la conformité et accepte l'invitation", async () => {
+    const address = invited.CLIENT[0]!;
+    const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='CLIENT'`;
+    expect(invitation, "client invitation").toBeTruthy();
+    clientContext = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
+    const page = await clientContext.newPage();
+    page.setDefaultTimeout(30_000);
+    const userId = await registerViaUi(page, address);
+    const organizationId = await createOrganizationViaUi(page, `Client IT ${run}`, "CLIENT_OWNER");
+    expect((await sql`select status from public.organizations where id=${organizationId}::uuid`)[0]?.status).toBe("PENDING");
+    await elevateBrowserSession(clientContext);
+    clientActor = await actorFor(clientContext, organizationId, address);
+    expect(clientActor.userId).toBe(userId);
+    const activated = await activateClient({ sql, service, actor: clientActor, reviewerA, reviewerB, run });
+    expect(activated).toMatchObject({ status: "ACTIVE", case_status: "VERIFIED" });
+    if (invitation!.status !== "SENT") recordGap("Invité client ACTIVE, mais l'invitation reste QUEUED (aucune origine https) : /rejoindre-reseau ne peut pas l'accepter.");
+    else await acceptNetworkInvitation(page, invitation!.id, organizationId, "CLIENT");
+  });
+
+  await test.step(`12. qualification du sous-traitant sur le service ${catalog!.code} (questionnaire, revue humaine, capacité)`, async () => {
+    const prepared = await prepareProviderQualification({ sql, provider: providerActor, serviceId: catalog!.service, questionnaireVersionId: catalog!.providerQuestionnaire, regionCode });
+    expect(prepared.qualificationId, "qualification aggregate created by the service request").toBeTruthy();
+    const self = await providerActor.client.rpc("decide_provider_qualification", { p_qualification_id: prepared.qualificationId, p_status: "APPROVED", p_questionnaire_session_id: prepared.sessionId, p_score_basis_points: 8000, p_mandatory_checks: [], p_blocking_conditions: [], p_rationale: "Auto-qualification interdite", p_rule_version: "FFC-LOCAL", p_expires_at: null, p_expected_row_version: 1, p_idempotency_key: randomUUID() });
+    expect(self.error?.code, "provider cannot qualify itself").toBe("42501");
+    // Independent human decision in the admin providers screen, after reading the frozen answers.
+    const page = await adminA.context.newPage();
+    await page.goto(`/fr/administration/providers?organizationId=${provider!.organizationId}`);
+    const form = page.locator("form").filter({ has: page.locator(`input[name="qualificationId"][value="${prepared.qualificationId}"]`) }).first();
+    await expect(form, "qualification decision form").toHaveCount(1, { timeout: 30_000 });
+    const ancestors = form.locator("xpath=ancestor::details");
+    for (let index = 0; index < await ancestors.count(); index += 1) { const details = ancestors.nth(index); if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator(":scope > summary").click(); }
+    await form.locator("[name=status]").selectOption("APPROVED");
+    await form.getByRole("button", { name: "Charger les questionnaires soumis", exact: true }).click();
+    const deposit = form.getByLabel("Dépôt à examiner");
+    await expect(deposit).toBeEnabled({ timeout: 25_000 });
+    await deposit.selectOption(prepared.sessionId);
+    await expect(form.locator("[name=reviewedManifestHash]")).toHaveValue(/^[a-f0-9]{64}$/u);
+    await form.locator("[name=scorePercent]").fill("80");
+    await form.locator("[name=evidenceConfirmed]").check();
+    await form.locator("[name=rationale]").fill("Revue indépendante des réponses de test local du sous-traitant et de ses pièces actuelles.");
+    await form.getByRole("button").last().click();
+    await expect.poll(async () => (await providerActor.client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: provider!.organizationId, p_service_id: catalog!.service })).data?.qualification_status, { timeout: 30_000 }).toBe("APPROVED");
+    await page.close();
+    // No screen lifts the default FINANCIAL/QUALITY review state: governed command, evidence = the approved qualification.
+    recordGap("Aucun écran admin ne lève les restrictions FINANCIAL/QUALITY par défaut d'un nouveau sous-traitant (financial_status RESTRICTED, quality_status REVIEW) : seule la commande decide_provider_restriction le permet.");
+    await liftProviderOnboardingRestrictions({ reviewer: reviewerA, provider: providerActor, evidence: [{ type: "PROVIDER_QUALIFICATION", id: prepared.qualificationId }] });
+    const eligibility = (await providerActor.client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: provider!.organizationId, p_service_id: catalog!.service })).data as { eligible: boolean; reasons: string[] };
+    expect(eligibility.reasons, "remaining eligibility blockers").toEqual([]);
+    expect(eligibility.eligible).toBe(true);
+  });
+
+  await test.step("13. demande client, consultation, devis, contrat, signature DEMO, mission, réception et notation", async () => {
+    const [candidate] = await sql`select f.operator_organization_id::text organization_id from public.franchises f where f.id=${franchiseId}::uuid`;
+    const foreign = await actorFor(candidateContext, candidate!.organization_id as string, email("candidate"));
+    const fixture = commerceFixture({ sql, service, config: { baseUrl: env.baseUrl, supabaseUrl: env.supabaseUrl, publishableKey: env.publishableKey }, run, userIds: [reviewerA.userId, reviewerB.userId, providerActor.userId, clientActor!.userId, foreign.userId], organizationIds: [provider!.organizationId, clientActor!.organizationId, catalog!.steward], catalog: { library: catalog!.library, service: catalog!.service, serviceVersion: catalog!.serviceVersion, release: catalog!.release }, reviewers: { fr: reviewerA, ar: reviewerB }, client: clientActor, foreign }) as CommerceFixture;
+    commerceFixtureState = fixture;
+    const tax = await ensureServiceTaxRule({ sql, author: reviewerA, reviewer: reviewerB, categoryCode: "OTHER_SERVICE" });
+    if (tax.reused) recordGap("Règle TVA OTHER_SERVICE déjà active d'un passage précédent : réutilisée, sans nouvelle preuve quatre-yeux.");
+    const policies = await createLinkedLocalContractPolicies(fixture, { libraryId: catalog!.library, serviceId: catalog!.service });
+    await publishLinkedLocalFiscalMapping(fixture, { taxCategoryCode: "OTHER_SERVICE" });
+    const checklist = await publishLinkedLocalChecklist(fixture);
+    const signaturePolicy = await createLinkedLocalSignaturePolicy(fixture);
+    const providerForChain = { ...providerActor, taxCategoryCode: "OTHER_SERVICE", taxRuleVersionId: tax.taxRuleVersionId };
+    let chain = await requestToContract({ sql, fixture, client: clientActor, provider: providerForChain, catalog: { library: catalog!.library, service: catalog!.service, release: catalog!.release }, questionnaireVersionId: catalog!.rfqQuestionnaire, regionCode, policies, taxRuleVersionId: tax.taxRuleVersionId, run });
+    chain = await archiveLinkedLocalContractPdfs(fixture, chain);
+    chain = await completeLinkedLocalMockSignature(fixture, { chain, provider: providerForChain, signaturePolicy });
+    chain = await completeLinkedLocalMission(fixture, { chain, provider: providerForChain, checklist });
+    expect(chain.deliveryAccepted, "delivery received by the client").toBe(true);
+    // The client rates the provider through the mission screen: quality and compliance come from the
+    // reception facts, the client only gives the three 1-5 criteria.
+    const ratingPage = await clientContext!.newPage();
+    ratingPage.setDefaultTimeout(30_000);
+    await ratingPage.goto(`${env.baseUrl}/fr/client/missions/${chain.missionId}/jalons`);
+    const ratingForm = ratingPage.locator("section[aria-labelledby='mission-feedback-title'] form");
+    await expect(ratingForm, "rating form open once the mission is completed").toBeVisible();
+    for (const [criterion, value] of [["COMMUNICATION", "5"], ["PROFESSIONALISM", "4"], ["VALUE", "5"]] as const) await ratingForm.locator(`input[name=${criterion}][value="${value}"]`).check();
+    await ratingForm.getByRole("button", { name: "Enregistrer la note" }).click();
+    await expect(ratingForm.getByRole("status"), "client rating of the provider").toHaveText("La note est enregistrée.");
+    await ratingPage.close();
+    const [rating] = await sql`select satisfaction_basis_points, provider_organization_id::text from public.mission_provider_feedback where mission_id=${chain.missionId}::uuid`;
+    expect(rating, "stored rating").toMatchObject({ satisfaction_basis_points: 9167, provider_organization_id: providerActor.organizationId });
+    const [proof] = await sql`select c.status contract_status, m.status mission_status, (select count(*)::int from public.contract_signatures s where s.contract_version_id=${chain.contractVersionId}::uuid) signatures, (select price_minor::text from public.contract_versions where id=${chain.contractVersionId}::uuid) price_minor
+      from public.contracts c join public.missions m on m.contract_id=c.id where c.id=${chain.contractId}::uuid and m.id=${chain.missionId}::uuid`;
+    expect(proof!.signatures).toBe(2);
+    test.info().annotations.push({ type: "chaine-commerce", description: JSON.stringify({ service: catalog!.code, ...proof, missionId: chain.missionId }) });
+    recordGap("Le matching exige la disponibilité globale du prestataire (accueil), alors que l'éligibilité se contente de la capacité déclarée par service : un prestataire éligible reste exclu (CAPACITY_UNAVAILABLE) tant que sa disponibilité globale est PAUSED.");
+    recordGap("Paiement et répartition sur la mission non prouvables : MISSION_RECEIPT sans appelant, pas de paiement DEMO de commission, la commission n'alimente pas le P&L franchise.");
+  });
+  await (clientContext as BrowserContext | null)?.close();
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
@@ -179,6 +325,12 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!sql) return;
   // Fixture housekeeping only (same convention as the existing local runners).
+  if (commerceFixtureState) {
+    // Signature simulation policies are revoked by their reviewer before the accounts are neutralised.
+    await disableLinkedLocalSignaturePolicies(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_SIGNATURE_POLICIES ${error.message}`));
+    await clearLinkedLocalArtifacts(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_ARTIFACTS ${error.message}`));
+    await clearLinkedLocalDeliveryFiles(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_DELIVERY_FILES ${error.message}`));
+  }
   if (franchiseId) await sql`update public.franchises set status='TERMINATED',updated_at=clock_timestamp(),row_version=row_version+1 where id=${franchiseId}::uuid and status<>'TERMINATED'`;
   if (grantedRoles.length) await sql`delete from public.platform_user_roles where user_id=any(${grantedRoles}::uuid[])`;
   const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -403,7 +555,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     const providerClient = await sessionClient(inviteeContext);
     const identity = async () => { const result = await providerClient.rpc("get_my_provider_legal_identity_v1", { p_organization_id: organizationId }); expect(result.error).toBeNull(); return result.data as { profile_version: number; provider_profile_ready: boolean; currently_verified: boolean; submission?: { profile_version?: number } | null }; };
 
-    // 10c. Legal identity, activity profile and three documents through the provider UI.
+    // 10c. Legal identity, activity profile and four documents (incl. partner contract) through the provider UI.
     const fiscal = String(Number.parseInt(createHash("sha256").update(organizationId).digest("hex").slice(0, 10), 16) % 100_000_000).padStart(8, "0");
     const profile: Record<string, string> = {
       legalForm: "SARL", incorporationDate: "2020-01-01", activity: "Maintenance informatique et infogérance (test local)", sector: "Services informatiques",
@@ -429,7 +581,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect.poll(async () => (await identity()).provider_profile_ready, { timeout: 30_000 }).toBe(true);
 
     const documents: Array<{ id: string; sha256: string }> = [];
-    for (const kind of ["LEGAL", "FISCAL", "INSURANCE"] as const) {
+    for (const kind of ["LEGAL", "FISCAL", "INSURANCE", "PARTNER_CONTRACT"] as const) {
       const bytes = localFixturePdf(["TEST ONLY / NON CONTRACTUEL / NOT AN OFFICIAL DOCUMENT", kind, `Organization: ${organizationId}`, `ICE: ${owner!.ice}`, `IF: ${fiscal}`, `RC: ${profile.rcNumber}`]) as Buffer;
       const sha256 = createHash("sha256").update(bytes).digest("hex");
       const form = page.locator("form").filter({ has: page.locator("input[name=documentFile]") }).first();
@@ -449,7 +601,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     }
 
     // 10d. Scanner port (no antivirus runs locally): the trusted service claims exactly these
-    // three uploads and records CLEAN only for the known synthetic bytes it re-hashes.
+    // four uploads and records CLEAN only for the known synthetic bytes it re-hashes.
     const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const ours = new Map<string, { id: string; sha256: string }>();
     for (const document of documents) {
@@ -461,7 +613,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       ours.set(job!.id as string, document);
     }
     const workerId = randomUUID();
-    const claimed = await service.rpc("claim_provider_document_scan_jobs", { p_worker_id: workerId, p_limit: 3, p_lease_seconds: 120 });
+    const claimed = await service.rpc("claim_provider_document_scan_jobs", { p_worker_id: workerId, p_limit: 4, p_lease_seconds: 120 });
     expect(claimed.error).toBeNull();
     const jobs = claimed.data as Array<{ proof_id: string; lease_token: string; worker_id: string; row_version: number }>;
     expect(jobs.map((job) => job.proof_id).sort(), "exactly this run's uploads are claimed").toEqual([...ours.keys()].sort());
@@ -486,7 +638,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
 
     // 10g. Company decision (governed command), self-approval refused, identity verified in the admin UI.
     let review = (await reviewer.rpc("get_provider_identity_review_context_v1", { p_provider_organization_id: organizationId })).data as { profile_row_version: number; organization_row_version: number; identity_hash: string; company_decision_id: string };
-    const decided = await reviewer.rpc("decide_provider_company", { p_provider_organization_id: organizationId, p_company_status: "VERIFIED", p_partner_contract_status: "NOT_SIGNED", p_partner_contract_expires_at: null, p_reason: "Décision indépendante de conformité pour le test local", p_rule_version: "FFC-LOCAL", p_expected_row_version: review.profile_row_version, p_idempotency_key: `ffc-provider-company-${organizationId}` });
+    const decided = await reviewer.rpc("decide_provider_company", { p_provider_organization_id: organizationId, p_company_status: "VERIFIED", p_partner_contract_status: "SIGNED", p_partner_contract_expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString(), p_reason: "Décision indépendante de conformité pour le test local", p_rule_version: "FFC-LOCAL", p_expected_row_version: review.profile_row_version, p_idempotency_key: `ffc-provider-company-${organizationId}` });
     expect(decided.error, "company decision").toBeNull();
     review = (await reviewer.rpc("get_provider_identity_review_context_v1", { p_provider_organization_id: organizationId })).data as typeof review;
     if (!elevated) await elevateBrowserSession(inviteeContext);
@@ -518,8 +670,10 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(proof!.events, "acceptance outbox").toBeGreaterThan(0);
       await expect(page.getByRole("status")).toBeVisible();
     }
-    await inviteeContext.close();
+    networkProvider = { context: inviteeContext, organizationId, userId, address };
   });
 
-  await Promise.all([candidateContext.close(), adminA.context.close(), adminB.context.close()]);
+  await commerceSteps({ browser, adminA, adminB, candidateContext, invited });
+
+  await Promise.all([candidateContext.close(), adminA.context.close(), adminB.context.close(), networkProvider?.context.close()]);
 });
