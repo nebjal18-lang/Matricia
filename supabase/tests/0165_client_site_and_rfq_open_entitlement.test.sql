@@ -7,7 +7,8 @@ select ok(
 );
 select ok(
   pg_get_functiondef('public.open_service_request_rfq(uuid,uuid,timestamptz,text,uuid)'::regprocedure) like '%FAIR-ROTATION-90D-V2%'
-  and pg_get_functiondef('public.open_service_request_rfq(uuid,uuid,timestamptz,text,uuid)'::regprocedure) like '%provider_service_eligibility_snapshot%',
+  and pg_get_functiondef('public.open_service_request_rfq(uuid,uuid,timestamptz,text,uuid)'::regprocedure) like '%provider_request_match_reasons_v1%'
+  and pg_get_functiondef('private.provider_request_match_reasons_v1(uuid,uuid,uuid,text)'::regprocedure) like '%provider_service_eligibility_snapshot%',
   'RFQ opening still applies fair rotation and current eligibility'
 );
 select has_function('public','start_questionnaire_session',array['uuid','uuid','text','timestamptz','text','uuid','uuid'],'start_questionnaire_session accepts an optional site');

@@ -18,15 +18,18 @@ select ok((
 ), 'eligibility snapshot derives OVERDUE_INVOICE without mutating finance or missions');
 
 select ok((
-  select pg_get_functiondef(p.oid) like '%OVERDUE_INVOICE%'
-     and pg_get_functiondef(p.oid) like '%provider_has_overdue_matricia_invoice%'
+  select pg_get_functiondef(p.oid) like '%provider_request_match_reasons_v1%'
+     and pg_get_functiondef('private.provider_request_match_reasons_v1(uuid,uuid,uuid,text)'::regprocedure) like '%provider_service_eligibility_snapshot%'
+     and pg_get_functiondef('private.provider_service_eligibility_snapshot(uuid,uuid)'::regprocedure) like '%OVERDUE_INVOICE%'
+     and pg_get_functiondef('private.provider_service_eligibility_snapshot(uuid,uuid)'::regprocedure) like '%provider_has_overdue_matricia_invoice%'
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname = 'run_service_request_matching'
 ), 'matching excludes providers with an overdue Matricia invoice');
 
 select ok((
   pg_get_functiondef('public.open_service_request_rfq(uuid,uuid,timestamptz,text,uuid)'::regprocedure)
-    like '%provider_service_eligibility_snapshot%'
+    like '%provider_request_match_reasons_v1%'
+  and pg_get_functiondef('private.provider_request_match_reasons_v1(uuid,uuid,uuid,text)'::regprocedure) like '%provider_service_eligibility_snapshot%'
 ), 'RFQ opening still revalidates current eligibility');
 
 select ok((
