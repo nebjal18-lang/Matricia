@@ -76,11 +76,11 @@ select pg_temp.act('a9200000-0000-4000-8000-000000000003');
 select is((select count(*)::int from public.public_diagnostic_intakes where projection_version='PUBLIC_INTAKE_V3'),0,'another organization reads nothing');
 reset role;
 
-select is((select rule_version_id from public.public_diagnostic_intakes where projection_version='PUBLIC_INTAKE_V3' and answers->>'domain'='finance'),
+select is((select rule_version_id from public.public_diagnostic_intakes where organization_id='a9210000-0000-4000-8000-000000000001' and projection_version='PUBLIC_INTAKE_V3' and answers->>'domain'='finance'),
   (select id from public.prediagnostic_rule_versions where version=1),'the result keeps the rules version it was computed with');
-select ok(exists(select 1 from public.audit_events where action='public_diagnostic.intake.saved' and metadata->>'projection_version'='PUBLIC_INTAKE_V3'),'saving is audited');
-select ok(exists(select 1 from public.event_outbox where event_type='PublicDiagnosticIntakeSavedV3'),'saving emits its outbox event');
-select throws_ok($$update public.public_diagnostic_intakes set locale='ar' where projection_version='PUBLIC_INTAKE_V3'$$,'55000','PUBLIC_DIAGNOSTIC_INTAKE_IMMUTABLE','a saved result is never rewritten');
+select ok(exists(select 1 from public.audit_events where organization_id='a9210000-0000-4000-8000-000000000001' and action='public_diagnostic.intake.saved' and metadata->>'projection_version'='PUBLIC_INTAKE_V3'),'saving is audited');
+select ok(exists(select 1 from public.event_outbox where organization_id='a9210000-0000-4000-8000-000000000001' and event_type='PublicDiagnosticIntakeSavedV3'),'saving emits its outbox event');
+select throws_ok($$update public.public_diagnostic_intakes set locale='ar' where organization_id='a9210000-0000-4000-8000-000000000001' and projection_version='PUBLIC_INTAKE_V3'$$,'55000','PUBLIC_DIAGNOSTIC_INTAKE_IMMUTABLE','a saved result is never rewritten');
 
 select * from finish();
 rollback;

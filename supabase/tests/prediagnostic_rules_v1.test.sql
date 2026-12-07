@@ -57,21 +57,23 @@ select throws_ok($$insert into public.prediagnostic_rule_versions(version,rules,
   select 9,jsonb_set(jsonb_set(rules,'{version}','9'),'{domains,0,questions,0,ar}','""'),now(),'Version sans arabe pour le test',repeat('0',64)
   from public.prediagnostic_rule_versions where version=1$$,'22023','PREDIAGNOSTIC_RULES_INVALID','a question without Arabic label is refused');
 
--- Only approved versions whose date has passed are served.
+-- Only approved versions whose date has passed are served. Numbers follow the highest existing version,
+-- because local E2E runs leave refused versions behind.
+create temporary table base on commit drop as select max(version) as m, (public.get_prediagnostic_rules_v1()->>'version')::int as live from public.prediagnostic_rule_versions;
 insert into public.prediagnostic_rule_versions(version,rules,effective_from,reason,content_hash)
- select 2,jsonb_set(rules,'{version}','2'),now()+interval '1 day','Version future pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
+ select (select m from base)+1,jsonb_set(rules,'{version}',to_jsonb((select m from base)+1)),now()+interval '1 day','Version future pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
 insert into public.prediagnostic_rule_decisions(rule_version_id,decision,effective_at,reason)
- select id,'APPROVED',now()+interval '1 day','Version future approuvée pour le test' from public.prediagnostic_rule_versions where version=2;
+ select id,'APPROVED',now()+interval '1 day','Version future approuvée pour le test' from public.prediagnostic_rule_versions where version=(select m from base)+1;
 insert into public.prediagnostic_rule_versions(version,rules,effective_from,reason,content_hash)
- select 3,jsonb_set(rules,'{version}','3'),now()-interval '1 hour','Version rejetée pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
+ select (select m from base)+2,jsonb_set(rules,'{version}',to_jsonb((select m from base)+2)),now()-interval '1 hour','Version rejetée pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
 insert into public.prediagnostic_rule_decisions(rule_version_id,decision,reason)
- select id,'REJECTED','Version rejetée pour le test' from public.prediagnostic_rule_versions where version=3;
-select is((public.get_prediagnostic_rules_v1()->>'version')::int,1,'future and rejected versions are not served');
+ select id,'REJECTED','Version rejetée pour le test' from public.prediagnostic_rule_versions where version=(select m from base)+2;
+select is((public.get_prediagnostic_rules_v1()->>'version')::int,(select live from base),'future and rejected versions are not served');
 insert into public.prediagnostic_rule_versions(version,rules,effective_from,reason,content_hash)
- select 4,jsonb_set(rules,'{version}','4'),now()-interval '1 hour','Version en vigueur pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
+ select (select m from base)+3,jsonb_set(rules,'{version}',to_jsonb((select m from base)+3)),now()-interval '1 hour','Version en vigueur pour le test',repeat('0',64) from public.prediagnostic_rule_versions where version=1;
 insert into public.prediagnostic_rule_decisions(rule_version_id,decision,effective_at,reason)
- select id,'APPROVED',now()-interval '1 minute','Version approuvée en vigueur pour le test' from public.prediagnostic_rule_versions where version=4;
-select is((public.get_prediagnostic_rules_v1()->>'version')::int,4,'the latest approved effective version is served');
+ select id,'APPROVED',now()-interval '1 minute','Version approuvée en vigueur pour le test' from public.prediagnostic_rule_versions where version=(select m from base)+3;
+select is((public.get_prediagnostic_rules_v1()->>'version')::int,(select m from base)+3,'the latest approved effective version is served');
 
 select * from finish();
 rollback;

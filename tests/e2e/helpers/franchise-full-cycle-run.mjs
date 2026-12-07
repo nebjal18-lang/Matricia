@@ -17,7 +17,7 @@ import { parseEnv } from '../../../scripts/p05-e2e/environment.mjs';
 const root = resolve(import.meta.dirname, '../../..');
 const port = 5190;
 // FULL_CYCLE_SPEC picks another spec that needs the same local identities (closed list).
-const specs = ['tests/e2e/franchise-full-cycle.spec.ts', 'tests/e2e/prediagnostic-save.spec.ts'];
+const specs = ['tests/e2e/franchise-full-cycle.spec.ts', 'tests/e2e/prediagnostic-save.spec.ts', 'tests/e2e/prediagnostic-rules-admin.spec.ts'];
 const spec = process.env.FULL_CYCLE_SPEC ?? specs[0];
 assert.ok(specs.includes(spec), 'FULL_CYCLE_SPEC_INVALID');
 const baseUrl = `http://localhost:${port}`;

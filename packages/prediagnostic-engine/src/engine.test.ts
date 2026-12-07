@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluatePrediagnostic, PrediagnosticInputError } from "./engine";
+import { evaluatePrediagnostic, explainPrediagnostic, PrediagnosticInputError } from "./engine";
 import { rulesV1 } from "./fixtures";
 import { NONE, UNKNOWN, domainIds, type Answer, type EvaluationResult, type PrediagnosticState } from "./types";
 
@@ -179,5 +179,25 @@ describe("prediagnostic engine — safety", () => {
         }
       }
     }
+  });
+});
+
+describe("explainPrediagnostic", () => {
+  it("returns the same evaluation as evaluatePrediagnostic with the scores behind it", () => {
+    const state = { domain: "finance" as const, sector: "COMM", size: "TPE", answers: [{ question: "ACC-S1", option: "b" }] };
+    const explained = explainPrediagnostic(rulesV1, state);
+    expect(explained.evaluation).toEqual(evaluatePrediagnostic(rulesV1, state));
+    expect(explained.scores[0]).toMatchObject({ service: "ACC-CLEANUP", excluded: false });
+    expect(explained.scores[0]!.score).toBeGreaterThanOrEqual(3);
+    expect(explained.domainPoints).toEqual([]);
+  });
+
+  it("gives the points per domain in the general check-up", () => {
+    const first = evaluatePrediagnostic(rulesV1, { domain: "general", sector: "COMM", size: "TPE", answers: [] });
+    if (first.kind !== "question") throw new Error("question expected");
+    const explained = explainPrediagnostic(rulesV1, { domain: "general", sector: "COMM", size: "TPE", answers: [{ question: first.question.id, option: "UNKNOWN" }] });
+    expect(explained.scores).toEqual([]);
+    expect(explained.domainPoints).toHaveLength(1);
+    expect(explained.domainPoints[0]!.points).toBe(1);
   });
 });

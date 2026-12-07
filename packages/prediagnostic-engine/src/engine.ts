@@ -1,7 +1,7 @@
 import {
   NONE, UNKNOWN, domainIds,
   type Answer, type AnswerMatch, type Condition, type ContextMatch, type DomainId, type EvaluationResult, type Need,
-  type PrediagnosticRules, type PrediagnosticState, type PresentedQuestion, type RuleDomain, type RuleOption, type RuleQuestion,
+  type PrediagnosticExplanation, type PrediagnosticRules, type PrediagnosticScore, type PrediagnosticState, type PresentedQuestion, type RuleDomain, type RuleOption, type RuleQuestion,
 } from "./types";
 
 export class PrediagnosticInputError extends Error {
@@ -46,6 +46,13 @@ class Scoreboard {
       if (urgent) entry.urgent = true;
     }
     this.scores.set(service, entry);
+  }
+
+  /** Every scored service, best score first, for the administration simulator. */
+  snapshot(): PrediagnosticScore[] {
+    return [...this.scores.values()]
+      .sort((a, b) => b.score - a.score || a.service.localeCompare(b.service))
+      .map((entry) => ({ service: entry.service, score: entry.score, urgent: entry.urgent, excluded: this.excluded.has(entry.service) }));
   }
 
   /** Detected services, best score first. */
@@ -136,9 +143,12 @@ function generalPoints(rules: PrediagnosticRules, answers: readonly Answer[], co
   return { points, starts };
 }
 
-function evaluateGeneral(rules: PrediagnosticRules, state: PrediagnosticState): EvaluationResult {
+type Trace = { scores: PrediagnosticScore[]; domainPoints: { domain: DomainId; points: number }[] };
+
+function evaluateGeneral(rules: PrediagnosticRules, state: PrediagnosticState, trace?: Trace): EvaluationResult {
   const context = { sector: state.sector, size: state.size };
   const { points, starts } = generalPoints(rules, state.answers, context);
+  if (trace) trace.domainPoints = [...points.entries()].sort((a, b) => b[1] - a[1]).map(([domain, value]) => ({ domain, points: value }));
   const declined = new Set(state.declinedDomains ?? []);
   const found = [...points.entries()]
     .filter(([domain, value]) => value >= rules.thresholds.generalDomainThreshold && !declined.has(domain))
@@ -163,7 +173,7 @@ function evaluateGeneral(rules: PrediagnosticRules, state: PrediagnosticState): 
   };
 }
 
-function evaluateDomain(rules: PrediagnosticRules, domain: RuleDomain, state: PrediagnosticState): EvaluationResult {
+function evaluateDomain(rules: PrediagnosticRules, domain: RuleDomain, state: PrediagnosticState, trace?: Trace): EvaluationResult {
   const context = { sector: state.sector, size: state.size };
   const { thresholds } = rules;
   const board = new Scoreboard();
@@ -224,6 +234,7 @@ function evaluateDomain(rules: PrediagnosticRules, domain: RuleDomain, state: Pr
 
   const asked = general.length + state.answers.length;
   const ranking = board.ranking();
+  if (trace) trace.scores = board.snapshot();
   const ask = (question: RuleQuestion): EvaluationResult => ({
     kind: "question", question: present(rules, question, context, board.excluded), asked, maxQuestions: thresholds.maxQuestions, rulesVersion: rules.version,
   });
@@ -320,9 +331,23 @@ function result(
  * general check-up, or the detected needs. Throws PrediagnosticInputError on a tampered state.
  */
 export function evaluatePrediagnostic(rules: PrediagnosticRules, state: PrediagnosticState): EvaluationResult {
+  return evaluate(rules, state);
+}
+
+/**
+ * Same evaluation, with the scores behind it: every scored service (excluded ones flagged) in a domain,
+ * the points per domain in the general check-up. Used by the administration simulator only.
+ */
+export function explainPrediagnostic(rules: PrediagnosticRules, state: PrediagnosticState): PrediagnosticExplanation {
+  const trace: Trace = { scores: [], domainPoints: [] };
+  const evaluation = evaluate(rules, state, trace);
+  return { evaluation, scores: trace.scores, domainPoints: trace.domainPoints };
+}
+
+function evaluate(rules: PrediagnosticRules, state: PrediagnosticState, trace?: Trace): EvaluationResult {
   checkState(rules, state);
-  if (state.domain === "general") return evaluateGeneral(rules, state);
+  if (state.domain === "general") return evaluateGeneral(rules, state, trace);
   const domain = rules.domains.find((candidate) => candidate.id === state.domain);
   if (!domain) throw new PrediagnosticInputError("PREDIAGNOSTIC_INVALID_STATE");
-  return evaluateDomain(rules, domain, state);
+  return evaluateDomain(rules, domain, state, trace);
 }

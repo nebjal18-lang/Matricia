@@ -112,6 +112,9 @@ export type Need = {
   relatedTo?: string;
 };
 
+/** A service score as the administration simulator shows it. */
+export type PrediagnosticScore = { service: string; score: number; urgent: boolean; excluded: boolean };
+
 export type EvaluationResult =
   | { kind: "question"; question: PresentedQuestion; asked: number; maxQuestions: number; rulesVersion: number }
   | { kind: "domain_found"; domain: DomainId; start?: string; points: number; rulesVersion: number }
@@ -125,3 +128,9 @@ export type EvaluationResult =
       otherDomains: readonly { domain: DomainId; points: number }[];
       rulesVersion: number;
     };
+
+export type PrediagnosticExplanation = {
+  evaluation: EvaluationResult;
+  scores: readonly PrediagnosticScore[];
+  domainPoints: readonly { domain: DomainId; points: number }[];
+};

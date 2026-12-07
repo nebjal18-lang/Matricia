@@ -111,6 +111,7 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
       links: [
         link("libraries", "catalogue", "Bibliothèques", "المكتبات"),
         link("questionnaires", "catalogue/questionnaires/revues", "Questionnaires", "الاستبيانات"),
+        link("prediagnostic", "catalogue/prediagnostic", "Prédiagnostic", "التقييم الأولي"),
         link("diagnostics", "diagnostics", "Diagnostics", "التشخيصات"),
         link("demandes", "demandes", "Demandes", "الطلبات"),
         link("matching", "matching", "Mise en relation", "الربط"),

@@ -1,3 +1,14 @@
+## 2026-12-07 — Prédiagnostic intelligent, étapes 6 et 7 : administration des règles et mesure
+
+- Écran `/{locale}/administration/catalogue/prediagnostic` (lien Catalogue › Prédiagnostic) : version en ligne, historique des versions (statuts en attente, approuvée, programmée, refusée, remplacée), proposition par ajustement des seuils ou import d'un fichier JSON complet (2 Mo maximum, validé par le moteur contre le catalogue), décision à quatre yeux, simulateur pas à pas (scores, besoins nets et probables, exclusions, réponses suivantes) sur toute version non refusée.
+- Moteur : `explainPrediagnostic` (scores par service et points par domaine, pour le simulateur) ; 24/24.
+- Migration `20261207160000_prediagnostic_rules_governance_v1.sql` : RPC `propose_prediagnostic_rule_version` et `decide_prediagnostic_rule_version` (rôles SUPER_ADMIN/MATRICIA_ADMIN/LIBRARY_MANAGER, aal2, une seule version en attente, numéro suivant obligatoire, forme et services contrôlés, auto-validation refusée, rejeu idempotent, audit et Event Outbox `PrediagnosticRulesProposedV1` / `PrediagnosticRulesDecidedV1`), exécution réservée à `authenticated`.
+- Migration `20261207170000_prediagnostic_measure_v1.sql` : `get_prediagnostic_measure_v1` (période 7 à 730 jours, suivi 1 à 365 jours) ; pour chaque besoin détecté, nombre d'organisations ayant ensuite demandé le même service, un autre service ou rien ; questions les plus souvent répondues « Je ne sais pas » ou « Aucune ». Comptages seulement, aucune organisation ni personne ne sort de la base. Section « Mesure » de l'écran (30, 90 ou 365 jours) ; la mesure ne modifie jamais les poids : tout ajustement passe par une nouvelle version validée.
+- Tests pgTAP rendus indépendants des restes d'E2E locaux (numéros de version relatifs, requêtes limitées à l'organisation de test).
+- Preuves : pgTAP prediagnostic_rules_governance 20/20, prediagnostic_measure 9/9, prediagnostic_rules_v1 20/20, prediagnostic_intake_v3 22/22 ; E2E administration 4/4 (bureau et 360 px : proposition par la bibliothèque, auto-validation impossible, simulation, refus par un second administrateur, version en ligne inchangée, section Mesure, lecture seule de l'auditeur en AR RTL sans débordement, axe WCAG 2.1 AA) ; E2E enregistrement 6/6 ; vitest web 4794 réussis / 1 ignoré ; typecheck 0 ; lint 0 erreur.
+- Production : migrations à appliquer au déploiement 20261207160000 et 20261207170000 (en plus de celles de l'étape 4).
+- Prochaine étape : étape 8, retrait de l'ancien prédiagnostic.
+
 ## 2026-12-07 — Prédiagnostic intelligent, étape 4 : enregistrement dans l'espace client et historique
 
 - Résultat du prédiagnostic adaptatif : bloc « Enregistrer » sur l'écran de résultat. Sans compte : créer un compte ou se connecter, retour sur `/{locale}/diagnostic?reprendre=enregistrer` (brouillon local repris, bloc mis en avant). Sans organisation cliente : lien vers la création. Plusieurs organisations : choix explicite.
