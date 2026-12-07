@@ -1180,12 +1180,13 @@
 /* Second navigation level: one row of tabs under the page header. */
 .provider-section-tabs {
   margin: 0 1rem 1rem;
-  overflow-x: auto;
+  overflow-x: visible;
   border-bottom: 1px solid var(--client-line);
 }
 
 .provider-section-tabs ul {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin: 0;
   padding: 0;
@@ -1595,3 +1596,27 @@
 .provider-availability-option:focus-visible{outline:3px solid var(--ring,#2563eb);outline-offset:2px}
 .provider-availability-option:disabled{opacity:.6;cursor:progress}
 .provider-availability-help{font-size:.875rem;color:var(--muted-foreground,#52525b)}
+
+/* Refonte V2 — objective header, status bar, restriction banner. */
+.provider-mast-page { font-weight: 500; color: var(--client-muted); }
+.provider-mast-objective { margin-top: 0.35rem; }
+.provider-objective-status,
+.provider-restriction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 1rem 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--client-line);
+  border-radius: 14px;
+  background: var(--client-card, #fff);
+}
+.provider-objective-status p,
+.provider-restriction p { margin: 0; }
+.provider-objective-todo { border-inline-start: 4px solid var(--mat-violet); }
+.provider-objective-urgent { border-inline-start: 4px solid #b4321f; background: #fff6f3; }
+.provider-objective-ok { border-inline-start: 4px solid #1f7a4d; }
+.provider-restriction { border-color: #b4321f; background: #fff1ee; color: #5c1a0e; }
+.provider-restriction h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }

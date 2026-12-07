@@ -198,17 +198,8 @@ export function ProviderHomeBoard({
   ) : null;
   const ar = locale === "ar";
   if (view === "unqualified") {
-    const remaining = progress ? Math.max(progress.total - progress.completed, 0) : null;
     return (
       <main className="client-page provider-home" data-home-view="unqualified">
-        <header className="client-card provider-home-intro">
-          <h2>{remaining === null
-            ? (ar ? "أكملوا ملفكم لتلقي أولى الطلبات" : "Complétez votre dossier pour recevoir vos premières demandes")
-            : remaining === 0
-              ? (ar ? "ملفكم مكتمل: ماتريسيا تراجعه الآن" : "Votre dossier est complet : Matricia l’examine")
-              : ar ? `بقيت ${remaining} خطوات لتلقي أولى الطلبات` : `Encore ${remaining} étape${remaining > 1 ? "s" : ""} pour recevoir vos premières demandes`}</h2>
-          <p>{ar ? "لا تتلقون طلبات العملاء إلا بعد قبول ملفكم." : "Vous recevez les demandes des clients dès que votre dossier est accepté."}</p>
-        </header>
         {progress ? <QualificationOverview locale={locale} query={query} progress={progress} /> : null}
         <ProviderHomeUnlocks locale={locale} />
       </main>

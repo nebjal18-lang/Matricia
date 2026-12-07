@@ -41,6 +41,8 @@ export type ProviderHomeSnapshot =
       matriciaBalance?: MatriciaBalance | null;
       /** Facts feeding the contextual advice block; fields are null when their source is unreadable. */
       advice?: ProviderAdviceInput;
+      /** Stored overall provider status (restrictions included); null when unreadable. */
+      profileStatus?: string | null;
     }
   | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "NO_PROVIDER_ORGANIZATION"; counts: ProviderHomeCounts; blockers: ProviderBlocker[] };
 
@@ -235,6 +237,7 @@ export async function loadProviderHomeSnapshot(input: {
       stage,
       advice,
       qualification: qualificationProgress,
+      profileStatus,
       matriciaBalance,
       profileComplete,
       counts: safeCounts,

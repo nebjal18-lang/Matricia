@@ -12,7 +12,7 @@
  * - no declared service while missions run is reported as "declare_from_missions".
  */
 
-export type ProviderQualificationStepId = "company" | "services" | "documents" | "questionnaire" | "capacity";
+export type ProviderQualificationStepId = "company" | "services" | "documents" | "questionnaire" | "capacity" | "contract";
 
 export type ProviderQualificationStep = { id: ProviderQualificationStepId; done: boolean };
 
@@ -50,13 +50,16 @@ const QUALIFIED = new Set(["ACTIVE", "PARTIALLY_QUALIFIED", "APPROVED", "CONDITI
 
 export function computeProviderQualificationProgress(input: ProviderQualificationProgressInput): ProviderQualificationProgress {
   const documentsDone = input.requiredDocumentsComplete ?? input.documentCount > 0;
-  const questionnaireDone = input.questionnaire === null || input.questionnaire.published === 0 || input.questionnaire.submitted > 0;
+  // The questionnaire depends on the declared services: never "done" before a service exists.
+  const questionnaireDone = input.serviceCount > 0 && (input.questionnaire === null || input.questionnaire.published === 0 || input.questionnaire.submitted > 0);
   const steps: ProviderQualificationStep[] = [
     { id: "company", done: input.profileExists },
     { id: "services", done: input.serviceCount > 0 },
     { id: "documents", done: documentsDone },
     { id: "questionnaire", done: questionnaireDone },
     { id: "capacity", done: input.serviceCount > 0 && input.capacityDeclared },
+    // The partner contract also gates new consultations, so it counts as a step.
+    { id: "contract", done: (input.partnerContractStatus ?? "") === "SIGNED" },
   ];
   const completed = steps.filter((step) => step.done).length;
   const total = steps.length;

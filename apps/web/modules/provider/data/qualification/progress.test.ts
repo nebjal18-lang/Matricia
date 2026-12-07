@@ -22,15 +22,23 @@ describe("computeProviderQualificationProgress", () => {
   });
 
   it("reports under review only when every step is done", () => {
-    const result = computeProviderQualificationProgress({ ...base, profileExists: true, serviceCount: 2, documentCount: 3, capacityDeclared: true, questionnaire: { published: 1, submitted: 1 } });
+    const result = computeProviderQualificationProgress({ ...base, profileExists: true, serviceCount: 2, documentCount: 3, capacityDeclared: true, questionnaire: { published: 1, submitted: 1 }, partnerContractStatus: "SIGNED" });
     expect(result.folderState).toBe("under_review");
     expect(result.percent).toBe(100);
     expect(result.nextStep).toBeNull();
   });
 
   it("treats the questionnaire as done when none is published", () => {
-    const result = computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } });
+    const result = computeProviderQualificationProgress({ ...base, serviceCount: 1, questionnaire: { published: 0, submitted: 0 } });
     expect(result.steps.find((step) => step.id === "questionnaire")?.done).toBe(true);
+    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
+  });
+
+  it("counts the unsigned partner contract as a remaining step", () => {
+    const result = computeProviderQualificationProgress({ ...base, profileExists: true, serviceCount: 1, documentCount: 1, capacityDeclared: true, questionnaire: null });
+    expect(result.total).toBe(6);
+    expect(result.nextStep).toBe("contract");
+    expect(result.folderState).toBe("incomplete");
   });
 
   it("keeps restricted and qualified states from the decision", () => {
@@ -39,7 +47,7 @@ describe("computeProviderQualificationProgress", () => {
   });
 
   it("uses information_required only for a complete folder", () => {
-    const complete = { ...base, profileExists: true, serviceCount: 1, documentCount: 1, capacityDeclared: true, questionnaire: null };
+    const complete = { ...base, profileExists: true, serviceCount: 1, documentCount: 1, capacityDeclared: true, questionnaire: null, partnerContractStatus: "SIGNED" };
     expect(computeProviderQualificationProgress({ ...complete, overallStatus: "INFORMATION_REQUIRED" }).folderState).toBe("information_required");
     expect(computeProviderQualificationProgress({ ...base, overallStatus: "INFORMATION_REQUIRED" }).folderState).toBe("incomplete");
   });

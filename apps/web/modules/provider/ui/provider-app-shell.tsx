@@ -1,4 +1,3 @@
-﻿import Image from "next/image";
 import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { queryWithWorkspace, translateLocalPath, withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
@@ -13,6 +12,8 @@ import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 import { buildProviderNav, buildProviderSectionTabs, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
 import { ProviderSectionTabs } from "./provider-section-tabs";
+import { providerSectionObjective } from "@/modules/provider/data/home/page-objective";
+import { ProviderObjectiveStatusBar } from "@/modules/provider/screens/home/page-objective";
 import "@/modules/client/ui/client-experience.css";
 import "./provider-experience.css";
 import "./provider-page-standard.css";
@@ -79,6 +80,10 @@ export function ProviderAppShell({
   const altHref = translateLocalPath(homeHref, locale, alternate);
   const activeSection = providerSectionOf[active];
   const section = buildProviderSectionTabs(locale, selectedQuery, active);
+  // Every page states its menu, its objective, then where the provider stands (refonte V2, phase 1).
+  const menuLabel = nav.find((item) => item.key === activeSection)?.label ?? title;
+  const pageLabel = title && title !== menuLabel ? title : null;
+  const objective = activeSection ? providerSectionObjective(activeSection, locale) : lead;
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace provider-workspace">
@@ -107,9 +112,6 @@ export function ProviderAppShell({
             );
           })}
         </nav>
-        <figure className="client-side-art">
-          <Image src="/scenes/arch-city.png" alt="" width={220} height={120} className="client-side-art-image" />
-        </figure>
       </aside>
       <div className="client-frame">
         <div className="client-scene" aria-hidden>
@@ -172,11 +174,11 @@ export function ProviderAppShell({
             label={c.space}
           />
         </div>
-        {title ? (
+        {menuLabel ? (
           <header className="client-mast provider-mast">
             <div>
-              <h1>{title}</h1>
-              {lead ? <p>{lead}</p> : null}
+              <h1>{menuLabel}{pageLabel ? <span className="provider-mast-page"> · {pageLabel}</span> : null}</h1>
+              {objective ? <p className="provider-mast-objective"><strong>{locale === "ar" ? "الهدف:" : "Objectif :"}</strong> {objective}</p> : null}
             </div>
             {actions || kicker ? (
               <div className="client-offer-actions provider-mast-actions">
@@ -185,6 +187,11 @@ export function ProviderAppShell({
               </div>
             ) : null}
           </header>
+        ) : null}
+        {selectedOrganizationId && activeSection ? (
+          <Suspense fallback={null}>
+            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} />
+          </Suspense>
         ) : null}
         <ProviderSectionTabs label={section.label} tabs={section.tabs} active={active} />
         <div className="provider-page-standard">{children}</div>

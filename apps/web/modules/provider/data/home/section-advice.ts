@@ -29,10 +29,11 @@ const stepCopy: Record<ProviderQualificationStepId, { fr: [string, string, strin
   documents: { fr: ["Ajoutez les documents demandés", "Les pièces justificatives prouvent que vous pouvez réaliser ces services.", "Ajouter mes documents"], ar: ["أضيفوا الوثائق المطلوبة", "تثبت الوثائق قدرتكم على إنجاز هذه الخدمات.", "إضافة وثائقي"], anchor: "" },
   questionnaire: { fr: ["Répondez au questionnaire de qualification", "Vos réponses permettent de valider vos services.", "Répondre au questionnaire"], ar: ["أجيبوا عن استبيان التأهيل", "تسمح أجوبتكم بالمصادقة على خدماتكم.", "الإجابة عن الاستبيان"], anchor: "" },
   capacity: { fr: ["Déclarez votre disponibilité", "Sans disponibilité déclarée, aucune demande ne vous est proposée.", "Déclarer ma disponibilité"], ar: ["صرحوا بتوفركم", "بدون تصريح بالتوفر، لا يقترح عليكم أي طلب.", "التصريح بتوفري"], anchor: "" },
+  contract: { fr: ["Signez le contrat partenaire", "Le contrat fixe les règles avec Matricia ; sans lui, aucune nouvelle demande.", "Voir le contrat"], ar: ["وقعوا عقد الشراكة", "يحدد العقد القواعد مع ماتريسيا؛ بدونه لا طلبات جديدة.", "عرض العقد"], anchor: "" },
 };
 
 const stepPath: Record<ProviderQualificationStepId, string> = {
-  company: "identite", services: "services", documents: "documents", questionnaire: "qualification", capacity: "services",
+  company: "identite", services: "services", documents: "documents", questionnaire: "qualification", capacity: "services", contract: "entreprise/contrat",
 };
 
 /**

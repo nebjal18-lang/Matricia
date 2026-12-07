@@ -19,6 +19,7 @@ const copy = {
       documents: "Pièces justificatives",
       questionnaire: "Questionnaire",
       capacity: "Capacité",
+      contract: "Contrat partenaire",
     } satisfies Record<ProviderQualificationStepId, string>,
     next: {
       company: "Compléter mon entreprise",
@@ -26,6 +27,7 @@ const copy = {
       documents: "Ajouter mes pièces",
       questionnaire: "Remplir le questionnaire",
       capacity: "Indiquer ma capacité",
+      contract: "Signer le contrat partenaire",
     } satisfies Record<ProviderQualificationStepId, string>,
     done: "Fait",
     todo: "À faire",
@@ -69,6 +71,7 @@ const copy = {
       documents: "الوثائق الداعمة",
       questionnaire: "الاستبيان",
       capacity: "القدرة",
+      contract: "عقد الشراكة",
     } satisfies Record<ProviderQualificationStepId, string>,
     next: {
       company: "استكمال بيانات مؤسستي",
@@ -76,6 +79,7 @@ const copy = {
       documents: "إضافة وثائقي",
       questionnaire: "ملء الاستبيان",
       capacity: "تحديد قدرتي",
+      contract: "توقيع عقد الشراكة",
     } satisfies Record<ProviderQualificationStepId, string>,
     done: "تم",
     todo: "مطلوب",
@@ -125,6 +129,8 @@ export function providerQualificationStepHref(locale: Locale, query: string, ste
       return `${base}/qualification${query}#questionnaire`;
     case "capacity":
       return `${base}/qualification${query}#capacite`;
+    case "contract":
+      return `${base}/entreprise/contrat${query}`;
   }
 }
 

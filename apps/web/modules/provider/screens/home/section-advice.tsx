@@ -1,5 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { loadProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
+import { loadProviderSnapshotOnce } from "@/modules/provider/data/home/cached-snapshot";
 import { buildSectionAdvice, type ProviderAdviceSection, type ProviderSectionFacts } from "@/modules/provider/data/home/section-advice";
 import { ProviderHomeAdvice } from "./home-sections";
 
@@ -11,7 +11,7 @@ export async function ProviderSectionAdvice({ section, locale, organizationId, q
   query: string;
 }) {
   if (!organizationId) return null;
-  const snapshot = await loadProviderHomeSnapshot({ organizationId, locale, actionItems: [], now: new Date().toISOString() });
+  const snapshot = await loadProviderSnapshotOnce(organizationId, locale);
   if (snapshot.status !== "success") return null;
   const facts: ProviderSectionFacts = {
     deliverablesDue: snapshot.counts.deliverablesDue,
