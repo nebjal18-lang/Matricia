@@ -16,6 +16,10 @@ import { parseEnv } from '../../../scripts/p05-e2e/environment.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const port = 5190;
+// FULL_CYCLE_SPEC picks another spec that needs the same local identities (closed list).
+const specs = ['tests/e2e/franchise-full-cycle.spec.ts', 'tests/e2e/prediagnostic-save.spec.ts'];
+const spec = process.env.FULL_CYCLE_SPEC ?? specs[0];
+assert.ok(specs.includes(spec), 'FULL_CYCLE_SPEC_INVALID');
 const baseUrl = `http://localhost:${port}`;
 const loopback = (host) => ['localhost', '127.0.0.1', '[::1]'].includes(host);
 const execute = promisify(execFile);
@@ -113,7 +117,7 @@ try {
   assert.ok(ready, 'FULL_CYCLE_SERVER_NOT_READY');
   console.log(realEmail ? `FULL_CYCLE_EMAIL REAL (Resend) -> ${inviteeMailbox} sub-addresses only; network invitation links: ${appOrigin === baseUrl ? 'none (no https origin)' : appOrigin}` : `FULL_CYCLE_EMAIL DEMO (nothing is sent); invitation link origin ${appOrigin}`);
   const locales = (process.env.FULL_CYCLE_LOCALES ?? 'fr').split(',').filter((value) => ['fr', 'ar'].includes(value));
-  const child = spawn(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test', 'tests/e2e/franchise-full-cycle.spec.ts', '--project=chromium-desktop', '--workers=1', '--retries=0', '--reporter=line', ...(process.env.FULL_CYCLE_HEADED === '1' ? ['--headed'] : [])], {
+  const child = spawn(process.execPath, [resolve(root, 'node_modules/@playwright/test/cli.js'), 'test', spec, ...(spec === specs[0] ? ['--project=chromium-desktop'] : []), '--workers=1', '--retries=0', '--reporter=line', ...(process.env.FULL_CYCLE_HEADED === '1' ? ['--headed'] : [])], {
     cwd: root, stdio: 'inherit', windowsHide: true,
     env: { ...process.env, E2E_BASE_URL: baseUrl, E2E_EXTERNAL_SERVER: '1', E2E_LOCAL_ISOLATED: '1', FULL_CYCLE_LOCALES: locales.join(','),
       FULL_CYCLE_SUPABASE_URL: local.supabaseUrl, FULL_CYCLE_PUBLISHABLE_KEY: local.publishableKey, FULL_CYCLE_SERVICE_ROLE_KEY: local.serviceRoleKey,

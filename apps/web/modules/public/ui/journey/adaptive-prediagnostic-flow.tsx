@@ -21,6 +21,7 @@ import {
   touchDraft,
   type AdaptiveDraft,
 } from "./adaptive-prediagnostic-storage";
+import { PrediagnosticSaveBlock, type PrediagnosticAccount, type SavePrediagnosticAction } from "./adaptive-prediagnostic-save";
 import { Choices } from "./prediagnostic-choices";
 import styles from "./diagnostic-premium.module.css";
 
@@ -54,7 +55,12 @@ function engineInput(locale: Locale, draft: AdaptiveDraft) {
  * Public adaptive prediagnostic. The visitor only chooses among listed situations; every next question and
  * the result are decided on the server by the published rules. Answers stay on this device as codes.
  */
-export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { locale: Locale; setup: PrediagnosticSetup | null; evaluateAction: StepAction }) {
+export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction, account, saveAction, resumeSave = false }: {
+  locale: Locale; setup: PrediagnosticSetup | null; evaluateAction: StepAction;
+  account?: PrediagnosticAccount; saveAction?: SavePrediagnosticAction;
+  /** Back from sign-in or organisation set-up: reopen the draft directly at its save block. */
+  resumeSave?: boolean;
+}) {
   const base = getPublicJourneyCopy(locale).diagnostic;
   const copy = getAdaptivePrediagnosticCopy(locale);
   const domains = getDiagnosticDomainCopy(locale);
@@ -67,6 +73,7 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { l
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [pick, setPick] = useState<string | undefined>(undefined);
   const [retry, setRetry] = useState(0);
+  const [focusSave, setFocusSave] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // A server refresh hands a new action reference; the current step must not be evaluated again for it.
   const actionRef = useRef(evaluateAction);
@@ -83,6 +90,10 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { l
           window.localStorage.removeItem(storageKey);
           setNotice("RULES_CHANGED");
           setPhase("domain");
+        } else if (restored && restored.domain && resumeSave && restored.sector && restored.size) {
+          setDraft(restored);
+          setFocusSave(true);
+          setPhase("flow");
         } else if (restored && restored.domain) {
           setDraft(restored);
           setPhase("resume");
@@ -95,7 +106,7 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { l
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [rulesVersion]);
+  }, [rulesVersion, resumeSave]);
 
   useEffect(() => {
     if (phase === "loading" || phase === "resume" || !storageAvailable) return;
@@ -126,8 +137,9 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { l
   const screen = phase === "flow" ? (current?.status === "ready" ? `${current.evaluation.kind}:${questionId ?? ""}` : current?.status ?? "pending") : phase;
   useEffect(() => {
     if (screen === "pending" || screen === "loading") return;
+    if (focusSave && screen.startsWith("result")) return;
     headingRef.current?.focus();
-  }, [screen]);
+  }, [screen, focusSave]);
 
   const update = useCallback((next: (value: AdaptiveDraft) => AdaptiveDraft) => {
     setPick(undefined);
@@ -360,6 +372,7 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction }: { l
       onBack={back}
       onChangeTopic={changeTopic}
       onRestart={restart}
+      save={account && saveAction ? <PrediagnosticSaveBlock key={key ?? ""} locale={locale} account={account} saveAction={saveAction} state={key ? JSON.parse(key) as unknown : null} focusOnMount={focusSave} /> : null}
     />,
   );
 }
@@ -397,10 +410,10 @@ function QuestionCard({ locale, question, asked, maxQuestions, eyebrow, headingR
   );
 }
 
-function ResultView({ locale, result, services, draft, headingRef, domainName, onExplore, onBack, onChangeTopic, onRestart }: {
+function ResultView({ locale, result, services, draft, headingRef, domainName, onExplore, onBack, onChangeTopic, onRestart, save }: {
   locale: Locale; result: ResultEvaluation; services: Record<string, PrediagnosticServiceLabel>; draft: AdaptiveDraft;
   headingRef: RefObject<HTMLHeadingElement | null>; domainName: (id: DiagnosticDomainId) => string;
-  onExplore: (domain: DomainId) => void; onBack: () => void; onChangeTopic: () => void; onRestart: () => void;
+  onExplore: (domain: DomainId) => void; onBack: () => void; onChangeTopic: () => void; onRestart: () => void; save: ReactNode;
 }) {
   const copy = getAdaptivePrediagnosticCopy(locale).result;
   const asked = draft.asked;
@@ -482,6 +495,8 @@ function ResultView({ locale, result, services, draft, headingRef, domainName, o
             </div>
           </div>
         ) : null}
+
+        {allAnswers.length ? save : null}
 
         <div className={styles.stackActions}>
           {needs.length ? (

@@ -59,11 +59,12 @@ function referencedServices(evaluation: EvaluationResult): string[] {
   return [...evaluation.needs.map((need) => need.service), ...evaluation.related.map((link) => link.service)];
 }
 
-/**
- * Runs one prediagnostic step on the server: the state sent by the visitor is checked, evaluated with
- * the published rules and the result is returned with the client-facing names of the designated services.
- */
-export function evaluatePrediagnosticStep(rules: PrediagnosticRules | null, input: unknown): PrediagnosticStepResponse {
+type Evaluated =
+  | { ok: true; locale: Locale; state: PrediagnosticState; evaluation: EvaluationResult }
+  | { ok: false; code: "RULES_UNAVAILABLE" | "RULES_CHANGED" | "INVALID_STATE" };
+
+/** Checks the visitor's state against the published rules and evaluates it with the engine. */
+export function runPrediagnostic(rules: PrediagnosticRules | null, input: unknown): Evaluated {
   if (!rules) return { ok: false, code: "RULES_UNAVAILABLE" };
   const parsed = prediagnosticStepSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "INVALID_STATE" };
@@ -81,13 +82,22 @@ export function evaluatePrediagnosticStep(rules: PrediagnosticRules | null, inpu
     answers: rest.answers,
     ...(rest.start ? { start: rest.start } : {}),
   };
-  let evaluation: EvaluationResult;
   try {
-    evaluation = evaluatePrediagnostic(rules, state);
+    return { ok: true, locale, state, evaluation: evaluatePrediagnostic(rules, state) };
   } catch (error) {
     if (error instanceof PrediagnosticInputError) return { ok: false, code: "INVALID_STATE" };
     throw error;
   }
+}
+
+/**
+ * Runs one prediagnostic step on the server: the state sent by the visitor is checked, evaluated with
+ * the published rules and the result is returned with the client-facing names of the designated services.
+ */
+export function evaluatePrediagnosticStep(rules: PrediagnosticRules | null, input: unknown): PrediagnosticStepResponse {
+  const run = runPrediagnostic(rules, input);
+  if (!run.ok || !rules) return { ok: false, code: run.ok ? "RULES_UNAVAILABLE" : run.code };
+  const { locale, evaluation } = run;
   const libraries = rules.domains.flatMap((domain) => domain.libraries);
   const services: Record<string, PrediagnosticServiceLabel> = {};
   for (const code of referencedServices(evaluation)) {

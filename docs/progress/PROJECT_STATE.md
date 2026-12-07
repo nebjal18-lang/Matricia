@@ -1,3 +1,14 @@
+## 2026-12-07 — Prédiagnostic intelligent, étape 4 : enregistrement dans l'espace client et historique
+
+- Résultat du prédiagnostic adaptatif : bloc « Enregistrer » sur l'écran de résultat. Sans compte : créer un compte ou se connecter, retour sur `/{locale}/diagnostic?reprendre=enregistrer` (brouillon local repris, bloc mis en avant). Sans organisation cliente : lien vers la création. Plusieurs organisations : choix explicite.
+- Action serveur `savePublicPrediagnostic` : le résultat est recalculé côté serveur à partir des seules réponses et des règles publiées ; refus d'un prédiagnostic non terminé, d'un champ étranger ou d'une autre version de règles ; clé d'idempotence stable (sha256 organisation + version + état) ; événement d'entonnoir seulement à la première écriture.
+- Migration `20261206200000_prediagnostic_intake_v3.sql` : `public_diagnostic_intakes` accepte `PUBLIC_INTAKE_V3` (`rule_version_id`, `result`), RPC `save_prediagnostic_intake_v3` (security definer, rôles CLIENT_OWNER/ADMIN/BUYER, version de règles approuvée en vigueur, réponses et besoins vérifiés contre ces règles en base, verrou + rejeu idempotent, audit `public_diagnostic.intake.saved`, Event Outbox `PublicDiagnosticIntakeSavedV3`), exécution réservée à `authenticated`.
+- Historique `/{locale}/client/diagnostics` : résumé V3 (domaine ou bilan général, besoins nommés en FR/AR avec niveau et urgence, nombre de points à vérifier, « Préparer ma demande » vers `/besoin`).
+- Runner local `franchise-full-cycle-run.mjs` : `FULL_CYCLE_SPEC` (liste fermée) pour lancer `tests/e2e/prediagnostic-save.spec.ts` avec des identités natives (lien magique local, TOTP, aucun mot de passe).
+- Preuves : pgTAP prediagnostic_intake_v3 22/22 et voisins verts (0143, 0251, 0252, 0380, 0006, prediagnostic_rules_v1, domaine 20261205) ; E2E enregistrement 6/6 (FR bureau, AR 360 px RTL, parcours sans compte ; axe WCAG 2.1 AA ; ligne V3 vérifiée en base ; passage vers `/besoin`) ; vitest web 4783 réussis / 1 ignoré ; worker 184/184 ; moteur 22/22 ; typecheck 0 ; lint 0 erreur.
+- Production : migrations à appliquer au déploiement 20261206173000, 180000, 190000 et 200000.
+- Prochaine étape : étape 6, écran d'administration des règles (simulateur, double validation).
+
 ## 2026-12-06 — Prédiagnostic intelligent, étape 3 : écran public adaptatif FR/AR
 
 - `/{locale}/diagnostic` sert le nouvel écran `AdaptivePrediagnosticFlow` : sujet, secteur et taille, puis une question à la fois décidée par le moteur côté serveur (action `evaluatePublicPrediagnostic`, règles publiées lues par `get_prediagnostic_rules_v1()` avec la clé publique et sans cookie, cache 60 s). Le client ne choisit que des situations listées ; « Aucune de ces situations » et « Je ne sais pas » déclenchent relances et constats.
