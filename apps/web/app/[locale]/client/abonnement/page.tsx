@@ -63,7 +63,7 @@ export default async function SubscriptionPage({ params, searchParams }: { param
         credits={{
           available: creditsResult.status === "success",
           balance: wallets[0]?.balance ?? (locale === "fr" ? "Aucun solde enregistré" : "لا يوجد رصيد مسجل"),
-          unitCode: wallets[0]?.unitCode ?? (locale === "fr" ? "Unité non renseignée" : "الوحدة غير محددة"),
+          unitCode: wallets[0]?.unitCode ?? "",
           memberCount: await subscriptionMemberCount(roles, selectedId),
           boxes: boxes.map((box) => {
             const version = catalog.find((item) => item.id === box.boxVersionId);

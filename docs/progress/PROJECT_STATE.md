@@ -1,3 +1,19 @@
+## 2026-12-08 — Résolution audit prod, étape 2 : E2E authentifiés 4 rôles
+
+- Smoke authentifié local (`scripts/run-local-spaces-e2e.mjs --authenticated-route-smoke-only`, Node 22, Supabase Docker local) : 16/16 verts (client, sous-traitant, franchise, admin ; FR et AR ; 360 px et 1280 px).
+- Corrections de tests seulement, aucun changement de comportement : libellés H1 alignés sur le shell actuel (page racine ou sous-page à onglets = libellé de section ; `provider-app-shell.tsx`) pour sous-traitant qualification, devis, missions, marketing, tableau de bord ; titre franchise questionnaires « Questions et questionnaires ».
+- À trancher : sur les pages sous-traitant à onglets, le H1 n'est plus le titre de la page (ex. « Mon entreprise » pour qualification et marketing). Décision UX à prendre ; non modifiée.
+- Prochaine étape : étape 3 du plan de résolution (bugs ouverts).
+
+## 2026-12-08 — Résolution audit prod, étape 3 : bugs ouverts (partiel)
+
+- Admin : titre du parcours « Étape N/11 » remplacé par « Étape N sur 11 : nom de l'étape » (FR/AR, `admin-film.ts`).
+- Client abonnement : plus de « Unité non renseignée » ; l'unité n'apparaît que si un portefeuille existe.
+- Franchise performance : la note « Aucune alerte pour le moment » ne s'affiche plus sous une liste d'alertes.
+- Vérifiés sans changement : `/administration/matching` répond comme les autres routes (307 vers connexion hors session) ; erreur RPC `CENTRAL_MFA_REQUIRED` déjà mappée vers le message MFA.
+- Incident : le serveur de dev local utilisait le Supabase de production via `.env.local`. Lanceur local `.claude/dev-local.mjs` (non versionné) qui force Supabase Docker. Contrôle prod en lecture seule : `audit_events` vide sur la fenêtre ; requêtes 2 à 5 en attente.
+- Preuves : vitest web 4779 réussis / 1 ignoré ; typecheck 0. Contrôle navigateur authentifié impossible en local : comptes démo absents du Supabase Docker, et les scripts `demo:*` lisent `.env.local` (prod), donc non lancés.
+
 ## 2026-12-07 — Prédiagnostic intelligent, étapes 6 et 7 : administration des règles et mesure
 
 - Écran `/{locale}/administration/catalogue/prediagnostic` (lien Catalogue › Prédiagnostic) : version en ligne, historique des versions (statuts en attente, approuvée, programmée, refusée, remplacée), proposition par ajustement des seuils ou import d'un fichier JSON complet (2 Mo maximum, validé par le moteur contre le catalogue), décision à quatre yeux, simulateur pas à pas (scores, besoins nets et probables, exclusions, réponses suivantes) sur toute version non refusée.
