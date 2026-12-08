@@ -14,6 +14,8 @@ export type WizardShellProps = {
   renderStep?: (stepKey: string, payload: WizardPayload, update: (patch: WizardPayload) => void) => ReactNode;
   /** Final submission, delegated to the governed command of this assistant. Receives the current payload and draft. */
   submit: (payload: WizardPayload, draft: { id: string; rowVersion: number } | null) => ReactNode;
+  /** Choices known only at runtime (categories, questions…), keyed by field key; rendered as a list. */
+  options?: Record<string, ReadonlyArray<{ value: string; label: string }>>;
 };
 
 const ERRORS: Record<string, [string, string]> = {
@@ -28,7 +30,7 @@ const ERRORS: Record<string, [string, string]> = {
  * Generic step-by-step assistant: progress, guidance, per-step checks, server draft
  * (resume later) and a final review that lists blockers before submission.
  */
-export function WizardShell({ locale, franchiseId, kind, draft, renderStep, submit }: WizardShellProps) {
+export function WizardShell({ locale, franchiseId, kind, draft, renderStep, submit, options }: WizardShellProps) {
   const ar = locale === "ar";
   const t = (fr: string, arText: string) => (ar ? arText : fr);
   const baseId = useId();
@@ -114,6 +116,18 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
               const label = `${field.label[ar ? 1 : 0]}${field.bilingual ? (key.endsWith("Fr") ? t(" (français)", " (بالفرنسية)") : t(" (arabe)", " (بالعربية)")) : ""}`;
               const value = typeof payload[key] === "string" ? (payload[key] as string) : "";
               const long = (field.minLength ?? 0) >= 10;
+              const runtime = options?.[key];
+              if (runtime) {
+                return (
+                  <label key={key} className="franchise-wizard-field">
+                    <span>{label}</span>
+                    <select value={value} onChange={(event) => update({ [key]: event.target.value })}>
+                      <option value="">{t("Choisir…", "اختاروا…")}</option>
+                      {runtime.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+                    </select>
+                  </label>
+                );
+              }
               if (field.choices) {
                 return (
                   <fieldset key={key} className="franchise-wizard-field franchise-wizard-choices">

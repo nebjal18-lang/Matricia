@@ -1,5 +1,6 @@
 "use client";
 
+import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
 import Link from "next/link";
 import{usePathname,useRouter,useSearchParams}from"next/navigation";
 import type{CatalogServerPage}from"@/modules/franchise/data/library/server-page";
@@ -24,7 +25,7 @@ export function ServicesCatalogPanel({
   libraryId,
   franchiseId,
   organizationId,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   serverPage,
 }: {
   serverPage?:CatalogServerPage|undefined;
@@ -38,6 +39,7 @@ export function ServicesCatalogPanel({
   organizationId: string | null;
   commandIdentity: { idempotencyKey: string; correlationId: string };
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const router=useRouter();const pathname=usePathname();const searchParams=useSearchParams();
   const [query,setQuery]=useState(serverPage?.search??"");

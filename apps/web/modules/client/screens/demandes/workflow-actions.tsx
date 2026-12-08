@@ -25,7 +25,10 @@ export function WorkflowActions({ locale, organizationId,requestId, rowVersion, 
       ? null
       : matchingRunId;
   const canReady = ["DRAFT", "INFORMATION_REQUIRED"].includes(status) && canMarkReady;
-  const showMatch = status === "READY" && !matchSucceeded && workflowStatus !== "NO_PROVIDER_AVAILABLE";
+  // A persisted NO_PROVIDER_AVAILABLE or MATCHING request can be matched again: the page render
+  // gives a fresh idempotency key, while an in-page result keeps the key it already consumed.
+  const rematch = (status === "NO_PROVIDER_AVAILABLE" || status === "MATCHING") && !matchSucceeded;
+  const showMatch = (status === "READY" && !matchSucceeded) || rematch;
   const showOpen = Boolean(runId) && workflowStatus === "MATCHING";
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -45,7 +48,8 @@ export function WorkflowActions({ locale, organizationId,requestId, rowVersion, 
           <Label htmlFor="panel">{messages.panelSize}</Label>
           <Input id="panel" name="targetPanelSize" type="number" min={10} max={100} defaultValue={10} aria-describedby="panel-help" />
           <small id="panel-help" className="block text-muted-foreground">{messages.panelHelp}</small>
-          <Button disabled={matchPending} className="min-h-11 w-full">{messages.runMatch}</Button>
+          {rematch ? <p className="text-sm text-muted-foreground">{messages.rematchHelp}</p> : null}
+          <Button disabled={matchPending} className="min-h-11 w-full">{rematch ? messages.rematch : messages.runMatch}</Button>
           <Feedback state={match} messages={messages} locale={locale} organizationId={organizationId} requestId={requestId} />
         </form>
       ) : null}

@@ -83,6 +83,14 @@ insert into fin410 select 'payout-journal',to_jsonb(public.post_financial_journa
 create function pg_temp.payout410(key text default 'fin410-payout')returns jsonb language sql as $$
  select public.record_platform_core_pot_payout((b.v->>'book_id')::uuid,'NEOXA_JALIL',5000,(j.v#>>'{}')::uuid,'Regression payout',repeat('2',64),key)from fin410 b,fin410 j where b.k='book'and j.k='payout-journal'
 $$;
+select throws_ok($q$select pg_temp.payout410('fin410-payout-self')$q$,'42501','PLATFORM_CORE_INDEPENDENT_REVIEW_REQUIRED','the author of the payout journal cannot record the payout');
+reset role;
+-- A second finance manager, independent from the journal author, records the payout.
+insert into fin410 select 'approver',to_jsonb(extensions.gen_random_uuid());
+insert into auth.users(id,email)select (v#>>'{}')::uuid,'fin410-approver-'||(v#>>'{}')||'@example.invalid' from fin410 where k='approver';
+insert into public.platform_user_roles(user_id,role_code)select (v#>>'{}')::uuid,'FINANCE_MANAGER' from fin410 where k='approver';
+select set_config('request.jwt.claims',jsonb_build_object('sub',v#>>'{}','role','authenticated','aal','aal2')::text,true) from fin410 where k='approver';
+set local role authenticated;
 insert into fin410 values('payout',pg_temp.payout410());
 select is(pg_temp.payout410(),(select v from fin410 where k='payout'),'full payout retry succeeds at zero balance');
 reset role;

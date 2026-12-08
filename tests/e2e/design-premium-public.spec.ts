@@ -40,32 +40,32 @@ test("le menu mobile se ferme avec Escape et rend le focus au déclencheur", asy
 test("le changement de langue conserve la route, les paramètres et le brouillon", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await page.goto("/fr/diagnostic?source=design-test");
+  await page.evaluate(() => localStorage.removeItem("matricia.public-prediagnostic.v4"));
+  await page.reload();
   await page.getByRole("radiogroup").getByRole("radio").first().click();
-  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.locator("[data-step='sector']")).toBeVisible();
   await page.goto("/ar/diagnostic?source=design-test");
   await expect(page).toHaveURL(/\/ar\/diagnostic\?source=design-test/);
-  await page.getByRole("button", { name: "متابعة تقييمي" }).click();
-  await expect(page.locator('p[aria-live="polite"]')).toHaveText(/2.*8/);
+  await page.getByRole("button", { name: "الاستئناف", exact: true }).click();
+  await expect(page.locator("[data-step='sector']")).toBeVisible();
+  await expect(page.getByRole("radiogroup")).toHaveAccessibleName("في أي قطاع تعملون؟");
 });
 
 test("les choix simples et les champs libres exposent leur sémantique", async ({ page }) => {
   await page.goto("/fr/diagnostic");
-  await page.evaluate(() => {
-    localStorage.removeItem("matricia.public-diagnostic.v3");
-    localStorage.removeItem("matricia.public-diagnostic.v2");
-    localStorage.removeItem("matricia.public-diagnostic");
-  });
+  await page.evaluate(() => localStorage.removeItem("matricia.public-prediagnostic.v4"));
   await page.reload();
   const domainGroup = page.getByRole("radiogroup");
   await expect(domainGroup).toHaveAccessibleName(/souci principal/i);
   await domainGroup.getByRole("radio").first().click();
-  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   const firstGroup = page.getByRole("radiogroup");
   await expect(firstGroup).toHaveAccessibleName(/secteur/i);
   await firstGroup.getByRole("radio").first().click();
-  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   const group = page.getByRole("radiogroup");
-  await expect(group).toHaveAccessibleName(/équipe/i);
+  await expect(group).toHaveAccessibleName(/personnes/i);
   await expect(group.getByRole("radio").first()).toHaveAttribute("aria-checked", /true|false/);
   await page.goto("/fr/besoin");
   await expect(page.locator("textarea")).toHaveAttribute("aria-labelledby", "need-step-title");

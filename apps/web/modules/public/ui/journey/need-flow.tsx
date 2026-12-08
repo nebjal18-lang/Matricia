@@ -9,8 +9,6 @@ import { canonicalizePublicNeedClassification, classificationSnapshot, formatNee
 import { getPublicProviderTaxonomy } from "@/modules/public/data/provider-intent/model";
 import { publicCatalogueTranslationNotice } from "@/modules/public/data/catalogue/localized-label";
 import { getNeedStages, needRecapStep, needStageForStep, needStageIds } from "@/modules/public/data/journey/need-stages";
-import { diagnosticNeedHandoff } from "@/modules/public/data/journey/diagnostic-handoff";
-import type { PriorityKey } from "@/modules/public/data/journey/diagnostic-priorities";
 
 type Draft = {
   version: 3;
@@ -26,8 +24,6 @@ type Draft = {
   confirmed: boolean;
   answers: Record<string, string>;
   organizationId: string;
-  diagnosticPriority?: PriorityKey;
-  diagnosticQuestions?: { chantierCosts: boolean; quoteFollowup: boolean };
   expiresAt: number;
 };
 type Organization = { id: string; name: string };
@@ -38,14 +34,6 @@ type DiscoverAction = (input: { locale: "fr" | "ar"; organizationId: string; inp
 const storageKey = "matricia.public-need";
 const legacyKeys = ["matricia.public-need.fr", "matricia.public-need.ar"];
 const retentionMs = 7 * 86_400_000;
-const diagnosticAnswerLabels = {
-  fr: { "diagnostic.chantier_costs": "Coûts et marges par chantier", "diagnostic.quote_followup": "Devis en attente et relances" },
-  ar: { "diagnostic.chantier_costs": "تكاليف وهوامش كل ورش", "diagnostic.quote_followup": "عروض الأسعار المعلقة والمتابعة" },
-} as const;
-
-function answerLabel(locale: Locale, key: string): string {
-  return diagnosticAnswerLabels[locale][key as keyof typeof diagnosticAnswerLabels.fr] ?? key;
-}
 const tagCatalog = {
   fr: ["Stratégie", "Management", "Transformation digitale", "Conformité", "Formation", "Maroc"],
   ar: ["استراتيجية", "تدبير", "تحول رقمي", "امتثال", "تكوين", "المغرب"],
@@ -155,13 +143,6 @@ export function parseNeedDraft(
         confirmed: classificationChanged ? false : value.confirmed === true,
         answers: asAnswers(value.answers),
         organizationId: typeof value.organizationId === "string" ? value.organizationId.slice(0, 80) : "",
-        ...(value.diagnosticPriority === "organization" || value.diagnosticPriority === "sales" || value.diagnosticPriority === "security" || value.diagnosticPriority === "verify" ? { diagnosticPriority: value.diagnosticPriority } : {}),
-        ...(value.diagnosticQuestions && typeof value.diagnosticQuestions === "object" && !Array.isArray(value.diagnosticQuestions) ? {
-          diagnosticQuestions: {
-            chantierCosts: (value.diagnosticQuestions as Record<string, unknown>).chantierCosts === true,
-            quoteFollowup: (value.diagnosticQuestions as Record<string, unknown>).quoteFollowup === true,
-          },
-        } : {}),
         expiresAt: value.expiresAt,
       },
     };
@@ -175,7 +156,6 @@ export function NeedFlow({
   initialNeed = "",
   initialClassification = null,
   initialOrganizationId = "",
-  diagnosticPriority,
   invalidSelection = false,
   authenticated = false,
   organizations = [],
@@ -186,7 +166,6 @@ export function NeedFlow({
   initialNeed?: string;
   initialClassification?: PublicNeedClassification | null;
   initialOrganizationId?: string;
-  diagnosticPriority?: PriorityKey;
   invalidSelection?: boolean;
   authenticated?: boolean;
   organizations?: Organization[];
@@ -198,7 +177,6 @@ export function NeedFlow({
   const [loaded, setLoaded] = useState(false);
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [storageNotice, setStorageNotice] = useState<"expired" | "invalid" | null>(null);
-  const [pendingHandoff, setPendingHandoff] = useState<NonNullable<ReturnType<typeof diagnosticNeedHandoff>> | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -214,30 +192,15 @@ export function NeedFlow({
             if (legacy.status !== "empty") parsed = legacy;
           }
         }
-        const handoff = diagnosticPriority
-          ? diagnosticNeedHandoff((window.localStorage.getItem("matricia.public-diagnostic.v3") ?? window.localStorage.getItem("matricia.public-diagnostic.v2")), diagnosticPriority, locale)
-          : null;
         setStorageNotice(parsed.status === "expired" || parsed.status === "invalid" ? parsed.status : null);
-        if (handoff && parsed.draft?.need.trim() && parsed.draft.diagnosticPriority !== diagnosticPriority) {
-          setDraft(parsed.draft);
-          setPendingHandoff(handoff);
-        } else {
-          setPendingHandoff(null);
-          setDraft(parsed.draft
-            ? handoff && parsed.draft.diagnosticPriority === diagnosticPriority && !parsed.draft.diagnosticQuestions
-              ? { ...parsed.draft, diagnosticQuestions: handoff.questions }
-              : parsed.draft
-            : handoff
-              ? { ...blank(handoff.need, initialClassification, initialOrganizationId), constraints: handoff.constraints, diagnosticPriority, diagnosticQuestions: handoff.questions }
-              : blank(initialNeed, initialClassification, initialOrganizationId));
-        }
+        setDraft(parsed.draft ?? blank(initialNeed, initialClassification, initialOrganizationId));
       } catch {
         setStorageAvailable(false);
       }
       setLoaded(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [diagnosticPriority, initialClassification, initialNeed, initialOrganizationId, locale]);
+  }, [initialClassification, initialNeed, initialOrganizationId, locale]);
 
   useEffect(() => {
     if (!loaded || !storageAvailable) return;
@@ -269,27 +232,6 @@ export function NeedFlow({
           <h1>{copy.title}</h1>
           <NeedStageProgress authenticated={authenticated} stageCurrent={1} stageTotal={needStageIds.length} />
           <p role="status">{locale === "fr" ? "Reprise de votre brouillon…" : "جارٍ استعادة مسودتكم…"}</p>
-        </section>
-      </main>
-    );
-  }
-
-  if (pendingHandoff) {
-    return (
-      <main id="contenu-principal" className="journey-shell" dir={locale === "ar" ? "rtl" : "ltr"}>
-        <section className="journey-card">
-          <h1>{locale === "ar" ? "لديكم مسودة طلب محفوظة" : "Vous avez déjà un brouillon de besoin"}</h1>
-          <p className="journey-intro">{locale === "ar" ? "اختاروا متابعة المسودة الحالية أو بدء طلب جديد من التشخيص. لن تُستبدل مسودتكم إلا إذا اخترتم البدء من التشخيص." : "Choisissez de reprendre votre brouillon actuel ou de commencer un nouveau besoin depuis le diagnostic. Votre brouillon ne sera remplacé que si vous choisissez le nouveau besoin."}</p>
-          <div className="journey-actions">
-            <button type="button" className="journey-secondary" onClick={() => {
-              window.history.replaceState(null, "", `/${locale}/besoin`);
-              setPendingHandoff(null);
-            }}>{locale === "ar" ? "متابعة مسودتي" : "Reprendre mon brouillon"}</button>
-            <button type="button" className="journey-primary" onClick={() => {
-              setDraft({ ...blank(pendingHandoff.need, initialClassification, initialOrganizationId), constraints: pendingHandoff.constraints, diagnosticPriority: pendingHandoff.priority, diagnosticQuestions: pendingHandoff.questions });
-              setPendingHandoff(null);
-            }}>{locale === "ar" ? "البدء من التشخيص" : "Commencer depuis le diagnostic"}</button>
-          </div>
         </section>
       </main>
     );
@@ -662,20 +604,6 @@ export function NeedComposer({
                   </label>
                 );
               })}
-              {draft.diagnosticQuestions?.quoteFollowup ? (
-                <label htmlFor="need-diagnostic-quote-followup">
-                  {locale === "ar" ? "كم عرض سعر ينتظر رداً أو متابعة كل شهر؟" : "Combien de devis attendent une réponse ou une relance chaque mois ?"}
-                  <em className="journey-field-help">{locale === "ar" ? "اذكروا فترة المتابعة أو اكتبوا لا أعرف إن لم تتوفر أرقام." : "Indiquez la période de suivi, ou « je ne sais pas » si le nombre est inconnu."}</em>
-                  <input id="need-diagnostic-quote-followup" value={draft.answers["diagnostic.quote_followup"] ?? ""} maxLength={500} onChange={(event) => setAnswer("diagnostic.quote_followup", event.target.value)} />
-                </label>
-              ) : null}
-              {draft.diagnosticQuestions?.chantierCosts ? (
-                <label htmlFor="need-diagnostic-chantier-costs">
-                  {locale === "ar" ? "لأي ورش وفترة تريدون قياس التكاليف والهامش؟" : "Pour quel chantier et quelle période souhaitez-vous mesurer les coûts et la marge ?"}
-                  <em className="journey-field-help">{locale === "ar" ? "اذكروا التكاليف المعروفة أو اكتبوا لا أعرف؛ لن نحسب هامشاً دون بيانات." : "Précisez les coûts connus, ou « je ne sais pas » ; aucune marge ne sera calculée sans données."}</em>
-                  <input id="need-diagnostic-chantier-costs" value={draft.answers["diagnostic.chantier_costs"] ?? ""} maxLength={500} onChange={(event) => setAnswer("diagnostic.chantier_costs", event.target.value)} />
-                </label>
-              ) : null}
               <label htmlFor="need-location">{copy.location}<input id="need-location" value={draft.location} maxLength={1200} onChange={(event) => patch({ location: event.target.value.slice(0, 1200) })} />{discovery?.locationPrefill && draft.location === discovery.locationPrefill ? <span className="journey-need-prefill">{copy.knownPrefill}</span> : null}</label>
               <label htmlFor="need-timing">{copy.timing}<input id="need-timing" value={draft.timing} maxLength={1200} onChange={(event) => patch({ timing: event.target.value.slice(0, 1200) })} /></label>
               <label htmlFor="need-constraints">{copy.constraints}<textarea id="need-constraints" value={draft.constraints} rows={3} maxLength={1200} onChange={(event) => patch({ constraints: event.target.value.slice(0, 1200) })} /></label>
@@ -816,7 +744,7 @@ export function NeedResult({
     draft.constraints,
     draft.tags.join(", "),
     draft.unlisted ? (locale === "fr" ? "Service non répertorié" : "خدمة غير مدرجة") : "",
-    ...Object.entries(draft.answers).filter(([, value]) => value.trim()).map(([key, value]) => `${answerLabel(locale, key)}: ${value}`),
+    ...Object.entries(draft.answers).filter(([, value]) => value.trim()).map(([key, value]) => `${key}: ${value}`),
   ]
     .filter(Boolean)
     .join("\n");
@@ -917,7 +845,7 @@ export function NeedResult({
             .filter(([, value]) => value.trim())
             .map(([key, value]) => (
               <div key={key}>
-                <dt className="font-semibold">{answerLabel(locale, key)}</dt>
+                <dt className="font-semibold">{key}</dt>
                 <dd>{value}</dd>
               </div>
             ))}

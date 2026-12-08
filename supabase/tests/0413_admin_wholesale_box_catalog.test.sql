@@ -20,7 +20,7 @@ select ok(
 );
 
 select throws_ok(
-  $$select public.list_admin_wholesale_offers_by_territory_v1('CASABLANCA', null)$$,
+  $$select public.list_admin_wholesale_offers_by_territory_v1('CASABLANCA_SETTAT', null)$$,
   '42501',
   null,
   'anonymous caller cannot read wholesale catalog'

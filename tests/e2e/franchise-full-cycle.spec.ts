@@ -223,7 +223,7 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     order by s.code limit 1`;
   expect(catalog, "an IT service free of an active development tax mapping").toBeTruthy();
 
-  await test.step("11. l'invité client crée son compte, est activé par la conformité et accepte l'invitation", async () => {
+  await step("11. l'invité client crée son compte, est activé par la conformité et accepte l'invitation", async () => {
     const address = invited.CLIENT[0]!;
     const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='CLIENT'`;
     expect(invitation, "client invitation").toBeTruthy();
@@ -242,7 +242,7 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     else await acceptNetworkInvitation(page, invitation!.id, organizationId, "CLIENT");
   });
 
-  await test.step(`12. qualification du sous-traitant sur le service ${catalog!.code} (questionnaire, revue humaine, capacité)`, async () => {
+  await step(`12. qualification du sous-traitant sur le service ${catalog!.code} (questionnaire, revue humaine, capacité)`, async () => {
     const prepared = await prepareProviderQualification({ sql, provider: providerActor, serviceId: catalog!.service, questionnaireVersionId: catalog!.providerQuestionnaire, regionCode });
     expect(prepared.qualificationId, "qualification aggregate created by the service request").toBeTruthy();
     const self = await providerActor.client.rpc("decide_provider_qualification", { p_qualification_id: prepared.qualificationId, p_status: "APPROVED", p_questionnaire_session_id: prepared.sessionId, p_score_basis_points: 8000, p_mandatory_checks: [], p_blocking_conditions: [], p_rationale: "Auto-qualification interdite", p_rule_version: "FFC-LOCAL", p_expires_at: null, p_expected_row_version: 1, p_idempotency_key: randomUUID() });
@@ -274,7 +274,7 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     expect(eligibility.eligible).toBe(true);
   });
 
-  await test.step("13. demande client, consultation, devis, contrat, signature DEMO, mission, réception et notation", async () => {
+  await step("13. demande client, consultation, devis, contrat, signature DEMO, mission, réception et notation", async () => {
     const [candidate] = await sql`select f.operator_organization_id::text organization_id from public.franchises f where f.id=${franchiseId}::uuid`;
     const foreign = await actorFor(candidateContext, candidate!.organization_id as string, email("candidate"));
     const fixture = commerceFixture({ sql, service, config: { baseUrl: env.baseUrl, supabaseUrl: env.supabaseUrl, publishableKey: env.publishableKey }, run, userIds: [reviewerA.userId, reviewerB.userId, providerActor.userId, clientActor!.userId, foreign.userId], organizationIds: [provider!.organizationId, clientActor!.organizationId, catalog!.steward], catalog: { library: catalog!.library, service: catalog!.service, serviceVersion: catalog!.serviceVersion, release: catalog!.release }, reviewers: { fr: reviewerA, ar: reviewerB }, client: clientActor, foreign }) as CommerceFixture;
@@ -314,6 +314,20 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
   await (clientContext as BrowserContext | null)?.close();
 }
 
+// Watching mode (headed runs): FULL_CYCLE_STEP_PAUSE_MS holds every browser after each step,
+// FULL_CYCLE_SLOW_MO_MS slows each browser action down. Both default to 0 (CI speed).
+const stepPauseMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_STEP_PAUSE_MS ?? "0", 10) || 0);
+const slowMoMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_SLOW_MO_MS ?? "0", 10) || 0);
+if (slowMoMs > 0) test.use({ launchOptions: { slowMo: slowMoMs } });
+async function step<T>(title: string, body: () => Promise<T>): Promise<T> {
+  const result = await test.step(title, body);
+  if (stepPauseMs > 0) {
+    console.log(`FULL_CYCLE_PAUSE ${stepPauseMs} ms — étape terminée : ${title}`);
+    await new Promise((resolve) => setTimeout(resolve, stepPauseMs));
+  }
+  return result;
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
@@ -340,7 +354,7 @@ test.afterAll(async () => {
 });
 
 test("franchise IT: candidature, activation, network invitations and money terms", async ({ browser }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(600_000 + stepPauseMs * 20 + (slowMoMs > 0 ? 1_800_000 : 0));
   const started = new Date();
   // Real mode: the candidate also receives the application acknowledgement and mandate e-mails.
   const candidateEmail = realEmail ? invitee("candidate") : email("candidate");
@@ -352,7 +366,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
   const candidate = await candidateContext.newPage();
   candidate.setDefaultTimeout(30_000);
 
-  await test.step("1. candidature publique /fr/franchise/candidature", async () => {
+  await step("1. candidature publique /fr/franchise/candidature", async () => {
     const digest = createHash("sha256").update(`application-${run}`).digest();
     await candidate.setExtraHTTPHeaders({ "x-forwarded-for": `127.${digest[0]}.${digest[1]}.${digest[2]}` });
     await candidate.goto("/fr/franchise/candidature");
@@ -377,7 +391,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
   });
 
   let candidateOrganizationId = "";
-  await test.step("2. compte, organisation et rattachement par le candidat (inscription réelle, OTP Mailpit)", async () => {
+  await step("2. compte, organisation et rattachement par le candidat (inscription réelle, OTP Mailpit)", async () => {
     await registerViaUi(candidate, candidateEmail);
     // Follow the candidate file own link: "Créer la société franchisée".
     await candidate.goto("/fr/franchise/candidature");
@@ -399,7 +413,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
   const adminPage = await adminA.context.newPage();
   adminPage.setDefaultTimeout(30_000);
   let applicationId = "";
-  await test.step("3. revue admin : société, pièces, proposition de mandat", async () => {
+  await step("3. revue admin : société, pièces, proposition de mandat", async () => {
     let card = await applicationCard(adminPage, candidateEmail);
     await card.locator("textarea[name=reason], input[name=reason]").first().fill("Revue société complète du candidat");
     await card.getByRole("button", { name: "Passer en revue société" }).click();
@@ -429,13 +443,13 @@ test("franchise IT: candidature, activation, network invitations and money terms
   });
 
   const code = randomBytes(32).toString("base64url");
-  await test.step("4. code privé : rotation gouvernée (l'e-mail n'est pas lisible localement)", async () => {
+  await step("4. code privé : rotation gouvernée (l'e-mail n'est pas lisible localement)", async () => {
     const client = await sessionClient(adminA.context);
     const rotated = await client.rpc("rotate_franchise_application_invitation_code", { p_application_id: applicationId, p_token_hash: createHash("sha256").update(code, "utf8").digest("hex"), p_reason: "Code transmis hors e-mail pour le test local", p_idempotency_key: randomUUID() });
     expect(rotated.error, "rotation").toBeNull();
   });
 
-  await test.step("5. double validation : l'administrateur B approuve le mandat", async () => {
+  await step("5. double validation : l'administrateur B approuve le mandat", async () => {
     const page = await adminB.context.newPage();
     const card = await applicationCard(page, candidateEmail);
     const approve = card.locator("details").filter({ has: page.getByText("Approbation centrale du mandat") }).first();
@@ -445,7 +459,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect.poll(async () => (await sql`select r.status from public.franchise_approval_requests r where r.franchise_id=${franchiseId}::uuid order by r.requested_at desc limit 1`)[0]?.status, { timeout: 30_000 }).toBe("APPROVED");
   });
 
-  await test.step("6. activation par le candidat (MFA, mode démo non contractuel)", async () => {
+  await step("6. activation par le candidat (MFA, mode démo non contractuel)", async () => {
     await elevateBrowserSession(candidateContext);
     const [invitation] = await sql`select id::text from public.franchise_invitations where franchise_id=${franchiseId}::uuid order by created_at desc limit 1`;
     await candidate.goto(`/fr/franchise/invitations/${invitation!.id}`);
@@ -463,7 +477,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
   });
 
   const invited = { PROVIDER: [invitee("provider1"), invitee("provider2")], CLIENT: [invitee("client1"), invitee("client2")] } as const;
-  await test.step("7. le franchisé invite deux sous-traitants et deux clients", async () => {
+  await step("7. le franchisé invite deux sous-traitants et deux clients", async () => {
     for (const [type, path] of [["PROVIDER", "fournisseurs"], ["CLIENT", "clients"]] as const) {
       for (const [index, address] of invited[type].entries()) {
         await candidate.goto(`/fr/franchise/${path}/inviter?organizationId=${candidateOrganizationId}&franchiseId=${franchiseId}`);
@@ -480,7 +494,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     expect(events!.n, "one Outbox event per invitation").toBe(4);
   });
 
-  await test.step(env.publicOrigin ? `8. livraison des invitations par le consommateur Outbox (${realEmail ? "Resend réel" : "DEMO, aucun envoi"})` : "8. invitations en attente de livraison (QUEUED) : pas d'origine https", async () => {
+  await step(env.publicOrigin ? `8. livraison des invitations par le consommateur Outbox (${realEmail ? "Resend réel" : "DEMO, aucun envoi"})` : "8. invitations en attente de livraison (QUEUED) : pas d'origine https", async () => {
     const addresses = [...invited.PROVIDER, ...invited.CLIENT];
     if (realEmail || env.publicOrigin) {
       // The governed Outbox consumer route, exactly as the dispatcher calls it.
@@ -517,7 +531,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     recordGap("Paiements : MISSION_RECEIPT (record_provider_commission_receipt) est réservé au service_role, sans appelant ; aucune passerelle DEMO/sandbox pour payer une facture de commission ; une commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE, seule la consommation de crédits produit un revenu) ; une clôture n'est possible qu'après la fin de la période.");
   });
 
-  await test.step("9. relevé franchise : conditions économiques versionnées en unités mineures", async () => {
+  await step("9. relevé franchise : conditions économiques versionnées en unités mineures", async () => {
     const [terms] = await sql`select f.franchise_type, m.entry_fee_minor::text, m.franchisee_share_bps, m.neoxa_share_bps, m.matricia_share_bps, m.distribution_basis, r.franchise_type rule_type, r.version rule_version
       from public.franchises f join public.franchise_mandate_versions m on m.id=f.current_mandate_version_id join public.franchise_economic_rule_versions r on r.id=m.economic_rule_version_id where f.id=${franchiseId}::uuid`;
     expect(terms).toMatchObject({ franchise_type: "IT", entry_fee_minor: "0", franchisee_share_bps: 5000, neoxa_share_bps: 5000, matricia_share_bps: 0, distribution_basis: "DISTRIBUTABLE_PROFIT", rule_type: "IT" });
@@ -525,7 +539,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect(candidate.locator("body")).not.toContainText("MANDATE_REQUIRED");
   });
 
-  await test.step("10. l'invité sous-traitant crée son compte, se qualifie et accepte l'invitation", async () => {
+  await step("10. l'invité sous-traitant crée son compte, se qualifie et accepte l'invitation", async () => {
     const address = invited.PROVIDER[0];
     const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='PROVIDER'`;
     expect(invitation, "provider invitation").toBeTruthy();

@@ -120,12 +120,14 @@ export async function liftProviderOnboardingRestrictions({ reviewer, provider, e
   }
 }
 
-/** VAT reference for the service tax category: four-eyes proposal/decision, reused if already active today. */
+/** VAT reference for the service tax category: four-eyes proposal/decision, reused if it still covers the
+ * proposed start date (tomorrow); otherwise a new version starts the day after the active one ends. */
 export async function ensureServiceTaxRule({ sql, author, reviewer, categoryCode }) {
   const [existing] = await sql`select id::text from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and professional_validation_status='VALIDATED' and effective_from<=current_date and (effective_to is null or effective_to>=current_date+1) order by version desc limit 1`;
   if (existing) return { taxRuleVersionId: existing.id, reused: true };
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  const until = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const [window] = await sql`select greatest(current_date, coalesce(max(effective_to)+1, current_date))::text as start_on from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and effective_to is not null and effective_to>=current_date`;
+  const today = window.start_on;
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
   const proposal = await call(author.client, 'propose_morocco_tax_rule', { p_audit_organization_id: null, p_category_code: categoryCode, p_rule_type: 'VAT', p_rate_basis_points: 2000, p_priority: 100, p_conditions: { environment_class: 'NON_PRODUCTION_DEMO' }, p_legal_reference: 'TEST ONLY synthetic fiscal rule, not professional advice', p_effective_from: today, p_effective_to: until, p_change_reason: 'TEST ONLY — règle TVA synthétique du cycle franchise local, aucun avis fiscal.', p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
   const decision = { p_audit_organization_id: null, p_tax_rule_version_id: proposal.tax_rule_version_id, p_decision: 'APPROVE', p_professional_validation_status: 'VALIDATED', p_validation_reference: 'TEST ONLY synthetic validation reference, never a professional approval.', p_reason: 'TEST ONLY — contre-revue indépendante de la règle synthétique locale.', p_expected_row_version: 1, p_idempotency_key: randomUUID() };
   const self = await author.client.rpc('decide_morocco_tax_rule', decision);
@@ -143,7 +145,7 @@ export async function requestToContract({ sql, fixture, client, provider, catalo
   const requestId = created.request_id;
   const [current] = await sql`select row_version from public.service_requests where id=${requestId}::uuid`;
   await call(client.client, 'mark_service_request_ready', { p_request_id: requestId, p_expected_row_version: current.row_version, p_change_reason: 'Demande prête pour la consultation', p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
-  const matched = await call(client.client, 'run_service_request_matching', { p_request_id: requestId, p_policy_version: 'MATCH-V1', p_target_panel_size: 1, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
+  const matched = await call(client.client, 'run_service_request_matching', { p_request_id: requestId, p_policy_version: 'MATCH-V1', p_target_panel_size: 100, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
   const opened = await call(client.client, 'open_service_request_rfq', { p_request_id: requestId, p_matching_run_id: matched.matching_run_id, p_deadline: new Date(Date.now() + 7 * 86_400_000).toISOString(), p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
   const invitation = (await provider.client.from('rfq_providers').select('id,row_version').eq('rfq_id', opened.rfq_id).eq('provider_organization_id', provider.organizationId).single()).data;
   assert.ok(invitation, 'the qualified network provider is invited to the RFQ');

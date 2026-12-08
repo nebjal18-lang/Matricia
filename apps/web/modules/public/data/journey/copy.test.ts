@@ -7,11 +7,7 @@ describe("public diagnostic copy", () => {
     const ar = getPublicJourneyCopy("ar").diagnostic;
     expect(fr.intro).toContain("une question à la fois");
     expect(fr.loginNote).toContain("diagnostic versionné");
-    expect(fr.saveOrientation).toContain("orientation");
-    expect(fr.continueQuestionnaire).toContain("questionnaire versionné");
     expect(fr.aboutItems.join(" ")).toContain("indicatif");
     expect(ar.loginNote).toContain("للتشخيص");
-    expect(ar.continueQuestionnaire).toContain("الاستبيان");
-    expect(fr.resultTitle).toContain("priorités");
   });
 });

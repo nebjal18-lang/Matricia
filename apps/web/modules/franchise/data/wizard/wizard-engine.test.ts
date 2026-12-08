@@ -24,22 +24,23 @@ describe("evaluateWizard", () => {
   });
 
   it("never lets the user jump past an incomplete step", () => {
-    const evaluation = evaluateWizard("SERVICE", { categoryId: "c1" }, 3, "fr");
+    const evaluation = evaluateWizard("SERVICE", { subcategoryId: "c1" }, 3, "fr");
     expect(evaluation.reachable).toBe(1);
     expect(evaluation.current).toBe(1);
   });
 
   it("requires both French and Arabic text with a minimum length", () => {
-    const evaluation = evaluateWizard("SERVICE", { categoryId: "c1", nameFr: "Audit", nameAr: "", descriptionFr: "court", descriptionAr: "وصف" }, 1, "fr");
+    const evaluation = evaluateWizard("SERVICE", { subcategoryId: "c1", nameFr: "Audit", nameAr: "", descriptionFr: "court", descriptionAr: "وصف" }, 1, "fr");
     expect(evaluation.steps[1]!.missing).toEqual(["Nom (arabe)", "Description (français)", "Description (arabe)"]);
   });
 
   it("allows submission only when every step is complete", () => {
     const payload = {
-      categoryId: "c1",
+      subcategoryId: "c1",
       nameFr: "Audit social", nameAr: "تدقيق اجتماعي",
       descriptionFr: "Un diagnostic complet de vos obligations sociales.", descriptionAr: "تشخيص كامل لالتزاماتكم الاجتماعية في المقاولة.",
-      deliverables: "Rapport et plan d'action",
+      deliverablesFr: "Rapport et plan d'action",
+      deliverablesAr: "تقرير وخطة عمل",
     };
     const evaluation = evaluateWizard("SERVICE", payload, 9, "fr");
     expect(evaluation.current).toBe(3);

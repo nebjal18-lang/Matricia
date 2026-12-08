@@ -1,3 +1,45 @@
+## 2026-12-07 — Prédiagnostic intelligent, étapes 6 et 7 : administration des règles et mesure
+
+- Écran `/{locale}/administration/catalogue/prediagnostic` (lien Catalogue › Prédiagnostic) : version en ligne, historique des versions (statuts en attente, approuvée, programmée, refusée, remplacée), proposition par ajustement des seuils ou import d'un fichier JSON complet (2 Mo maximum, validé par le moteur contre le catalogue), décision à quatre yeux, simulateur pas à pas (scores, besoins nets et probables, exclusions, réponses suivantes) sur toute version non refusée.
+- Moteur : `explainPrediagnostic` (scores par service et points par domaine, pour le simulateur) ; 24/24.
+- Migration `20261207160000_prediagnostic_rules_governance_v1.sql` : RPC `propose_prediagnostic_rule_version` et `decide_prediagnostic_rule_version` (rôles SUPER_ADMIN/MATRICIA_ADMIN/LIBRARY_MANAGER, aal2, une seule version en attente, numéro suivant obligatoire, forme et services contrôlés, auto-validation refusée, rejeu idempotent, audit et Event Outbox `PrediagnosticRulesProposedV1` / `PrediagnosticRulesDecidedV1`), exécution réservée à `authenticated`.
+- Migration `20261207170000_prediagnostic_measure_v1.sql` : `get_prediagnostic_measure_v1` (période 7 à 730 jours, suivi 1 à 365 jours) ; pour chaque besoin détecté, nombre d'organisations ayant ensuite demandé le même service, un autre service ou rien ; questions les plus souvent répondues « Je ne sais pas » ou « Aucune ». Comptages seulement, aucune organisation ni personne ne sort de la base. Section « Mesure » de l'écran (30, 90 ou 365 jours) ; la mesure ne modifie jamais les poids : tout ajustement passe par une nouvelle version validée.
+- Tests pgTAP rendus indépendants des restes d'E2E locaux (numéros de version relatifs, requêtes limitées à l'organisation de test).
+- Preuves : pgTAP prediagnostic_rules_governance 20/20, prediagnostic_measure 9/9, prediagnostic_rules_v1 20/20, prediagnostic_intake_v3 22/22 ; E2E administration 4/4 (bureau et 360 px : proposition par la bibliothèque, auto-validation impossible, simulation, refus par un second administrateur, version en ligne inchangée, section Mesure, lecture seule de l'auditeur en AR RTL sans débordement, axe WCAG 2.1 AA) ; E2E enregistrement 6/6 ; vitest web 4794 réussis / 1 ignoré ; typecheck 0 ; lint 0 erreur.
+- Production : migrations à appliquer au déploiement 20261207160000 et 20261207170000 (en plus de celles de l'étape 4).
+- Prochaine étape : étape 8, retrait de l'ancien prédiagnostic.
+
+## 2026-12-07 — Prédiagnostic intelligent, étape 4 : enregistrement dans l'espace client et historique
+
+- Résultat du prédiagnostic adaptatif : bloc « Enregistrer » sur l'écran de résultat. Sans compte : créer un compte ou se connecter, retour sur `/{locale}/diagnostic?reprendre=enregistrer` (brouillon local repris, bloc mis en avant). Sans organisation cliente : lien vers la création. Plusieurs organisations : choix explicite.
+- Action serveur `savePublicPrediagnostic` : le résultat est recalculé côté serveur à partir des seules réponses et des règles publiées ; refus d'un prédiagnostic non terminé, d'un champ étranger ou d'une autre version de règles ; clé d'idempotence stable (sha256 organisation + version + état) ; événement d'entonnoir seulement à la première écriture.
+- Migration `20261206200000_prediagnostic_intake_v3.sql` : `public_diagnostic_intakes` accepte `PUBLIC_INTAKE_V3` (`rule_version_id`, `result`), RPC `save_prediagnostic_intake_v3` (security definer, rôles CLIENT_OWNER/ADMIN/BUYER, version de règles approuvée en vigueur, réponses et besoins vérifiés contre ces règles en base, verrou + rejeu idempotent, audit `public_diagnostic.intake.saved`, Event Outbox `PublicDiagnosticIntakeSavedV3`), exécution réservée à `authenticated`.
+- Historique `/{locale}/client/diagnostics` : résumé V3 (domaine ou bilan général, besoins nommés en FR/AR avec niveau et urgence, nombre de points à vérifier, « Préparer ma demande » vers `/besoin`).
+- Runner local `franchise-full-cycle-run.mjs` : `FULL_CYCLE_SPEC` (liste fermée) pour lancer `tests/e2e/prediagnostic-save.spec.ts` avec des identités natives (lien magique local, TOTP, aucun mot de passe).
+- Preuves : pgTAP prediagnostic_intake_v3 22/22 et voisins verts (0143, 0251, 0252, 0380, 0006, prediagnostic_rules_v1, domaine 20261205) ; E2E enregistrement 6/6 (FR bureau, AR 360 px RTL, parcours sans compte ; axe WCAG 2.1 AA ; ligne V3 vérifiée en base ; passage vers `/besoin`) ; vitest web 4783 réussis / 1 ignoré ; worker 184/184 ; moteur 22/22 ; typecheck 0 ; lint 0 erreur.
+- Production : migrations à appliquer au déploiement 20261206173000, 180000, 190000 et 200000.
+- Prochaine étape : étape 6, écran d'administration des règles (simulateur, double validation).
+
+## 2026-12-06 — Prédiagnostic intelligent, étape 3 : écran public adaptatif FR/AR
+
+- `/{locale}/diagnostic` sert le nouvel écran `AdaptivePrediagnosticFlow` : sujet, secteur et taille, puis une question à la fois décidée par le moteur côté serveur (action `evaluatePublicPrediagnostic`, règles publiées lues par `get_prediagnostic_rules_v1()` avec la clé publique et sans cookie, cache 60 s). Le client ne choisit que des situations listées ; « Aucune de ces situations » et « Je ne sais pas » déclenchent relances et constats.
+- Bilan général : proposition d'un domaine (« Approfondir ce sujet » / « Poursuivre le bilan général »), réponses reportées dans le domaine, domaines à vérifier en fin de bilan.
+- Résultat : besoins nets ou probables avec le nom public du service (FR/AR approuvé), urgence, raisons, cause racine, liens vers d'autres domaines, points à vérifier, récapitulatif des réponses ; « Préparer ma demande » ouvre `/besoin` prérempli (bibliothèque, service si le besoin est net).
+- Brouillon local `matricia.public-prediagnostic.v4` (codes seulement, 7 jours), reprise proposée, version de règles vérifiée (un brouillon d'une autre version est écarté).
+- Correctif transversal : le proxy n'écrit plus le cookie `matricia_locale` quand il est inchangé ; il provoquait un rafraîchissement complet de la page après chaque action serveur.
+- E2E remplacés/adaptés : `prediagnostic-domaines`, `public/diagnostic-need-integrity`, `design-premium-public`, `refonte-sans-catalogue-public`, `public-forms-runtime` ; `public/diagnostic-priority-handoff` supprimé (ancien bilan à 8 questions, plus accessible).
+- Preuves : E2E public 98/98 (bureau et mobile 360, FR/AR, axe WCAG 2.1 AA, sans débordement) ; vitest web 4775 réussis / 1 ignoré ; moteur 22/22 ; typecheck 0 ; lint 0 erreur.
+- Écart connu jusqu'à l'étape 4 : l'enregistrement du résultat dans l'espace client n'est pas encore branché sur le nouveau format (les RPC n'acceptent que l'ancien schéma) ; l'ancien composant reste dans le code jusqu'à l'étape 8.
+- Prochaine étape : étape 4, enregistrement dans l'espace client et historique des diagnostics.
+
+## 2026-12-06 — Prédiagnostic intelligent, étape 2 : moteur et règles versionnées
+
+- Contenu validé par Jalil-NEOXA (`docs/refonte-sans-catalogue/prediagnostic/`, 113 questions FR/AR, 200 services) converti en règles v1 par `scripts/prediagnostic/build-rules-v1.mjs`.
+- Paquet `@matricia/prediagnostic-engine` : moteur pur (scores par service, question suivante qui départage les services en tête, relances « Aucune » et constats « Je ne sais pas », approfondissements, contexte secteur/taille, causes racines, urgence, arrêt, bilan général) et validateur (couverture +3 des 200 services, libellés bilingues, références).
+- Migration `20261206190000_prediagnostic_rules_v1.sql` : versions et décisions immuables, empreinte calculée par la base, lecture publique `get_prediagnostic_rules_v1()` de la seule version approuvée en vigueur, RLS (gouvernance bibliothèque), version 1 publiée et auditée.
+- Preuves : vitest moteur 22/22 ; pgTAP prediagnostic_rules_v1 20/20 (Docker local) ; typecheck 0 ; lint 0 erreur ; web 4764 réussis / 1 ignoré ; worker 184/184.
+- Prochaine étape : étape 3, écran public adaptatif FR/AR branché sur le moteur côté serveur ; relecture arabe du contenu.
+
 ## 2026-12-06 — Cas F côté interface : « Inviter mon client »
 
 - Écran sous-traitant `/{locale}/sous-traitant/inviter-client` (FR/AR RTL, 360 px, MFA) avec suivi des invitations.
@@ -2225,3 +2267,28 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Accueil : priorité « Reprendre : … » pour tout brouillon d’assistant ouvert.
 - Gates : typecheck OK, lint OK (0 erreur), tests web 4733 passés / 1 ignoré.
 - Prochaine étape : lot 2 (assistants service, règle, import CSV, correction des retours).
+
+## 2026-12-07 — Franchise refonte V2, phase 1 (socle)
+
+- Bandeau commun Objectif · Où vous en êtes · Prochaine action (`franchise-page-goal.tsx`) intégré au shell, objectif FR/AR pour chaque page ; composants état vide et aide repliée.
+- Accueil : statut (étapes d’activation ou tâches prioritaires) et action la plus urgente.
+- Gates : typecheck OK, lint 0 erreur, tests franchise 592/592 ; 3 tests client/fournisseur instables sous charge, verts isolément (hors périmètre).
+- Prochaine étape : phase 2, page par page.
+
+## 2026-12-07 — Franchise refonte V2, phase 2a
+
+- Statut et action par page (`modules/franchise/data/spaces/page-goals.ts`, testé) sur bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; accueil sans action en double.
+- Gates : typecheck OK, lint 0 erreur, tests franchise 597/597.
+- Prochaine étape : phase 2b (réseau, relances, documents, messages, marketing, mandat/finance, titres, bandeau de restriction).
+
+## 2026-12-07 — Franchise refonte V2, phase 2b
+
+- Statut et action : réseau, relances, documents, finance (tests page-goals 598/598 franchise).
+- Gates : typecheck OK, lint 0 erreur.
+- Reste : bandeau de restriction (statut de mandat non exposé), titres = menu, messages, marketing, contrôle visuel FR/AR.
+
+## 2026-12-08 — Franchise refonte V2, lots 2 à 5 et audit E2E
+
+- Assistants service et règle, import CSV durci, correction des retours, aides invitations/relances, droit d’entrée « à valider », accueil sans doublon ; FR-12 et code PT409 corrigés.
+- Gates : typecheck OK, lint 0 erreur, web 4753/1 ignoré, worker 183, pgTAP brouillons 15/15.
+- Restent : titres = menu, bandeau de restriction, messages/marketing, affectation de demande, visite de premier accès ; décisions DR-005 à DR-009.

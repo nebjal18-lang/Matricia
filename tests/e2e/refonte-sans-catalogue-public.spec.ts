@@ -11,16 +11,26 @@ for (const locale of ["fr", "ar"] as const) {
     await diagnosticEntry.click();
     await expect(page).toHaveURL(new RegExp("/" + locale + "/diagnostic"));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.locator('[data-choice="general"]').click();
-    await page.locator("main").getByRole("button").last().click();
-    for (let index = 0; index < 7; index += 1) {
-      await page.locator('[role="radiogroup"] [role="radio"], [role="group"] > button').first().click();
-      await page.locator("main").getByRole("button").last().click();
+    // General check-up: the visitor only picks listed situations, never writes free text.
+    const choose = async (choice: string) => {
+      const step = await page.locator("[data-step]").getAttribute("data-step");
+      await page.locator(`[data-choice="${choice}"]`).click();
+      await page.getByRole("button", { name: locale === "fr" ? "Continuer" : "متابعة", exact: true }).click();
+      await expect(page.locator("[data-step]")).not.toHaveAttribute("data-step", step ?? "");
+    };
+    await choose("general");
+    await choose("SERV");
+    await choose("TPE");
+    for (let guard = 0; guard < 12; guard += 1) {
+      const step = await page.locator("[data-step]").getAttribute("data-step");
+      if (step === "result") break;
+      if (step === "domain-found") {
+        await page.locator("[data-step='domain-found'] button").nth(1).click();
+        await expect(page.locator("[data-step]")).not.toHaveAttribute("data-step", "domain-found");
+      } else await choose("NONE");
     }
-    await page.locator("textarea").first().fill(locale === "fr" ? "Mettre en place un suivi d’actions." : "تنظيم متابعة الإجراءات.");
-    await page.locator("main").getByRole("button").last().click();
-    await page.locator("main").getByRole("button").last().click();
-    await expect(page).toHaveURL(new RegExp("/" + locale + "/diagnostic/resultat"), { timeout: 10_000 });
+    await expect(page.locator("[data-step='result']")).toBeVisible();
+    await expect(page.locator("main textarea")).toHaveCount(0);
     await expect(page.getByText("100", { exact: true })).toHaveCount(0);
     await page.goto(`/${locale}/besoin?source=diagnostic`);
     await expect(page).toHaveURL(new RegExp("/" + locale + "/besoin"));

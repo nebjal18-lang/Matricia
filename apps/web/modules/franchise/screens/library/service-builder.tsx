@@ -1,4 +1,5 @@
 "use client";
+import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
 import { editorialFailureMessage } from "./command-errors";
 
@@ -39,7 +40,7 @@ const initialState: FranchiseServiceActionState = { status: "idle" };
 export function FranchiseServiceDraftForm({
   locale,
   workspace,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -47,6 +48,7 @@ export function FranchiseServiceDraftForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const fields=useDraftFields({...initialDetails(),nameFr:"",nameAr:"",code:"",subcategoryId:workspace.categories.flatMap(c=>c.children)[0]?.id??"",descriptionFr:"",descriptionAr:"",changeReason:""},locale);
   const [state,action,pending]=useActionState(async(previous:FranchiseServiceActionState,data:FormData)=>{let result:FranchiseServiceActionState;try{result=await createFranchiseServiceAction(previous,data);}catch{result={status:"error",reason:"UNAVAILABLE"};}if(result.status==="success")fields.setDirty(false);return result;},initialState);
@@ -125,7 +127,7 @@ export function FranchiseServiceCommandForms({
   locale,
   workspace,
   service,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -134,6 +136,7 @@ export function FranchiseServiceCommandForms({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const command = service.command;
   const fields=useDraftFields({...initialDetails(command),nameFr:service.nameFr??"",nameAr:service.nameAr??"",subcategoryId:service.subcategoryId??"",descriptionFr:command?.descriptionFr??"",descriptionAr:command?.descriptionAr??"",changeReason:locale==="ar"?"تحديث المسودة":"Mise à jour du brouillon"},locale);

@@ -24,10 +24,11 @@ describe("WizardShell", () => {
 
   it("resumes a saved draft on its review step and offers the submission when complete", () => {
     const payload = {
-      categoryId: "c1",
+      subcategoryId: "c1",
       nameFr: "Audit social", nameAr: "تدقيق اجتماعي",
       descriptionFr: "Un diagnostic complet de vos obligations sociales.", descriptionAr: "تشخيص كامل لالتزاماتكم الاجتماعية في المقاولة.",
-      deliverables: "Rapport et plan d'action",
+      deliverablesFr: "Rapport et plan d'action",
+      deliverablesAr: "تقرير وخطة عمل",
     };
     const html = renderToStaticMarkup(<WizardShell locale="fr" franchiseId={FRANCHISE} kind="SERVICE" draft={{ id: "22222222-2222-4222-8222-222222222222", stepIndex: 3, payload, rowVersion: 4 }} submit={() => <button type="button">Envoyer</button>} />);
     expect(html).toContain("Tout est complet. Vous pouvez envoyer.");
@@ -46,5 +47,15 @@ describe("WizardShell", () => {
     const html = renderToStaticMarkup(<WizardShell locale="ar" franchiseId={FRANCHISE} kind="INVITE_CLIENT" draft={{ id: "22222222-2222-4222-8222-222222222222", stepIndex: 2, payload: { displayName: "سعيد", email: "a@b.ma", message: "قصير" }, rowVersion: 1 }} submit={() => <button type="button">إرسال</button>} />);
     expect(html).toContain("الرسالة");
     expect(html).not.toContain("إرسال");
+  });
+});
+
+describe("WizardShell runtime options", () => {
+  it("renders runtime choices as a labelled list", () => {
+    const html = renderToStaticMarkup(
+      <WizardShell locale="fr" franchiseId="f" kind="SERVICE" draft={null} options={{ subcategoryId: [{ value: "s1", label: "Marketing › Audit" }] }} submit={() => null} />,
+    );
+    expect(html).toContain("<select");
+    expect(html).toContain("Marketing › Audit");
   });
 });

@@ -36,6 +36,9 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
     ? <p className="client-access-note" role="status">{t("Ces données sont momentanément indisponibles. Rechargez la page pour réessayer.", "هذه البيانات غير متاحة مؤقتاً. أعيدوا تحميل الصفحة للمحاولة.")}</p>
     : null;
 
+  // Activation steps already have their own block: do not repeat them in « À faire maintenant ».
+  const activationShown = !model.activation.complete;
+  const now = activationShown ? model.priorities.filter((item) => !item.key.startsWith("activation-")) : model.priorities;
   return (
     <main className="client-page franchise-dashboard">
       {!model.activation.complete ? (
@@ -62,7 +65,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
       <section className="client-card franchise-dash-block franchise-home-now" aria-labelledby="dash-now">
         <h2 id="dash-now">{t("À faire maintenant", "ما يجب فعله الآن")}</h2>
         <ul className="franchise-dash-priorities">
-          {model.priorities.map((item) => (
+          {now.map((item) => (
             <li key={item.key} data-tone={item.tone}>
               <span className="franchise-dash-badge" data-tone={item.tone}>{TONE_LABEL[item.tone][ar ? 1 : 0]}</span>
               <span className="franchise-dash-text">
@@ -73,6 +76,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
             </li>
           ))}
         </ul>
+        {now.length === 0 && activationShown ? <p className="franchise-dash-note">{t("Rien d'autre d'urgent : terminez d'abord les étapes d'activation ci-dessus.", "لا شيء عاجل آخر: أكملوا أولاً خطوات التفعيل أعلاه.")}</p> : null}
       </section>
 
       <section className="franchise-dash-metrics" aria-label={t("Indicateurs clés", "المؤشرات الرئيسية")}>
@@ -188,7 +192,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
               <div><dt>{t("Période", "الفترة")}</dt><dd dir="ltr">{model.finance.period ?? "—"}</dd></div>
               <div>
                 <dt>{t("Droit d'entrée restant", "المتبقي من رسم الدخول")}</dt>
-                <dd>{model.finance.exempt ? t("Non applicable (franchise IT)", "غير مطبَّق (امتياز تقنية المعلومات)") : model.finance.entryFee ? <><span dir="ltr">{model.finance.entryFee.remaining}</span> · {model.finance.entryFee.mode}</> : "—"}</dd>
+                <dd>{model.finance.exempt ? t("Non applicable (franchise IT)", "غير مطبَّق (امتياز تقنية المعلومات)") : model.finance.entryFee ? <><span dir="ltr">{model.finance.entryFee.remaining}</span> · {model.finance.entryFee.mode} <small className="franchise-dash-note">{t("Montant provisoire, calcul à valider par la Finance.", "مبلغ مؤقت، الحساب في انتظار مصادقة المالية.")}</small></> : "—"}</dd>
               </div>
             </dl>
             {model.finance.period === null ? <p className="franchise-dash-empty">{t("Aucune période clôturée pour l'instant : votre part apparaîtra après la première clôture.", "لا توجد فترة مُغلقة بعد: ستظهر حصتكم بعد أول إغلاق.")}</p> : null}
