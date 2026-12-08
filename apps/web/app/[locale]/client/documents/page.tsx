@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -25,6 +26,10 @@ function documentTypeLabel(type: string, locale: string): string {
   };
   const label = labels[type];
   return label ? label[fr ? 0 : 1] : fr ? "Document de l’organisation" : "وثيقة المؤسسة";
+}
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Documents", ar: "المستندات" });
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?:string; q?:string }> }) {

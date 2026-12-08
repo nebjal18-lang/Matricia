@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -24,9 +25,20 @@ function dateLabel(value: string | null, locale: Locale, unavailable: string) {
   }).format(date);
 }
 
+function readableUserAgent(userAgent: string | null, unavailable: string): string {
+  if (!userAgent) return unavailable;
+  const browser = /Edg\//.test(userAgent) ? "Microsoft Edge" : /OPR\//.test(userAgent) ? "Opera" : /Firefox\//.test(userAgent) ? "Firefox" : /Chrome\//.test(userAgent) ? "Chrome" : /Safari\//.test(userAgent) ? "Safari" : null;
+  const system = /Windows/.test(userAgent) ? "Windows" : /Android/.test(userAgent) ? "Android" : /iPhone|iPad/.test(userAgent) ? "iOS" : /Mac OS X/.test(userAgent) ? "macOS" : /Linux/.test(userAgent) ? "Linux" : null;
+  return browser || system ? [browser, system].filter(Boolean).join(" · ") : unavailable;
+}
+
 function deviceLabel(session: SafeSession, labels: { unknownDevice: string; mobileDevice: string; desktopDevice: string }) {
   if (!session.userAgent) return labels.unknownDevice;
   return /Mobile|Android|iPhone|iPad/i.test(session.userAgent) ? labels.mobileDevice : labels.desktopDevice;
+}
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Sessions connectées", ar: "الجلسات المتصلة" });
 }
 
 export default async function SessionsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; next?: string; workspace?: string }> }) {
@@ -99,13 +111,13 @@ export default async function SessionsPage({ params, searchParams }: { params: P
                         <CardTitle>{deviceLabel(session, messages)}</CardTitle>
                         {session.isCurrent ? <Badge>{messages.current}</Badge> : null}
                       </div>
-                      <CardDescription dir="ltr" className="break-words text-start">{session.userAgent ?? messages.userAgentUnavailable}</CardDescription>
+                      <CardDescription className="break-words text-start">{readableUserAgent(session.userAgent, messages.userAgentUnavailable)}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <dl className="grid gap-3 text-sm sm:grid-cols-3">
                         <div><dt className="text-muted-foreground">{messages.lastActive}</dt><dd className="mt-1 font-medium">{dateLabel(session.lastSeenAt, locale, messages.dateUnavailable)}</dd></div>
                         <div><dt className="text-muted-foreground">{messages.created}</dt><dd className="mt-1 font-medium">{dateLabel(session.createdAt, locale, messages.dateUnavailable)}</dd></div>
-                        <div><dt className="text-muted-foreground">{messages.expires}</dt><dd className="mt-1 font-medium">{dateLabel(session.expiresAt, locale, messages.dateUnavailable)}</dd></div>
+                        <div><dt className="text-muted-foreground">{messages.expires}</dt><dd className="mt-1 font-medium">{session.expiresAt ? dateLabel(session.expiresAt, locale, messages.dateUnavailable) : messages.noExpiry}</dd></div>
                       </dl>
                       {session.isCurrent ? (
                         <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">{messages.currentProtection}</p>
