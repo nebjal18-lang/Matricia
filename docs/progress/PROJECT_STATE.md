@@ -2225,3 +2225,9 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Statut et action : réseau, relances, documents, finance (tests page-goals 598/598 franchise).
 - Gates : typecheck OK, lint 0 erreur.
 - Reste : bandeau de restriction (statut de mandat non exposé), titres = menu, messages, marketing, contrôle visuel FR/AR.
+
+## 2026-12-08 — Franchise refonte V2, lots 2 à 5 et audit E2E
+
+- Assistants service et règle, import CSV durci, correction des retours, aides invitations/relances, droit d’entrée « à valider », accueil sans doublon ; FR-12 et code PT409 corrigés.
+- Gates : typecheck OK, lint 0 erreur, web 4753/1 ignoré, worker 183, pgTAP brouillons 15/15.
+- Restent : titres = menu, bandeau de restriction, messages/marketing, affectation de demande, visite de premier accès ; décisions DR-005 à DR-009.

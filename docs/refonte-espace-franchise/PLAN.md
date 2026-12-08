@@ -101,7 +101,10 @@ Assistants restants (lots 2 à 5 suspendus) : service, règle, import CSV (valid
 | 1 Socle | Fait : bandeau Objectif · Où vous en êtes · Prochaine action dans le shell (objectif pour les 17 pages), composants état vide et « Comment ça marche ? » ; accueil branché (statut + tâche la plus urgente). Restent pour la phase 2 : statut et action des autres pages, titres = menu, bandeau de restriction du mandat | phase 1 |
 | 2 Pages (1re passe) | « Où vous en êtes » + action calculés (page-goals.ts) : bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; statut masqué si la source est indisponible ; doublon d’action de l’accueil retiré. Restent : réseau, relances, documents, messages, marketing, mandat/finance, titres = menu, bandeau de restriction, contrôle à l’écran | phase 2a |
 | 2 Pages (2e passe) | Statut + action ajoutés : réseau (inviter un sous-traitant), relances, documents (à renouveler), finance (relevés émis). Bloqués : bandeau de restriction (le mandat chargé n’expose aucun statut suspendu/restreint : source serveur à ajouter), titres = menu (passe de libellés), messages et marketing (chargeurs propres), contrôle à l’écran | phase 2b |
-| 3 à 5 | Non commencées (lots 0–1 antérieurs : `127e35e9`, `0b9bfcbc`) | — |
+| Lot 2 (assistants) | Fait : « Créer un service » (catégorie, nom/description FR-AR, livrables FR-AR → `createFranchiseServiceAction`), « Créer une règle » (question Oui/Non, réponse, anomalie ou revue experte → `saveFranchiseRuleAction`, payload validé par `parseFranchiseRulePayload`), import CSV borné (20 000 caractères, 50 lignes, formules `= + - @` refusées, messages précis), étapes guidées de correction d’un retour | `99b11898`, `54f09563`, `f45d94d1`, `e741c2dd` |
+| Lot 3 (réseau) | Fait : « Comment ça marche ? » sur l’invitation client, l’invitation professionnel et la politique de relance (automatique) ; effet « amené » signalé en attente de DR-005. Non fait : affectation guidée d’une demande (aucune commande d’affectation exposée à la franchise) | `eb2bcb59` |
+| Lots 4-5 | Fait : solde du droit d’entrée marqué « montant provisoire, calcul à valider par la Finance » (DR-008) ; l’accueil ne répète plus les étapes d’activation dans « À faire maintenant ». Non fait : titres = menu, bandeau de restriction (statut de mandat non exposé), statut messages/marketing, visite de premier accès, rapports mensuels | `ce8af8d4` |
+| Audit E2E | Fait : FR-12 (clé d’idempotence stable, `18960550`), conflit de brouillon PT409 au lieu de 40001 (migration `20261207183500`, `bfc26422`). Hors périmètre : FR-7 et FR-11 (écrans admin), FR-1 à FR-10 et FR-13 côté base (session cycle-franchise) | — |
 
 ## Contrôle visuel du 2026-12-07
 
@@ -112,3 +115,10 @@ Serveur local sur le port 5177 (Supabase Docker vérifié par les garde-fous P05
 - Barre latérale : motif décoratif qui chevauchait le texte du pied ; retiré.
 
 Restent : comptes démo candidat et franchise avec réseau et revenus, validation de l’utilisateur page par page, titres = menu, bandeau de restriction, messages, marketing.
+
+## Contrôle du 2026-12-08
+
+- Contrôles : typecheck OK, lint 0 erreur (6 avertissements existants), tests web 4753 passés / 1 ignoré, worker 183 passés, pgTAP `franchise_wizard_drafts_rls` 15/15.
+- Écran local (port 5177) : assistants service et règle, invitations, relances, corrections en FR 1280 px ; défaut AR 360 px trouvé et corrigé (bloc de l’assistant qui débordait) ; recapture AR bloquée par la limite de connexions de GoTrue local.
+
+Bloqué par une décision : DR-005 (attribution « amené »), DR-006 (commission V2, validation de Mme Asma), DR-007 (rattachement IT Hatim Ahmitech), DR-008 (formule du solde du droit d’entrée), DR-009 (délais affichés).
