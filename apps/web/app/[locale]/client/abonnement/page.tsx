@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import {SubscriptionUpgradeOptions} from "@/modules/client/screens/abonnement/upgrade-options";
 import { randomUUID } from "node:crypto";
 import { loadSubscriptionFunding } from "@/modules/client/screens/abonnement/funding";
@@ -18,6 +19,10 @@ import { loadSubscriptionDashboard } from "@/modules/shared/lib/subscriptions/re
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
 import { subscriptionMemberCount } from "@/modules/client/screens/abonnement/member-count";
 import { availablePaymentGateways } from "@/modules/shared/lib/payment-availability";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Abonnement", ar: "الاشتراك" });
+}
 
 export default async function SubscriptionPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const { locale } = await params;
@@ -57,15 +62,15 @@ export default async function SubscriptionPage({ params, searchParams }: { param
         dashboard={result.dashboard}
         credits={{
           available: creditsResult.status === "success",
-          balance: wallets[0]?.balance ?? "—",
-          unitCode: wallets[0]?.unitCode ?? "—",
+          balance: wallets[0]?.balance ?? (locale === "fr" ? "Aucun solde enregistré" : "لا يوجد رصيد مسجل"),
+          unitCode: wallets[0]?.unitCode ?? (locale === "fr" ? "Unité non renseignée" : "الوحدة غير محددة"),
           memberCount: await subscriptionMemberCount(roles, selectedId),
           boxes: boxes.map((box) => {
             const version = catalog.find((item) => item.id === box.boxVersionId);
             return {
               id: box.id,
               name: version ? (locale === "ar" ? version.nameAr : version.nameFr) : locale === "fr" ? "Version de la Box indisponible" : "نسخة الصندوق غير متاحة",
-              budget: version ? `${version.creditBudget} ${locale === "fr" ? "crédits" : "رصيد"}` : "—",
+              budget: version ? `${version.creditBudget} ${locale === "fr" ? "crédits" : "رصيد"}` : (locale === "fr" ? "Aucun budget de crédits défini" : "لا توجد ميزانية أرصدة محددة"),
               href: `/${locale}/client/credits${space.selectedQuery}`,
             };
           }),

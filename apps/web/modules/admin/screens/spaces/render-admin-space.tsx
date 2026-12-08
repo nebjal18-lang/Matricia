@@ -35,6 +35,9 @@ import { buildSpaceHubMetrics } from "@/modules/admin/data/spaces/hub-metrics";
 import { AdminFilmStrip } from "@/modules/admin/ui/admin-film-strip";
 import { AdminStep2Gate } from "@/modules/admin/ui/admin-step2-gate";
 import { AdminStep5Gate } from "@/modules/admin/ui/admin-step5-gate";
+import { AdminDemoToggle } from "@/modules/admin/ui/admin-demo-toggle";
+import { ADMIN_DEMO_PARAM, ADMIN_DEMO_REVEAL_VALUE, adminDemoToggleQuery } from "@/modules/admin/data/spaces/demo-visibility";
+import { canApplyAdminDemo } from "@/modules/admin/data/spaces/demo-overlay";
 import { AdminCommerceGate } from "@/modules/admin/ui/admin-commerce-gate";
 
 export async function renderAdminSpacePage({
@@ -46,6 +49,7 @@ export async function renderAdminSpacePage({
   q,
   vue,
   fixtures,
+  demo,
 }: {
   locale: string;
   space: string;
@@ -55,15 +59,18 @@ export async function renderAdminSpacePage({
   q?: string;
   vue?: string;
   fixtures?: string;
+  demo?: string;
 }) {
   if (!isLocale(localeParam) || !isAdminSpaceId(spaceParam)) notFound();
   const locale = localeParam;
   const includeFixtures = fixtures === "1" || fixtures === "true";
+  const showDemo = demo === ADMIN_DEMO_REVEAL_VALUE;
   const returnParams = new URLSearchParams();
   if (organizationId) returnParams.set("organizationId", organizationId);
   if (q) returnParams.set("q", q);
   if (vue) returnParams.set("vue", vue);
   if (includeFixtures) returnParams.set("fixtures", "1");
+  if (showDemo) returnParams.set(ADMIN_DEMO_PARAM, ADMIN_DEMO_REVEAL_VALUE);
   const returnPath = `/${locale}/administration/${spaceParam}${itemId ? `/${encodeURIComponent(itemId)}` : ""}${action ? `/${encodeURIComponent(action)}` : ""}${returnParams.size ? `?${returnParams.toString()}` : ""}`;
   const space: AdminSpaceId = spaceParam === "territoires" && itemId === "validations" ? "gouvernance" : spaceParam;
   if (space === "gouvernance" && spaceParam === "territoires") {
@@ -75,9 +82,9 @@ export async function renderAdminSpacePage({
   const scopeInput = { locale, organizationId, returnPath };
   const admin = await resolveAdminSpace(scopeInput);
   if (admin.status === "unauthenticated") redirect(connexionHref(locale, { next: returnPath }));
-  const snapshot = await loadAdminSpaceSnapshot(locale, space, admin.selectedQuery);
+  const snapshot = await loadAdminSpaceSnapshot(locale, space, adminDemoToggleQuery(admin.selectedQuery, showDemo));
   const spec = spaceSpec(space);
-  const uiParams=new URLSearchParams(admin.selectedQuery);if(q)uiParams.set("q",q);if(vue)uiParams.set("vue",vue);if(includeFixtures)uiParams.set("fixtures","1");const uiQuery=uiParams.size?`?${uiParams.toString()}`:"";
+  const uiParams=new URLSearchParams(admin.selectedQuery);if(q)uiParams.set("q",q);if(vue)uiParams.set("vue",vue);if(includeFixtures)uiParams.set("fixtures","1");if(showDemo)uiParams.set(ADMIN_DEMO_PARAM,ADMIN_DEMO_REVEAL_VALUE);const uiQuery=uiParams.size?`?${uiParams.toString()}`:"";
   const alternate = locale === "ar" ? "fr" : "ar";
   const failureReason = snapshot.reason;
   const currentHref = `/${locale}/administration/${space}${itemId ? `/${itemId}` : ""}${action ? `/${action}` : ""}${uiQuery}`;
@@ -238,6 +245,9 @@ export async function renderAdminSpacePage({
         ) : null}
         {view === "queue" && (space === "diagnostics" || space === "demandes" || space === "matching" || space === "devis" || space === "contrats" || space === "missions") ? (
           <AdminCommerceGate locale={locale} query={uiQuery} current={space} />
+        ) : null}
+        {view === "queue" && canApplyAdminDemo() ? (
+          <AdminDemoToggle locale={locale} basePath={`/${locale}/administration/${space}`} query={uiQuery} revealed={showDemo} />
         ) : null}
         {/* Litiges = film étape 10 (mission). Pas de porte 11/11 ici — évite le double compteur. */}
         {(() => {

@@ -22,9 +22,9 @@ const copy = {
     signupPageDescription: "Validez votre adresse professionnelle, puis créez ou rejoignez le passeport de votre organisation.",
     clientAccount: "Compte Client",
     providerAccount: "Compte Sous-traitant",
-    demoUnavailable: "La connexion de démonstration n’est pas disponible pour ce profil. Vérifiez le provisionnement local.",
+    demoUnavailable: "La connexion de démonstration n’est pas disponible pour ce profil. Réessayez plus tard.",
     demoDisabled: "L’accès de démonstration est désactivé dans cet environnement.",
-    demoRoleMissing: "Le compte Admin démo n’a pas le rôle plateforme. Réessayez : le rôle vient d’être rétabli, ou lancez le provisionnement local.",
+    demoRoleMissing: "Le compte Admin démo n’est pas activé pour le moment. Réessayez plus tard.",
   },
   ar: {
     brand: "ماتريسيا",
@@ -47,9 +47,9 @@ const copy = {
     signupPageDescription: "تحقق من بريدك المهني، ثم أنشئ جواز مؤسستك أو اطلب الانضمام إليها.",
     clientAccount: "حساب عميل",
     providerAccount: "حساب مقدم خدمات",
-    demoUnavailable: "تسجيل الدخول التجريبي غير متاح لهذا الملف. تحقق من التجهيز المحلي.",
+    demoUnavailable: "تسجيل الدخول التجريبي غير متاح لهذا الملف. أعيدوا المحاولة لاحقاً.",
     demoDisabled: "تم تعطيل الوصول التجريبي في هذه البيئة.",
-    demoRoleMissing: "حساب الإدارة التجريبي بلا دور منصة. أعيدوا المحاولة بعد إعادة الدور، أو شغّلوا التجهيز المحلي.",
+    demoRoleMissing: "حساب الإدارة التجريبي غير مفعّل حالياً. أعيدوا المحاولة لاحقاً.",
   },
 } satisfies Record<Locale, { brand: string; back: string; panelEyebrow: string; panelTitle: string; panelBody: string; trust: readonly string[]; continuity: string; planIntent: string; planNote: string; security: string; resend: string; resent: string; loginTitle: string; loginAction: string; signupTitle: string; signupAction: string; signupPageTitle: string; signupPageDescription: string; clientAccount: string; providerAccount: string; demoUnavailable: string; demoDisabled: string; demoRoleMissing: string }>;
 

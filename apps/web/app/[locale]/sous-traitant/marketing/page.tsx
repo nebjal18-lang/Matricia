@@ -27,7 +27,7 @@ export default async function ProviderMarketingPage({ params, searchParams }: { 
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="marketing" title={m.workspaceTitle} lead={m.workspaceLead}><main className="client-page">
-        <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/marketing${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`/${locale}/sous-traitant/marketing${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </main></ProviderAppShell>
     );
   }

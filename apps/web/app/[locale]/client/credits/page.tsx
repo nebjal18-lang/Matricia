@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -18,6 +19,10 @@ import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import Link from "next/link";
 import { CreditPackCatalogue } from "@/modules/client/screens/credits/credit-pack-catalogue";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Crédits et avantages", ar: "الأرصدة والمزايا" });
+}
 
 export default async function Credits({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const { locale } = await params;

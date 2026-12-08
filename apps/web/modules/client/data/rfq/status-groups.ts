@@ -18,3 +18,12 @@ export function clientRequestStatusGroups(locale: Locale): Array<{ id: ClientReq
 export function clientRequestStatusGroupOf(status: string): ClientRequestStatusGroupId | null {
   return GROUPS.find((group) => (group.statuses as readonly string[]).includes(status))?.id ?? null;
 }
+
+/** « Aucun prestataire disponible » n’est pas un statut de suivi : il est retiré de la liste de filtre client. */
+const HIDDEN_FROM_FILTER: readonly string[] = ["NO_PROVIDER_AVAILABLE"];
+
+export function clientRequestStatusFilterGroups(locale: Locale): Array<{ id: ClientRequestStatusGroupId; label: string; statuses: readonly string[] }> {
+  return clientRequestStatusGroups(locale)
+    .map((group) => ({ ...group, statuses: group.statuses.filter((status) => !HIDDEN_FROM_FILTER.includes(status)) }))
+    .filter((group) => group.statuses.length > 0);
+}

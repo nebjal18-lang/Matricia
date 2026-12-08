@@ -17,6 +17,8 @@ import { getAdminFinanceMessages } from "@/modules/admin/screens/finance/message
 import { PnlPanel } from "@/modules/admin/screens/finance/pnl-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
 import { AdminStep11Gate } from "@/modules/admin/ui/admin-step11-gate";
+import { AdminDemoToggle } from "@/modules/admin/ui/admin-demo-toggle";
+import { isAdminDemoRevealed } from "@/modules/admin/data/spaces/demo-visibility";
 import { loadAdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
 import { financeAuditOrganizationContext } from "@/modules/admin/screens/finance/audit-organization-context";
 import { FinanceAuditOrganizationSelector } from "@/modules/admin/screens/finance/audit-organization-selector";
@@ -28,12 +30,13 @@ export default async function AdminFinancePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string }>;
+  searchParams: Promise<{ organizationId?: string; demo?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
+  const showDemo = isAdminDemoRevealed(query);
   const [result, pnl, closure, , supervision] = await Promise.all([
-    loadAdminFinanceDashboard(),
+    loadAdminFinanceDashboard({ showDemo }),
     loadAdminPnlDashboard(),
     loadAdminClosureDashboard(),
     loadMyPlatformAccess(),
@@ -66,6 +69,7 @@ export default async function AdminFinancePage({
       hubMode="strip"
     >
       <div className="admin-finance-workspace space-y-6">
+        <AdminDemoToggle locale={locale} basePath={`/${locale}/administration/finance`} query={orgQuery} revealed={showDemo} />
         <nav className="admin-finance-tabs" aria-label={m.nav}>
           <Link href={`/${locale}/administration/parcours${orgQuery}`} className="client-ghost-link">{m.tabMilestones}</Link>
           <a href="#finance-aujourdhui" className="admin-soft-cta" aria-current="page">{m.tabMoney}</a>

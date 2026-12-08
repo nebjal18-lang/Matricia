@@ -491,6 +491,7 @@
 .client-account > summary {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   min-height: 2.4rem;
   border: 1px solid var(--client-line);
   border-radius: 999px;
@@ -1474,6 +1475,12 @@ button.client-cta {
 .client-space-kpis {
   display: grid;
   gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.client-space-kpis > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 860px) {
@@ -3099,7 +3106,7 @@ button.client-cta {
 
 .client-brief-kpis {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   gap: 0.75rem;
   margin: 0;
   padding: 0;
