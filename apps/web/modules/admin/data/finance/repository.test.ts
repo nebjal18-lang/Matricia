@@ -95,14 +95,16 @@ describe("loadAdminFinanceDashboard prefers real open finance work", () => {
   it("keeps real unallocated payments even when demo hubs are enabled", async () => {
     mocks.demoHubs.mockReturnValue(true);
     mocks.rpc.mockResolvedValue({ data: realOpenDashboard, error: null });
-    expect(await loadAdminFinanceDashboard()).toEqual({ status: "success", value: realOpenDashboard });
+    expect(await loadAdminFinanceDashboard({ showDemo: true })).toEqual({ status: "success", value: realOpenDashboard });
     expect(mocks.buildDemo).not.toHaveBeenCalled();
   });
 
   it("falls back to demo only when the live payload has no open finance work", async () => {
     mocks.demoHubs.mockReturnValue(true);
     mocks.rpc.mockResolvedValue({ data: emptyDashboard, error: null });
-    expect(await loadAdminFinanceDashboard()).toEqual({ status: "success", value: demoDashboard });
+    expect(await loadAdminFinanceDashboard({ showDemo: true })).toEqual({ status: "success", value: demoDashboard });
+    mocks.rpc.mockResolvedValue({ data: { ...realOpenDashboard, provider_payments: [...realOpenDashboard.provider_payments, { ...demoDashboard.provider_payments[0]!, payment_reference: "DEMO-PAY-ABC123" }] }, error: null });
+    expect(await loadAdminFinanceDashboard()).toEqual({ status: "success", value: realOpenDashboard });
     expect(mocks.buildDemo).toHaveBeenCalledOnce();
   });
 });

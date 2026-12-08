@@ -17,7 +17,7 @@ export function AdminStep1Gate({
     <AdminJourneyHelp
       locale={locale}
       current={current}
-      summary={fr ? "Parcours · étape 1 sur 11 : préparer la plateforme" : "المسار · الخطوة 1 من 11: تجهيز المنصة"}
+      summary={fr ? "Préparer la plateforme" : "تجهيز المنصة"}
       purpose={fr
         ? "Publiez le catalogue, les règles et les contrats types. Les clients et prestataires ne peuvent rien commander tant que le catalogue n’est pas publié."
         : "انشروا الدليل والقواعد والعقود النموذجية. لا يمكن للعملاء ومقدمي الخدمات الطلب ما دام الدليل غير منشور."}
