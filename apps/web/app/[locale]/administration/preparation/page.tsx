@@ -29,7 +29,7 @@ export default async function DeliveryPreparationPage({ params, searchParams }: 
     active: "settings" as const,
     alternateHref: `/${fr ? "ar" : "fr"}/administration/preparation`,
     title: fr ? "Préparation de la plateforme" : "تجهيز المنصة",
-    lead: fr ? "Étape 1/11 — complétez les brouillons manquants avant d’ouvrir les candidatures franchise. Rien n’est publié ici." : "الخطوة 1/11 — أكملوا المسودات الناقصة قبل فتح ترشيحات الامتياز. لا يُنشر شيء هنا.",
+    lead: fr ? "Complétez les brouillons manquants avant d’ouvrir les candidatures franchise. Rien n’est publié ici." : "أكملوا المسودات الناقصة قبل فتح ترشيحات الامتياز. لا يُنشر شيء هنا.",
   };
   if (access.status === "error" || !hasPlatformRole(access.roles, PLATFORM_ADMIN_ROLES)) {
     return <AdminAppShell {...shell}><WorkspaceFailure locale={locale} reason={access.status === "error" ? access.reason : "FORBIDDEN"} returnPath={selfPath} /></AdminAppShell>;
@@ -51,7 +51,7 @@ export default async function DeliveryPreparationPage({ params, searchParams }: 
     <AdminAppShell {...shell}>
       <div className="client-page">
         <details className="client-card p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Étape 1 — préparer la plateforme" : "الخطوة 1 — تجهيز المنصة"}</summary>
+          <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Préparer la plateforme" : "تجهيز المنصة"}</summary>
           <div className="mt-4">
             <AdminStep1Gate locale={locale} current="preparation" />
           </div>

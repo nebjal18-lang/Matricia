@@ -17,7 +17,7 @@ export function AdminStep11Gate({
     <AdminJourneyHelp
       locale={locale}
       current={current}
-      summary={fr ? "Parcours · étape 11 sur 11 : facturer, payer et suivre" : "المسار · الخطوة 11 من 11: الفوترة والدفع والمتابعة"}
+      summary={fr ? "Facturer, payer et suivre" : "الفوترة والدفع والمتابعة"}
       purpose={fr
         ? "Facturez, payez et répartissez par des opérations enregistrées : aucun solde ne se modifie à la main. Un litige ouvert peut bloquer la clôture."
         : "فوتروا وادفعوا ووزعوا عبر عمليات مسجلة: لا يُعدَّل أي رصيد يدوياً. قد يوقف نزاع مفتوح الإغلاق."}

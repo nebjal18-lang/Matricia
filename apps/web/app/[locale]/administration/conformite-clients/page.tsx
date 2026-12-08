@@ -10,6 +10,8 @@ import { ComplianceBoard } from "@/modules/admin/screens/spaces/actor-boards";
 import { getComplianceMessages } from "@/modules/admin/screens/conformite-clients/messages";
 import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { AdminStep5Gate } from "@/modules/admin/ui/admin-step5-gate";
+import { AdminDemoToggle } from "@/modules/admin/ui/admin-demo-toggle";
+import { ADMIN_DEMO_REVEAL_VALUE } from "@/modules/admin/data/spaces/demo-visibility";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function ClientComplianceAdministrationPage({
@@ -17,7 +19,7 @@ export default async function ClientComplianceAdministrationPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string; filter?: string; page?: string; fixtures?: string }>;
+  searchParams: Promise<{ organizationId?: string; filter?: string; page?: string; fixtures?: string; demo?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -34,7 +36,8 @@ export default async function ClientComplianceAdministrationPage({
   const a = actorCopy(locale);
   const messages = getComplianceMessages(locale);
   const alternate = locale === "ar" ? "fr" : "ar";
-  const cases = canApplyAdminDemo()
+  const showDemo = query.demo === ADMIN_DEMO_REVEAL_VALUE;
+  const cases = showDemo && canApplyAdminDemo()
     ? demoComplianceCases()
     : result.status === "success"
       ? result.cases
@@ -56,11 +59,12 @@ export default async function ClientComplianceAdministrationPage({
       title={messages.title}
       lead={
         locale === "fr"
-          ? "Étape 5 — décider VERIFIED / complément / refus. Sans confirmation, le client ne doit pas démarrer le commerce (diagnostics, demandes)."
-          : "الخطوة 5 — قرّروا مؤكَّد / استكمال / رفض. دون تأكيد لا يبدأ العميل التجارة (التشخيصات والطلبات)."
+          ? "Cette page est l’étape 5 du parcours : confirmer l’identité et les justificatifs des clients. Décidez : Vérifié, complément demandé ou refus. Sans confirmation, le client ne peut pas démarrer de diagnostic ni de demande."
+          : "هذه الصفحة هي الخطوة 5 من المسار: تأكيد هوية العملاء ومستنداتهم. قرّروا: موثّق أو طلب استكمال أو رفض. دون تأكيد لا يمكن للعميل بدء تشخيص أو طلب."
       }
     >
       <AdminStep5Gate locale={locale} query={space.selectedQuery} current="conformite" />
+      <AdminDemoToggle locale={locale} basePath={`/${locale}/administration/conformite-clients`} query={space.selectedQuery} revealed={showDemo} />
       {result.status === "error" && result.reason === "MFA_REQUIRED" ? (
           <div className="client-page">
             <Alert>

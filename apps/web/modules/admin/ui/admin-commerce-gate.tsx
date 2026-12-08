@@ -26,7 +26,7 @@ export function AdminCommerceGate({
   return (
     <AdminJourneyHelp
       locale={locale}
-      summary={fr ? `Parcours · étape ${step} sur 11 : commerce` : `المسار · الخطوة ${step} من 11: التجارة`}
+      summary={fr ? `Étape ${step} du parcours : supervision du commerce` : `الخطوة ${step} من المسار: الإشراف على التجارة`}
       purpose={fr
         ? "Vous supervisez : le client exprime son besoin, le prestataire répond. Si un client ou un prestataire n’est pas encore confirmé, renvoyez le dossier vers la conformité ou la qualification."
         : "أنتم تشرفون: يعبّر العميل عن حاجته ويرد مقدم الخدمة. إن لم يُؤكَّد العميل أو مقدم الخدمة بعد، أعيدوا الملف إلى الامتثال أو التأهيل."}

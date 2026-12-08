@@ -17,7 +17,7 @@ export function AdminStep5Gate({
     <AdminJourneyHelp
       locale={locale}
       current={current}
-      summary={fr ? "Parcours · étape 5 sur 11 : confirmer les clients et prestataires" : "المسار · الخطوة 5 من 11: تأكيد العملاء ومقدمي الخدمات"}
+      summary={fr ? "Étape 5 du parcours : confirmer les clients et prestataires" : "الخطوة 5 من المسار: تأكيد العملاء ومقدمي الخدمات"}
       purpose={fr
         ? "Vérifiez l’identité et les justificatifs. Un client doit être vérifié, et un prestataire qualifié pour le service, avant tout diagnostic ou demande."
         : "تحققوا من الهوية والوثائق. يجب التحقق من العميل وتأهيل مقدم الخدمة للخدمة المعنية قبل أي تشخيص أو طلب."}

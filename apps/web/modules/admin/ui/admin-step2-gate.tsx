@@ -17,7 +17,7 @@ export function AdminStep2Gate({
     <AdminJourneyHelp
       locale={locale}
       current={current}
-      summary={fr ? "Parcours · étape 2 sur 11 : valider le franchisé" : "المسار · الخطوة 2 من 11: اعتماد صاحب الامتياز"}
+      summary={fr ? "Étape 2 du parcours : valider le franchisé" : "الخطوة 2 من المسار: اعتماد صاحب الامتياز"}
       purpose={fr
         ? "Instruisez la candidature puis validez le mandat (double validation quand elle est exigée). Le candidat active lui-même sa franchise après validation : l’administration ne la crée pas directement."
         : "ادرسوا الترشيح ثم اعتمدوا التفويض (تحقق مزدوج عند اللزوم). يفعّل المترشح امتيازه بنفسه بعد الاعتماد: لا تنشئه الإدارة مباشرة."}

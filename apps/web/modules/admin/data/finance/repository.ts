@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { buildDemoFinanceDashboard, canApplyAdminDemoHubs } from "@/modules/admin/data/spaces/demo-hubs";
+import { ADMIN_DEMO_INVOICE_NUMBER_PREFIX, ADMIN_DEMO_PAYMENT_REFERENCE_PREFIX } from "@/modules/admin/data/spaces/demo-visibility";
 import { adminFinanceDashboardSchema, adminFinanceUuid, exactMinor, reconciliationSchema, type AdminFinanceDashboard, type AdminFinanceResult } from "./model";
 
 const paymentRow = z.object({ id: adminFinanceUuid, provider_organization_id: adminFinanceUuid, currency: z.string().regex(/^[A-Z]{3}$/u), amount_minor: exactMinor }).strict();
@@ -37,19 +38,34 @@ function demoFinanceFallback(): AdminFinanceResult<AdminFinanceDashboard> {
   return parseFinanceDashboard(buildDemoFinanceDashboard());
 }
 
-export async function loadAdminFinanceDashboard(): Promise<AdminFinanceResult<AdminFinanceDashboard>> {
+/** Retire les lignes de démo (références DEMO-PAY-…, FAC-DEMO-…, passerelle DEMO) sans toucher à la base. */
+function withoutDemoFinanceRows(dashboard: AdminFinanceDashboard): AdminFinanceDashboard {
+  return {
+    ...dashboard,
+    payment_intents: dashboard.payment_intents.filter((intent) => intent.gateway !== "DEMO"),
+    payment_events: dashboard.payment_events.filter((event) => event.gateway !== "DEMO"),
+    provider_payments: dashboard.provider_payments.filter((payment) => !payment.payment_reference.startsWith(ADMIN_DEMO_PAYMENT_REFERENCE_PREFIX)),
+    provider_invoices: dashboard.provider_invoices.filter((invoice) => !invoice.invoice_number.startsWith(ADMIN_DEMO_INVOICE_NUMBER_PREFIX)),
+  };
+}
+
+export type AdminFinanceDashboardOptions = { showDemo?: boolean };
+
+export async function loadAdminFinanceDashboard(options: AdminFinanceDashboardOptions = {}): Promise<AdminFinanceResult<AdminFinanceDashboard>> {
+  const showDemo = options.showDemo === true;
   const access = await authorizedClient();
   if (access.status === "error") return access;
   const response = await access.client.rpc("list_admin_finance_dashboard", { p_limit: 100 });
   if (response.error) {
-    if (canApplyAdminDemoHubs()) return demoFinanceFallback();
+    if (showDemo && canApplyAdminDemoHubs()) return demoFinanceFallback();
     return { status: "error", reason: response.error.code === "42501" ? "FORBIDDEN" : "UNAVAILABLE" };
   }
   const parsed = parseFinanceDashboard(response.data);
   if (parsed.status === "error") {
-    if (canApplyAdminDemoHubs()) return demoFinanceFallback();
+    if (showDemo && canApplyAdminDemoHubs()) return demoFinanceFallback();
     return parsed;
   }
+  if (!showDemo) return { status: "success", value: withoutDemoFinanceRows(parsed.value) };
   // Prefer live unallocated payments / open invoices over demo film, same spirit as command-center.
   if (canApplyAdminDemoHubs() && !hasOpenFinanceWork(parsed.value)) return demoFinanceFallback();
   return parsed;

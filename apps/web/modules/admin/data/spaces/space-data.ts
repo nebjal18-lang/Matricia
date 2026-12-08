@@ -10,6 +10,7 @@ import { loadAdminSupervisionDashboard, type AdminSupervisionDashboard } from "@
 import type { AdminSpaceId } from "./admin-nav";
 import { canApplyAdminDemo, buildDemoSpaceRows } from "./demo-overlay";
 import { buildDemoBoxActorSpaceRows } from "./demo-box-actors";
+import { isAdminDemoRevealed } from "./demo-visibility";
 import { buildDemoSpecialSpaceRows } from "./demo-special-spaces";
 import { franchiseListTitle, franchiseTerritoryLabel } from "./franchise-presentation";
 import { buildFranchisesRowsFromGovernance, presentAuthorizedFranchisesRows } from "./franchises-presentation";
@@ -116,13 +117,13 @@ export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId
       snapshot.rows = snapshot.rows.map((row) => normalizeSpecialQueueRow(locale, space, query, row));
       snapshot.treat = snapshot.rows.filter((row) => row.treat ?? /PENDING|SUBMITTED|UNDER_REVIEW|IN_REVIEW|EXPIRED|REJECTED|SUSPENDED/.test(row.status));
     }
-    const demoActorRows = buildDemoBoxActorSpaceRows(locale, space, query);
+    const demoActorRows = isAdminDemoRevealed(query) ? buildDemoBoxActorSpaceRows(locale, space, query) : null;
     if (demoActorRows) {
       snapshot.rows = demoActorRows;
       snapshot.treat = snapshot.rows.filter((row) => row.treat);
       snapshot.reason = null;
     } else {
-      const demoSpecialRows = buildDemoSpecialSpaceRows(locale, space, query);
+      const demoSpecialRows = isAdminDemoRevealed(query) ? buildDemoSpecialSpaceRows(locale, space, query) : null;
       if (demoSpecialRows) {
         snapshot.rows = demoSpecialRows;
         snapshot.treat = snapshot.rows.filter((row) => row.treat);
@@ -315,7 +316,7 @@ function overlayDemo(locale: Locale, space: AdminSpaceId, query: string, snapsho
   if (snapshot.reason && snapshot.reason !== "OK") {
     return snapshot;
   }
-  if (!canApplyAdminDemo()) {
+  if (!canApplyAdminDemo() || !isAdminDemoRevealed(query)) {
     return finalizeOperationalRows(locale, snapshot);
   }
   const demoActorRows = buildDemoBoxActorSpaceRows(locale, space, query);
