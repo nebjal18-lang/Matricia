@@ -123,7 +123,10 @@ try {
       FULL_CYCLE_SUPABASE_URL: local.supabaseUrl, FULL_CYCLE_PUBLISHABLE_KEY: local.publishableKey, FULL_CYCLE_SERVICE_ROLE_KEY: local.serviceRoleKey,
       FULL_CYCLE_DATABASE_URL: local.databaseUrl, FULL_CYCLE_APP_ENCRYPTION_KEY: secrets.APP_ENCRYPTION_KEY, FULL_CYCLE_CRON_SECRET: secrets.CRON_SECRET, FULL_CYCLE_INTERNAL_WEBHOOK_SECRET: secrets.INTERNAL_WEBHOOK_SECRET,
       FULL_CYCLE_RUN_ID: runId, FULL_CYCLE_INVITEE_EMAIL: inviteeMailbox, FULL_CYCLE_REAL_EMAIL: realEmail ? '1' : '0', FULL_CYCLE_PUBLIC_ORIGIN: appOrigin === baseUrl ? '' : appOrigin,
-      RESEND_API_KEY: '', PLAYWRIGHT_VIDEO: 'off' },
+      RESEND_API_KEY: '', PLAYWRIGHT_VIDEO: 'off',
+      // Headed runs pause 5 s after each step and slow actions down, unless explicitly overridden.
+      FULL_CYCLE_STEP_PAUSE_MS: process.env.FULL_CYCLE_STEP_PAUSE_MS ?? (process.env.FULL_CYCLE_HEADED === '1' ? '5000' : '0'),
+      FULL_CYCLE_SLOW_MO_MS: process.env.FULL_CYCLE_SLOW_MO_MS ?? (process.env.FULL_CYCLE_HEADED === '1' ? '250' : '0') },
   });
   code = await new Promise((done) => { child.once('exit', (value) => done(value ?? 1)); child.once('error', () => done(1)); });
 } finally {

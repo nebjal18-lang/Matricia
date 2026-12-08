@@ -82,8 +82,8 @@ values
 ('b1684000-0000-4000-8000-000000000003', 'Other 168', 'Other 168', 'ACTIVE', 'a1684000-0000-4000-8000-000000000003');
 insert into public.provider_match_profiles(provider_organization_id, company_verified, documents_valid, financial_status, quality_status, capacity_status, region_codes, partner_contract_signed)
 values
-('b1684000-0000-4000-8000-000000000001', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA'], true),
-('b1684000-0000-4000-8000-000000000002', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA'], true);
+('b1684000-0000-4000-8000-000000000001', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA_SETTAT'], true),
+('b1684000-0000-4000-8000-000000000002', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA_SETTAT'], true);
 
 -- Complete immutable historical fixtures retain every foreign key and ledger constraint.
 select set_config('request.jwt.claims','{"role":"service_role"}',true);

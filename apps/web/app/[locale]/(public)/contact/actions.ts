@@ -1,5 +1,6 @@
 "use server";
 
+import { trustedClientIp } from "@/modules/shared/lib/http/client-ip";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -19,7 +20,7 @@ const inputSchema = z.object({
 export type ContactActionState = { status: "idle" } | { status: "success"; reference: string } | { status: "error"; reason: "VALIDATION" | "RATE_LIMITED" | "UNAVAILABLE" };
 
 function requesterHash(headerStore: Headers) {
-  const raw = headerStore.get("cf-connecting-ip") ?? headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const raw = trustedClientIp(headerStore) ?? "unknown";
   return createHash("sha256").update(raw.slice(0, 128)).digest("hex");
 }
 

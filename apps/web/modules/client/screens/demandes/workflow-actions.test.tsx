@@ -38,4 +38,21 @@ describe("WorkflowActions", () => {
     expect(html).toContain("Rechercher des prestataires");
     expect(html).not.toContain("Ouvrir la consultation");
   });
+
+  it("offers to search again once no provider was available", () => {
+    const html = renderToStaticMarkup(
+      <WorkflowActions locale="fr" organizationId={id} requestId={id} rowVersion={3} status="NO_PROVIDER_AVAILABLE" canMarkReady={false} matchingRunId={null} messages={getClientRfqMessages("fr")} keys={keys} />,
+    );
+    expect(html).toContain("Relancer la recherche de prestataires");
+    expect(html).toContain("Aucun");
+    expect(html).not.toContain("Ouvrir la consultation");
+  });
+
+  it("keeps both the opening and a new search while matching, in Arabic too", () => {
+    const html = renderToStaticMarkup(
+      <WorkflowActions locale="ar" organizationId={id} requestId={id} rowVersion={3} status="MATCHING" canMarkReady={false} matchingRunId={id} messages={getClientRfqMessages("ar")} keys={keys} />,
+    );
+    expect(html).toContain("إعادة البحث عن مقدمي الخدمات");
+    expect(html).toContain(getClientRfqMessages("ar").openRfq);
+  });
 });

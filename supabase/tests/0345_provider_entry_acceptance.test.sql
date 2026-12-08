@@ -56,9 +56,9 @@ insert into public.organization_memberships(id,organization_id,user_id,status)va
 insert into public.organization_member_roles(membership_id,role_code)values('d0620000-0000-0000-0000-000000000004','PROVIDER_VIEWER');
 insert into public.catalog_categories(id,library_id,code,slug,created_by)values('d3450000-0000-4000-8000-000000000001','d0630000-0000-0000-0000-000000000001','ENTRY_CATEGORY','entry-category','d0600000-0000-0000-0000-000000000003');
 insert into public.catalog_subcategories(id,library_id,category_id,code,slug,created_by)values('d3450000-0000-4000-8000-000000000002','d0630000-0000-0000-0000-000000000001','d3450000-0000-4000-8000-000000000001','ENTRY_SUBCATEGORY','entry-subcategory','d0600000-0000-0000-0000-000000000003');
-insert into public.catalog_services(id,library_id,primary_subcategory_id,code,slug,created_by)values
-('d3450000-0000-4000-8000-000000000003','d0630000-0000-0000-0000-000000000001','d3450000-0000-4000-8000-000000000002','ENTRY_SERVICE_A','entry-service-a','d0600000-0000-0000-0000-000000000003'),
-('d3450000-0000-4000-8000-000000000004','d0630000-0000-0000-0000-000000000001','d3450000-0000-4000-8000-000000000002','ENTRY_SERVICE_B','entry-service-b','d0600000-0000-0000-0000-000000000003');
+insert into public.catalog_services(id,library_id,primary_subcategory_id,code,slug,created_by,status)values
+('d3450000-0000-4000-8000-000000000003','d0630000-0000-0000-0000-000000000001','d3450000-0000-4000-8000-000000000002','ENTRY_SERVICE_A','entry-service-a','d0600000-0000-0000-0000-000000000003','PUBLISHED'),
+('d3450000-0000-4000-8000-000000000004','d0630000-0000-0000-0000-000000000001','d3450000-0000-4000-8000-000000000002','ENTRY_SERVICE_B','entry-service-b','d0600000-0000-0000-0000-000000000003','PUBLISHED');
 create temporary table entry_observed(k text primary key,v jsonb);grant all on entry_observed to authenticated,service_role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"d0600000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal1"}',true);

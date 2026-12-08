@@ -74,7 +74,7 @@ insert into public.catalog_release_items(release_id,library_id,object_type,objec
 insert into public.provider_profiles(provider_organization_id,company_status,overall_status,activity_summary,team_size,years_experience,partner_contract_status,partner_contract_expires_at,created_by)
 select provider_organization_id,'VERIFIED','ACTIVE','Prestataire équivalent pour preuve de rotation',5,5,'SIGNED',now()+interval '1 year','f1550000-0000-4000-8000-000000000001' from provider_fixture;
 insert into public.provider_match_profiles(provider_organization_id,company_verified,documents_valid,financial_status,quality_status,capacity_status,region_codes,partner_contract_signed)
-select provider_organization_id,true,true,'OK','OK','AVAILABLE',array['CASABLANCA'],true from provider_fixture;
+select provider_organization_id,true,true,'OK','OK','AVAILABLE',array['CASABLANCA_SETTAT'],true from provider_fixture;
 insert into public.provider_service_match_profiles(provider_organization_id,service_id,qualification_status,required_certifications_valid,service_fit_score,quality_score,historical_delay_score,experience_score,satisfaction_score)
 select provider_organization_id,'f1554000-0000-4000-8000-000000000001','APPROVED',true,80,80,80,80,80 from provider_fixture;
 insert into public.provider_company_decisions(provider_organization_id,decision_version,company_status,partner_contract_status,partner_contract_expires_at,reason,rule_version,decided_by,correlation_id)
@@ -133,7 +133,7 @@ set local session_replication_role=replica;
 insert into public.service_requests(id,client_organization_id,library_id,service_id,questionnaire_version_id,current_version_id,status,created_by)
 select request_id,'f1551000-0000-4000-8000-000000000001','f1554100-0000-4000-8000-000000000001','f1554000-0000-4000-8000-000000000001','f1934300-0000-4000-8000-000000000001',request_version_id,'READY','f1550000-0000-4000-8000-000000000001' from request_fixture;
 insert into public.service_request_versions(id,request_id,client_organization_id,library_id,version_number,description,urgency,currency_code,required_quote_data,required_fields_complete,catalog_snapshot_hash,questionnaire_snapshot_hash,change_reason,content_hash,created_by)
-select request_version_id,request_id,'f1551000-0000-4000-8000-000000000001','f1554100-0000-4000-8000-000000000001',1,'Demande équivalente de rotation numéro '||sequence_number,'NORMAL','MAD','{"region_code":"CASABLANCA"}',true,repeat('a',64),repeat('b',64),'Fixture rotation',repeat(sequence_number::text,64),'f1550000-0000-4000-8000-000000000001' from request_fixture;
+select request_version_id,request_id,'f1551000-0000-4000-8000-000000000001','f1554100-0000-4000-8000-000000000001',1,'Demande équivalente de rotation numéro '||sequence_number,'NORMAL','MAD','{"region_code":"CASABLANCA_SETTAT"}',true,repeat('a',64),repeat('b',64),'Fixture rotation',repeat(sequence_number::text,64),'f1550000-0000-4000-8000-000000000001' from request_fixture;
 set local session_replication_role=origin;
 
 create temporary table rotation_results(kind text primary key,value jsonb);
