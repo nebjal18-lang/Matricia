@@ -57,8 +57,8 @@ values
 ('b1674000-0000-4000-8000-000000000003', 'Paid 167', 'Paid 167', 'ACTIVE', 'a1674000-0000-4000-8000-000000000003');
 insert into public.provider_match_profiles(provider_organization_id, company_verified, documents_valid, financial_status, quality_status, capacity_status, region_codes, partner_contract_signed)
 values
-('b1674000-0000-4000-8000-000000000001', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA'], true),
-('b1674000-0000-4000-8000-000000000003', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA'], true);
+('b1674000-0000-4000-8000-000000000001', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA_SETTAT'], true),
+('b1674000-0000-4000-8000-000000000003', true, true, 'OK', 'OK', 'AVAILABLE', array['CASABLANCA_SETTAT'], true);
 
 select ok(
   not private.provider_has_overdue_matricia_invoice('b1674000-0000-4000-8000-000000000001'),

@@ -1,4 +1,5 @@
 "use server";
+import { trustedClientIp } from "@/modules/shared/lib/http/client-ip";
 import { getPlatformRuntimeEnvironment } from "@/modules/shared/lib/platform-configuration/runtime";
 
 import { createHash, randomUUID } from "node:crypto";
@@ -27,7 +28,7 @@ export type FranchiseApplicationActionState =
   | { status: "error"; reason: "VALIDATION" | "RATE_LIMITED" | "UNAVAILABLE" };
 
 function requesterHash(headerStore: Headers) {
-  const raw = headerStore.get("cf-connecting-ip") ?? headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const raw = trustedClientIp(headerStore) ?? "unknown";
   return createHash("sha256").update(raw.slice(0, 128)).digest("hex");
 }
 

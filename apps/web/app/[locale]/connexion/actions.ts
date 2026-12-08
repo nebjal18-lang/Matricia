@@ -1,4 +1,5 @@
 "use server";
+import { trustedClientIp } from "@/modules/shared/lib/http/client-ip";
 import { ensureCurrentConsentDocuments } from "@/modules/shared/lib/auth/consent/current-documents";
 import { randomUUID } from "node:crypto";
 import { createJsonLogger } from "@matricia/observability";
@@ -29,9 +30,7 @@ function recordLoginFailure(errorCode: "AUTH_PASSWORD_INVALID" | "AUTH_PASSWORD_
 }
 
 function clientIp(headerStore: Headers): string | null {
-  const candidate = headerStore.get("cf-connecting-ip") ?? headerStore.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (!candidate || candidate.length > 45 || !/^[0-9a-f:.]+$/i.test(candidate)) return null;
-  return candidate;
+  return trustedClientIp(headerStore);
 }
 
 export async function requestOtp(emailInput: string, localeInput: string, _nextPathInput?: string, intentInput?: string, consentInput?: unknown): Promise<OtpRequestResult> {
