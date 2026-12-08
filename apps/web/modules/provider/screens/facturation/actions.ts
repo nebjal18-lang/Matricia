@@ -5,7 +5,7 @@ import { uploadPaymentProof } from "./payment-proof";
 import { finalizeBillingIntent,persistBillingIntent,type BillingIntentResult } from "./billing-intents";
 import { z } from "zod";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { invoiceInput, payableInput, paymentInput, paymentPlanRequestInput, reconciliationInput, statementInput } from "@/modules/provider/data/billing/model";
+import { payableInput, paymentInput, paymentPlanRequestInput, reconciliationInput } from "@/modules/provider/data/billing/model";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { parseMoneyToMinor } from "../devis/money";
 
@@ -33,8 +33,6 @@ export async function recordPayable(previous:BillingActionState,form:FormData):P
  return persistBillingIntent(client,organization.data,"PAYABLE",{...parsed.data,proofHash:uploaded.proofHash},parsed.data.idempotencyKey);
 }
 
-export async function issueStatement(_:BillingActionState,form:FormData):Promise<BillingActionState>{if(!locale(form))return{status:"error",reason:"VALIDATION"};const parsed=statementInput.safeParse({organizationId:t(form,"organizationId"),statementNumber:t(form,"statementNumber"),periodStart:t(form,"periodStart"),periodEnd:t(form,"periodEnd"),currency:t(form,"currency").toUpperCase(),idempotencyKey:t(form,"idempotencyKey")});if(!parsed.success)return{status:"error",reason:"VALIDATION"};const value=parsed.data;return call("issue_provider_statement",{p_provider_organization_id:value.organizationId,p_statement_number:value.statementNumber,p_period_start:value.periodStart,p_period_end:value.periodEnd,p_currency:value.currency,p_idempotency_key:value.idempotencyKey})}
-export async function issueInvoice(_:BillingActionState,form:FormData):Promise<BillingActionState>{if(!locale(form))return{status:"error",reason:"VALIDATION"};const parsed=invoiceInput.safeParse({statementId:t(form,"statementId"),invoiceNumber:t(form,"invoiceNumber"),issuedOn:t(form,"issuedOn"),dueOn:t(form,"dueOn"),receivableAccountId:t(form,"receivableAccountId"),revenueAccountId:t(form,"revenueAccountId"),taxLiabilityAccountId:t(form,"taxLiabilityAccountId"),idempotencyKey:t(form,"idempotencyKey")});if(!parsed.success)return{status:"error",reason:"VALIDATION"};const value=parsed.data;return call("issue_provider_invoice",{p_statement_id:value.statementId,p_invoice_number:value.invoiceNumber,p_issued_on:value.issuedOn,p_due_on:value.dueOn,p_receivable_account_id:value.receivableAccountId,p_revenue_account_id:value.revenueAccountId,p_tax_liability_account_id:value.taxLiabilityAccountId,p_idempotency_key:value.idempotencyKey})}
 export async function recordPayment(previous:BillingActionState,form:FormData):Promise<BillingActionState>{
  const {client,user,unavailable}=await authenticated();if(unavailable)return{status:"error",reason:"FAILED"};if(!user)return{status:"error",reason:"UNAUTHENTICATED"};
  if(previous.status==="pending_scan")return finalizeBillingIntent(client,previous.intentId);

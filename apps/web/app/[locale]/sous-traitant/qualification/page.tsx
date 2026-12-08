@@ -47,6 +47,7 @@ export default async function ProviderQualificationPage({ params, searchParams }
         profileExists: result.dashboard.profile !== null,
         overallStatus: result.dashboard.profile?.overallStatus ?? null,
         serviceCount: result.dashboard.services.length,
+        regionCount: result.dashboard.regionCodes?.length ?? null,
         documentCount: result.dashboard.documents.length,
         requiredDocumentsComplete: result.dashboard.requiredDocumentsComplete,
         capacityDeclared: result.dashboard.services.length > 0 && result.dashboard.services.every((service) => service.capacityStatus !== "NOT_DECLARED"),

@@ -6,7 +6,9 @@ import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
 import { loadProviderQuotes } from "@/modules/provider/data/quotes/repository";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
+import { loadProviderQualificationQuestionnaire, questionnaireProgressCounts } from "@/modules/provider/data/qualification/questionnaire";
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
+import { loadProviderClientReceivables, totalReceivables } from "@/modules/provider/data/billing/client-receivables";
 import { loadProviderReputation } from "@/modules/provider/data/reputation/repository";
 import { consultationRowsFromInvitations } from "@/modules/provider/data/spaces/list-rows";
 import { computeProviderQualificationProgress, type ProviderQualificationProgress } from "@/modules/provider/data/qualification/progress";
@@ -41,6 +43,10 @@ export type ProviderHomeSnapshot =
       matriciaBalance?: MatriciaBalance | null;
       /** Facts feeding the contextual advice block; fields are null when their source is unreadable. */
       advice?: ProviderAdviceInput;
+      /** Stored overall provider status (restrictions included); null when unreadable. */
+      profileStatus?: string | null;
+      /** Still to collect from clients; null when unreadable. */
+      clientReceivables?: { totals: Array<{ currency: string; amountMinor: string }>; billableNow: number; missions: number } | null;
     }
   | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "NO_PROVIDER_ORGANIZATION"; counts: ProviderHomeCounts; blockers: ProviderBlocker[] };
 
@@ -81,13 +87,16 @@ export async function loadProviderHomeSnapshot(input: {
       }
     };
 
-    const [quotes, qualification, missions, billing, reputation, globalAvailability] = await Promise.all([
+    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire, receivables] = await Promise.all([
       loadProviderQuotes(input.organizationId ?? undefined, { mode: "consultations", tab: "answer", page: 1 }),
       loadProviderDashboard(input.organizationId ?? undefined),
       loadProviderMissions(input.locale, input.organizationId ?? undefined),
       withSoftBudget(loadProviderBilling(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
       withSoftBudget(loadProviderReputation(input.organizationId ?? undefined), { status: "error", reason: "QUERY_FAILED" }, 800),
       withSoftBudget(loadProviderGlobalAvailability(input.organizationId), null, 800),
+      // Same questionnaire facts as the "Mon dossier" page, so both show the same step count.
+      input.organizationId ? withSoftBudget(loadProviderQualificationQuestionnaire(input.organizationId), null, 800) : Promise.resolve(null),
+      input.organizationId ? withSoftBudget(loadProviderClientReceivables(input.organizationId, input.locale), null, 800) : Promise.resolve(null),
     ]);
 
     if (quotes.status === "error" && quotes.reason === "UNAUTHENTICATED") {
@@ -210,10 +219,11 @@ export async function loadProviderHomeSnapshot(input: {
           profileExists: qualification.dashboard.profile !== null,
           overallStatus: qualification.dashboard.profile?.overallStatus ?? null,
           serviceCount: qualification.dashboard.services.length,
+          regionCount: qualification.dashboard.regionCodes?.length ?? null,
           documentCount: qualification.dashboard.documents.length,
           requiredDocumentsComplete: qualification.dashboard.requiredDocumentsComplete,
           capacityDeclared: qualification.dashboard.services.length > 0 && qualification.dashboard.services.every((service) => service.capacityStatus !== "NOT_DECLARED"),
-          questionnaire: null,
+          questionnaire: questionnaire?.status === "success" ? questionnaireProgressCounts(questionnaire.dashboard) : null,
           partnerContractStatus: qualification.dashboard.profile?.partnerContractStatus ?? null,
           activeMissions: missionsOk ? missions.dashboard.missions.filter((mission) => !MISSION_DONE.has(mission.status)).length : 0,
         })
@@ -235,6 +245,8 @@ export async function loadProviderHomeSnapshot(input: {
       stage,
       advice,
       qualification: qualificationProgress,
+      profileStatus,
+      clientReceivables: receivables?.status === "success" ? { totals: totalReceivables(receivables.rows), billableNow: receivables.rows.filter((row) => row.billableNow).length, missions: receivables.rows.length } : null,
       matriciaBalance,
       profileComplete,
       counts: safeCounts,

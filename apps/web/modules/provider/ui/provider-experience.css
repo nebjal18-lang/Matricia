@@ -1180,12 +1180,13 @@
 /* Second navigation level: one row of tabs under the page header. */
 .provider-section-tabs {
   margin: 0 1rem 1rem;
-  overflow-x: auto;
+  overflow-x: visible;
   border-bottom: 1px solid var(--client-line);
 }
 
 .provider-section-tabs ul {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin: 0;
   padding: 0;
@@ -1595,3 +1596,76 @@
 .provider-availability-option:focus-visible{outline:3px solid var(--ring,#2563eb);outline-offset:2px}
 .provider-availability-option:disabled{opacity:.6;cursor:progress}
 .provider-availability-help{font-size:.875rem;color:var(--muted-foreground,#52525b)}
+
+/* Refonte V2 — objective header, status bar, restriction banner. */
+.provider-mast-page { font-weight: 500; color: var(--client-muted); }
+.provider-mast-objective { margin-top: 0.35rem; }
+.provider-objective-status,
+.provider-restriction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 1rem 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--client-line);
+  border-radius: 14px;
+  background: var(--client-card, #fff);
+}
+.provider-objective-status p,
+.provider-restriction p { margin: 0; }
+.provider-objective-todo { border-inline-start: 4px solid var(--mat-violet); }
+.provider-objective-urgent { border-inline-start: 4px solid #b4321f; background: #fff6f3; }
+.provider-objective-ok { border-inline-start: 4px solid #1f7a4d; }
+.provider-restriction { border-color: #b4321f; background: #fff1ee; color: #5c1a0e; }
+.provider-restriction h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+
+/* Refonte V2 — Argent. */
+.provider-money-columns { display: grid; gap: 1rem; margin: 0 1rem 1rem; }
+@media (min-width: 900px) { .provider-money-columns { grid-template-columns: 1fr 1fr; } }
+.provider-money-column { display: flex; flex-direction: column; gap: 0.6rem; }
+.provider-money-figure { font-size: 1.15rem; font-weight: 700; color: var(--client-ink); }
+.provider-money-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; }
+.provider-money-howto summary { cursor: pointer; font-weight: 650; }
+.provider-money-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.3rem; }
+.provider-money-tax { font-size: 0.85rem; color: var(--client-muted); }
+/* Links inside a sentence or an action row stay inline (client-text-link is a right-aligned block by default). */
+.provider-money-tax .client-text-link, .provider-money-actions .client-text-link { display: inline; margin: 0; text-decoration: underline; text-underline-offset: 2px; }
+.provider-money-cycle { margin: 0 1rem 1rem; }
+.provider-cycle { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; counter-reset: cycle; }
+@media (min-width: 900px) { .provider-cycle { grid-template-columns: repeat(6, 1fr); } }
+.provider-cycle li { counter-increment: cycle; display: grid; gap: 0.25rem; padding: 0.7rem; border: 1px solid var(--client-line); border-radius: 12px; font-size: 0.85rem; }
+.provider-cycle li strong::before { content: counter(cycle) ". "; }
+.provider-cycle li[data-current="true"] { border-color: var(--mat-violet); background: #f4f1ff; box-shadow: 0 0 0 2px var(--mat-violet) inset; }
+
+/* Refonte V2 — « Comment ça marche ? ». */
+.provider-howto { margin: 0 1rem 1rem; }
+.provider-howto summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
+.provider-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.35rem; }
+/* Argent — missions still to collect, one row each. */
+.provider-money-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.provider-money-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--client-line, #e5e7eb); }
+.provider-money-list span { display: grid; gap: 0.15rem; min-width: 0; }
+.provider-money-list strong { overflow-wrap: anywhere; }
+.provider-money-list small { color: var(--client-muted); }
+.provider-money-list .client-text-link { display: inline-flex; margin: 0; }
+/* Documents — the three entry documents and refusal reasons. */
+.provider-entry-documents ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.provider-entry-documents li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--client-line, #e5e7eb); }
+.provider-entry-documents li > span:first-child { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 14rem; }
+.provider-entry-documents small { color: var(--client-muted); }
+.provider-entry-documents small[role="alert"], .provider-doc-reason { color: var(--client-danger, #b42318); }
+.provider-entry-documents .client-text-link { display: inline-flex; margin: 0; }
+.provider-doc-reason { display: block; margin-top: 0.25rem; font-size: 0.8rem; }
+
+/* Missions table: below 560 px each row becomes a card, so nothing scrolls sideways at 360 px. */
+@media (max-width: 560px) {
+  .provider-workspace .client-space-table.provider-stack-table { min-width: 0; width: 100%; }
+  .provider-stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .provider-stack-table, .provider-stack-table tbody, .provider-stack-table tr, .provider-stack-table th, .provider-stack-table td { display: block; }
+  .provider-stack-table tr { padding: 0.75rem 0; border-bottom: 1px solid var(--client-border, #e4e7ec); }
+  .provider-stack-table th[scope="row"], .provider-stack-table td { padding: 0.2rem 0; border: 0; text-align: start; }
+  .provider-stack-table td[data-label] { display: flex; justify-content: space-between; gap: 0.75rem; }
+  .provider-stack-table td[data-label]::before { content: attr(data-label); color: var(--client-muted); font-size: 0.85rem; }
+}

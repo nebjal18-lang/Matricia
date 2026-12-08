@@ -198,17 +198,8 @@ export function ProviderHomeBoard({
   ) : null;
   const ar = locale === "ar";
   if (view === "unqualified") {
-    const remaining = progress ? Math.max(progress.total - progress.completed, 0) : null;
     return (
       <main className="client-page provider-home" data-home-view="unqualified">
-        <header className="client-card provider-home-intro">
-          <h2>{remaining === null
-            ? (ar ? "أكملوا ملفكم لتلقي أولى الطلبات" : "Complétez votre dossier pour recevoir vos premières demandes")
-            : remaining === 0
-              ? (ar ? "ملفكم مكتمل: ماتريسيا تراجعه الآن" : "Votre dossier est complet : Matricia l’examine")
-              : ar ? `بقيت ${remaining} خطوات لتلقي أولى الطلبات` : `Encore ${remaining} étape${remaining > 1 ? "s" : ""} pour recevoir vos premières demandes`}</h2>
-          <p>{ar ? "لا تتلقون طلبات العملاء إلا بعد قبول ملفكم." : "Vous recevez les demandes des clients dès que votre dossier est accepté."}</p>
-        </header>
         {progress ? <QualificationOverview locale={locale} query={query} progress={progress} /> : null}
         <ProviderHomeUnlocks locale={locale} />
       </main>
@@ -250,18 +241,18 @@ export function ProviderHomeBoard({
 
       {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildProviderAdvice(snapshot.advice, locale, query)} /> : null}
 
+      {/* Nothing to do: the objective banner already says so, the card would only repeat it. */}
+      {treatRows.length > 0 ? (
       <article className="client-card provider-home-treat" aria-labelledby="provider-treat-now">
         <header className="client-priority-head">
           <div>
             <h2 id="provider-treat-now"><Zap aria-hidden className="size-4" />{ar ? "ما يجب فعله الآن" : "À faire maintenant"}</h2>
             <p>{ar ? "الأكثر استعجالا أولا. زر واحد لكل إجراء." : "Le plus urgent d’abord. Un bouton par action."}</p>
           </div>
-          {treatRows.length > 0 ? <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link> : null}
+          <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link>
         </header>
         <div className="provider-treat">
-          {treatRows.length === 0 ? (
-            <p role="status">{ar ? "كل شيء محدث. ستظهر هنا طلبات العملاء الجديدة." : "Tout est à jour. Les nouvelles demandes de clients apparaîtront ici."}</p>
-          ) : treatRows.slice(0, 5).map((item) => {
+          {treatRows.slice(0, 5).map((item) => {
             const Icon = item.icon;
             return (
               <Link key={item.id} href={item.href} className="provider-treat-card">
@@ -277,11 +268,12 @@ export function ProviderHomeBoard({
           })}
         </div>
       </article>
+      ) : null}
 
       {live ? <ProviderHomeKpis locale={locale} query={query} counts={counts} /> : null}
       {live ? (
         <section className="client-board provider-home-grid">
-          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} counts={counts} />
+          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} receivables={snapshot?.status === "success" ? snapshot.clientReceivables ?? null : null} />
           <article className="client-card provider-reputation-card" aria-labelledby="provider-home-reputation">
             <header><h2 id="provider-home-reputation"><Star aria-hidden className="size-4" />{ar ? "سمعتي" : "Ma réputation"}</h2></header>
             {reputation?.published === null
@@ -454,7 +446,9 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
   const delayLead = live
     ? (declared[0]?.leadTimeDays !== null && declared[0] ? `${declared[0].leadTimeDays} j` : c.capacityUnset)
     : c.indicativeDelay;
-  const zonesLead = live ? regions?.map(code=>moroccoRegionLabel(code,locale)).join(" · ")||c.capacityUnset : demo.capacity.zones;
+  // Without any region the matching excludes the provider (audit PR-6): say it, do not just show "to fill in".
+  const noRegion = live && (regions?.length ?? 0) === 0;
+  const zonesLead = live ? regions?.map(code=>moroccoRegionLabel(code,locale)).join(" · ")||(locale==="ar"?"لا توجد جهة: لن تصلكم أي طلبات":"Aucune région : vous ne recevez aucune demande") : demo.capacity.zones;
   const modalitiesLead = live ? interventionModes?.map(mode=>interventionModeLabel(mode,locale)).join(" · ")||c.capacityUnset : c.presentialRemote;
   const capacityByServiceLead = live
     ? (declared.length ? String(declared.length) : c.capacityUnset)
@@ -552,7 +546,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
               </span>
               <Cta href={capacityHref}>{c.refresh}</Cta>
             </li>
-            <li><span><strong>{c.zones}</strong><small>{zonesLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
+            <li><span><strong>{c.zones}</strong><small role={noRegion ? "alert" : undefined}>{zonesLead}</small></span><Cta href={`/${locale}/sous-traitant/qualification${query}#zones`}>{noRegion ? (locale==="ar"?"التصريح بجهاتي":"Déclarer mes régions") : c.refresh}</Cta></li>
             <li><span><strong>{c.modalities}</strong><small>{modalitiesLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
             <li><span><strong>{c.delays}</strong><small>{delayLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
             <li><span><strong>{c.capacityByService}</strong><small>{capacityByServiceLead}</small></span><Cta href={capacityHref}>{c.refresh}</Cta></li>
@@ -577,11 +571,29 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
   );
 }
 
+
+/** A list with nothing in it and no filter applied: one sentence and one way forward, no table. */
+function unfilteredEmpty(list: readonly unknown[], current: string, query: string): boolean {
+  return list.length === 0 && current === "all" && !new URLSearchParams(query.replace(/^\?/u, "")).get("q");
+}
+
+function ProviderEmptyPage({ text, href, label }: { text: string; href: string; label: string }) {
+  return (
+    <main className="client-page">
+      <section className="client-card provider-empty">
+        <p role="status">{text}</p>
+        <Link href={href} className="client-ghost-link">{label}</Link>
+      </section>
+    </main>
+  );
+}
+
 export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale: Locale; query: string; rows?: readonly ProviderListRow[]; empty?: string; tab?: string | undefined }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
   const list = rows ?? (canApplyProviderSpaceDemo() ? demo.consultRows : []);
   const current = tab || "all";
+  if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا يوجد طلب حاليا. تصلكم الطلبات حسب خدماتكم وجهاتكم وتوفركم." : "Aucune demande pour le moment. Les demandes arrivent selon vos services, vos régions et votre disponibilité.")} href={`/${locale}/sous-traitant/services${query}`} label={locale === "ar" ? "التحقق من خدماتي" : "Vérifier mes services"} />;
   return (
     <main className="client-page">
       <section className="client-board client-board-compare">
@@ -652,6 +664,7 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
   const demo = demoProviderSpaces(locale, query);
   const list = rows ?? (canApplyProviderSpaceDemo() ? demo.quotes : []);
   const current = tab || "all";
+  if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا عرض بعد. أجيبوا عن طلب لإعداد أول عرض." : "Pas encore de devis. Répondez à une demande pour préparer votre premier devis.")} href={`/${locale}/sous-traitant/consultations${query}`} label={locale === "ar" ? "عرض الطلبات" : "Voir les demandes"} />;
   return (
     <main className="client-page">
       <section className="client-board client-board-compare">
@@ -746,7 +759,7 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
           <p role="status">{ar ? "لا توجد مهمة مطابقة لهذا البحث." : "Aucune mission ne correspond à cette recherche."}</p>
         ) : (
         <div className="client-table-wrap" role="region" aria-label={ar ? "المهام" : "Missions"} tabIndex={0}>
-          <table className="client-space-table">
+          <table className="client-space-table provider-stack-table">
             <thead>
               <tr>
                 <th scope="col">{ar ? "المهمة" : "Mission"}</th>
@@ -760,9 +773,9 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
               {list.map((row) => (
                 <tr key={row.id}>
                   <th scope="row">{row.title}</th>
-                  <td>{row.next}</td>
-                  <td dir="ltr">{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
-                  <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                  <td data-label={ar ? "المرحلة القادمة" : "Prochain jalon"}>{row.next}</td>
+                  <td dir="ltr" data-label={ar ? "منجزات للتسليم" : "Livrables à remettre"}>{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
+                  <td data-label={c.stage}><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
                   <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
                 </tr>
               ))}
@@ -892,7 +905,7 @@ export function ProviderDocumentsBoard({
                     <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{document.code} · v{document.version}</Link></td>
                     <td>{getProviderStatusLabel(locale,document.kind)}</td>
                     <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn}</time> : (locale === "ar" ? "—" : "—")}</td>
-                    <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span></td>
+                    <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span>{document.status === "REJECTED" && document.rejectionReason ? <small className="provider-doc-reason">{locale === "ar" ? "سبب الرفض: " : "Motif : "}{document.rejectionReason}</small> : null}</td>
                     <td>{c.docsPrivate}</td>
                     <td>{document.scanStatus === "CLEAN" ? <a href={`/api/provider/documents/${document.id}`} className="client-ghost-link">{c.open}</a> : <span role="status">{document.scanStatus === "PENDING" ? (locale === "ar" ? "الفحص جارٍ" : "Analyse en attente") : (locale === "ar" ? "في الحجر" : "En quarantaine")}</span>} <Cta href={qualifyHref}>{c.replace}</Cta></td>
                   </tr>
@@ -936,6 +949,8 @@ export function BillingBoard({ locale, query, dashboard }: { locale: Locale; que
   const live = dashboard !== undefined || !canApplyProviderSpaceDemo();
   const hasInvoices = Boolean(live && dashboard && dashboard.invoices.length > 0);
   const hasPayments = Boolean(live && dashboard && (dashboard.payments.length > 0 || dashboard.allocations.length > 0));
+  // Nothing billed and nothing paid yet: the overview above already says so; no empty list, checklist or reconciliation block.
+  if (live && dashboard && !hasInvoices && !hasPayments) return null;
   return (
     <main className="client-page">
       <section className="client-space-kpis">

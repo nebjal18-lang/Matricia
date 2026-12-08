@@ -15,17 +15,19 @@ const copy = {
     progress: (done: number, total: number, percent: number) => `${done} étape${done > 1 ? "s" : ""} sur ${total} · ${percent} %`,
     steps: {
       company: "Entreprise",
-      services: "Services",
+      services: "Services et régions",
       documents: "Pièces justificatives",
       questionnaire: "Questionnaire",
       capacity: "Capacité",
+      contract: "Contrat partenaire",
     } satisfies Record<ProviderQualificationStepId, string>,
     next: {
       company: "Compléter mon entreprise",
-      services: "Déclarer mes services",
+      services: "Déclarer mes services et régions",
       documents: "Ajouter mes pièces",
       questionnaire: "Remplir le questionnaire",
       capacity: "Indiquer ma capacité",
+      contract: "Signer le contrat partenaire",
     } satisfies Record<ProviderQualificationStepId, string>,
     done: "Fait",
     todo: "À faire",
@@ -65,17 +67,19 @@ const copy = {
     progress: (done: number, total: number, percent: number) => `${done} من ${total} خطوات · ${percent}٪`,
     steps: {
       company: "المؤسسة",
-      services: "الخدمات",
+      services: "الخدمات والجهات",
       documents: "الوثائق الداعمة",
       questionnaire: "الاستبيان",
       capacity: "القدرة",
+      contract: "عقد الشراكة",
     } satisfies Record<ProviderQualificationStepId, string>,
     next: {
       company: "استكمال بيانات مؤسستي",
-      services: "التصريح بخدماتي",
+      services: "التصريح بخدماتي وجهاتي",
       documents: "إضافة وثائقي",
       questionnaire: "ملء الاستبيان",
       capacity: "تحديد قدرتي",
+      contract: "توقيع عقد الشراكة",
     } satisfies Record<ProviderQualificationStepId, string>,
     done: "تم",
     todo: "مطلوب",
@@ -125,6 +129,8 @@ export function providerQualificationStepHref(locale: Locale, query: string, ste
       return `${base}/qualification${query}#questionnaire`;
     case "capacity":
       return `${base}/qualification${query}#capacite`;
+    case "contract":
+      return `${base}/entreprise/contrat${query}`;
   }
 }
 

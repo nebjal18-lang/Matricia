@@ -1,3 +1,4 @@
+import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
@@ -61,6 +62,8 @@ export default async function ProviderMissionsPage({ params, searchParams }: { p
           </>
         ) : null}
       </details> : null}
+      <ProviderHowItWorks topic="mission" locale={locale} />
+      <ProviderHowItWorks topic="amendment" locale={locale} />
     </ProviderAppShell>
   );
 }

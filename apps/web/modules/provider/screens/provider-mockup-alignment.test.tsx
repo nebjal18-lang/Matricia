@@ -41,8 +41,10 @@ describe("provider dashboard mockups", () => {
       </ProviderAppShell>,
     );
     expect(shell).not.toContain(c.brandFooter);
-    expect(shell).toContain("Votre activité, en toute clarté");
-    expect(shell).toContain("À faire maintenant");
+    // The home page is named by its menu entry; its objective sentence replaces the old tagline.
+    expect(shell).not.toContain("Votre activité, en toute clarté");
+    expect(shell).toContain("Objectif :");
+    expect(shell).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(shell).toContain("Mon travail");
     expect(shell).not.toContain("Votre parcours professionnel");
     expect(shell).not.toMatch(/exemple illustratif/i);
@@ -69,7 +71,7 @@ describe("provider dashboard mockups", () => {
     const lists = renderToStaticMarkup(<ConsultationsBoard locale="fr" query="" />) + renderToStaticMarkup(<QuotesBoard locale="fr" query="" />);
     expect(lists).toContain("Aucune demande pour le moment.");
     expect(lists).toContain("Pas encore de devis.");
-    expect(lists).toContain("/sous-traitant/devis/nouveau");
+    expect(lists).not.toContain("client-table-wrap");
     expect(lists).not.toContain("/sous-traitant/consultations/cr1");
     expect(lists).not.toContain("/sous-traitant/devis/d1");
   });

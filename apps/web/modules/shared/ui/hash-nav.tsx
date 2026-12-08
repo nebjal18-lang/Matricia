@@ -10,6 +10,13 @@ export function hashIdFromHref(href: string): string | null {
   return id || null;
 }
 
+/** Opens every collapsed <details> around a hash target so the linked form is visible. */
+export function openEnclosingDetails(target: HTMLElement) {
+  for (let node: HTMLElement | null = target; node; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement) node.open = true;
+  }
+}
+
 /** Same-page hash navigation that actually scrolls (Next.js Link often does not). */
 export function navigateToPageHash(href: string, event?: Pick<MouseEvent<HTMLElement>, "preventDefault">): boolean {
   const id = hashIdFromHref(href);
@@ -22,6 +29,7 @@ export function navigateToPageHash(href: string, event?: Pick<MouseEvent<HTMLEle
     : href;
   window.history.pushState(null, "", next);
   window.dispatchEvent(new Event("matricia:hashchange"));
+  openEnclosingDetails(target);
   target.scrollIntoView({ behavior: "smooth", block: "start" });
   const focusable = target.matches("select,input,textarea,button,a,[tabindex]")
     ? target
@@ -35,6 +43,7 @@ export function scrollToLocationHash() {
   if (!id) return false;
   const target = document.getElementById(id);
   if (!(target instanceof HTMLElement)) return false;
+  openEnclosingDetails(target);
   window.requestAnimationFrame(() => {
     target.scrollIntoView({ behavior: "smooth", block: "start" });
   });
