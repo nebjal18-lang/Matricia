@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
@@ -45,6 +46,7 @@ export default async function FranchiseInvitePage({ params, searchParams }: { pa
           </article>
         </section>
       </main>
+      <FranchiseHowItWorks locale={locale}><ol className="franchise-wizard-next"><li>{locale === "ar" ? "أدخلوا اسم المهني وبريده الإلكتروني، أو استوردوا قائمة (50 سطراً على الأكثر)." : "Saisissez le nom et l'e-mail du professionnel, ou importez une liste (50 lignes au plus)."}</li><li>{locale === "ar" ? "تُرسَل الدعوة بالبريد الإلكتروني؛ ثم يُكمل المهني ملف تأهيله." : "L'invitation part par e-mail ; le professionnel complète ensuite son dossier de qualification."}</li><li>{locale === "ar" ? "بعد تأهيله يظهر في «شبكة المهنيين» ويمكنه تلقي طلبات عملائكم." : "Une fois qualifié, il apparaît dans « Réseau de professionnels » et peut recevoir les demandes de vos clients."}</li><li>{locale === "ar" ? "لم يُطبَّق بعد ربط «جلبه امتيازكم» وأثره على الحصص: القاعدة في انتظار قرار (DR-005)." : "Le rattachement « amené par votre franchise » et son effet sur les parts ne sont pas encore appliqués : la règle attend une décision (DR-005)."}</li></ol></FranchiseHowItWorks>
     </FranchiseAppShell>
   );
 }
