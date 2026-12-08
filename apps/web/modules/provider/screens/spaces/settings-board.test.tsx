@@ -15,12 +15,11 @@ vi.mock("@/app/[locale]/notifications/messages", () => ({
 import { ProviderSettingsBoard } from "./settings-board";
 
 describe("ProviderSettingsBoard", () => {
-  it("expose les préférences d’intervention et le rail profil", () => {
+  it("renvoie la disponibilité vers Services et disponibilité, sans la dupliquer", () => {
     const html = renderToStaticMarkup(
       <ProviderSettingsBoard
         locale="fr"
         query=""
-        dashboard={null}
         notifications={{
           organizationId: "00000000-0000-4000-8000-000000000001",
           organizationName: "Demo",
@@ -32,23 +31,22 @@ describe("ProviderSettingsBoard", () => {
         }}
       />,
     );
-    expect(html).toContain("Préférences d’intervention");
+    expect(html).toContain("Disponibilité et zones");
+    expect(html).toContain('href="/fr/sous-traitant/services"');
+    expect(html).not.toContain("Modifier les zones");
     expect(html).toContain("Notifications");
     expect(html).not.toContain("provider-profile-rail");
   });
 
-  it("distingue capacité chargée et notifications indisponibles", () => {
+  it("signale des notifications indisponibles", () => {
     const html = renderToStaticMarkup(
       <ProviderSettingsBoard
         locale="fr"
         query="?organizationId=00000000-0000-4000-8000-000000000001"
-        dashboard={null}
         notifications={null}
-        capacityUnavailable
         notificationsUnavailable
       />,
     );
-    expect(html).toContain("modalités et zones n’ont pas pu être chargées");
     expect(html).toContain("préférences de notification n’ont pas pu être chargées");
     expect(html).not.toContain("Chargement temporairement indisponible");
   });

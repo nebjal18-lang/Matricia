@@ -6,6 +6,8 @@ import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { loadProviderDocumentVault } from "@/modules/provider/data/qualification/document-vault";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
+import { ProviderEntryDocuments } from "@/modules/provider/screens/qualification/entry-documents";
+import { casablancaToday } from "@/modules/client/data/documents/expiry";
 import { ProviderDocumentsBoard } from "@/modules/provider/screens/spaces/boards";
 import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -42,6 +44,7 @@ export default async function ProviderDocumentsPage({ params, searchParams }: { 
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#documents`} label={c.addPiece} />}>
       <ProviderSectionAdvice section="documents" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
+      {result.status === "success" ? <ProviderEntryDocuments locale={locale} query={space.selectedQuery} documents={result.entryDocuments} today={casablancaToday()} /> : null}
       {result.status === "success" ? (
         <ProviderDocumentsBoard
           page={result.page}

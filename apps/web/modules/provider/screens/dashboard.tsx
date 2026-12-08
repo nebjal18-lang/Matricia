@@ -30,9 +30,8 @@ export function ProviderDashboardHome({
   signOutAction: (formData: FormData) => Promise<void>;
 }): ReactNode {
   const c = providerCopy(locale);
-  const selectedOrganizationId = selectedQuery.includes("organizationId=")
-    ? decodeURIComponent(selectedQuery.split("organizationId=")[1] ?? "")
-    : null;
+  // The query also carries workspace=provider: read the parameter, never the raw tail of the string.
+  const selectedOrganizationId = new URLSearchParams(selectedQuery.replace(/^\?/u, "")).get("organizationId");
   return (
     <ProviderAppShell
       locale={locale}

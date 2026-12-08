@@ -83,7 +83,11 @@ describe("loadProviderDocumentVault", () => {
       status: "VERIFIED",
       scanStatus: "CLEAN",
       expiresOn: "2027-01-01",
+      rejectionReason: null,
     }]);
+    // The entry checklist reads the three required kinds on their own.
+    expect(result.entryDocuments.map((item) => item.kind)).toEqual(["INSURANCE"]);
+    expect(mocks.rpc).toHaveBeenCalledWith("list_provider_entry_documents_v1", expect.objectContaining({ p_kinds: ["LEGAL", "FISCAL", "INSURANCE"] }));
     expect(mocks.rpc).toHaveBeenCalledWith("list_provider_entry_documents_v1", expect.objectContaining({ p_provider_organization_id: org }));
   });
 

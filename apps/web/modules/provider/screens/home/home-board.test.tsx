@@ -27,7 +27,7 @@ describe("ProviderHomeBoard by stage", () => {
   it("shows qualification progress, the next step and the badge once for an unqualified provider", () => {
     const html = render(snapshot({ stage: "new", qualification: progress("incomplete") }));
     expect(html).toContain('data-home-view="unqualified"');
-    expect(html).toContain("Encore 3 étapes pour recevoir vos premières demandes");
+    expect(html).not.toContain("provider-home-intro");
     expect(html).toContain("Ajouter mes pièces");
     expect(html).toContain("Contrat partenaire à signer");
     expect(html).toContain("Ce que la qualification vous ouvre");
@@ -42,7 +42,7 @@ describe("ProviderHomeBoard by stage", () => {
     }));
     expect(html).toContain('data-home-view="qualified"');
     expect(html).toContain("Bonjour, Studio Atlas");
-    expect(html).toContain("À faire maintenant");
+    expect(html).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(html).toContain("Mon travail");
     expect(html).toContain("/fr/sous-traitant/missions?organizationId=org");
     expect(html).toContain("Missions en cours");

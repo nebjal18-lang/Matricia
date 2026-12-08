@@ -1,3 +1,4 @@
+import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -55,6 +56,7 @@ export default async function ProviderPartnerContractPage({
     profileExists: profile !== null,
     overallStatus: profile?.overallStatus ?? null,
     serviceCount: result.dashboard.services.length,
+    regionCount: result.dashboard.regionCodes?.length ?? null,
     documentCount: result.dashboard.documents.length,
     capacityDeclared: false,
     questionnaire: null,
@@ -100,6 +102,7 @@ export default async function ProviderPartnerContractPage({
           </article>
         </section>
       </main>
+      <ProviderHowItWorks topic="partnerContract" locale={locale} />
     </ProviderAppShell>
   );
 }

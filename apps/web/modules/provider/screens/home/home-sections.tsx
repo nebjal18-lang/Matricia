@@ -18,8 +18,8 @@ const copy = {
       deliverablesDue: "Livrables à remettre",
     },
     money: "Mon argent",
-    toReceive: "Factures clients en attente",
-    toReceiveNone: "Aucune facture client en attente.",
+    toReceive: "Mes clients me doivent",
+    toReceiveNone: "Rien à encaisser pour le moment.",
     toPay: "À payer à Matricia",
     openMoney: "Voir mon argent",
     unknown: "—",
@@ -60,8 +60,8 @@ const copy = {
       deliverablesDue: "مخرجات للتسليم",
     },
     money: "مالي",
-    toReceive: "فواتير عملاء في الانتظار",
-    toReceiveNone: "لا توجد فاتورة عميل في الانتظار.",
+    toReceive: "ما يدين لي به العملاء",
+    toReceiveNone: "لا شيء للتحصيل حاليا.",
     toPay: "للأداء لماتريسيا",
     openMoney: "عرض مالي",
     unknown: "—",
@@ -143,16 +143,17 @@ export function ProviderHomeWeek({ locale, query, counts }: { locale: Locale; qu
   );
 }
 
-export function ProviderHomeMatricia({ locale, query, balance, counts }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined; counts?: ProviderHomeCounts }) {
+export function ProviderHomeMatricia({ locale, query, balance, receivables }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined; receivables?: { totals: Array<{ currency: string; amountMinor: string }> } | null }) {
   const c = copy[locale];
-  const outstanding = counts?.invoicesOutstanding ?? null;
+  // What clients still owe (contract price minus declared receipts), never the unpaid Matricia invoices.
+  const toCollect = receivables ? receivables.totals.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ") : null;
   return (
     <article className="client-card provider-home-matricia" aria-labelledby="provider-home-matricia">
       <header>
         <h2 id="provider-home-matricia"><ReceiptText className="size-4" aria-hidden />{c.money}</h2>
       </header>
       <h3>{c.toReceive}</h3>
-      <p>{outstanding === null ? c.unknown : outstanding === 0 ? c.toReceiveNone : <strong className="provider-home-amount">{outstanding}</strong>}</p>
+      <p>{receivables === null || receivables === undefined ? c.unknown : !toCollect ? c.toReceiveNone : <strong className="provider-home-amount">{toCollect}</strong>}</p>
       <h3>{c.toPay}</h3>
       {balance === null || balance === undefined ? (
         <p role="status">{c.matriciaUnavailable}</p>

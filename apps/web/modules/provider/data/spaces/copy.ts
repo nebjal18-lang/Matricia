@@ -2,8 +2,8 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 export const providerSpaceCopy = {
   fr: {
-    space: "Espace prestataire",
-    brandSpace: "ESPACE PRESTATAIRE",
+    space: "Espace sous-traitant",
+    brandSpace: "ESPACE SOUS-TRAITANT",
     brandFooter: "Des opportunités durables pour un Maroc qui avance",
     searchGlobal: "Rechercher une mission, un document, une consultation…",
     kicker: "Un profil complet vous rend plus visible auprès des dossiers compatibles.",

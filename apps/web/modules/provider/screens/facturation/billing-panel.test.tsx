@@ -6,8 +6,8 @@ import { getBillingMessages } from "./messages";
 
 vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
 vi.mock("./actions", () => ({
-  issueInvoice: async () => ({ status: "idle" }),
-  issueStatement: async () => ({ status: "idle" }),
+
+
   reconcilePayment: async () => ({ status: "idle" }),
   recordPayable: async () => ({ status: "idle" }),
   recordPayment: async () => ({ status: "idle" }),

@@ -16,6 +16,15 @@ describe("provider nested workbenches 09-15", () => {
     const html=renderToStaticMarkup(<CompanySecurityWorkbench locale="fr" query="" membersUnavailable sessionsUnavailable securityUnavailable />);
     expect(html).toContain("Chargement de l’équipe indisponible");expect(html).toContain("Chargement des sessions indisponible");expect(html).toContain("État de protection du compte indisponible");expect(html).not.toContain("Aucun membre visible");expect(html).not.toContain("Aucune session");
   });
+  it("shows the declared sector, or a link to fill it in, never a bare dash", () => {
+    const filled = renderToStaticMarkup(<CompanySecurityWorkbench locale="fr" query="" organizationName="Studio Atlas" legal={{ legalName: "Studio Atlas SARL", sector: "Bâtiment", activity: "Maçonnerie" }} />);
+    expect(filled).toContain("Studio Atlas SARL");
+    expect(filled).toContain("Bâtiment");
+    expect(filled).toContain("Maçonnerie");
+    const empty = renderToStaticMarkup(<CompanySecurityWorkbench locale="fr" query="" organizationName="Studio Atlas" legal={{ legalName: "Studio Atlas SARL", sector: null, activity: null }} />);
+    expect(empty).toContain("Renseignez votre secteur d’activité");
+    expect(empty).toContain('href="/fr/sous-traitant/identite"');
+  });
   it("compose les écrans de détail sans exemple illustratif ni devis concurrent", () => {
     const html = [
       renderToStaticMarkup(<ConsultationDetailWorkbench locale="fr" query="" consultationId="cr1" />),

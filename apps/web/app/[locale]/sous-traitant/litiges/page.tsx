@@ -1,3 +1,4 @@
+import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { notFound, redirect } from "next/navigation";
@@ -50,6 +51,7 @@ export default async function ProviderDisputesPage({
         canOpen={false}
         hrefPrefix={`/${locale}/sous-traitant/litiges`}
       />
+      <ProviderHowItWorks topic="dispute" locale={locale} />
     </ProviderAppShell>
   );
 }

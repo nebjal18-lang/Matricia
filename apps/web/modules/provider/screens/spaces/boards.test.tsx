@@ -24,8 +24,7 @@ describe("provider space boards", () => {
       renderToStaticMarkup(<BillingBoard locale="fr" query="" />),
       renderToStaticMarkup(<ReputationBoard locale="fr" query="" />),
     ].join("\n");
-    expect(html).toContain("À faire maintenant");
-    expect(html).toContain("Tout est à jour.");
+    expect(html).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(html).not.toContain("Répondre à une consultation");
     // Home without snapshot must not flash "Complétez votre profil" beside an unknown journey state.
     expect(html).not.toContain("Complétez votre profil pour accéder");
@@ -36,7 +35,7 @@ describe("provider space boards", () => {
     expect(html).toContain("Vos services déclarés");
     expect(html).toContain("Aucun service n’est encore déclaré.");
     expect(html).not.toContain("Appui et conseil");
-    expect(html).toContain("Créer une proposition structurée");
+    expect(html).toContain("Pas encore de devis. Répondez à une demande pour préparer votre premier devis.");
     expect(html).not.toContain("Accompagnement stratégique");
     expect(html).toContain("RC_ATLAS");
     expect(html).toContain("Privé");
@@ -44,14 +43,14 @@ describe("provider space boards", () => {
     expect(html).toContain("Rapprochement et paiements");
     expect(html).toContain("Comment les retours apparaissent");
     expect(html).not.toContain("/sous-traitant/consultations/cr1");
-    expect(html).toContain("/sous-traitant/devis/nouveau");
+    expect(html).toContain("/fr/sous-traitant/consultations");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
   it("n’invente pas de listes quand le métier est chargé", () => {
     const liveHome = renderToStaticMarkup(<ProviderHomeBoard locale="fr" query="" actionItems={[]} />);
-    expect(liveHome).toContain("Tout est à jour.");
-    expect(liveHome).toContain("Les nouvelles demandes de clients apparaîtront ici.");
+    expect(liveHome).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
+    expect(liveHome).not.toContain("Les nouvelles demandes de clients apparaîtront ici.");
     expect(liveHome).not.toContain("Répondre à une consultation");
     expect(liveHome).not.toContain("/sous-traitant/consultations/cr1");
 
@@ -208,7 +207,7 @@ describe("provider space boards", () => {
         }}
       />,
     );
-    expect(html).toContain("Tout est à jour.");
+    expect(html).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(html).not.toContain("/administration/command-center");
     expect(html).not.toContain("Avenant contractuel");
   });

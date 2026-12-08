@@ -505,7 +505,7 @@ export function MissionDeliveryWorkbench({
               <li key={step.id} data-state={step.state}>
                 <span>{index + 1}</span>
                 <strong>{step.title}</strong>
-                <small>{step.due ?? (step.state === "done" ? "—" : "—")}</small>
+                {step.due ? <small>{step.due}</small> : null}
               </li>
             ))}
           </ol>
@@ -664,6 +664,7 @@ export function CompanySecurityWorkbench({
   locale,
   query,
   organizationName,
+  legal = null,
   mfaEnabled = null,
   sessions = [],
   members = [],
@@ -674,6 +675,8 @@ export function CompanySecurityWorkbench({
   locale: Locale;
   query: string;
   organizationName?: string | null;
+  /** Legal name and sector from the legal identity; null when unreadable. */
+  legal?: { legalName: string; sector: string | null; activity: string | null } | null;
   userEmail?: string | null;
   mfaEnabled?: boolean | null;
   sessions?: readonly { id: string; label: string; lastSeen: string; isCurrent: boolean }[];
@@ -700,8 +703,9 @@ export function CompanySecurityWorkbench({
             </header>
             <ul className="client-feed">
               <li><Building2 className="size-4" aria-hidden /><span><strong>{name}</strong></span></li>
-              <li><span><strong>{w.companyLegalName}</strong><small>{name}</small></span></li>
-              <li><span><strong>{w.companySector}</strong><small>—</small></span></li>
+              <li><span><strong>{w.companyLegalName}</strong><small>{legal?.legalName || name}</small></span></li>
+              <li><span><strong>{w.companySector}</strong>{legal?.sector ? <small>{legal.sector}</small> : <small><Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{legal ? (locale === "ar" ? "أضيفوا قطاع نشاطكم" : "Renseignez votre secteur d’activité") : (locale === "ar" ? "تعذرت قراءة القطاع، افتحوا الهوية القانونية" : "Secteur illisible : ouvrez votre identité juridique")}</Link></small>}</span></li>
+              {legal?.activity ? <li><span><strong>{locale === "ar" ? "النشاط" : "Activité"}</strong><small>{legal.activity}</small></span></li> : null}
             </ul>
           </article>
           <article className="client-card">

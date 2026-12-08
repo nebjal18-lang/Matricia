@@ -27,3 +27,16 @@ Les travaux indépendants continuent; cette liste ne contient que les choix exte
 - Décision/coordination requise : responsables habilités, références de validation et preuves datées; autorisation de production distincte après checklist verte.
 - Option sûre en attendant : conserver les capacités concernées non publiées ou fail-closed, sans inventer une approbation.
 - Impact : ne bloque pas les tests de développement, mais empêche de signer la release production comme complète.
+
+## Espace sous-traitant — paiement de Matricia et retenue à la source (2026-12-06)
+
+- État : la page Argent explique le cycle mensuel et le paiement par virement avec le numéro de facture en référence ; la déclaration « J’ai payé » avec justificatif fonctionne. Aucune coordonnée bancaire de Matricia n’est affichée, car aucune valeur validée n’existe dans le code ni dans la configuration.
+- Décision requise (Finance) : RIB de Matricia par devise et format exact de la référence de virement ; règle de retenue à la source applicable aux commissions facturées au sous-traitant (applicable ou non, taux, justificatif).
+- Option sûre en attendant : ne pas afficher de RIB inventé ; laisser la retenue à la source hors calcul côté sous-traitant.
+- Impact : le sous-traitant doit obtenir le RIB sur la facture Matricia ou auprès de Matricia tant que la valeur n’est pas configurée.
+
+## Espace sous-traitant — signature du contrat partenaire (audit PR-9, 2026-12-07)
+- État : le statut du contrat partenaire (`partner_contract_status = SIGNED`) est une simple déclaration de l'administration ; aucun document signé n'est produit par la plateforme. L'espace sous-traitant explique la procédure et liste les pièces déposées.
+- Décision requise (Juridique / direction) : texte versionné du contrat partenaire sous-traitant, niveau de signature électronique attendu (simple ou avancée) et prestataire de signature retenu en production.
+- Option sûre en attendant : ne rien afficher comme « signé électroniquement » ; conserver la décision admin tracée, sans inventer de modèle de contrat.
+- Impact : la preuve de signature reste hors plateforme tant que le modèle n'est pas validé.

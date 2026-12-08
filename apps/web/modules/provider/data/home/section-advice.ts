@@ -10,6 +10,8 @@ export type ProviderSectionFacts = {
   activeMissions: number | null;
   consultationsDue: number | null;
   invoicesOutstanding: number | null;
+  /** Received missions whose client still owes part of the contract price. */
+  clientBillableNow?: number | null;
   matriciaOverdue: boolean | null;
   documentsExpired: number | null;
   documentsExpiringSoon: number | null;
@@ -29,10 +31,11 @@ const stepCopy: Record<ProviderQualificationStepId, { fr: [string, string, strin
   documents: { fr: ["Ajoutez les documents demandés", "Les pièces justificatives prouvent que vous pouvez réaliser ces services.", "Ajouter mes documents"], ar: ["أضيفوا الوثائق المطلوبة", "تثبت الوثائق قدرتكم على إنجاز هذه الخدمات.", "إضافة وثائقي"], anchor: "" },
   questionnaire: { fr: ["Répondez au questionnaire de qualification", "Vos réponses permettent de valider vos services.", "Répondre au questionnaire"], ar: ["أجيبوا عن استبيان التأهيل", "تسمح أجوبتكم بالمصادقة على خدماتكم.", "الإجابة عن الاستبيان"], anchor: "" },
   capacity: { fr: ["Déclarez votre disponibilité", "Sans disponibilité déclarée, aucune demande ne vous est proposée.", "Déclarer ma disponibilité"], ar: ["صرحوا بتوفركم", "بدون تصريح بالتوفر، لا يقترح عليكم أي طلب.", "التصريح بتوفري"], anchor: "" },
+  contract: { fr: ["Signez le contrat partenaire", "Le contrat fixe les règles avec Matricia ; sans lui, aucune nouvelle demande.", "Voir le contrat"], ar: ["وقعوا عقد الشراكة", "يحدد العقد القواعد مع ماتريسيا؛ بدونه لا طلبات جديدة.", "عرض العقد"], anchor: "" },
 };
 
 const stepPath: Record<ProviderQualificationStepId, string> = {
-  company: "identite", services: "services", documents: "documents", questionnaire: "qualification", capacity: "services",
+  company: "identite", services: "services", documents: "documents", questionnaire: "qualification", capacity: "services", contract: "entreprise/contrat",
 };
 
 /**
@@ -94,12 +97,14 @@ export function buildSectionAdvice(section: ProviderAdviceSection, facts: Provid
       actionLabel: ar ? "عرض مستحقات ماتريسيا" : "Voir ce que je dois",
       href: `${base}/facturation/pre-releve${query}`,
     });
-    if (facts.invoicesOutstanding && facts.invoicesOutstanding > 0) add({
+    // invoicesOutstanding counts Matricia invoices; what clients owe comes from the receivables.
+    const billable = facts.clientBillableNow ?? 0;
+    if (billable > 0) add({
       kind: "INVOICES_UNPAID", tone: "violet",
-      title: ar ? `${facts.invoicesOutstanding} فاتورة عميل غير مؤداة` : facts.invoicesOutstanding > 1 ? `${facts.invoicesOutstanding} factures clients non payées` : "1 facture client non payée",
-      why: ar ? "تحققوا من تاريخ الاستحقاق وراسلوا العميل عبر الرسائل إن لزم." : "Vérifiez l’échéance et relancez le client par la messagerie si besoin.",
-      actionLabel: ar ? "مراسلة العميل" : "Ouvrir les messages",
-      href: `${base}/messages${query}`,
+      title: ar ? `${billable} مهمة مستلمة للتحصيل` : billable > 1 ? `${billable} missions réceptionnées à encaisser` : "1 mission réceptionnée à encaisser",
+      why: ar ? "فوتروا عميلكم ثم صرحوا بالتحصيل: هو أساس عمولة ماتريسيا." : "Facturez votre client, puis déclarez l’encaissement : c’est la base de la commission Matricia.",
+      actionLabel: ar ? "التصريح بتحصيل" : "Déclarer un encaissement",
+      href: `${base}/facturation${query}#provider-client-receipt`,
     });
   }
 
