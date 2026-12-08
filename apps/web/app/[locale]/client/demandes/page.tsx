@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
@@ -9,6 +10,10 @@ import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages
 import { RequestsBoard, SpaceActions, SpaceFilters } from "@/modules/client/screens/spaces/boards";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Mes demandes", ar: "طلباتي" });
+}
 
 export default async function RequestsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string;q?:string;statut?:string;page?:string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

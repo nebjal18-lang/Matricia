@@ -1,5 +1,6 @@
 import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
-import { clientRequestStatusGroups } from "@/modules/client/data/rfq/status-groups";
+import { clientRequestStatusFilterGroups } from "@/modules/client/data/rfq/status-groups";
+import { FilterSelect } from "@/modules/shared/ui/filter-select";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Cloud, FileText, Folder, Goal, MessageSquare, Scale, Search, Target } from "lucide-react";
 import type { ReactNode } from "react";
@@ -339,6 +340,7 @@ export function DiagnosticsBoard({
 export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, statusFilter }: { locale: Locale; query: string; compareHref: string; searchQuery?: string; statusFilter?: string; rows: Array<{ id: string; title: string; status: string; last: string; next: string; href: string; tone: "violet" | "sky" | "mint" | "peach" }>; organizationName?: string | null }) {
   const c = spaceCopy(locale);
   const list = rows;
+  const offersCount = rows.filter((row) => row.tone === "mint").length;
   const kpis = [
         { id: "k1", title: c.toComplete, detail: rows.filter((row) => row.tone === "violet" || row.tone === "peach").length ? String(rows.filter((row) => row.tone === "violet" || row.tone === "peach").length) : "0", href: `/${locale}/client/documents${query}`, tone: "peach" as const },
         { id: "k2", title: c.offersToCompare, detail: rows.filter((row) => row.tone === "mint").length ? String(rows.filter((row) => row.tone === "mint").length) : "0", href: compareHref, tone: "violet" as const },
@@ -366,13 +368,14 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
                 <span className="sr-only">{c.searchRequest}</span>
                 <input name="q" defaultValue={searchQuery} maxLength={200} placeholder={c.searchRequest} />
               </label>
-              <label className="client-status-filter">
-                <span className="sr-only">{c.allStatuses}</span>
-                <select defaultValue={statusFilter??""} name="statut">
-                  <option value="">{c.allStatuses}</option>
-                  {clientRequestStatusGroups(locale).map((group)=><optgroup key={group.id} label={group.label}>{group.statuses.map((code)=><option key={code} value={code}>{getClientRfqMessages(locale).statuses[code as keyof ReturnType<typeof getClientRfqMessages>["statuses"]] ?? code}</option>)}</optgroup>)}
-                </select>
-              </label>
+              <FilterSelect
+                className="client-status-filter"
+                label={c.status}
+                name="statut"
+                placeholder={c.allStatuses}
+                defaultValue={statusFilter??""}
+                groups={clientRequestStatusFilterGroups(locale).map((group)=>({ id: group.id, label: group.label, options: group.statuses.map((code)=>({ value: code, label: getClientRfqMessages(locale).statuses[code as keyof ReturnType<typeof getClientRfqMessages>["statuses"]] ?? code })) }))}
+              />
               <button type="submit" className="client-ghost-link">{locale==='fr'?'Rechercher':'بحث'}</button>
             </form>
           </header>
@@ -403,7 +406,12 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
         <article className="client-card client-compare-aside">
           <header><h2><Scale className="size-4" aria-hidden />{c.compareOffers}</h2></header>
           <p>{c.compareLead}</p>
-          <Cta href={compareHref} soft>{c.compareCta}</Cta>
+          {offersCount > 0 ? <Cta href={compareHref} soft>{c.compareCta}</Cta> : (
+            <>
+              <button type="button" className="client-ghost-link" disabled aria-disabled="true">{c.compareCta}</button>
+              <p>{locale === "ar" ? "لا توجد عروض للمقارنة بعد." : "Aucune offre à comparer pour le moment."}</p>
+            </>
+          )}
           <div className="client-quote-art" aria-hidden />
         </article>
       </section>
@@ -578,12 +586,12 @@ export function DocumentsBoard({ locale, query, children, documents, toHandle, r
             )}
           </article>
           <article className="client-card">
-            <div className="client-drop" role="note">
+            <div className="client-drop" data-state="disabled" aria-disabled="true">
               <Cloud className="size-6" aria-hidden />
-              <p>{c.drop}</p>
+              <p>{locale === "ar" ? "الإيداع غير متاح هنا" : "Dépôt indisponible ici"}</p>
               <small>{c.formats}</small>
             </div>
-            <p className="client-access-note">{locale === "ar" ? "إيداع الملفات يتم من تفاصيل الطلب أو المهمة المعنية." : "Le dépôt de fichiers se fait depuis le dossier de demande ou de mission concerné."}</p>
+            <p className="client-access-note">{locale === "ar" ? "لا يمكن إيداع ملف دون ملف مستهدف. افتحوا الطلب أو المهمة المعنية ثم أضيفوا الملف من هناك." : "Aucun dossier cible : ouvrez la demande ou la mission concernée pour y déposer un fichier."} <Link href={`/${locale}/client/demandes${query}`}>{locale === "ar" ? "فتح الطلبات" : "Ouvrir mes demandes"}</Link></p>
             <p className="client-verified">{c.verified}</p>
           </article>
         </div>
