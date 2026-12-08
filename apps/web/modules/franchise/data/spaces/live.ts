@@ -4,7 +4,7 @@ import { networkStateLabel } from "@/modules/franchise/data/network/filters";
 import { franchiseInvitationLabel } from "@/modules/franchise/data/network/invitation-label";
 import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
 import type { FranchiseDigestDashboard } from "@/modules/franchise/data/digest/model";
-import type { FollowupDashboard } from "@/modules/franchise/data/followups/model";
+import { isTrackedFollowupStage, type FollowupDashboard } from "@/modules/franchise/data/followups/model";
 import { franchiseeAllocation, franchiseeBeneficiaryCode, formatMinor, type FranchiseDashboard } from "@/modules/franchise/data/governance/model";
 import type { FranchiseOperationsSnapshot } from "@/modules/franchise/data/operations/repository";
 import type { FranchiseCorrectivePlan } from "@/modules/franchise/data/quality/repository";
@@ -52,6 +52,18 @@ function providerTone(stage: string): "mint" | "peach" | "violet" | "sky" {
   if (stage === "PROFILE_STARTED" || stage === "REGISTERED") return "violet";
   if (stage === "SENT" || stage === "OPENED") return "peach";
   return "sky";
+}
+
+const QUALITY_NEXT_ACTIONS: Record<string, [string, string]> = {
+  OPEN: ["Traiter le signalement", "معالجة التنبيه"],
+  ACKNOWLEDGED: ["Suivre la résolution", "متابعة الحل"],
+  RESOLVED: ["Aucune action requise", "لا يلزم أي إجراء"],
+};
+
+function qualityNextAction(status: string, locale: Locale): string {
+  const pair = QUALITY_NEXT_ACTIONS[status];
+  if (pair) return locale === "ar" ? pair[1] : pair[0];
+  return networkStateLabel(status, locale);
 }
 
 export function emptyFranchiseSpaces(locale: Locale, query: string): FranchiseSpaceBoardData {
@@ -137,7 +149,7 @@ export function buildFranchiseSpaceBoard(input: {
   const clients = (input.crm?.prospects ?? []).filter((item) => item.type === "CLIENT");
   const alerts = (input.crm?.alerts ?? []).filter((item) => item.status === "OPEN");
   const objectives = input.crm?.objectives ?? [];
-  const followupRows = (input.followups?.prospects ?? []).filter((item) => item.nextFollowupAt);
+  const followupRows = (input.followups?.prospects ?? []).filter((item) => item.nextFollowupAt && isTrackedFollowupStage(item.stage));
   const jobs = input.followups?.jobs ?? [];
   const approvals = input.governance?.approvals ?? [];
   const mandates = (input.governance?.franchises ?? []).flatMap((item) => item.mandateVersions.map((mandate) => ({
@@ -283,7 +295,7 @@ export function buildFranchiseSpaceBoard(input: {
       severity:item.severity,
       status: item.status,
       evidence:evidenceLabels(item.evidenceRefs),
-      next: item.metricCode ?? item.status,
+      next: qualityNextAction(item.status, locale),
       tone: item.severity === "CRITICAL" ? "peach" as const : item.severity === "WARNING" ? "violet" as const : "sky" as const,
       href: withItem(`/${locale}/franchise/qualite`, item.id),
     })),
@@ -293,7 +305,7 @@ export function buildFranchiseSpaceBoard(input: {
       type: c.anomalies,
       severity:item.severity,
       status: item.status,
-      next: item.status,
+      next: qualityNextAction(item.status, locale),
       tone: item.severity === "CRITICAL" || item.severity === "HIGH" ? "peach" as const : "violet" as const,
       href: withItem(`/${locale}/franchise/qualite/anomalies`, item.id),
     })),

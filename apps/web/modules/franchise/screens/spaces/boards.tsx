@@ -657,15 +657,13 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
         <ScopeInputs query={query}/>
         <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
         <label>
-          <span className="sr-only">{c.allStages}</span>
-          <select name="stage" defaultValue={stageFilter || "all"}>
+          <select name="stage" aria-label={c.allStages} defaultValue={stageFilter || "all"}>
             <option value="all">{c.allStages}</option>
             {PIPELINE_STAGES.map((stage) => <option key={stage} value={stage}>{franchiseStageLabel(stage, locale)}</option>)}
           </select>
         </label>
         <label>
-          <span className="sr-only">{c.allOwners}</span>
-          <select name="owner" defaultValue={ownerFilter || "all"}>
+          <select name="owner" aria-label={c.allOwners} defaultValue={ownerFilter || "all"}>
             <option value="all">{c.allOwners}</option>
             {owners.map((owner) => <option key={owner} value={owner}>{owner}</option>)}
           </select>
@@ -954,6 +952,10 @@ export function PerformanceBoard({ locale, query, mandateName, view, board }: Sp
   const metrics=demo.metrics;
   const requestCount=metrics?.requestCount??null;
   const missionDone=metrics?.completedMissions??null;
+  // Taux affiché seulement si sa base est calculable ; la base est toujours indiquée.
+  const missionTotal=metrics?.missionCount??null;
+  const missionShare=missionDone!==null&&missionTotal!==null&&missionTotal>0?integerShare(missionDone,missionTotal,locale):null;
+  const missionBase=missionShare!==null&&missionDone!==null&&missionTotal!==null?(locale==="ar"?`${missionDone} من ${missionTotal} مهمة (السجل كاملا)`:`${missionDone} sur ${missionTotal} missions (historique complet)`):null;
   const conversionLabel=metrics&&metrics.conversionDenominator>0?integerShare(metrics.convertedRequests,metrics.conversionDenominator,locale):"—";
   const capacityLabel=metrics&&metrics.capacityProviders>0?integerShare(metrics.availableProviders,metrics.capacityProviders,locale):"—";
   const serviceRows=(metrics?.byService??[]).map((row)=>({id:row.id,title:locale==="ar"?row.titleAr:row.titleFr,demandes:row.requests,status:row.requests>0?"ACTIVE":"INACTIVE",href:`/${locale}/franchise/demandes${query}`}));
@@ -968,7 +970,7 @@ export function PerformanceBoard({ locale, query, mandateName, view, board }: Sp
         <article className="franchise-kpi-tile" data-tone="violet"><span className="franchise-kpi-icon" data-tone="violet"><FileText className="size-4" aria-hidden /></span><span><strong dir="ltr">{requestCount??"—"}</strong><small>{c.perfVolume}</small></span></article>
         <article className="franchise-kpi-tile" data-tone="sky"><span className="franchise-kpi-icon" data-tone="sky"><LineChart className="size-4" aria-hidden /></span><span><strong dir="ltr">{metrics?.responseAverageSeconds==null?"—":`${new Intl.NumberFormat(locale==="ar"?"ar-MA":"fr-MA",{maximumFractionDigits:1}).format(metrics.responseAverageSeconds/3600)} h`}</strong><small>{c.perfResponseDelay}</small></span></article>
         <article className="franchise-kpi-tile" data-tone="mint"><span className="franchise-kpi-icon" data-tone="mint"><ShieldCheck className="size-4" aria-hidden /></span><span><strong dir="ltr">{conversionLabel}</strong><small>{c.perfConversion}</small></span></article>
-        <article className="franchise-kpi-tile" data-tone="peach"><span className="franchise-kpi-icon" data-tone="peach"><Briefcase className="size-4" aria-hidden /></span><span><strong dir="ltr">{missionDone??"—"} / {metrics?.missionCount??"—"}</strong><small>{c.perfMissions}</small></span></article>
+        <article className="franchise-kpi-tile" data-tone="peach"><span className="franchise-kpi-icon" data-tone="peach"><Briefcase className="size-4" aria-hidden /></span><span><strong dir="ltr">{missionShare ?? "—"}</strong><small>{c.perfMissions}{missionBase ? <> · <bdi dir="ltr">{missionBase}</bdi></> : null}</small></span></article>
         <article className="franchise-kpi-tile" data-tone="mint"><span className="franchise-kpi-icon" data-tone="mint"><CheckCircle2 className="size-4" aria-hidden /></span><span><strong dir="ltr">{metrics?.qualitySnapshot?formatQualityBps(metrics.qualitySnapshot.scoreBasisPoints):"—"}</strong><small>{c.perfQualityNote}</small></span></article>
         <article className="franchise-kpi-tile" data-tone="sky"><span className="franchise-kpi-icon" data-tone="sky"><Users className="size-4" aria-hidden /></span><span><strong dir="ltr">{capacityLabel}</strong><small>{c.perfCapacity} · {c.servicesCovered}</small></span></article>
       </section>
@@ -1091,9 +1093,11 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
   const c = franchiseCopy(locale);
   const n = libraryCopy(locale);
   const demo = resolveBoard({ locale, query, board });
+  // Relances : uniquement les données réelles du tableau de bord, jamais la démonstration figée.
+  const liveFollowups = board?.followups ?? [];
   if(sourceUnavailable(board,['FOLLOWUPS']))return <UnavailableSection locale={locale} query={query}/>;
   const followPath = view ? `/${locale}/franchise/relances/${view}` : `/${locale}/franchise/relances`;
-  const pagedFollowups = paginate(demo.followups, page);
+  const pagedFollowups = paginate(liveFollowups, page);
   const pagedJournal = paginate(demo.journal, page);
   const pipeline = view === "pipeline";
   const startOfToday = new Date();
@@ -1105,10 +1109,10 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
     return Number.isFinite(ms) ? ms : null;
   };
   const stages = [
-    { id: "overdue", label: c.overdue, tone: "peach" as const, rows: demo.followups.filter((row) => { const ms = dueMs(row); return ms != null && ms < startOfToday.getTime(); }) },
-    { id: "today", label: c.today, tone: "violet" as const, rows: demo.followups.filter((row) => { const ms = dueMs(row); return ms != null && ms >= startOfToday.getTime() && ms < endOfToday.getTime(); }) },
-    { id: "upcoming", label: c.upcoming, tone: "mint" as const, rows: demo.followups.filter((row) => { const ms = dueMs(row); return ms != null && ms >= endOfToday.getTime(); }) },
-    { id: "unscheduled", label: locale === "ar" ? "بدون موعد" : "Sans échéance", tone: "sky" as const, rows: demo.followups.filter((row) => dueMs(row) == null) },
+    { id: "overdue", label: c.overdue, tone: "peach" as const, rows: liveFollowups.filter((row) => { const ms = dueMs(row); return ms != null && ms < startOfToday.getTime(); }) },
+    { id: "today", label: c.today, tone: "violet" as const, rows: liveFollowups.filter((row) => { const ms = dueMs(row); return ms != null && ms >= startOfToday.getTime() && ms < endOfToday.getTime(); }) },
+    { id: "upcoming", label: c.upcoming, tone: "mint" as const, rows: liveFollowups.filter((row) => { const ms = dueMs(row); return ms != null && ms >= endOfToday.getTime(); }) },
+    { id: "unscheduled", label: locale === "ar" ? "بدون موعد" : "Sans échéance", tone: "sky" as const, rows: liveFollowups.filter((row) => dueMs(row) == null) },
   ];
   const overdue = stages[0]!.rows.length;
   const today = stages[1]!.rows.length;
@@ -1119,7 +1123,7 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
       <section className="franchise-treat">
         <article className="franchise-kpi-tile" data-tone="violet" data-active={!view || view === "pipeline" ? "true" : undefined}>
           <span className="franchise-kpi-icon" data-tone="violet"><Bell className="size-4" aria-hidden /></span>
-          <span><strong>{locale === "ar" ? "الكل" : "Toutes"}</strong><small dir="ltr">{demo.followups.length}</small></span>
+          <span><strong>{locale === "ar" ? "الكل" : "Toutes"}</strong><small dir="ltr">{liveFollowups.length}</small></span>
         </article>
         <article className="franchise-kpi-tile" data-tone="peach">
           <span className="franchise-kpi-icon" data-tone="peach"><Bell className="size-4" aria-hidden /></span>
