@@ -123,7 +123,6 @@ export function ProviderAppShell({
         <div className="client-scene" aria-hidden>
           <div className="client-scene-arch" />
           <div className="client-scene-palms" />
-          <div className="client-scene-pattern" />
         </div>
         <div className="client-topbar">
           <WorkspaceMobileNav

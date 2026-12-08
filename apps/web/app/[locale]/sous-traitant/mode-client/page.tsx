@@ -36,7 +36,7 @@ export default async function ProviderModeClientPage({
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="modeClient" title={copy.title} lead={copy.lead}>
-        <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/mode-client${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`/${locale}/sous-traitant/mode-client${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
   }

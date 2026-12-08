@@ -31,7 +31,8 @@ describe("computeProviderQualificationProgress", () => {
   it("treats the questionnaire as done when none is published", () => {
     const result = computeProviderQualificationProgress({ ...base, serviceCount: 1, questionnaire: { published: 0, submitted: 0 } });
     expect(result.steps.find((step) => step.id === "questionnaire")?.done).toBe(true);
-    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
+    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(true);
+    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 1, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
   });
 
   it("counts the unsigned partner contract as a remaining step", () => {

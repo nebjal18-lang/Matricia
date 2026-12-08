@@ -61,7 +61,7 @@ export default async function ProviderQualificationPage({ params, searchParams }
       <ProviderSectionAdvice section="qualification" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
       <main className="client-page client-stack provider-qualify">
         {result.status === "error" ? (
-          <ProviderReadState locale={locale} state={contextState ?? (result.reason === "NO_PROVIDER_ORGANIZATION" ? "forbidden" : "unavailable")} retryHref={`/${locale}/sous-traitant/qualification${space.selectedQuery}`} unavailableMessage={messages.loadError} reason={space.readError ?? result.reason} />
+          <ProviderReadState locale={locale} organizations={space.organizations} state={contextState ?? (result.reason === "NO_PROVIDER_ORGANIZATION" ? "forbidden" : "unavailable")} retryHref={`/${locale}/sous-traitant/qualification${space.selectedQuery}`} unavailableMessage={messages.loadError} reason={space.readError ?? result.reason} />
         ) : (
           <>
             {progress ? <QualificationOverview locale={locale} query={space.selectedQuery} progress={progress} identityReviewPending={result.dashboard.identityReview?.verified === false} /> : null}
