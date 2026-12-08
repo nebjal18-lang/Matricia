@@ -1,4 +1,5 @@
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { notFound } from "next/navigation";
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { QualityBoard } from "@/modules/franchise/screens/spaces/boards";
@@ -16,7 +17,7 @@ export default async function FranchiseQualityPage({ params, searchParams }: { p
   const board = await loadFranchiseSpaceFromLibrary({ locale, query: space.selectedQuery, result });
   const scope = franchiseCommandScope(result, space.selectedOrganizationId);
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quality" title={c.qualTitleRich} lead={c.qualLeadRich} kicker={c.kicker} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quality" {...(spacePageGoal("quality", board, locale, space.selectedQuery) ?? {})} title={c.qualTitleRich} lead={c.qualLeadRich} kicker={c.kicker} mandateName={mandateName}>
       <QualityBoard locale={locale} query={space.selectedQuery} mandateName={mandateName} board={board} search={query.q} page={query.page} itemId={query.itemId} libraryId={scope.libraryId} organizationId={scope.organizationId} services={scope.services} />
     </FranchiseAppShell>
   );

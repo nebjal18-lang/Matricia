@@ -11,7 +11,7 @@ import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 export type FranchiseInviteState =
   | { status: "idle" }
   | { status: "success"; outcome: string; created: number; skipped?: number }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" | "FAILED" | "MFA_REQUIRED" | "UNAVAILABLE" | "RATE_LIMITED" };
+  | { status: "error"; reason: "VALIDATION" | "CSV_EMPTY" | "CSV_TOO_LARGE" | "CSV_TOO_MANY" | "CSV_FORMULA" | "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" | "FAILED" | "MFA_REQUIRED" | "UNAVAILABLE" | "RATE_LIMITED" };
 
 const outcome = z.object({ outcome: z.string().min(3), prospect_id: z.string().uuid().optional() }).passthrough();
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
@@ -119,7 +119,7 @@ export async function importFranchiseProviders(_: FranchiseInviteState, form: Fo
     return { status: "error", reason: "VALIDATION" };
   }
   const parsed = parseFranchiseProviderCsv(text(form, "csvText"));
-  if (parsed.status !== "ok") return { status: "error", reason: "VALIDATION" };
+  if (parsed.status !== "ok") return { status: "error", reason: parsed.reason === "INVALID" ? "VALIDATION" : `CSV_${parsed.reason}` };
   if (!z.string().uuid().safeParse(text(form, "idempotencyKey")).success) return { status: "error", reason: "VALIDATION" };
   const result = queuedResult(await queueInvitations(form, parsed.rows.map(row => ({ ...row, sourceCode: "CSV_IMPORT", nextFollowupAt: "" }))));
   if (result.status === "success") refresh(text(form, "locale"), text(form, "organizationId"));

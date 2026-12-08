@@ -1,4 +1,6 @@
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
+import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -24,7 +26,7 @@ export default async function FranchiseFollowupsPage({ params, searchParams }: {
   const mandateName = franchiseMandateName(library);
   const board=await loadFranchiseSpaceFromLibrary({locale,query:space.selectedQuery,result:library});
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="followups" title={c.folTitle} lead={c.folLead} kicker={c.kicker} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="followups" {...(spacePageGoal("followups", board, locale, space.selectedQuery) ?? {})} title={c.folTitle} lead={c.folLead} kicker={c.kicker} mandateName={mandateName}>
       <FollowupsBoard locale={locale} query={space.selectedQuery} mandateName={mandateName} board={board} />
       <details id="relances" className="client-ops" open>
         <summary>{c.opsFollow}</summary>
@@ -50,6 +52,7 @@ export default async function FranchiseFollowupsPage({ params, searchParams }: {
           />
         )}
       </details>
+      <FranchiseHowItWorks locale={locale}><ol className="franchise-wizard-next"><li>{locale === "ar" ? "تنطلق المتابعات تلقائياً حسب سياستكم: المدد بين تذكيرين والعدد الأقصى للمحاولات." : "Les relances partent automatiquement selon votre politique : délais entre deux rappels et nombre maximal de tentatives."}</li><li>{locale === "ar" ? "لا يُرسَل أي تذكير خلال ساعات الهدوء، ولا إلى جهة اتصال لم تُعطِ موافقتها." : "Aucun rappel n'est envoyé pendant vos heures calmes, ni à un contact qui n'a pas donné son accord."}</li><li>{locale === "ar" ? "لتغيير السياسة عدِّلوها واذكروا السبب: تُطبَّق النسخة الجديدة ابتداءً من تاريخ سريانها." : "Pour changer la politique, modifiez-la et indiquez la raison : la nouvelle version s'applique à partir de sa date d'effet."}</li></ol></FranchiseHowItWorks>
     </FranchiseAppShell>
   );
 }

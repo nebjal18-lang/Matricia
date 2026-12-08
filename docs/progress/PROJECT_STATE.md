@@ -2267,3 +2267,28 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Accueil : priorité « Reprendre : … » pour tout brouillon d’assistant ouvert.
 - Gates : typecheck OK, lint OK (0 erreur), tests web 4733 passés / 1 ignoré.
 - Prochaine étape : lot 2 (assistants service, règle, import CSV, correction des retours).
+
+## 2026-12-07 — Franchise refonte V2, phase 1 (socle)
+
+- Bandeau commun Objectif · Où vous en êtes · Prochaine action (`franchise-page-goal.tsx`) intégré au shell, objectif FR/AR pour chaque page ; composants état vide et aide repliée.
+- Accueil : statut (étapes d’activation ou tâches prioritaires) et action la plus urgente.
+- Gates : typecheck OK, lint 0 erreur, tests franchise 592/592 ; 3 tests client/fournisseur instables sous charge, verts isolément (hors périmètre).
+- Prochaine étape : phase 2, page par page.
+
+## 2026-12-07 — Franchise refonte V2, phase 2a
+
+- Statut et action par page (`modules/franchise/data/spaces/page-goals.ts`, testé) sur bibliothèque, services, questionnaires, règles, soumissions, demandes, qualité ; accueil sans action en double.
+- Gates : typecheck OK, lint 0 erreur, tests franchise 597/597.
+- Prochaine étape : phase 2b (réseau, relances, documents, messages, marketing, mandat/finance, titres, bandeau de restriction).
+
+## 2026-12-07 — Franchise refonte V2, phase 2b
+
+- Statut et action : réseau, relances, documents, finance (tests page-goals 598/598 franchise).
+- Gates : typecheck OK, lint 0 erreur.
+- Reste : bandeau de restriction (statut de mandat non exposé), titres = menu, messages, marketing, contrôle visuel FR/AR.
+
+## 2026-12-08 — Franchise refonte V2, lots 2 à 5 et audit E2E
+
+- Assistants service et règle, import CSV durci, correction des retours, aides invitations/relances, droit d’entrée « à valider », accueil sans doublon ; FR-12 et code PT409 corrigés.
+- Gates : typecheck OK, lint 0 erreur, web 4753/1 ignoré, worker 183, pgTAP brouillons 15/15.
+- Restent : titres = menu, bandeau de restriction, messages/marketing, affectation de demande, visite de premier accès ; décisions DR-005 à DR-009.

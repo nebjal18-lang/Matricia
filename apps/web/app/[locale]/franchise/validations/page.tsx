@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { libraryPageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
@@ -13,7 +14,7 @@ export default async function FranchiseValidationsPage({ params, searchParams }:
   const c = libraryCopy(locale);
   const mandateName = franchiseMandateName(result);
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="validations" title={c.validationsTitle} lead={c.validationsLead} kicker={c.scope} mandateName={mandateName}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="validations" {...(result.status === "success" ? libraryPageGoal("validations", result.workspace, locale, space.selectedQuery) : {})} title={c.validationsTitle} lead={c.validationsLead} kicker={c.scope} mandateName={mandateName}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/validations`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/validations${space.selectedQuery}`} />

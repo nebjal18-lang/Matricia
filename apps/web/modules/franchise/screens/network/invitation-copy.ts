@@ -9,6 +9,10 @@ const copy = {
     session: "Votre session a expiré. Reconnectez-vous avant de demander un envoi.",
     unavailable: "L’envoi d’invitations est momentanément indisponible. Aucune invitation n’a été envoyée : réessayez plus tard.",
     rate: "La limite d’invitations de ce mandat est atteinte. Réessayez après la fenêtre de limitation.",
+    csvEmpty: "Le fichier ne contient aucune ligne à importer. Ajoutez une ligne par professionnel : nom, e-mail, entreprise.",
+    csvTooLarge: "Le fichier est trop volumineux (20 000 caractères au plus). Découpez-le en plusieurs envois.",
+    csvTooMany: "50 lignes au plus par envoi. Découpez le fichier en plusieurs envois.",
+    csvFormula: "Une cellule commence par =, +, -, @ ou une tabulation : elle serait exécutée comme une formule par un tableur. Retirez ce caractère puis renvoyez le fichier.",
     submit: "Envoyer l’invitation", csv: "Envoyer les invitations", security: "Sécurité du compte",
   },
   ar: {
@@ -19,6 +23,10 @@ const copy = {
     session: "انتهت جلستكم. سجّلوا الدخول قبل طلب الإرسال.",
     unavailable: "إرسال الدعوات غير متاح مؤقتاً. لم تُرسل أي دعوة: أعيدوا المحاولة لاحقاً.",
     rate: "تم بلوغ حد الدعوات لهذا التفويض. أعيدوا المحاولة بعد انتهاء فترة الحد.",
+    csvEmpty: "لا يحتوي الملف على أي سطر للاستيراد. أضيفوا سطراً لكل مهني: الاسم، البريد الإلكتروني، المقاولة.",
+    csvTooLarge: "الملف كبير جداً (20 000 حرف على الأكثر). قسِّموه إلى عدة إرسالات.",
+    csvTooMany: "50 سطراً على الأكثر في كل إرسال. قسِّموا الملف إلى عدة إرسالات.",
+    csvFormula: "تبدأ خلية بـ = أو + أو - أو @ أو بعلامة جدولة: سيُنفِّذها برنامج الجداول كصيغة. احذفوا هذا الحرف ثم أعيدوا إرسال الملف.",
     submit: "إرسال الدعوة", csv: "إرسال الدعوات", security: "أمان الحساب",
   },
 } as const;

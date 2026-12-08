@@ -9,6 +9,7 @@ import { buildFranchiseNav, buildFranchiseSectionTabs, FRANCHISE_ROUTE_BY_PAGE, 
 import { HashAwareLink, WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
+import { FranchiseGoalBanner, type FranchiseNextAction } from "./franchise-page-goal";
 import { FranchiseMandateSelector } from "./franchise-access-state";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import "@/modules/client/ui/client-experience.css";
@@ -32,6 +33,8 @@ export function FranchiseAppShell({
   mandates,
   sceneHero = false,
   mandateReady = true,
+  status,
+  nextAction,
   children,
 }: {
   locale: Locale;
@@ -50,6 +53,10 @@ export function FranchiseAppShell({
   sceneHero?: boolean;
   /** When false, only surfaces that explain or regularize access stay in the menu. */
   mandateReady?: boolean;
+  /** « Où vous en êtes » line of the goal banner. */
+  status?: string | undefined;
+  /** The single main action of the page. */
+  nextAction?: FranchiseNextAction | undefined;
   children: ReactNode;
 }): ReactNode {
   const c = franchiseCopy(locale);
@@ -196,6 +203,7 @@ export function FranchiseAppShell({
             ))}
           </nav>
         ) : null}
+        {title ? <FranchiseGoalBanner locale={locale} active={active} status={status} nextAction={nextAction} /> : null}
         <FranchiseMandateSelector locale={locale} mandates={mandates ?? []} organizationId={selectedOrganizationId} selectedFranchiseId={selectedFranchiseId} returnPath={currentPath ?? `/${locale}/franchise/${routeByActive[active]}`} />
         <div className="franchise-page-standard">{children}</div>
       </div>

@@ -1,4 +1,5 @@
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
+import { spacePageGoal } from "@/modules/franchise/data/spaces/page-goals";
 import { notFound } from "next/navigation";
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { NetworkBoard, type FranchiseNetworkBase } from "@/modules/franchise/screens/spaces/boards";
@@ -54,6 +55,7 @@ export async function FranchiseNetworkPage({
       selectedOrganizationId={space.selectedOrganizationId}
       userEmail={space.userEmail}
       active="network"
+      {...(spacePageGoal("network", board, locale, space.selectedQuery) ?? {})}
       title={c.netTitleRich}
       lead={c.netLeadRich}
       kicker={c.inviteHint}

@@ -62,9 +62,9 @@ export const WIZARDS: Record<WizardKind, WizardDefinition> = {
     title: ["Créer un service", "إنشاء خدمة"],
     outcome: ["Le service est enregistré en brouillon. Soumettez-le quand son questionnaire est prêt.", "تُسجَّل الخدمة كمسودة. قدِّموها عندما يكون استبيانها جاهزاً."],
     steps: [
-      { key: "category", title: ["Catégorie", "الفئة"], help: ["Rangez le service dans la bonne catégorie : vos clients le trouveront plus facilement.", "صنِّفوا الخدمة في الفئة المناسبة ليجدها عملاؤكم بسهولة."], fields: [{ key: "categoryId", label: ["Catégorie", "الفئة"] }] },
+      { key: "category", title: ["Catégorie", "الفئة"], help: ["Rangez le service dans la bonne catégorie : vos clients le trouveront plus facilement.", "صنِّفوا الخدمة في الفئة المناسبة ليجدها عملاؤكم بسهولة."], fields: [{ key: "subcategoryId", label: ["Catégorie", "الفئة"] }] },
       { key: "identity", title: ["Nom et description", "الاسم والوصف"], help: ["Décrivez le résultat obtenu par le client, en français et en arabe.", "صِفوا النتيجة التي يحصل عليها العميل بالفرنسية والعربية."], fields: [{ key: "name", label: ["Nom", "الاسم"], bilingual: true, minLength: 3 }, { key: "description", label: ["Description", "الوصف"], bilingual: true, minLength: 20 }] },
-      { key: "deliverables", title: ["Livrables", "المخرجات"], help: ["Listez ce que le client reçoit à la fin (rapport, plan d'action…).", "اذكروا ما يتسلمه العميل في النهاية (تقرير، خطة عمل…)."], fields: [{ key: "deliverables", label: ["Livrables", "المخرجات"], minLength: 3 }] },
+      { key: "deliverables", title: ["Livrables", "المخرجات"], help: ["Listez ce que le client reçoit à la fin (rapport, plan d'action…).", "اذكروا ما يتسلمه العميل في النهاية (تقرير، خطة عمل…)."], fields: [{ key: "deliverables", label: ["Livrables (un par ligne)", "المخرجات (واحد في كل سطر)"], bilingual: true, minLength: 3 }] },
       STEP_REVIEW,
     ],
   },
@@ -73,9 +73,20 @@ export const WIZARDS: Record<WizardKind, WizardDefinition> = {
     title: ["Créer une règle", "إنشاء قاعدة"],
     outcome: ["La règle est enregistrée en brouillon et pourra être associée à vos questionnaires.", "تُسجَّل القاعدة كمسودة ويمكن ربطها باستبياناتكم."],
     steps: [
-      { key: "trigger", title: ["Question déclencheuse", "السؤال المُحفِّز"], help: ["Choisissez la question dont la réponse déclenche la règle.", "اختاروا السؤال الذي تُفعِّل إجابته القاعدة."], fields: [{ key: "questionId", label: ["Question", "السؤال"] }] },
-      { key: "condition", title: ["Condition", "الشرط"], help: ["Par exemple : « réponse = Non ».", "مثلاً: «الإجابة = لا»."], fields: [{ key: "condition", label: ["Condition", "الشرط"] }] },
-      { key: "result", title: ["Résultat", "النتيجة"], help: ["Rédigez ce que le client verra, en français et en arabe.", "حرِّروا ما سيراه العميل بالفرنسية والعربية."], fields: [{ key: "outcomeType", label: ["Type de résultat", "نوع النتيجة"] }, { key: "message", label: ["Message", "الرسالة"], bilingual: true, minLength: 10 }] },
+      { key: "trigger", title: ["Question déclencheuse", "السؤال المُحفِّز"], help: ["Choisissez la question Oui/Non dont la réponse déclenche la règle. Pour un autre type de question, utilisez le mode expert.", "اختاروا سؤال نعم/لا الذي تُفعِّل إجابته القاعدة. لنوع آخر من الأسئلة استعملوا الوضع المتقدم."], fields: [{ key: "questionVersionId", label: ["Question", "السؤال"] }] },
+      { key: "condition", title: ["Condition", "الشرط"], help: ["Indiquez la réponse qui déclenche la règle.", "حدِّدوا الإجابة التي تُفعِّل القاعدة."], fields: [{ key: "answer", label: ["La règle s'applique quand la réponse est", "تُطبَّق القاعدة عندما تكون الإجابة"], choices: [
+        { value: "yes", label: ["Oui", "نعم"] },
+        { value: "no", label: ["Non", "لا"] },
+      ] }] },
+      { key: "result", title: ["Résultat", "النتيجة"], help: ["Choisissez ce que produit la règle et rédigez ce que le client verra, en français et en arabe.", "اختاروا ما تُنتجه القاعدة وحرِّروا ما سيراه العميل بالفرنسية والعربية."], fields: [
+        { key: "outcome", label: ["La règle produit", "تُنتج القاعدة"], choices: [
+          { value: "ANOMALY_WARNING", label: ["Une anomalie à surveiller", "ملاحظة للمتابعة"], hint: ["Signalée au client sans bloquer.", "تُبلَّغ للعميل دون حظر."] },
+          { value: "ANOMALY_CRITICAL", label: ["Une anomalie critique", "ملاحظة حرجة"], hint: ["Mise en avant dans le diagnostic.", "تُبرَز في التشخيص."] },
+          { value: "HUMAN_REVIEW", label: ["Une revue par un expert", "مراجعة من خبير"], hint: ["Le dossier est relu avant la suite.", "يُراجَع الملف قبل المتابعة."] },
+        ] },
+        { key: "title", label: ["Titre", "العنوان"], bilingual: true, minLength: 3 },
+        { key: "clientText", label: ["Explication pour le client", "شرح للعميل"], bilingual: true, minLength: 10 },
+      ] },
       STEP_REVIEW,
     ],
   },
@@ -228,5 +239,5 @@ export function isWizardKind(value: string): value is WizardKind {
 
 /** Franchise route of each assistant that has its own page (relative to /{locale}/franchise/). */
 export const WIZARD_ROUTES: Partial<Record<WizardKind, string>> = {
-  QUESTIONNAIRE: "questionnaires/nouveau",
+  QUESTIONNAIRE: "questionnaires/nouveau", SERVICE: "services/nouveau", RULE: "regles/nouvelle",
 };

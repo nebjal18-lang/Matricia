@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
 import { WizardShell } from "@/modules/franchise/ui/wizard/wizard-shell";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -16,7 +16,7 @@ const ERRORS: Record<string, [string, string]> = {
   UNAVAILABLE: ["La création n'a pas abouti. Réessayez dans un instant.", "لم يكتمل الإنشاء. أعيدوا المحاولة بعد لحظة."],
 };
 
-export function QuestionnaireWizard({ locale, query, franchiseId, libraryId, catalogReleaseId, idempotencyKey, draft }: {
+export function QuestionnaireWizard({ locale, query, franchiseId, libraryId, catalogReleaseId, idempotencyKey: initialIdempotencyKey, draft }: {
   locale: Locale;
   query: string;
   franchiseId: string;
@@ -25,6 +25,8 @@ export function QuestionnaireWizard({ locale, query, franchiseId, libraryId, cat
   idempotencyKey: string;
   draft: { id: string; stepIndex: number; payload: WizardPayload; rowVersion: number } | null;
 }) {
+  // FR-12: keep the first key across server re-renders so a retry stays idempotent.
+  const [idempotencyKey] = useState(initialIdempotencyKey);
   const ar = locale === "ar";
   const t = (fr: string, arText: string) => (ar ? arText : fr);
   const [state, action, pending] = useActionState<QuestionnaireWizardState, FormData>(submitQuestionnaireWizard, { status: "idle" });

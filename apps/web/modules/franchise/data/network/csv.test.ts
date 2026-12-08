@@ -16,3 +16,17 @@ describe("parseFranchiseProviderCsv", () => {
     expect(parseFranchiseProviderCsv(lines.join("\n")).status).toBe("error");
   });
 });
+
+describe("parseFranchiseProviderCsv hardening", () => {
+  it("refuses cells a spreadsheet would run as formulas", async () => {
+    const { parseFranchiseProviderCsv } = await import("./csv");
+    expect(parseFranchiseProviderCsv("=HYPERLINK(\"http://x\"),a@b.ma,Org")).toEqual({ status: "error", reason: "FORMULA" });
+    expect(parseFranchiseProviderCsv("Nom,a@b.ma,@SUM(1)")).toEqual({ status: "error", reason: "FORMULA" });
+    expect(parseFranchiseProviderCsv("Nom,a@b.ma,-2+3")).toEqual({ status: "error", reason: "FORMULA" });
+  });
+
+  it("refuses an oversized text before parsing", async () => {
+    const { parseFranchiseProviderCsv, MAX_CSV_CHARACTERS } = await import("./csv");
+    expect(parseFranchiseProviderCsv("a".repeat(MAX_CSV_CHARACTERS + 1))).toEqual({ status: "error", reason: "TOO_LARGE" });
+  });
+});

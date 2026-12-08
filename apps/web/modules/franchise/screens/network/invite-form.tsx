@@ -39,6 +39,10 @@ function Feedback({ state, locale }: { state: FranchiseInviteState; locale: Loca
         : state.reason === "MFA_REQUIRED" ? n.mfa
         : state.reason === "UNAVAILABLE" ? n.unavailable
           : state.reason === "RATE_LIMITED" ? n.rate
+          : state.reason === "CSV_EMPTY" ? n.csvEmpty
+          : state.reason === "CSV_TOO_LARGE" ? n.csvTooLarge
+          : state.reason === "CSV_TOO_MANY" ? n.csvTooMany
+          : state.reason === "CSV_FORMULA" ? n.csvFormula
             : state.reason === "VALIDATION" ? c.inviteInvalid
         : state.reason === "FORBIDDEN" ? c.inviteForbidden
           : state.reason === "CONFLICT" ? c.inviteConflict

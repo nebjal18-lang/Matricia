@@ -1,4 +1,5 @@
 "use client";
+import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
 import { editorialFailureMessage } from "./command-errors";
 
@@ -43,7 +44,7 @@ export function FranchiseCatalogSubmitForm({
   locale,
   workspace,
   item,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -52,6 +53,7 @@ export function FranchiseCatalogSubmitForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const action = item.kind === "RULE" ? submitFranchiseCatalogRuleAction : submitFranchiseCatalogQuestionnaireAction;
   const [state, formAction, pending] = useActionState(action, initial);
@@ -94,7 +96,7 @@ export function FranchiseCatalogSubmitForm({
 export function FranchisePublishReleaseForm({
   locale,
   workspace,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -102,6 +104,7 @@ export function FranchisePublishReleaseForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(submitFranchiseCatalogPublicationAction, initial);
   const prefix = useId();
@@ -133,7 +136,7 @@ function FranchiseQuestionnairePublishForm({
   locale,
   workspace,
   item,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -142,6 +145,7 @@ function FranchiseQuestionnairePublishForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, formAction, pending] = useActionState(publishFranchiseQuestionnaireAction, initial);
   const prefix = useId();
@@ -172,7 +176,7 @@ export function FranchiseDuplicateServiceForm({
   locale,
   workspace,
   service,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -181,6 +185,7 @@ export function FranchiseDuplicateServiceForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(duplicateFranchiseCatalogServiceAction, initial);
   const prefix = useId();
@@ -227,7 +232,7 @@ export function FranchiseArchiveServiceForm({
   locale,
   workspace,
   service,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -236,6 +241,7 @@ export function FranchiseArchiveServiceForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(archiveFranchiseCatalogServiceAction, initial);
   const prefix = useId();
@@ -271,7 +277,7 @@ export function FranchiseCloneQuestionnaireForm({
   locale,
   workspace,
   item,
-  commandIdentity,
+  commandIdentity: initialCommandIdentity,
   organizationId,
 }: {
   locale: Locale;
@@ -280,6 +286,7 @@ export function FranchiseCloneQuestionnaireForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   organizationId: string | null;
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(cloneFranchiseCatalogQuestionnaireAction, initial);
   const prefix = useId();
@@ -352,7 +359,7 @@ function HierarchyFields({
 }
 
 export function FranchiseCategoryCreateForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity,
+  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity,
 }: {
   locale: Locale;
   libraryId: string;
@@ -360,6 +367,7 @@ export function FranchiseCategoryCreateForm({
   organizationId: string | null;
   commandIdentity: { idempotencyKey: string; correlationId: string };
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(createFranchiseCategoryAction, initial);
   const prefix = useId();
@@ -384,7 +392,7 @@ export function FranchiseCategoryCreateForm({
 }
 
 export function FranchiseSubcategoryCreateForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity, categories,
+  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity, categories,
 }: {
   locale: Locale;
   libraryId: string;
@@ -393,6 +401,7 @@ export function FranchiseSubcategoryCreateForm({
   commandIdentity: { idempotencyKey: string; correlationId: string };
   categories: FranchiseCategoryNode[];
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(createFranchiseSubcategoryAction, initial);
   const prefix = useId();
@@ -424,7 +433,7 @@ export function FranchiseSubcategoryCreateForm({
 }
 
 export function FranchiseHierarchySubmitForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity, objectType, item,
+  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity, objectType, item,
 }: {
   locale: Locale;
   libraryId: string;
@@ -434,6 +443,7 @@ export function FranchiseHierarchySubmitForm({
   objectType: "CATEGORY" | "SUBCATEGORY";
   item: { id: string; title: string; status?: string; draftVersionId?: string | null; identityRowVersion?: number; versionRowVersion?: number | undefined };
 }) {
+  const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
   const [state, action, pending] = useActionState(submitFranchiseHierarchyAction, initial);
   if (item.status !== "DRAFT" || !item.draftVersionId || !item.identityRowVersion || !item.versionRowVersion) return null;

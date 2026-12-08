@@ -1,3 +1,4 @@
+import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import{FranchiseReviewDiff}from"./review-diff";
 import{CatalogServerPagination}from"./server-pagination";
 import Link from "next/link";
@@ -173,6 +174,7 @@ export function FranchiseValidationsWorkbench({
           <h3>{c.reviewTimeline}</h3>
           {(selected.reviewEvents?.length??0)>0?<ol className="franchise-review-steps">{selected.reviewEvents?.map((event)=><li key={event.id}><span><strong>{catalogStatusLabel(event.status,locale)}</strong><small>{date(event.requestedAt)}{event.reviewedAt?` → ${date(event.reviewedAt)}`:""}</small><small>{event.comment??c.noComment}</small></span><FranchiseReviewDiff franchiseId={workspace.mandate.franchiseId} requestId={event.id} locale={locale}/></li>)}</ol>:<p>{locale==="ar"?"لم يُرسل هذا الإصدار للمراجعة بعد.":"Aucune demande de revue n’a encore été enregistrée pour cet élément."}</p>}
           <div className="franchise-comment-box"><strong>{c.lastComment}</strong><p>{selected.reviewEvents?.[0]?.comment??c.noComment}</p></div>
+          {["REJECTED","CHANGES_REQUESTED"].includes(selected.status)||selected.reviewEvents?.[0]?.status==="REJECTED"?<FranchiseHowItWorks locale={locale}><ol className="franchise-wizard-next"><li>{locale==="ar"?"اقرؤوا تعليق Matricia أعلاه: يحدد ما يجب تغييره.":"Lisez le commentaire de Matricia ci-dessus : il indique ce qui doit changer."}</li><li>{locale==="ar"?"افتحوا العنصر بزر «تصحيح» وعدِّلوا النقاط المذكورة فقط.":"Ouvrez l'élément avec le bouton de correction et modifiez seulement les points cités."}</li><li>{locale==="ar"?"أعيدوا تقديمه: يعود إلى قائمة المصادقة مع سجل التعليقات.":"Soumettez-le à nouveau : il revient dans la file de validation avec l'historique des commentaires."}</li></ol></FranchiseHowItWorks>:null}
           <div className="franchise-toolbar">
             <Link href={selected.href} className="franchise-tool franchise-tool-primary"><Pencil className="size-4" aria-hidden /> {selected.status === "PUBLISHED" || selected.status === "APPROVED" ? c.seeApproved : c.fixDraft}</Link>
           </div>
