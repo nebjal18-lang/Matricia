@@ -38,7 +38,7 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
   if (contextState) {
     return (
       <ProviderAppShell {...shell}><main className="client-page">
-        <ProviderReadState locale={locale} state={contextState} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </main></ProviderAppShell>
     );
   }

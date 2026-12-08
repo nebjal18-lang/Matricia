@@ -9,7 +9,7 @@ const content: Record<ProviderHowItWorksTopic, { fr: { title: string; steps: str
       "Le contrat reprend la demande, votre devis, les livrables, les critères de réception et les délais.",
       "Pour chaque jalon, déposez le livrable avec les preuves exigées pour ce service.",
       "Le client valide critère par critère. Un critère refusé indique quoi corriger : corrigez-le, puis redéposez.",
-      "Une fois la mission réceptionnée, facturez votre client puis déclarez l’encaissement dans Argent.",
+      "Une fois la mission réceptionnée, facturez votre client puis déclarez l’encaissement dans Facturation.",
     ] },
     ar: { title: "كيف تجري المهمة؟", steps: [
       "يتضمن العقد الطلب وعرضكم والتسليمات ومعايير الاستلام والآجال.",

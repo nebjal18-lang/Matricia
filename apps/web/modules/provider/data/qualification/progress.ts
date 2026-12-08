@@ -4,8 +4,9 @@
  * Rules (PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04 §1.5, §2.14, §3.2):
  * - the folder is "under_review" only when every qualification step is done;
  *   an incomplete folder is always "incomplete", whatever the stored status;
- * - a questionnaire step is done when no questionnaire is published for the
- *   provider's services, or when a session was submitted;
+ * - a questionnaire step is done when no questionnaire is required (none
+ *   published for the provider's services, the same condition the questionnaire
+ *   panel shows as "Aucun questionnaire requis"), or when a session was submitted;
  * - an unsigned partner contract with running missions is reported as
  *   "required_for_new" (missions continue, new consultations wait), never as a
  *   blanket block that contradicts the missions list;
@@ -53,7 +54,8 @@ const QUALIFIED = new Set(["ACTIVE", "PARTIALLY_QUALIFIED", "APPROVED", "CONDITI
 export function computeProviderQualificationProgress(input: ProviderQualificationProgressInput): ProviderQualificationProgress {
   const documentsDone = input.requiredDocumentsComplete ?? input.documentCount > 0;
   // The questionnaire depends on the declared services: never "done" before a service exists.
-  const questionnaireDone = input.serviceCount > 0 && (input.questionnaire === null || input.questionnaire.published === 0 || input.questionnaire.submitted > 0);
+  // Same condition as the questionnaire panel: nothing published means nothing required, so nothing to fill.
+  const questionnaireDone = input.questionnaire === null || input.questionnaire.published === 0 || input.questionnaire.submitted > 0;
   const steps: ProviderQualificationStep[] = [
     { id: "company", done: input.profileExists },
     // A service without any intervention region never receives a request: both are needed.

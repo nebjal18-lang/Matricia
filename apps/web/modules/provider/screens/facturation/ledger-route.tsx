@@ -27,7 +27,7 @@ export async function renderProviderLedgerPage(
   const title = m.ledgerNav;
   const lead = locale === "ar" ? "كشف الشهر والفواتير والعمولات وآجال الأداء لماتريسيا، في مكان واحد." : "Votre relevé du mois, vos factures, vos commissions et vos échéances Matricia, au même endroit.";
   const blocked=providerContextReadState(space,query.organizationId);
-  if(blocked)return<ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}><ProviderReadState locale={locale} state={blocked} retryHref={retryHref}/></ProviderAppShell>;
+  if(blocked)return<ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}><ProviderReadState locale={locale} organizations={space.organizations} state={blocked} retryHref={retryHref}/></ProviderAppShell>;
   const result = await loadProviderBilling(space.selectedOrganizationId!,undefined,Math.max(1,Math.min(100000,Number.parseInt(query.page??"1",10)||1)));
   if(result.status==="error"&&result.reason==="UNAUTHENTICATED")redirect(connexionHref(locale,{next:retryHref}));
   if (result.status === "error") {

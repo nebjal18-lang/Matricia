@@ -83,7 +83,7 @@ function ProviderReadFailure({locale,space,active,reason}:{locale:Locale;space:A
  const state = providerFailureState(reason);
  const retryHref=buildProviderNav(locale,space.selectedQuery).find(item=>item.key===active)?.href??`/${locale}/tableau-de-bord${space.selectedQuery}`;
  return <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active={active}>
-  <main className="client-page"><ProviderReadState locale={locale} state={state} retryHref={retryHref} reason={reason}/></main>
+  <main className="client-page"><ProviderReadState locale={locale} organizations={space.organizations} state={state} retryHref={retryHref} reason={reason}/></main>
  </ProviderAppShell>;
 }
 

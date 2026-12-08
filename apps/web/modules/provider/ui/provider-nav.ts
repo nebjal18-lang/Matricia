@@ -103,7 +103,7 @@ const labels = {
     home: "Accueil",
     opportunities: "Demandes & devis",
     missions: "Missions",
-    billing: "Argent",
+    billing: "Facturation",
     messages: "Messages",
     company: "Mon entreprise",
     tabs: {
@@ -131,7 +131,7 @@ const labels = {
     home: "الرئيسية",
     opportunities: "الطلبات والعروض",
     missions: "المهام",
-    billing: "المال",
+    billing: "الفوترة",
     messages: "الرسائل",
     company: "مؤسستي",
     tabs: {
