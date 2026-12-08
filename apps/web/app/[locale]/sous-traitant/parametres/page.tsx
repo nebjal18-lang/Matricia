@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderSettingsBoard } from "@/modules/provider/screens/spaces/settings-board";
@@ -33,16 +32,15 @@ export default async function ProviderSettingsPage({
     );
   }
   const organizationId = space.selectedOrganizationId ?? undefined;
-  const [dash, notif] = await Promise.all([loadProviderDashboard(organizationId), loadNotificationCenter(locale, organizationId)]);
-  if (dash.status === "error" && dash.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/parametres` }));
+  const notif = await loadNotificationCenter(locale, organizationId);
+  if (notif.status === "error" && notif.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/parametres` }));
   if (notif.status === "error" && notif.reason === "FORBIDDEN") {
     return <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead}>
       <ProviderReadState locale={locale} state="forbidden" retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} reason={notif.reason} />
     </ProviderAppShell>;
   }
-  const capacityLoaded = dash.status === "success";
   const notificationsLoaded = notif.status === "success";
-  if (!capacityLoaded && !notificationsLoaded) {
+  if (!notificationsLoaded) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead} kicker={locale === "ar" ? "فضاء المقاول من الباطن" : "Espace sous-traitant"}>
         <ProviderReadState
@@ -50,7 +48,7 @@ export default async function ProviderSettingsPage({
           state="unavailable"
           retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`}
           unavailableMessage={locale === "ar" ? "تعذر تحميل التفضيلات. أعيدوا المحاولة." : "Impossible de charger les préférences. Réessayez."}
-          reason={dash.status === "error" ? dash.reason : notif.status === "error" ? notif.reason : undefined}
+          reason={notif.status === "error" ? notif.reason : undefined}
         />
       </ProviderAppShell>
     );
@@ -68,9 +66,7 @@ export default async function ProviderSettingsPage({
       <ProviderSettingsBoard
         locale={locale}
         query={space.selectedQuery}
-        dashboard={capacityLoaded ? dash.dashboard : null}
         notifications={notificationsLoaded ? notif.dashboard : null}
-        capacityUnavailable={!capacityLoaded}
         notificationsUnavailable={!notificationsLoaded}
       />
     </ProviderAppShell>

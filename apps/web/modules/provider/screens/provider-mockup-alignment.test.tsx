@@ -44,7 +44,7 @@ describe("provider dashboard mockups", () => {
     // The home page is named by its menu entry; its objective sentence replaces the old tagline.
     expect(shell).not.toContain("Votre activité, en toute clarté");
     expect(shell).toContain("Objectif :");
-    expect(shell).toContain("À faire maintenant");
+    expect(shell).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(shell).toContain("Mon travail");
     expect(shell).not.toContain("Votre parcours professionnel");
     expect(shell).not.toMatch(/exemple illustratif/i);

@@ -119,7 +119,19 @@ Rappels : Matricia ne prélève jamais ; un paiement partiel ne repousse pas l�
 | 5 Bugs | Contrat compté dans les étapes ; questionnaire jamais fait avant les services | c9fd1e9a |
 | 6 Preuve | Contrôle visuel local (2026-12-07, port 5174, Supabase Docker) : 6 pages FR desktop, AR 360 px ; défauts corrigés (voir ci-dessous) ; validation utilisateur page par page à faire | suivant |
 
-Reste à faire : facture client préremplie depuis la mission, checklist détaillée par mission, documents requis par service avec motif de refus, aide par question du questionnaire, calendrier unique, explication du calcul de réputation, test E2E du cycle financier, contrôle visuel.
+Fait depuis (2026-12-08, non validé à l’écran) :
+
+- Encaissement client prérempli depuis la mission (reste à encaisser par mission, lien « Déclarer un encaissement »).
+- Documents requis pour être accepté (pièce juridique, fiscale, assurance) : état, expiration et motif de refus de Matricia.
+- Checklist par mission : déjà en place (critères, preuves exigées, décisions et motif de correction) ; tiret factice des jalons sans date retiré.
+- Calendrier unique : déjà en place (Missions › Planning : demandes, devis, jalons, documents, factures).
+- Réputation : « Comment votre réputation est calculée » (poids et mesure réels de chaque critère, comment progresser).
+- Entreprise : raison sociale, secteur et activité lus depuis l’identité juridique ; lien pour renseigner un secteur manquant.
+- Préférences : la disponibilité, les modalités et les zones ne sont plus en double ; renvoi vers « Services et disponibilité ».
+- Accueil : le cadre « À faire maintenant » n’est plus affiché quand il n’y a rien à faire (le bandeau le dit déjà).
+- Missions : à moins de 560 px, chaque ligne du tableau devient une carte ; plus de défilement horizontal à 360 px.
+
+Reste à faire : documents requis par service (seuls les trois documents d’entrée communs sont listés), aide par question du questionnaire, test E2E du cycle financier (session E2E), compteur de messages non lus côté serveur, validation à l’écran par l’utilisateur.
 
 ## Contrôle visuel du 2026-12-07
 
@@ -132,4 +144,4 @@ Compte de test local rattaché à deux sous-traitants Docker (qualifié sans act
 - Demandes et Missions : deux boutons identiques (bandeau et carte vide).
 - Titres : « Consultations », « Facturation », « Missions & livrables » ajoutés au nom du menu ; « Espace prestataire » remplacé par « Espace sous-traitant ».
 
-Restent ouverts : secteur vide dans l’identité (donnée de profil), cadre « À faire maintenant » qui répète « Rien d’urgent », tableau des missions qui défile horizontalement à 360 px, pas de compteur de messages non lus côté serveur.
+Restent ouverts : pas de compteur de messages non lus côté serveur. Corrigés le 2026-12-08 : secteur vide, cadre « À faire maintenant » répété, tableau des missions à 360 px.

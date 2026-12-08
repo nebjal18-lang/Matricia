@@ -46,6 +46,7 @@ import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
 import { getAccountSecurity } from "@/app/[locale]/securite/compte/actions";
 import { listMySessions } from "@/app/[locale]/securite/sessions/actions";
 import { loadProviderTeam } from "@/modules/provider/data/company/team";
+import { loadProviderLegalSummary } from "@/modules/provider/data/company/legal-summary";
 import { getRoleMessages } from "@/app/[locale]/organisation/roles/messages";
 
 const recordId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -480,7 +481,7 @@ export async function ProviderCompanyPage({
   const contextBoundary=providerContextBoundary(locale as Locale,space,"company",query.organizationId);
   if(contextBoundary)return contextBoundary;
   const w = workbenchCopy(locale as Locale);
-  const [security, sessions, roles] = await Promise.all([getAccountSecurity(), listMySessions(), loadProviderTeam(space.selectedOrganizationId)]);
+  const [security, sessions, roles, legal] = await Promise.all([getAccountSecurity(), listMySessions(), loadProviderTeam(space.selectedOrganizationId), loadProviderLegalSummary(space.selectedOrganizationId)]);
   const roleMessages = getRoleMessages(locale as Locale);
   const dateLabel = (value: string | null) => {
     if (!value) return "—";
@@ -493,6 +494,7 @@ export async function ProviderCompanyPage({
         locale={locale as Locale}
         query={space.selectedQuery}
         organizationName={space.organizationName}
+        legal={legal.status === "success" ? legal : null}
         userEmail={space.userEmail}
         mfaEnabled={security.status === "success" ? security.factors.some((factor) => factor.status === "verified") : null}
         sessionsUnavailable={sessions.status !== "success"}

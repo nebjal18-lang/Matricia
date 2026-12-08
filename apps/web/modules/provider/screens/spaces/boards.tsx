@@ -241,18 +241,18 @@ export function ProviderHomeBoard({
 
       {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildProviderAdvice(snapshot.advice, locale, query)} /> : null}
 
+      {/* Nothing to do: the objective banner already says so, the card would only repeat it. */}
+      {treatRows.length > 0 ? (
       <article className="client-card provider-home-treat" aria-labelledby="provider-treat-now">
         <header className="client-priority-head">
           <div>
             <h2 id="provider-treat-now"><Zap aria-hidden className="size-4" />{ar ? "ما يجب فعله الآن" : "À faire maintenant"}</h2>
             <p>{ar ? "الأكثر استعجالا أولا. زر واحد لكل إجراء." : "Le plus urgent d’abord. Un bouton par action."}</p>
           </div>
-          {treatRows.length > 0 ? <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link> : null}
+          <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link>
         </header>
         <div className="provider-treat">
-          {treatRows.length === 0 ? (
-            <p role="status">{ar ? "كل شيء محدث. ستظهر هنا طلبات العملاء الجديدة." : "Tout est à jour. Les nouvelles demandes de clients apparaîtront ici."}</p>
-          ) : treatRows.slice(0, 5).map((item) => {
+          {treatRows.slice(0, 5).map((item) => {
             const Icon = item.icon;
             return (
               <Link key={item.id} href={item.href} className="provider-treat-card">
@@ -268,6 +268,7 @@ export function ProviderHomeBoard({
           })}
         </div>
       </article>
+      ) : null}
 
       {live ? <ProviderHomeKpis locale={locale} query={query} counts={counts} /> : null}
       {live ? (
@@ -758,7 +759,7 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
           <p role="status">{ar ? "لا توجد مهمة مطابقة لهذا البحث." : "Aucune mission ne correspond à cette recherche."}</p>
         ) : (
         <div className="client-table-wrap" role="region" aria-label={ar ? "المهام" : "Missions"} tabIndex={0}>
-          <table className="client-space-table">
+          <table className="client-space-table provider-stack-table">
             <thead>
               <tr>
                 <th scope="col">{ar ? "المهمة" : "Mission"}</th>
@@ -772,9 +773,9 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
               {list.map((row) => (
                 <tr key={row.id}>
                   <th scope="row">{row.title}</th>
-                  <td>{row.next}</td>
-                  <td dir="ltr">{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
-                  <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                  <td data-label={ar ? "المرحلة القادمة" : "Prochain jalon"}>{row.next}</td>
+                  <td dir="ltr" data-label={ar ? "منجزات للتسليم" : "Livrables à remettre"}>{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
+                  <td data-label={c.stage}><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
                   <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
                 </tr>
               ))}
@@ -904,7 +905,7 @@ export function ProviderDocumentsBoard({
                     <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{document.code} · v{document.version}</Link></td>
                     <td>{getProviderStatusLabel(locale,document.kind)}</td>
                     <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn}</time> : (locale === "ar" ? "—" : "—")}</td>
-                    <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span></td>
+                    <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span>{document.status === "REJECTED" && document.rejectionReason ? <small className="provider-doc-reason">{locale === "ar" ? "سبب الرفض: " : "Motif : "}{document.rejectionReason}</small> : null}</td>
                     <td>{c.docsPrivate}</td>
                     <td>{document.scanStatus === "CLEAN" ? <a href={`/api/provider/documents/${document.id}`} className="client-ghost-link">{c.open}</a> : <span role="status">{document.scanStatus === "PENDING" ? (locale === "ar" ? "الفحص جارٍ" : "Analyse en attente") : (locale === "ar" ? "في الحجر" : "En quarantaine")}</span>} <Cta href={qualifyHref}>{c.replace}</Cta></td>
                   </tr>

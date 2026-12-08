@@ -42,7 +42,7 @@ describe("ProviderHomeBoard by stage", () => {
     }));
     expect(html).toContain('data-home-view="qualified"');
     expect(html).toContain("Bonjour, Studio Atlas");
-    expect(html).toContain("À faire maintenant");
+    expect(html).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(html).toContain("Mon travail");
     expect(html).toContain("/fr/sous-traitant/missions?organizationId=org");
     expect(html).toContain("Missions en cours");

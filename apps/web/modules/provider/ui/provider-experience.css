@@ -1650,3 +1650,22 @@
 .provider-money-list strong { overflow-wrap: anywhere; }
 .provider-money-list small { color: var(--client-muted); }
 .provider-money-list .client-text-link { display: inline-flex; margin: 0; }
+/* Documents — the three entry documents and refusal reasons. */
+.provider-entry-documents ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.provider-entry-documents li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--client-line, #e5e7eb); }
+.provider-entry-documents li > span:first-child { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 14rem; }
+.provider-entry-documents small { color: var(--client-muted); }
+.provider-entry-documents small[role="alert"], .provider-doc-reason { color: var(--client-danger, #b42318); }
+.provider-entry-documents .client-text-link { display: inline-flex; margin: 0; }
+.provider-doc-reason { display: block; margin-top: 0.25rem; font-size: 0.8rem; }
+
+/* Missions table: below 560 px each row becomes a card, so nothing scrolls sideways at 360 px. */
+@media (max-width: 560px) {
+  .provider-workspace .client-space-table.provider-stack-table { min-width: 0; width: 100%; }
+  .provider-stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .provider-stack-table, .provider-stack-table tbody, .provider-stack-table tr, .provider-stack-table th, .provider-stack-table td { display: block; }
+  .provider-stack-table tr { padding: 0.75rem 0; border-bottom: 1px solid var(--client-border, #e4e7ec); }
+  .provider-stack-table th[scope="row"], .provider-stack-table td { padding: 0.2rem 0; border: 0; text-align: start; }
+  .provider-stack-table td[data-label] { display: flex; justify-content: space-between; gap: 0.75rem; }
+  .provider-stack-table td[data-label]::before { content: attr(data-label); color: var(--client-muted); font-size: 0.85rem; }
+}

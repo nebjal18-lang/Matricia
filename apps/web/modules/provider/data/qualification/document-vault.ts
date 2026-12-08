@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EntryDocumentInput } from "./entry-documents";
 import { selectProviderMembership } from "@/modules/provider/data/spaces/organization-context";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -29,6 +30,8 @@ export type ProviderDocumentVault =
       page: number;
       hasMore: boolean;
       documents: ProviderDocument[];
+      /** Latest LEGAL, FISCAL and INSURANCE versions, whatever the current page or filter. */
+      entryDocuments: EntryDocumentInput[];
     }
   | {
       status: "error";
@@ -81,6 +84,20 @@ export async function loadProviderDocumentVault(
   if (!pageResult.success) return { status: "error", reason: "DOCUMENTS_SHAPE_INVALID" };
 
   const documents = pageResult.data.items;
+  // The three entry documents are read on their own so the checklist never depends on the page or the filter.
+  const entryResult = await client.rpc("list_provider_entry_documents_v1", { p_provider_organization_id: organizationId, p_page: 1, p_search: "", p_kinds: ["LEGAL", "FISCAL", "INSURANCE"] });
+  if (entryResult.error) return { status: "error", reason: "DOCUMENTS_QUERY_FAILED" };
+  const entryPage = z.object({ items: z.array(documentSchema).max(31) }).safeParse(entryResult.data);
+  if (!entryPage.success) return { status: "error", reason: "DOCUMENTS_SHAPE_INVALID" };
+  // A rejected version carries the reviewer's reason in metadata.review_rationale.
+  const rejectedIds = [...new Set([...documents, ...entryPage.data.items].filter((item) => item.status === "REJECTED").map((item) => item.id))];
+  const reasonsResult = rejectedIds.length > 0
+    ? await client.from("provider_document_versions").select("id,metadata").eq("provider_organization_id", organizationId).in("id", rejectedIds)
+    : { data: [], error: null };
+  if (reasonsResult.error) return { status: "error", reason: "DOCUMENTS_QUERY_FAILED" };
+  const reasons = z.array(z.object({ id: z.string(), metadata: z.record(z.string(), z.unknown()).nullable() })).safeParse(reasonsResult.data ?? []);
+  if (!reasons.success) return { status: "error", reason: "DOCUMENTS_SHAPE_INVALID" };
+  const reasonById = new Map(reasons.data.map((item) => [item.id, typeof item.metadata?.review_rationale === "string" ? item.metadata.review_rationale : null]));
   const documentPaths = documents.flatMap((item) => (item.storage_object_path ? [item.storage_object_path] : []));
   const scansResult = documentPaths.length
     ? await client.from("provider_document_scan_jobs").select("storage_object_path,scan_status").eq("provider_organization_id", organizationId).in("storage_object_path", documentPaths)
@@ -105,6 +122,8 @@ export async function loadProviderDocumentVault(
       status: item.status,
       scanStatus: item.storage_object_path ? scansByPath.get(item.storage_object_path) : undefined,
       expiresOn: item.expires_on,
+      rejectionReason: reasonById.get(item.id) ?? null,
     })),
+    entryDocuments: entryPage.data.items.map((item) => ({ id: item.id, kind: item.provider_document_families.document_kind, status: item.status, expiresOn: item.expires_on, rejectionReason: reasonById.get(item.id) ?? null })),
   };
 }
