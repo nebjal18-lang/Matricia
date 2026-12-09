@@ -9,7 +9,12 @@
   - dérogation `CREDIT_NOTE_EXCEEDS_OUTSTANDING` (migration `20261208120000`) : un FINANCE_MANAGER qui posait lui-même `matricia.recipient_correction_request` sur une connexion SQL directe pouvait émettre l'avoir d'annulation sans décision à quatre yeux. La dérogation exige désormais aussi le rôle de relecteur juridique, un demandeur et un émetteur de facture différents de l'acteur ;
   - 0429 : 2 tests négatifs comportementaux (marqueur forgé, demandeur de la correction), plan 18, 18/18 ; 0137 (chemin légitime) et 0429 PASS sur clone isolé ;
   - `run-isolated-db-tests.mjs` garde la fin de stderr (1 Mio) au lieu du début ; `.claude/dev-local.mjs` arrête le serveur par `spawnSync`.
-- Restent ouverts (mineurs) : fixtures `prediagnostic_measure` et `prediagnostic_rules_governance` avec une sous-catégorie inexistante sous `session_replication_role=replica` (annulées au rollback) ; deux sources de violations de clé étrangère seulement détectées, pas corrigées (`mission_milestone_decisions_v1→mission_milestones`, `delivery_proof_scan_retry_history→delivery_proofs`) ; le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
+- Fait ensuite : fixtures `prediagnostic_measure` (9/9) et `prediagnostic_rules_governance` (20/20) créent une vraie catégorie et sous-catégorie au lieu de référencer une sous-catégorie inexistante ; `0429`, `prediagnostic_measure` et `prediagnostic_rules_governance` PASS sur clone isolé (`ISOLATED_DB_PARTIAL`, run filtré).
+- Violations FK `mission_milestone_decisions_v1→mission_milestones` et `delivery_proof_scan_retry_history→delivery_proofs` : 0 orphelin sur base locale propre après `db reset`. Elles viennent donc d'un run E2E antérieur ayant sali la base ; la source n'est pas identifiée. Reste ouvert.
+- Offres d'abonnement : l'écran de gouvernance existe (`/administration/finance/abonnements` : proposition, décision par un second administrateur). Publier les offres réelles reste une action de production à faire par deux administrateurs.
+- Journal d'audit : 3 variantes filtrées ajoutées à la matrice visuelle (`scripts/visual/route-inventory.mjs`) ; captures séparées par variante ; 4/4 rendues, axe 0 violation (FR, 1440 px).
+- Le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
+- Reste ouvert : H1 des pages sous-traitant à onglets (décision UX).
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 

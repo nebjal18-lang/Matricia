@@ -27,7 +27,13 @@ set local session_replication_role=replica;
 -- A freshly reset database holds no imported catalogue: provide the two services, only when absent.
 insert into public.catalog_libraries(id,code,slug,steward_organization_id,status,created_by)
 select 'a9430000-0000-4000-8000-000000000001','MESURE_940','mesure-940','a9410000-0000-4000-8000-000000000001','PUBLISHED','a9400000-0000-4000-8000-000000000002'
-where not exists(select 1 from public.catalog_services where code in('ACC-CLEANUP','ACC-BOOKKEEPING'));
+where not exists(select 1 from public.catalog_libraries where id='a9430000-0000-4000-8000-000000000001');
+insert into public.catalog_categories(id,library_id,code,slug,status,created_by)
+select 'a9430000-0000-4000-8000-000000000003','a9430000-0000-4000-8000-000000000001','MESURE_940_CAT','mesure-940-cat','PUBLISHED','a9400000-0000-4000-8000-000000000002'
+where not exists(select 1 from public.catalog_categories where id='a9430000-0000-4000-8000-000000000003');
+insert into public.catalog_subcategories(id,library_id,category_id,code,slug,status,created_by)
+select 'a9430000-0000-4000-8000-000000000002','a9430000-0000-4000-8000-000000000001','a9430000-0000-4000-8000-000000000003','MESURE_940_SUB','mesure-940-sub','PUBLISHED','a9400000-0000-4000-8000-000000000002'
+where not exists(select 1 from public.catalog_subcategories where id='a9430000-0000-4000-8000-000000000002');
 insert into public.catalog_services(library_id,primary_subcategory_id,code,slug,status,created_by)
 select 'a9430000-0000-4000-8000-000000000001','a9430000-0000-4000-8000-000000000002',s.code,s.slug,'PUBLISHED','a9400000-0000-4000-8000-000000000002'
 from (values('ACC-CLEANUP','mesure-940-cleanup'),('ACC-BOOKKEEPING','mesure-940-bookkeeping'))s(code,slug)

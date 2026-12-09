@@ -19,6 +19,10 @@ insert into public.organizations(id,legal_name,display_name,status,created_by)
 values('a9310000-0000-4000-8000-000000000001','Gouvernance Règles SARL','Gouvernance Règles','ACTIVE','a9300000-0000-4000-8000-000000000002');
 insert into public.catalog_libraries(id,code,slug,steward_organization_id,status,created_by)
 values('a9330000-0000-4000-8000-000000000001','RULES_930','rules-930','a9310000-0000-4000-8000-000000000001','PUBLISHED','a9300000-0000-4000-8000-000000000002');
+insert into public.catalog_categories(id,library_id,code,slug,status,created_by)
+values('a9330000-0000-4000-8000-000000000003','a9330000-0000-4000-8000-000000000001','RULES_930_CAT','rules-930-cat','PUBLISHED','a9300000-0000-4000-8000-000000000002');
+insert into public.catalog_subcategories(id,library_id,category_id,code,slug,status,created_by)
+values('a9330000-0000-4000-8000-000000000002','a9330000-0000-4000-8000-000000000001','a9330000-0000-4000-8000-000000000003','RULES_930_SUB','rules-930-sub','PUBLISHED','a9300000-0000-4000-8000-000000000002');
 insert into public.catalog_services(library_id,primary_subcategory_id,code,slug,status,created_by)
 select 'a9330000-0000-4000-8000-000000000001','a9330000-0000-4000-8000-000000000002',u.code,'rules-930-'||lower(regexp_replace(u.code,'[^A-Za-z0-9]+','-','g')),'PUBLISHED','a9300000-0000-4000-8000-000000000002'
 from unnest(private.prediagnostic_unknown_services_v1((select rules from public.prediagnostic_rule_versions where version=1)))u(code);
