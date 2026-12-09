@@ -1,3 +1,13 @@
+## 2026-12-08 — Résolution audit prod, étape 5 : accessibilité
+
+- Matrice visuelle locale avec axe WCAG 2.0/2.1 A et AA (`VISUAL_MATRIX_AXE=1`, FR + AR, 360 px, 6 espaces) : PASSED, 364 pages, 0 violation, 0 bouton sans nom, 0 lien inactif.
+- Matrice dynamique (pages à identifiant), mêmes réglages : PASSED, 208 pages, axe exécuté partout, 0 problème.
+- Non couvert : navigation clavier et lecteur d'écran à la main, largeurs 768 et 1440 px avec axe.
+- Correction annexe (étape 4) : admin › Prestataires, la ligne SQL héritée affichait `QUALIFICATION_IN_PROGRESS` ; `special-queue-normalize.ts` traduit maintenant les cellules de statut (test ajouté).
+- Catalogue : `docs/catalogue/TRADUCTIONS_AR_SERVICES_A_VALIDER_2026-12-08.csv`, 200 noms arabes proposés, statut `A_VALIDER`, à relire puis saisir dans Administration › Préparation › « Noms arabes des services ».
+- Tests : vitest 4780 réussis / 1 ignoré ; tsc 0 erreur.
+- Prochaine étape : étape 6, RLS/pgTAP et audit indépendant.
+
 ## 2026-12-08 — Résolution audit prod, étape 4 : arabe et RTL
 
 - Matrice visuelle locale AR 360 px, 6 espaces (`VISUAL_MATRIX_LOCALES=ar VISUAL_MATRIX_PROJECT=chromium-mobile-360 … --visual-route-matrix-only`) : PASSED, 182 pages rendues sur 234, 0 problème de langue (`lang`), de sens (`dir`) ou de débordement horizontal. Les 52 routes restantes demandent un identifiant (matrice dynamique, non relancée).
@@ -11,7 +21,7 @@
   - client crédits : type d'avantage et mode d'exécution traduits au lieu des codes (`MATRICIA_INTERNAL`) ;
   - admin : statuts de qualification, de documents et de clonage traduits.
 - Contrôle statique : aucune chaîne `t(locale, fr, ar)` ni `ar:` sans arabe ; aucun texte JSX français en dur.
-- Ouvert : admin › Prestataires affiche encore `QUALIFICATION_IN_PROGRESS` dans une ligne de tableau (source à identifier) ; noms de services du catalogue sans traduction arabe (données) ; données de test locales visibles (`E2E_…`).
+- Ouvert : noms de services du catalogue sans traduction arabe (données) ; données de test locales visibles (`E2E_…`).
 - Tests : vitest 4779 réussis / 1 ignoré ; tsc 0 erreur.
 - Prochaine étape : étape 5, accessibilité (matrice avec `VISUAL_MATRIX_AXE=1`).
 
