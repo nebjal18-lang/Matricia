@@ -2199,7 +2199,7 @@ button.client-cta {
 .client-orient::before {
   content: "";
   position: absolute;
-  left: 18%;
+  inset-inline-start: 18%;
   top: 28%;
   width: 3.1rem;
   height: 3.8rem;
@@ -2211,7 +2211,7 @@ button.client-cta {
 .client-orient::after {
   content: "";
   position: absolute;
-  left: 38%;
+  inset-inline-start: 38%;
   top: 42%;
   width: 28%;
   height: 2px;
@@ -2226,9 +2226,9 @@ button.client-cta {
   background: var(--mat-violet-soft);
 }
 
-.client-orient span:nth-child(1) { right: 22%; top: 18%; background: var(--mat-mint-soft); }
-.client-orient span:nth-child(2) { right: 12%; top: 46%; background: #fde8c8; }
-.client-orient span:nth-child(3) { right: 28%; top: 68%; background: var(--mat-navy-tint); }
+.client-orient span:nth-child(1) { inset-inline-end: 22%; top: 18%; background: var(--mat-mint-soft); }
+.client-orient span:nth-child(2) { inset-inline-end: 12%; top: 46%; background: #fde8c8; }
+.client-orient span:nth-child(3) { inset-inline-end: 28%; top: 68%; background: var(--mat-navy-tint); }
 
 .client-history-dot {
   width: 0.55rem;

@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { loadSafeConfiguration, resolveExpectedDatabaseUrl } from "./environment.mjs";
+import { assertForeignKeyIntegrity } from "./foreign-key-integrity.mjs";
 import { bootstrapComplianceRole, neutralizeFixture, verifyCommandEvidence, verifyFixtureNeutralized } from "./privileged-fixture-adapter.mjs";
 import { secureLocalPaths, sha256File, validateFreshManifest } from "./security.mjs";
 import { totp } from "./totp.mjs";
@@ -210,6 +211,7 @@ export async function cleanupRemote(resources, dependencies = {}) {
     disableUser: dependencies.disableUser ?? ((userId) => resources.admin.auth.admin.updateUserById(userId, { ban_duration: "876000h", app_metadata: { p05_e2e_fixture: true, p05_e2e_neutralized: true } })),
     getUser: dependencies.getUser ?? ((userId) => resources.admin.auth.admin.getUserById(userId)),
     verifyNeutralized: dependencies.verifyNeutralized ?? (() => verifyFixtureNeutralized(resources.database, resources)),
+    verifyForeignKeys: dependencies.verifyForeignKeys ?? (() => assertForeignKeyIntegrity(resources.database)),
     closeDatabase: dependencies.closeDatabase ?? (() => resources.database.end({ timeout: 2 })),
   };
   const failures = [];
@@ -247,6 +249,9 @@ export async function cleanupRemote(resources, dependencies = {}) {
       }
     }
     await attempt("database-verify", operations.verifyNeutralized);
+    // Every fixture shares this teardown: no validated foreign key may be left
+    // violated, or the local database can no longer be cloned by pg_restore.
+    await attempt("foreign-key-verify", operations.verifyForeignKeys);
   } catch (error) {
     failures.push(cleanupFailure("cleanup-orchestration", error));
   } finally {

@@ -452,7 +452,7 @@ export function SpaceDetailBoard({
           <div className="admin-dossier-next__actions">
             {next ? (
               <Cta href={next.href} tone="primary">
-                <ArrowRight className="size-4" aria-hidden />
+                <ArrowRight className="size-4 rtl-mirror" aria-hidden />
                 {next.label}
               </Cta>
             ) : (
@@ -470,7 +470,7 @@ export function SpaceDetailBoard({
         </section>
       ) : next ? (
         <p className="mb-4 client-actions">
-          <Cta href={next.href} tone="primary"><ArrowRight className="size-4" aria-hidden />{next.label}</Cta>
+          <Cta href={next.href} tone="primary"><ArrowRight className="size-4 rtl-mirror" aria-hidden />{next.label}</Cta>
         </p>
       ) : null}
       <nav className="admin-detail-tabs" aria-label={spec.title(locale)}>

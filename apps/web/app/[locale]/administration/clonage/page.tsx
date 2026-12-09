@@ -7,6 +7,7 @@ import { hasPlatformRole, loadMyPlatformAccess, mfaRequiredMessage } from "@/mod
 import { ClonePanel, type CloneChoices } from "@/modules/admin/screens/clonage/clone-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
 import { AdminStep1Gate } from "@/modules/admin/ui/admin-step1-gate";
+import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 
 const MUTATION_ROLES = new Set(["SUPER_ADMIN", "MATRICIA_ADMIN", "LIBRARY_MANAGER"]);
 
@@ -34,12 +35,12 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const canMutate = access.status === "ok" && access.requirementSatisfied && hasPlatformRole(access.roles, [...MUTATION_ROLES]);
   const serviceNames = new Map((serviceVersions.data ?? []).map((row) => [String(row.id), locale === "ar" ? String(row.name_ar) : String(row.name_fr)]));
   const choices: CloneChoices = {
-    questionnaires: (questionnaireVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${locale === "ar" ? row.title_ar : row.title_fr} · v${row.version} · ${row.status}`, scope: String(row.library_id) })),
-    releases: (releases.data ?? []).map((row) => ({ value: String(row.id), label: `${row.release_key} · ${row.status}`, scope: String(row.library_id) })),
+    questionnaires: (questionnaireVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${locale === "ar" ? row.title_ar : row.title_fr} · v${row.version} · ${localizeStatus(String(row.status), locale)}`, scope: String(row.library_id) })),
+    releases: (releases.data ?? []).map((row) => ({ value: String(row.id), label: `${row.release_key} · ${localizeStatus(String(row.status), locale)}`, scope: String(row.library_id) })),
     contracts: (contractVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${ar ? "عقد" : "Contrat"} ${String(row.contract_id).slice(0, 8)} · v${row.version}` })),
     clauseSets: (clauseVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${ar ? "مجموعة بنود" : "Jeu de clauses"} · v${row.version}` })),
     checklists: (checklistTemplates.data ?? []).map((row) => ({ value: String(row.id), label: `${serviceNames.get(String(row.service_version_id)) ?? (ar ? "خدمة" : "Service")} · ${ar ? "قائمة" : "checklist"} v${row.version}` })),
-    services: (serviceVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${locale === "ar" ? row.name_ar : row.name_fr} · v${row.version} · ${row.status}` })),
+    services: (serviceVersions.data ?? []).map((row) => ({ value: String(row.id), label: `${locale === "ar" ? row.name_ar : row.name_fr} · v${row.version} · ${localizeStatus(String(row.status), locale)}` })),
     organizations: (organizations.data ?? []).map((row) => ({ value: String(row.id), label: String(row.display_name) })),
   };
   return (

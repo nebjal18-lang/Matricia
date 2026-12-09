@@ -1006,7 +1006,7 @@ export function PerformanceBoard({ locale, query, mandateName, view, board }: Sp
               <li key={item.id}><span className="franchise-dot" data-tone="peach" /><strong>{item.title}</strong><Cta href={item.href} soft>{c.open}</Cta></li>
             ))}
           </ul>
-          <p className="client-access-note">{alertsUnavailable?(locale==="ar"?"لا يمكن تأكيد عدم وجود تنبيهات.":"L’absence d’alertes ne peut pas être confirmée."):c.noOut}</p>
+          {alertsUnavailable ? <p className="client-access-note">{locale==="ar"?"لا يمكن تأكيد عدم وجود تنبيهات.":"L’absence d’alertes ne peut pas être confirmée."}</p> : null}
         </article>
       </section>
       <section className="franchise-workbench franchise-perf-bottom">

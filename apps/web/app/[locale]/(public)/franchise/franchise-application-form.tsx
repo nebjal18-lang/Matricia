@@ -89,7 +89,7 @@ export function FranchiseApplicationForm({ locale }: { locale: Locale }) {
           </label>
           <label className="block font-medium">
             {messages.email} *
-            <input name="replyEmail" type="email" required autoComplete="email" placeholder="votre@email.ma" className="mt-2 w-full" />
+            <input name="replyEmail" type="email" required autoComplete="email" placeholder={locale === "ar" ? "name@example.ma" : "votre@email.ma"} className="mt-2 w-full" />
           </label>
           <label className="block font-medium">
             {messages.city} *

@@ -30,7 +30,7 @@ select is((select count(*)::int from actors a, lateral (
 
 select is((select count(*)::int from pg_policy where pg_get_expr(polqual,polrelid) like '%can_read_catalog_release(%' or pg_get_expr(polqual,polrelid) ~ 'has_catalog_library_scope\((library_)?id\)'),0,'no catalogue read policy evaluates the per-row predicates any more');
 select is((select count(*)::int from pg_policy where pg_get_expr(polqual,polrelid) ~ '^private\.franchise_access\([a-z_]+\)$'),0,'no plain franchise read policy evaluates franchise_access per row');
-select is((select count(*)::int from pg_policy where pg_get_expr(polqual,polrelid) like '%accessible_franchise_ids_v1%'),18,'eighteen franchise read policies use the set');
+select is((select count(*)::int from pg_policy where pg_get_expr(polqual,polrelid) like '%accessible_franchise_ids_v1%'),19,'nineteen franchise read policies use the set, including wizard drafts');
 select ok(not has_function_privilege('anon','private.readable_catalog_release_ids_v1(uuid)','EXECUTE') and not has_function_privilege('anon','private.accessible_franchise_ids_v1(uuid)','EXECUTE'),'anonymous callers cannot execute the helpers');
 select ok(exists(select 1 from pg_indexes where indexname='catalog_release_items_library_version_idx') and exists(select 1 from pg_indexes where indexname='catalog_release_items_library_object_idx'),'release item lookups are indexed');
 

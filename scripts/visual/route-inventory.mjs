@@ -18,6 +18,10 @@ function collect(directory) {
  */
 const workspaceRoutes = [
   { route: "tableau-de-bord", space: "provider", dynamic: false, query: { workspace: "provider" }, file: "apps/web/app/[locale]/tableau-de-bord/page.tsx" },
+  // Filtered views of the read-only audit journal: a filter hit, a second filter, and the empty state.
+  { route: "administration/audit", space: "admin", dynamic: false, query: { action: "PROVIDER_CREDIT_NOTE_ISSUED" }, file: "apps/web/app/[locale]/administration/audit/page.tsx" },
+  { route: "administration/audit", space: "admin", dynamic: false, query: { resource: "provider_invoice_recipient_correction_requests" }, file: "apps/web/app/[locale]/administration/audit/page.tsx" },
+  { route: "administration/audit", space: "admin", dynamic: false, query: { action: "NO_SUCH_ACTION_FOR_EMPTY_STATE" }, file: "apps/web/app/[locale]/administration/audit/page.tsx" },
 ];
 
 export function visualRouteInventory() {
