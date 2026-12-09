@@ -62,6 +62,13 @@ export function localizeStatus(status: string, locale: Locale) {
   if (key === "MEDIUM" || key === "MODERATE") return ar ? "متوسط" : "Modérée";
   if (key === "LOW") return ar ? "منخفض" : "Faible";
   if (key === "VERIFIED" || key === "VALID" || key === "CLEAN") return ar ? "متحقق" : "Vérifié";
+  if (key === "QUALIFICATION_IN_PROGRESS") return ar ? "التأهيلات قيد التقدم" : "Qualifications en cours";
+  if (key === "PARTIALLY_QUALIFIED") return ar ? "مؤهل جزئياً" : "Partiellement qualifié";
+  if (key === "QUALIFIED") return ar ? "مؤهل" : "Qualifié";
+  if (key === "DISABLED") return ar ? "معطّل" : "Désactivé";
+  if (key === "LOCAL_TEST") return ar ? "اختبار محلي" : "Test local";
+  if (key === "FRANCHISE_REVIEW") return ar ? "مراجعة الامتياز" : "Revue franchise";
+  if (key === "CENTRAL_REVIEW") return ar ? "مراجعة مركزية" : "Revue centrale";
   if (key === "EXPIRED") return ar ? "منتهٍ" : "Expiré";
   if (key === "EXPIRING") return ar ? "ينتهي قريباً" : "Expire bientôt";
   if (key === "QUARANTINED") return ar ? "محجور" : "Quarantaine";

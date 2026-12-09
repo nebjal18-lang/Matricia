@@ -82,7 +82,7 @@ export default async function AdminFinanceOffersPage({
     >
       <AdminStep11Gate locale={locale} query={orgQuery} current="finance" />
       <p className="admin-finance-links mb-2">
-        <Link href={`/${locale}/administration/finance${orgQuery}`}>{ar ? "← المالية" : "← Finance"}</Link>
+        <Link href={`/${locale}/administration/finance${orgQuery}`}>{ar ? "→ المالية" : "← Finance"}</Link>
         <Link href={`/${locale}/administration/finance/credits${orgQuery}`}>{ar ? "حزم الأرصدة" : "Packs de crédits"}</Link>
       </p>
 

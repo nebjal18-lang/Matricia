@@ -1,3 +1,20 @@
+## 2026-12-08 — Résolution audit prod, étape 4 : arabe et RTL
+
+- Matrice visuelle locale AR 360 px, 6 espaces (`VISUAL_MATRIX_LOCALES=ar VISUAL_MATRIX_PROJECT=chromium-mobile-360 … --visual-route-matrix-only`) : PASSED, 182 pages rendues sur 234, 0 problème de langue (`lang`), de sens (`dir`) ou de débordement horizontal. Les 52 routes restantes demandent un identifiant (matrice dynamique, non relancée).
+- Relance client + admin après corrections : PASSED, 91/118 rendues, 0 problème.
+- Corrections :
+  - CSS : positions physiques remplacées par des propriétés logiques (illustration client, boussole franchise) ;
+  - règle globale : e-mail, téléphone et URL restent LTR dans les pages RTL ;
+  - classe globale `rtl-mirror` pour les flèches d'icônes (file admin) ;
+  - sens des flèches texte en arabe (retour Finance, chemins de services démo) ;
+  - placeholders e-mail arabes (contact, candidature franchise) ;
+  - client crédits : type d'avantage et mode d'exécution traduits au lieu des codes (`MATRICIA_INTERNAL`) ;
+  - admin : statuts de qualification, de documents et de clonage traduits.
+- Contrôle statique : aucune chaîne `t(locale, fr, ar)` ni `ar:` sans arabe ; aucun texte JSX français en dur.
+- Ouvert : admin › Prestataires affiche encore `QUALIFICATION_IN_PROGRESS` dans une ligne de tableau (source à identifier) ; noms de services du catalogue sans traduction arabe (données) ; données de test locales visibles (`E2E_…`).
+- Tests : vitest 4779 réussis / 1 ignoré ; tsc 0 erreur.
+- Prochaine étape : étape 5, accessibilité (matrice avec `VISUAL_MATRIX_AXE=1`).
+
 ## 2026-12-08 — Résolution audit prod, étape 2 : E2E authentifiés 4 rôles
 
 - Smoke authentifié local (`scripts/run-local-spaces-e2e.mjs --authenticated-route-smoke-only`, Node 22, Supabase Docker local) : 16/16 verts (client, sous-traitant, franchise, admin ; FR et AR ; 360 px et 1280 px).

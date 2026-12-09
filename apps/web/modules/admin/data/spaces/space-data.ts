@@ -442,7 +442,7 @@ function documentRow(locale: Locale, query: string, item: AdminProviderDocument)
     id: item.id,
     href: spaceHref(locale, "documents", query, item.id),
     title: `${kind} · ${item.code}`,
-    cells: [item.code, name, kind, "—", "—", `v${item.version}`, "—", "—", presentDateOnly(item.expiresOn, locale), item.status],
+    cells: [item.code, name, kind, "—", "—", `v${item.version}`, "—", "—", presentDateOnly(item.expiresOn, locale), localizeStatus(item.status, locale)],
     status: item.status,
     tone: statusTone(item.status),
     organizationId: item.providerOrganizationId,
