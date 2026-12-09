@@ -1,6 +1,11 @@
-// Local dev server bound to the Docker Supabase only. Never reads or prints .env.local.
-// Process environment overrides .env files, so the production project cannot be reached.
-import { execFileSync, spawn } from 'node:child_process';
+// Local dev server bound to the Docker Supabase only.
+// Next loads the root .env files (apps/web/next.config.ts) but never overrides a key already
+// present in process.env, even an empty one. This launcher therefore lists the key NAMES of
+// those files (values are never read into a variable, logged or printed) and passes every one
+// of them as '' unless it is set explicitly below. Production URLs, tokens, payment, email,
+// AI and encryption secrets cannot reach the dev process.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -19,8 +24,7 @@ const publishableKey = status.PUBLISHABLE_KEY || status.ANON_KEY;
 const serviceRoleKey = status.SERVICE_ROLE_KEY;
 if (!publishableKey || !serviceRoleKey) throw new Error('DEV_LOCAL_KEYS_MISSING');
 
-const env = {
-  ...process.env,
+const explicit = {
   APP_ENV: 'development',
   MATRICIA_DEMO_ACCESS_ENABLED: 'true',
   NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
@@ -42,9 +46,38 @@ const env = {
   MARKETING_PUBLISH_MODE: 'sandbox',
   MARKETING_LIVE_PUBLISHING_ENABLED: 'false',
 };
-for (const [key, value] of Object.entries(env)) {
-  if (typeof value === 'string' && /supabase\.co|pooler\.supabase\.com/i.test(value) && /SUPABASE|DATABASE|DIRECT_URL|POOLER/.test(key)) throw new Error(`DEV_LOCAL_REMOTE_VALUE_REMAINS:${key}`);
+
+// Same files and order as @next/env in development; only key names are kept.
+const envFiles = ['.env.development.local', '.env.local', '.env.development', '.env'].map((name) => resolve(root, name));
+const fileKeys = new Set();
+for (const file of envFiles) {
+  if (!existsSync(file)) continue;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const key = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/)?.[1];
+    if (key) fileKeys.add(key);
+  }
 }
-console.log('dev-local: Supabase', supabaseUrl);
-const child = spawn('npm', ['--prefix', 'apps/web', 'run', 'dev'], { cwd: root, env, stdio: 'inherit', shell: true, windowsHide: true });
+
+const env = { ...process.env };
+for (const key of fileKeys) env[key] = '';
+// A parent shell may also export live values: blank the sensitive families it could carry.
+for (const key of Object.keys(env)) {
+  if (/^(SUPABASE_|NEXT_PUBLIC_SUPABASE_|DATABASE_URL|DIRECT_URL|POSTGRES|PG(HOST|PASSWORD|USER|DATABASE)|PAYPAL_|CMI_|RESEND_|OPENAI_|ANTHROPIC_|CRON_SECRET|INTERNAL_WEBHOOK_SECRET|APP_ENCRYPTION_KEY|EMAIL_PROVIDER|MARKETING_)/.test(key)) env[key] = '';
+}
+Object.assign(env, explicit);
+
+for (const [key, value] of Object.entries(env)) {
+  if (typeof value === 'string' && /supabase\.co|pooler\.supabase\.com/i.test(value)) throw new Error(`DEV_LOCAL_REMOTE_VALUE_REMAINS:${key}`);
+}
+
+console.log('dev-local: Supabase', supabaseUrl, '| env file keys neutralized:', fileKeys.size);
+const child = spawn('npm', ['--prefix', 'apps/web', 'run', 'dev', '--', '--hostname', 'localhost'], { cwd: root, env, stdio: 'inherit', shell: true, windowsHide: true });
+
+function stop(signal) {
+  if (child.exitCode !== null) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+  else child.kill(signal);
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop(signal));
+process.on('exit', () => stop('SIGTERM'));
 child.on('exit', (code) => process.exit(code ?? 1));

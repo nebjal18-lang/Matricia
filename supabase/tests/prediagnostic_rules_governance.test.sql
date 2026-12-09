@@ -12,6 +12,17 @@ insert into public.platform_user_roles(user_id,role_code)values
 ('a9300000-0000-4000-8000-000000000001','LIBRARY_MANAGER'),
 ('a9300000-0000-4000-8000-000000000002','MATRICIA_ADMIN'),
 ('a9300000-0000-4000-8000-000000000003','READ_ONLY_AUDITOR');
+-- A freshly reset database holds no imported catalogue: provide only the services that the
+-- published version 1 names and that are absent, so proposals pass the unknown-service guard.
+set local session_replication_role=replica;
+insert into public.organizations(id,legal_name,display_name,status,created_by)
+values('a9310000-0000-4000-8000-000000000001','Gouvernance Règles SARL','Gouvernance Règles','ACTIVE','a9300000-0000-4000-8000-000000000002');
+insert into public.catalog_libraries(id,code,slug,steward_organization_id,status,created_by)
+values('a9330000-0000-4000-8000-000000000001','RULES_930','rules-930','a9310000-0000-4000-8000-000000000001','PUBLISHED','a9300000-0000-4000-8000-000000000002');
+insert into public.catalog_services(library_id,primary_subcategory_id,code,slug,status,created_by)
+select 'a9330000-0000-4000-8000-000000000001','a9330000-0000-4000-8000-000000000002',u.code,'rules-930-'||lower(regexp_replace(u.code,'[^A-Za-z0-9]+','-','g')),'PUBLISHED','a9300000-0000-4000-8000-000000000002'
+from unnest(private.prediagnostic_unknown_services_v1((select rules from public.prediagnostic_rule_versions where version=1)))u(code);
+set local session_replication_role=origin;
 
 create function pg_temp.act(p_user uuid,p_aal text default 'aal2') returns void language sql as $$
  select set_config('request.jwt.claim.sub',p_user::text,true),

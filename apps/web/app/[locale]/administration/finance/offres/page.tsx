@@ -152,13 +152,7 @@ export default async function AdminFinanceOffersPage({
                   : `${demoSummary.territories} régions · ${demoSummary.totalOffers} offres de gros. Dossiers franchisés/ST dans leurs espaces.`}
               </p>
             </details>
-          ) : (
-            <p role="status" className="text-sm text-muted-foreground">
-              {ar
-                ? "وضع العرض غير مفعّل — فعّلوا MATRICIA_DEMO_ACCESS_ENABLED مع APP_ENV=development."
-                : "Mode démo inactif — activez MATRICIA_DEMO_ACCESS_ENABLED avec APP_ENV=development."}
-            </p>
-          )}
+          ) : null}
         </section>
       </section>
 

@@ -24,6 +24,15 @@ select ('a9420000-0000-4000-8000-00000000000'||n)::uuid, ('a9410000-0000-4000-80
 from generate_series(1,3) n;
 
 set local session_replication_role=replica;
+-- A freshly reset database holds no imported catalogue: provide the two services, only when absent.
+insert into public.catalog_libraries(id,code,slug,steward_organization_id,status,created_by)
+select 'a9430000-0000-4000-8000-000000000001','MESURE_940','mesure-940','a9410000-0000-4000-8000-000000000001','PUBLISHED','a9400000-0000-4000-8000-000000000002'
+where not exists(select 1 from public.catalog_services where code in('ACC-CLEANUP','ACC-BOOKKEEPING'));
+insert into public.catalog_services(library_id,primary_subcategory_id,code,slug,status,created_by)
+select 'a9430000-0000-4000-8000-000000000001','a9430000-0000-4000-8000-000000000002',s.code,s.slug,'PUBLISHED','a9400000-0000-4000-8000-000000000002'
+from (values('ACC-CLEANUP','mesure-940-cleanup'),('ACC-BOOKKEEPING','mesure-940-bookkeeping'))s(code,slug)
+where exists(select 1 from public.catalog_libraries where id='a9430000-0000-4000-8000-000000000001')
+  and not exists(select 1 from public.catalog_services existing where existing.code=s.code);
 insert into public.service_requests(client_organization_id,library_id,service_id,created_by,created_at)
 select 'a9410000-0000-4000-8000-000000000001'::uuid, s.library_id, s.id, 'a9400000-0000-4000-8000-000000000002'::uuid, now()-interval '5 days' from public.catalog_services s where s.code='ACC-CLEANUP'
 union all
