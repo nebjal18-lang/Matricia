@@ -25,6 +25,8 @@ Légende des responsables : **Associés** (Jalil-NEOXA, Mme Asma), **Finance**, 
 
 Sans ces décisions, les phases 2, 3 et 8 ne peuvent pas aboutir. Elles ne demandent aucun code.
 
+**Mise à jour du 2026-12-12 :** le fondateur a délégué ces choix. Les valeurs retenues sont dans `docs/decisions/DECISIONS_LANCEMENT_MAROC_2026-12-12.md`. Restent **à fournir ou à valider par vous** : D-04 (identité légale), D-05 (RIB), la validation de Mme Asma (D-01), les montants de droits d'entrée, les avis juridique et fiscal, et les comptes externes. La colonne « Décision » ci-dessous garde le libellé d'origine ; la valeur retenue est dans le registre.
+
 | Réf. | Décision | Responsable | Débloque |
 |---|---|---|---|
 | D-01 | Valider par écrit la règle de commission V2 ou la remplacer par un barème par bibliothèque (proposition dans l'analyse stratégique §5) ; mettre à jour Gold Master et `AGENTS.md` (DR-006, constat N3) | Associés | Phase 2, recrutement franchise |
