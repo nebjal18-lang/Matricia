@@ -9,12 +9,13 @@ export const singleAdminBootstrapSchema = z.object({
   bootstrap: z.object({ id: z.string().uuid(), enabled_at: z.string(), expires_at: z.string(), reason: z.string(), mine: z.boolean() }).nullable(),
 });
 export type SingleAdminBootstrap = z.infer<typeof singleAdminBootstrapSchema>;
-export type SingleAdminBootstrapFailure = "FORBIDDEN" | "VALIDATION" | "SECOND_ADMIN" | "ALREADY_ACTIVE" | "NOT_ACTIVE" | "STALE" | "UNAVAILABLE";
+export type SingleAdminBootstrapFailure = "FORBIDDEN" | "VALIDATION" | "SECOND_ADMIN" | "ALREADY_ACTIVE" | "CAP_REACHED" | "NOT_ACTIVE" | "STALE" | "UNAVAILABLE";
 
 export function singleAdminBootstrapFailure(error: { code?: string; message?: string } | null | undefined): SingleAdminBootstrapFailure {
   const message = error?.message ?? "";
   if (message.includes("SINGLE_ADMIN_BOOTSTRAP_SECOND_ADMIN_EXISTS")) return "SECOND_ADMIN";
   if (message.includes("SINGLE_ADMIN_BOOTSTRAP_ALREADY_ACTIVE")) return "ALREADY_ACTIVE";
+  if (message.includes("SINGLE_ADMIN_BOOTSTRAP_CAP_REACHED")) return "CAP_REACHED";
   if (message.includes("SINGLE_ADMIN_BOOTSTRAP_NOT_ACTIVE")) return "NOT_ACTIVE";
   if (message.includes("SINGLE_ADMIN_BOOTSTRAP_INVALID") || error?.code === "22023") return "VALIDATION";
   if (error?.code === "42501") return "FORBIDDEN";
