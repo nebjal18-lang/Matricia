@@ -2,7 +2,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const fr = {
   brandLabel: "Matricia — accueil",
-  tagline: "Des bonnes rencontres pour de vrais progrès",
+  tagline: "De bonnes rencontres pour de vrais progrès",
   navigationLabel: "Navigation publique",
   menu: "Menu",
   home: "Accueil",
