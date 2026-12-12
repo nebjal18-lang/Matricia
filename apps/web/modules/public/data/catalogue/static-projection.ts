@@ -1,4 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { isPublicLibraryOpen } from "./launch-libraries";
 
 const libraries = [
   { code: "IT", nameFr: "Informatique, cybersécurité et data", nameAr: "تكنولوجيا المعلومات والأمن السيبراني والبيانات", serviceCount: 20 },
@@ -15,9 +16,11 @@ const libraries = [
 
 export const PUBLIC_CATALOGUE_TOTALS = Object.freeze({ libraryCount: 10, serviceCount: 200 });
 
-export function getStaticPublicCatalogue(locale: Locale) {
+export function getStaticPublicCatalogue(locale: Locale, env: Record<string, string | undefined> = process.env) {
+  const open = libraries.filter(library => isPublicLibraryOpen(library.code, env));
   return {
-    ...PUBLIC_CATALOGUE_TOTALS,
-    libraries: libraries.map(library => ({ code: library.code, name: locale === "ar" ? library.nameAr : library.nameFr, serviceCount: library.serviceCount })),
+    libraryCount: open.length,
+    serviceCount: open.reduce((total, library) => total + library.serviceCount, 0),
+    libraries: open.map(library => ({ code: library.code, name: locale === "ar" ? library.nameAr : library.nameFr, serviceCount: library.serviceCount })),
   };
 }
