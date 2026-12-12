@@ -198,3 +198,40 @@ Objectif : montrer moins, mais que tout fonctionne. Rien n'est supprimé du code
 - Toute action en production (migrations, données, comptes, variables d'environnement).
 - Les décisions de la phase 0.
 - Les comptes externes : CMI, PayPal, Resend, prestataire de signature, WhatsApp Business, DGI.
+
+---
+## État d'avancement (fin de session du 2026-12-12)
+
+Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité** ; **Utilisateur** = action qui ne peut pas venir du code. Aucune migration n'a été exécutée : Docker était indisponible dans la session, donc aucun test SQL ni pgTAP n'a tourné.
+
+| Réf. | État | Détail |
+|---|---|---|
+| 1.1 | Non traité | État de la CI non vérifié. |
+| 1.2 | Utilisateur | Protection de branche GitHub. |
+| 1.3 | **Fait** | La session Administrateur sans mot de passe est fermée en production (bouton masqué, action serveur refusée). Les autres profils démo restent derrière les deux variables, vides en production. |
+| 1.4 | Décidé : non appliqué | Les deux fonctions sont déjà protégées : environnement DEVELOPMENT ou STAGING seulement (le test 0405 prouve le refus en PRODUCTION), rôle administrateur et AAL2. Le test 0412 exige explicitement le droit `authenticated` sur `reset_demo_box_network_v1`. Le retirer demande une migration et la modification de ce test, à faire avec Docker. |
+| 1.5 | Non traité | L'inventaire des 808 fonctions demande la base. |
+| 1.6 | Décidé : non appliqué | Les nonces imposent le rendu dynamique de toutes les pages publiques (fin du statique, TTFB plus long sur mobile). La surface est déjà réduite : 3 usages de `dangerouslySetInnerHTML`, contenu statique ou échappé. À mesurer en phase 7. |
+| 1.7 | **Fait** (SQL non exécuté) | Existant : 1 à 30 jours par activation, AAL2, motif, arrêt dès qu'un second gouverneur existe, audit et événement outbox. Ajouté : plafond absolu de 90 jours depuis la première activation (migration `20261212100000`, pgTAP `0432`, message FR/AR). Reste : notification aux deux associés. La migration a été vérifiée par un analyseur PostgreSQL (syntaxe) mais pas exécutée. |
+| 1.8, 1.10 | Non traité | |
+| 1.9 | Utilisateur | Lecture seule en production. |
+| 2.1 | Partiel | Procédure de saisie écrite (`docs/operations/SAISIE_ADMIN_LANCEMENT_2026-12-12.md`). Écran de configuration du RIB non vérifié. |
+| 2.2 | Non traité | `record_provider_commission_receipt` est réservée au service et exige `p_confirmation_verified`. Son appelant doit venir d'une source vérifiée (retour CMI ou rapprochement bancaire). À concevoir avec la preuve ; les écrans de paiement et de rapprochement existants sont à analyser d'abord. |
+| 2.3, 2.4, 2.6, 2.7, 2.8 | Non traité | SQL financier : à écrire avec Docker et pgTAP, pas à l'aveugle. |
+| 2.5 | Partiel | L'effet existe déjà : une facture en retard bloque l'appariement (raison calculée `OVERDUE_INVOICE`). Reste le statut `FINANCIAL_RESTRICTED` automatique. |
+| 2.9 | Utilisateur | Comptes CMI et PayPal. |
+| 3.1 | Utilisateur | Identité légale à saisir (guide fourni). |
+| 3.2 | Partiel | La page affiche les offres publiées ; il faut les saisir et les approuver (guide fourni). Niveau gratuit : voir 6.3. |
+| 3.3 | Décidé : non appliqué | « Entreprises » et « Professionnels » sont déjà les deux portes. La franchise reste dans la navigation : un test d'alignement impose la maquette 00 (Design Authority Version A). |
+| 3.4 | Partiel | `/services` ne montre que les domaines ouverts. La page `/catalogue` n'a pas été revue. |
+| 3.5 | Partiel | Police `Segoe Script` retirée. Reste : gabarit visuel unique et assistant d'inscription fournisseur. |
+| 3.6 | **Fait** (titres d'onglet non traités) | 404 racine et erreur globale en FR et AR, testées. |
+| 3.7 | **Fait** | Contact lu dans la configuration d'entreprise approuvée (e-mail, téléphone, adresse, WhatsApp), faute corrigée, « V4.1 » retiré des libellés administrateur. |
+| 3.8 | Partiel | Plus de « 200 services » ni « 10 bibliothèques » dans les textes publics. La promesse en une phrase reste à valider par les associés. |
+| 4.1, 4.3, 4.4, 4.5, 4.6 | Non traité | SQL ou flux complets à tester. |
+| 4.2 | **Fait** (levée automatique non faite) | Écran de décision de restriction dans la carte société : imposer ou lever, motif, preuves, version de règle, FR et AR, testé. |
+| 5.1 à 5.7 | Non traité | Dépendent de textes officiels, de juristes ou de comptes externes. |
+| 6.1 | Partiel | Le public ne voit que ACC, COM et IT (variable `MATRICIA_PUBLIC_LIBRARIES`, ALL pour tout ouvrir). Pas de filtre dans l'espace connecté ; complétude FR et AR des 3 bibliothèques non vérifiée. |
+| 6.2, 6.3, 6.4 | Non traité | |
+
+Prochaine étape recommandée : rétablir Docker, exécuter pgTAP (dont le nouveau `0432`), puis traiter 2.2 à 2.8 en SQL testé.

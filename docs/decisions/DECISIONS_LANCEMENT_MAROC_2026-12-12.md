@@ -99,7 +99,7 @@ Pourquoi : la règle V2 à 20 % dépasse les références du marché (Malt : 10 
 |---|---|
 | Mode administrateur unique (D-10) | **Conservé pour le pilote, mais borné** : durée de 30 jours, renouvelable seulement par décision journalisée et notifiée aux deux associés. Désactivation obligatoire à l'arrivée d'un second gouverneur ou au jour 90. Cela suit la décision antérieure de ne pas toucher au mode tel quel (D1 de l'audit), tout en fermant le renouvellement sans fin (constat N4). |
 | Données démo en production (D-11) | Masquées par défaut (déjà fait pour l'admin). **Purge avant l'ouverture publique**, exécutée par l'utilisateur après sauvegarde. Aucune purge ne se fait sans sa confirmation. |
-| Accès démo en production | Désactivés (constat S1) : aucune variable d'environnement ne doit pouvoir les réactiver. |
+| Accès démo en production | La session Administrateur sans mot de passe est **fermée en production** : aucune variable d'environnement ne peut l'ouvrir (code et tests, constat S1). Les autres profils démo restent soumis aux deux variables `MATRICIA_DEMO_ACCESS_ENABLED` et `MATRICIA_DEMO_PRODUCTION_ACCESS_ENABLED`, qui doivent rester vides en production. Pour une démonstration Administrateur, utiliser un environnement de préproduction (`APP_ENV=staging`). |
 | Prestataires de paiement et d'e-mail | CMI et Resend sont les voies de lancement ; les preuves en sandbox sont exigées avant la production. |
 
 ## 7. Juridique et conformité
