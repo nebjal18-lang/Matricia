@@ -1,0 +1,198 @@
+# Plan de correction globale — technique et commercial
+
+Date : 2026-12-12. Statut : **proposé**, non démarré.
+
+Ce plan regroupe tout ce qui empêche Matricia de fonctionner et de se vendre au Maroc. Il s'appuie sur :
+- `docs/audits/AUDIT_MISE_EN_PRODUCTION_2026-12-08.md` (constats N, G, S, B, U, D, A) ;
+- `docs/DECISIONS_REQUIRED.md` (DR-001 à DR-009) ;
+- `docs/strategie/ANALYSE_STRATEGIQUE_COMMERCIALE_MAROC_2026-12-12.md` ;
+- la revue de la facturation sous-traitant (Gold Master §20.7).
+
+Il **ne remplace pas** `docs/plans/PLAN_RESOLUTION_AUDIT_PROD_2026-12-08.md` (branche `feat/ux-all-pages-audit`), qui couvre l'audit écran par écran. Les lots UX ci-dessous y renvoient.
+
+Règles qui s'appliquent à toutes les phases (`AGENTS.md`) :
+- aucune écriture en production par un agent ; les migrations à appliquer en prod sont fournies à l'utilisateur ;
+- aucun secret dans Git, les logs ou les rapports ;
+- montants en unités mineures, taux et règles fiscales versionnés en administration, jamais en dur ;
+- une branche ou un worktree par domaine, un seul propriétaire en écriture par fichier ;
+- CI verte obligatoire avant toute fusion.
+
+Légende des responsables : **Associés** (Jalil-NEOXA, Mme Asma), **Finance**, **Juridique**, **Dev** (agents ou développeurs), **Utilisateur prod** (seule personne autorisée à agir en production).
+
+---
+
+## Phase 0 — Décisions des associés (bloquante)
+
+Sans ces décisions, les phases 2, 3 et 8 ne peuvent pas aboutir. Elles ne demandent aucun code.
+
+| Réf. | Décision | Responsable | Débloque |
+|---|---|---|---|
+| D-01 | Valider par écrit la règle de commission V2 ou la remplacer par un barème par bibliothèque (proposition dans l'analyse stratégique §5) ; mettre à jour Gold Master et `AGENTS.md` (DR-006, constat N3) | Associés | Phase 2, recrutement franchise |
+| D-02 | Accès client : garder l'abonnement obligatoire après 30 jours, ou passer à un niveau gratuit permanent plus trois plans payants | Associés | Phase 3, Phase 6 |
+| D-03 | Prix publiables des plans (DR-002) | Associés, Finance | Phase 3 |
+| D-04 | Identité légale réelle de l'éditeur (raison sociale, RC, ICE, IF, adresse, capital, directeur de publication) | Associés, Juridique | Phase 3 (constat N5) |
+| D-05 | RIB de Matricia par devise et format de la référence de virement | Finance | Phase 2 (G1) |
+| D-06 | Retenue à la source sur les commissions facturées aux sous-traitants : applicable ou non, taux, justificatif | Finance, fiscaliste | Phase 2 |
+| D-07 | Formule officielle du solde du droit d'entrée (DR-008) et délais affichés aux franchisés (DR-009) | Finance | Phase 2 |
+| D-08 | Rattachement de la franchise IT à Hatim Ahmitech : organisation, mandat, date (DR-007) | Associés | Phase 2, Phase 8 |
+| D-09 | Règle d'attribution « amené par » : qui fait foi, durée, contestation (DR-005) | Associés | Phase 4 |
+| D-10 | Mode administrateur unique (N4, D1 du plan UX) : recommandation, le désactiver | Associés | Phase 1 |
+| D-11 | Données démo en production (D3 du plan UX) : masquer par défaut (fait côté admin) ou purger (irréversible) | Associés | Phase 1 |
+| D-12 | Périmètre de lancement : **décidé le 2026-12-12 — trois bibliothèques : `ACC` (comptabilité, fiscalité et finance), `COM` (communication, marketing et création) et `IT` (informatique, cybersécurité et data)**, parce que leurs contenus et intervenants sont déjà prêts. Reste à confirmer la ville (recommandation : Casablanca) | Associés | Phase 6, Phase 8 |
+| D-13 | Prestataire de signature électronique en production et niveau exigé par type de contrat (DR-001) ; vérifier l'agrément DGSSI pour la signature qualifiée (loi 43-20) | Juridique | Phase 5 |
+| D-14 | Texte versionné du contrat partenaire sous-traitant | Juridique | Phase 5 |
+
+---
+
+## Phase 1 — Stabiliser : CI et sécurité
+
+Objectif : une base saine avant d'ajouter quoi que ce soit. Vérifier d'abord, pour chaque point, s'il a été corrigé depuis le 2026-12-08.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 1.1 | Débloquer la CI : test `0423_set_based_read_policies` (N1) ; code d'erreur des brouillons franchise `40001` → code métier (N2) | Dev | Job `database` vert sur la branche par défaut |
+| 1.2 | Imposer une CI verte avant fusion (protection de branche) | Utilisateur | Plus aucune PR fusionnée en rouge |
+| 1.3 | Rendre impossible la connexion automatique démo en production, Admin AAL2 compris (S1, `demo-access.ts`) | Dev | Aucune variable d'environnement ne peut l'activer en production ; test qui le prouve |
+| 1.4 | Retirer l'exécution de `reset_demo_workspace_v1` et `reset_demo_box_network_v1` au rôle `authenticated` (S2) | Dev | pgTAP qui prouve le refus |
+| 1.5 | Ajouter un contrôle d'appelant aux 10 fonctions `SECURITY DEFINER` signalées (S4) ; inventorier et réduire les 808 fonctions exécutables par `authenticated` | Dev | Liste revue ; chaque fonction exposée justifiée et testée |
+| 1.6 | Supprimer `script-src 'unsafe-inline'` du CSP de production (S6), avec nonces | Dev | En-tête vérifié en production |
+| 1.7 | Appliquer D-10 (mode administrateur unique) | Dev | Double validation testée |
+| 1.8 | Séparer le code et les données démo de la logique admin (S3, `?fixtures=1`) | Dev | Aucun chemin démo dans les écrans de production |
+| 1.9 | Vérifier en production que les migrations qui modifient un corps de fonction par `replace()` ont bien été appliquées (risque CRLF) : exécuter `docs/operations/LECTURE_SEULE_CRLF_FONCTIONS_PROD_2026-12-08.sql` (présent sur la branche `feat/ux-all-pages-audit`, commit `5fdb5e4f`) | Utilisateur prod | Résultat communiqué ; correctifs fournis si besoin |
+| 1.10 | Isoler les tests : les E2E ne doivent plus laisser de données qui cassent pgTAP (cas `0114`, erreur 23505) | Dev | Suites rejouables dans n'importe quel ordre |
+
+---
+
+## Phase 2 — Fermer le cycle de l'argent
+
+Objectif : chaque dirham dû à Matricia peut être facturé, encaissé, rapproché et réparti.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 2.1 | Configurer le RIB et la référence de virement (D-05) dans l'administration ; les afficher sur facture et dans l'espace sous-traitant | Dev, Finance | Facture de commission avec RIB réel |
+| 2.2 | Rendre la commission encaissable : appelant et écran pour `record_provider_commission_receipt` (G1), avec rapprochement | Dev | Parcours E2E : mission payée → commission facturée → paiement déclaré → rapproché |
+| 2.3 | Faire alimenter le P&L franchise par les commissions (G2, `FRANCHISE_NATIVE_REVENUE_RECONCILIATION_REQUIRED`) | Dev | Répartition franchisé / NEOXA / Mme Asma calculée sur un cas réel de test |
+| 2.4 | Saisir la règle de commission validée (D-01) comme nouvelle version administrable, avec taux par bibliothèque si décidé | Dev, Finance | Écran Finance › Règle de commission ; aucune valeur en dur |
+| 2.5 | Passage automatique `FINANCIAL_RESTRICTED` à l'impayé et réactivation automatique au paiement intégral (écart Gold Master §20.7) | Dev | pgTAP sur J+8 et réactivation |
+| 2.6 | Isolation par période dans la clôture mensuelle : une période en erreur ne doit pas annuler les autres périodes du même sous-traitant | Dev | pgTAP avec deux périodes dont une en échec |
+| 2.7 | Réécrire `run_provider_billing_scheduler_v1` en une seule définition lisible (`create or replace` complet), au lieu des remplacements de texte successifs | Dev | Définition unique, tests `0347` verts |
+| 2.8 | Retenue à la source sur commissions (D-06), droit d'entrée (D-07), franchise IT (D-08) | Dev | Selon décisions, testé |
+| 2.9 | Prouver CMI et PayPal en sandbox (abonnements, webhooks) | Dev, Utilisateur | Paiement sandbox de bout en bout |
+
+---
+
+## Phase 3 — Offre et site public
+
+Objectif : un visiteur comprend l'offre, voit les prix et fait confiance. Les détails écran par écran sont dans le plan UX du 2026-12-08.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 3.1 | Identité légale réelle dans l'administration ; plus aucune mention « identité fictive » en production (N5) | Utilisateur prod, Dev | Mentions légales réelles en ligne |
+| 3.2 | Publier les plans et prix (D-02, D-03) sur `/fr/abonnements` et `/ar/...` (B5/U6) | Dev | Prix visibles HT et TTC, TVA via moteur fiscal |
+| 3.3 | Deux portes d'entrée : « Trouver un prestataire » et « Proposer mes services » ; franchise en page secondaire (U2) | Dev | Vocabulaire unique : « prestataire » |
+| 3.4 | Retirer le catalogue public des services (U1) | Dev | `/fr/services` sans liste du catalogue |
+| 3.5 | Un seul gabarit visuel public (D1) ; supprimer `Segoe Script` (D3) ; réparer l'assistant d'inscription dans `/fr/fournisseur` (D5) | Dev | Audit visuel 360 px et 1440 px, FR et AR |
+| 3.6 | 404 et page d'erreur en FR et AR, racine comprise (B1/B2) ; titres d'onglet cohérents (B4) | Dev | Test E2E sur une URL inconnue |
+| 3.7 | Contact : adresse, téléphone, e-mail (U5) ; corriger « Des bonnes rencontres » (U7) ; masquer « Validations externes V4.1 » et « Modules V4.1 » (U3) | Dev | Relu en FR et AR |
+| 3.8 | Promesse simple sur l'accueil, sans « 10 bibliothèques » ni « 200 services » | Associés, Dev | Texte validé |
+
+---
+
+## Phase 4 — Faire tourner la marketplace
+
+Objectif : un prestataire inscrit reçoit vite des demandes ; un client reçoit des devis.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 4.1 | Matching sur la capacité par service et non sur la disponibilité globale (G3) | Dev | pgTAP : prestataire éligible par service retenu |
+| 4.2 | Écran admin pour lever `RESTRICTED` / `REVIEW` d'un nouveau sous-traitant (G4), puis levée automatique quand la checklist de conformité est complète | Dev | Plus aucun recours à une commande SQL |
+| 4.3 | Audit et Event Outbox sur les candidatures franchise (G5) | Dev | `audit_events` et `event_outbox` écrits, testés |
+| 4.4 | Attribution « amené par » durable et versionnée (D-09) | Dev | Figée à l'acceptation de l'invitation |
+| 4.5 | Écran « Inviter mon client » côté sous-traitant, e-mail par le worker, page d'acceptation client (reste noté dans `PROJECT_STATE.md`) | Dev | Parcours E2E complet |
+| 4.6 | Délai de revue d'un dossier sous-traitant annoncé et suivi (par exemple 48 h) | Associés, Dev | Indicateur visible en admin |
+
+---
+
+## Phase 5 — Conformité marocaine (différenciants)
+
+Objectif : transformer les obligations de 2025-2026 en arguments de vente. Chaque règle fiscale passe par le moteur fiscal versionné.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 5.1 | Facture électronique : suivre le décret d'application ; préparer l'émission UBL/XML des factures Matricia et la connexion à la plateforme DGI | Dev, Juridique | Facture de test validée sur l'environnement DGI, dès qu'il est ouvert |
+| 5.2 | Suivi de la retenue à la source des auto-entrepreneurs : cumul annuel par client, alerte au seuil, net affiché | Dev, fiscaliste | Règle versionnée ; test au seuil |
+| 5.3 | Suivi des délais de paiement (loi 69-21) par mission et export de l'état à déclarer | Dev | Export vérifié par un comptable |
+| 5.4 | Passeport fournisseur « prêt marchés publics » : pièces attendues, expirations, export du dossier | Dev, Juridique | Liste des pièces validée par un juriste |
+| 5.5 | Signature électronique réelle (D-13, D-14) avec un prestataire conforme à la loi 43-20 | Dev, Juridique | Contrat signé de bout en bout en sandbox puis en production |
+| 5.6 | CNDP (loi 09-08) : déclarations et autorisation de transfert selon l'hébergement (DR-004) | Juridique | Récépissés CNDP |
+| 5.7 | Canal WhatsApp Business pour relances et alertes, en plus de l'e-mail | Dev, Utilisateur | Compte validé par Meta ; préférences par catégorie respectées |
+
+---
+
+## Phase 6 — Simplifier le produit pour le lancement
+
+Objectif : montrer moins, mais que tout fonctionne. Rien n'est supprimé du code ; les fonctions sont masquées par configuration.
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 6.1 | Activer seulement `ACC`, `COM` et `IT` (D-12) ; vérifier pour chacune que questionnaires, règles, anomalies, services, checklists et preuves sont complets en FR et AR, et qu'un franchisé ou responsable est rattaché | Dev, Admin | Les 7 autres bibliothèques invisibles pour clients et prestataires ; les 3 actives passent un parcours E2E complet (diagnostic → devis → mission → facture) |
+| 6.2 | Masquer au lancement : assistant IA, crédits et wallet, Boxes, récompenses, bundles, benchmark, ROI, centre d'économies (liste dans l'analyse stratégique §3) | Dev | Aucun bouton inactif ni écran vide visible |
+| 6.3 | Si D-02 = niveau gratuit : nouvelle version de la règle d'abonnement, sans casser les clients en essai | Dev | Migration et tests de transition |
+| 6.4 | Les 68 fonctions passent de `PARTIAL_EXECUTED` à prouvées, en commençant par celles du parcours principal | Dev | `PROJECT_STATE.md` à jour avec preuves |
+
+---
+
+## Phase 7 — Preuves avant production
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 7.1 | Remise réelle des e-mails (Resend, SMTP Auth) | Utilisateur, Dev | E-mail reçu sur un domaine vérifié |
+| 7.2 | Worker sur Railway et ClamAV : `/readiness` sain | Utilisateur, Dev | Contrôle à distance |
+| 7.3 | Restauration de sauvegarde testée, plan d'incident (DR-004) | Utilisateur | Procès-verbal daté |
+| 7.4 | Test d'intrusion externe | Prestataire externe | Rapport, failles critiques corrigées |
+| 7.5 | E2E par rôle sur les parcours critiques, accessibilité, 360 px | Dev | Suites vertes |
+| 7.6 | Audit indépendant (agent ou personne distinct du code audité) | Audit | Aucun P0 ouvert |
+| 7.7 | Liste des migrations à appliquer en production, fournie à l'utilisateur | Dev → Utilisateur prod | Appliquées par l'utilisateur, vérifiées |
+| 7.8 | Mise à jour de `docs/progress/PROJECT_STATE.md` | Dev | Traçabilité et résultats de tests |
+
+---
+
+## Phase 8 — Lancement pilote
+
+| Réf. | Action | Responsable | Fait quand |
+|---|---|---|---|
+| 8.1 | Recruter, par bibliothèque, environ 10 prestataires vérifiés (30 au total) et 50 clients à Casablanca, en `ACC`, `COM` et `IT` | Associés, franchisés | Comptes vérifiés ; au moins 10 prestataires éligibles par bibliothèque pour viser 10 devis par consultation |
+| 8.2 | Signer 5 experts-comptables apporteurs (parrainage) ; ils prescrivent aussi `COM` et `IT` à leurs clients | Associés | Conventions signées |
+| 8.3 | Missions d'entrée : `ACC` — facture électronique 2026, dossier de prime TPME, délais de paiement ; `COM` — identité visuelle, site web, présence réseaux sociaux ; `IT` — audit cyber de base, infogérance, passage au cloud | Associés, franchisés | Services publiés en interne |
+| 8.3 bis | Offre croisée : un client qui lance une mission `ACC` se voit proposer le diagnostic `COM` et `IT` (même passeport, aucune ressaisie) | Dev, Associés | Taux de clients actifs sur 2 bibliothèques mesuré |
+| 8.4 | Se faire référencer auprès de Maroc PME (PACTE TPME), DigiTPME, CRI, chambres de commerce | Associés | Premier contact établi |
+| 8.5 | Mesurer chaque semaine : consultation → mission, devis reçus par consultation, commission encaissée / facturée, deuxième mission, gratuit → payant, délai du premier devis | Associés | Tableau de bord admin |
+| 8.6 | Au jour 90 : ajuster prix et taux par nouvelle version ; décider l'ouverture d'autres bibliothèques et franchises | Associés | Décision écrite |
+
+---
+
+## Dette technique (en continu, après la phase 1)
+
+| Réf. | Action |
+|---|---|
+| T-1 | Arrêter la modification de fonctions SQL par `replace(pg_get_functiondef(...))` ; écrire des définitions complètes et lisibles |
+| T-2 | Découper les écrans géants (`franchise/screens/spaces/boards.tsx`, 1 628 lignes) et le code minifié à la main (A1) |
+| T-3 | Une seule orchestration des tâches planifiées (A1–A7 : double cron) |
+| T-4 | Étudier une migration de référence (baseline) pour réduire les 658 migrations |
+| T-5 | Worker : redondance ou file de tâches durable au-delà d'un seul processus `setInterval` |
+
+---
+
+## Ordre et parallélisme
+
+1. **Phase 0** démarre tout de suite, en parallèle de la phase 1.
+2. **Phase 1** d'abord, côté code : rien d'autre n'est fusionné tant que la CI n'est pas verte.
+3. **Phases 2, 3 et 4** en parallèle, chacune sur sa branche, dès que leurs décisions sont prises. Fichiers distincts : finance (2), public (3), matching et onboarding (4).
+4. **Phases 5 et 6** ensuite ; 5.1 dépend de la publication du décret.
+5. **Phase 7** avant toute ouverture au public.
+6. **Phase 8** pendant 90 jours, puis décision.
+
+## Ce qui reste à la main de l'utilisateur
+- Toute action en production (migrations, données, comptes, variables d'environnement).
+- Les décisions de la phase 0.
+- Les comptes externes : CMI, PayPal, Resend, prestataire de signature, WhatsApp Business, DGI.

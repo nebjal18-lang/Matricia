@@ -139,9 +139,11 @@ Argument à mettre en avant : **la commission n'est facturée qu'après que le c
 
 ### Cible de départ
 - **Ville** : Casablanca, puis Rabat.
-- **Domaines** : deux bibliothèques seulement.
+- **Domaines** : trois bibliothèques, décision du 2026-12-12, parce que leurs contenus et intervenants sont déjà prêts.
   - **IT** : un franchisé existe déjà (Hatim Ahmitech, sans droit d'entrée), les prestations récurrentes (support, infogérance, cybersécurité) génèrent des commissions régulières.
   - **Comptabilité et fiscalité** : la facture électronique 2026, la loi 69-21 et la retenue à la source créent une urgence immédiate.
+  - **Communication et marketing** : besoin fréquent des PME (site, identité, réseaux sociaux), missions courtes qui génèrent du volume et des avis.
+  - Les trois se vendent ensemble au même client grâce au passeport unique.
 - **Clients** : PME de 10 à 200 salariés sans direction des achats.
 - **Sous-traitants** : petites sociétés et auto-entrepreneurs qualifiés.
 
