@@ -202,7 +202,7 @@ Objectif : montrer moins, mais que tout fonctionne. Rien n'est supprimé du code
 ---
 ## État d'avancement (fin de session du 2026-12-12)
 
-Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité** ; **Utilisateur** = action qui ne peut pas venir du code. Aucune migration n'a été exécutée : Docker était indisponible dans la session, donc aucun test SQL ni pgTAP n'a tourné.
+Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité** ; **Utilisateur** = action qui ne peut pas venir du code. Mise à jour après rétablissement de Docker : les trois migrations SQL de la session ont été appliquées sur la base locale et leurs tests pgTAP (0432, 0433, 0434) passent dans un clone isolé jetable. Rien n'a été appliqué en production.
 
 | Réf. | État | Détail |
 |---|---|---|
@@ -212,13 +212,16 @@ Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité
 | 1.4 | Décidé : non appliqué | Les deux fonctions sont déjà protégées : environnement DEVELOPMENT ou STAGING seulement (le test 0405 prouve le refus en PRODUCTION), rôle administrateur et AAL2. Le test 0412 exige explicitement le droit `authenticated` sur `reset_demo_box_network_v1`. Le retirer demande une migration et la modification de ce test, à faire avec Docker. |
 | 1.5 | Non traité | L'inventaire des 808 fonctions demande la base. |
 | 1.6 | Décidé : non appliqué | Les nonces imposent le rendu dynamique de toutes les pages publiques (fin du statique, TTFB plus long sur mobile). La surface est déjà réduite : 3 usages de `dangerouslySetInnerHTML`, contenu statique ou échappé. À mesurer en phase 7. |
-| 1.7 | **Fait** (SQL non exécuté) | Existant : 1 à 30 jours par activation, AAL2, motif, arrêt dès qu'un second gouverneur existe, audit et événement outbox. Ajouté : plafond absolu de 90 jours depuis la première activation (migration `20261212100000`, pgTAP `0432`, message FR/AR). Reste : notification aux deux associés. La migration a été vérifiée par un analyseur PostgreSQL (syntaxe) mais pas exécutée. |
+| 1.7 | **Fait** (pgTAP 0432 vert) | Existant : 1 à 30 jours par activation, AAL2, motif, arrêt dès qu'un second gouverneur existe, audit et événement outbox. Ajouté : plafond absolu de 90 jours depuis la première activation (migration `20261212100000`, pgTAP `0432`, message FR/AR). Reste : notification aux deux associés. La migration est appliquée en local et le test 0432 passe en clone isolé. |
 | 1.8, 1.10 | Non traité | |
 | 1.9 | Utilisateur | Lecture seule en production. |
 | 2.1 | Partiel | Procédure de saisie écrite (`docs/operations/SAISIE_ADMIN_LANCEMENT_2026-12-12.md`). Écran de configuration du RIB non vérifié. |
-| 2.2 | Non traité | `record_provider_commission_receipt` est réservée au service et exige `p_confirmation_verified`. Son appelant doit venir d'une source vérifiée (retour CMI ou rapprochement bancaire). À concevoir avec la preuve ; les écrans de paiement et de rapprochement existants sont à analyser d'abord. |
-| 2.3, 2.4, 2.6, 2.7, 2.8 | Non traité | SQL financier : à écrire avec Docker et pgTAP, pas à l'aveugle. |
-| 2.5 | Partiel | L'effet existe déjà : une facture en retard bloque l'appariement (raison calculée `OVERDUE_INVOICE`). Reste le statut `FINANCIAL_RESTRICTED` automatique. |
+| 2.2 | **Déjà couvert** par la chaîne existante | Le sous-traitant déclare son paiement (`recordPayment`), la finance indépendante le revoit et le rapproche (`reconcilePayment`, `recordAdminPayment`, `reconcileAdminPayment`), avec avoirs, plans de paiement et dossiers de recouvrement. `record_provider_commission_receipt` (réservée au service, `p_confirmation_verified`) reste sans appelant : elle est faite pour une source vérifiée automatique (retour CMI ou fichier bancaire) et dépend donc de 2.9. |
+| 2.3 | Non traité | Le pont du P&L franchise (revenu natif relié à la part franchisé du registre `mission_commission_ledger_entries`) touche le domaine de la règle de commission V2, géré par une autre session, et les gardes de clôture du P&L. À traiter avec cette session, après la validation écrite de Mme Asma. |
+| 2.4 | **Fait côté code** (autre session) | Écran Finance › Règle de commission, propositions et décisions versionnées. Reste la saisie des taux et la validation de Mme Asma. |
+| 2.6, 2.7 | **Fait** (SQL testé) | Migration `20261212110000` : une sous-transaction par période, définition unique du planificateur de clôture, corps vérifié identique hors isolation. Test pgTAP `0433` : 4 assertions échouent avec l'ancienne fonction, 11 passent ; les tests existants 0347, 0356, 0359 et 0360 restent verts. |
+| 2.8 | Décidé, rien à coder | D-06 : pas de retenue à la source au lancement (avis de fiscaliste sous 30 jours). D-07 : formule du solde du droit d'entrée à faire relire par l'expert-comptable avant publication. D-08 : création du mandat Hatim Ahmitech (donnée à saisir, pas de code). |
+| 2.5 | **Fait** (SQL testé) | Migration `20261212120000` : une facture échue avec solde place le sous-traitant en `FINANCIAL_RESTRICTED` (statut financier, statut global, audit SYSTEM, Event Outbox) ; le paiement intégral lève la restriction immédiatement (déclencheur sur les allocations) ; passage horaire pg_cron en rattrapage. Une décision humaine de restriction n'est jamais levée ni promue. Test `0434` : 21 assertions, 2 échouent si la garde humaine est neutralisée. Reste : notification au sous-traitant (catégorie à créer côté notifications). |
 | 2.9 | Utilisateur | Comptes CMI et PayPal. |
 | 3.1 | Utilisateur | Identité légale à saisir (guide fourni). |
 | 3.2 | Partiel | La page affiche les offres publiées ; il faut les saisir et les approuver (guide fourni). Niveau gratuit : voir 6.3. |
@@ -234,4 +237,4 @@ Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité
 | 6.1 | Partiel | Le public ne voit que ACC, COM et IT (variable `MATRICIA_PUBLIC_LIBRARIES`, ALL pour tout ouvrir). Pas de filtre dans l'espace connecté ; complétude FR et AR des 3 bibliothèques non vérifiée. |
 | 6.2, 6.3, 6.4 | Non traité | |
 
-Prochaine étape recommandée : rétablir Docker, exécuter pgTAP (dont le nouveau `0432`), puis traiter 2.2 à 2.8 en SQL testé.
+Prochaine étape recommandée : 2.3 avec la session commission V2 ; 4.1, 4.3, 4.4 et 4.6 en SQL testé (Docker disponible) ; 2.9 et la phase 5 dépendent de comptes et d'avis externes.
