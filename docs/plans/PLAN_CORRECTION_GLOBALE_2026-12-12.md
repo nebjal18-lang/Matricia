@@ -231,10 +231,15 @@ Légende : **Fait** = code et tests verts en local ; **Partiel** ; **Non traité
 | 3.6 | **Fait** (titres d'onglet non traités) | 404 racine et erreur globale en FR et AR, testées. |
 | 3.7 | **Fait** | Contact lu dans la configuration d'entreprise approuvée (e-mail, téléphone, adresse, WhatsApp), faute corrigée, « V4.1 » retiré des libellés administrateur. |
 | 3.8 | Partiel | Plus de « 200 services » ni « 10 bibliothèques » dans les textes publics. La promesse en une phrase reste à valider par les associés. |
-| 4.1, 4.3, 4.4, 4.5, 4.6 | Non traité | SQL ou flux complets à tester. |
+| 4.1 | **Déjà couvert** | La règle d'éligibilité unique (`provider_service_eligibility_snapshot`) lit d'abord la capacité déclarée pour le service, puis la capacité globale. La disponibilité globale du tableau de bord reste volontairement un interrupteur de pause générale (`CAPACITY_UNAVAILABLE`) : un sous-traitant en pause ne reçoit aucune demande. Aucun changement. |
+| 4.3 | **Fait** (SQL testé) | Migration `20261212130000` : un déclencheur sur `franchise_application_events` (écrit par les neuf fonctions qui font avancer une candidature) crée une ligne `audit_events` et un événement `FranchiseApplicationStatusChangedV1` par changement de statut, sans donnée personnelle du candidat. Test `0435` : 9 assertions, 6 échouent sans le déclencheur. |
+| 4.4 | Non traité | La durée de 24 mois et la contestation sous 15 jours (D-09) ne sont pas modélisées dans les tables de parrainage. Touche la règle de commission V2 : à traiter avec cette session. |
+| 4.5, 4.6 | Non traité | Écran « Inviter mon client » côté sous-traitant et indicateur de délai de revue : flux complets avec écrans, à tester de bout en bout. |
 | 4.2 | **Fait** (levée automatique non faite) | Écran de décision de restriction dans la carte société : imposer ou lever, motif, preuves, version de règle, FR et AR, testé. |
 | 5.1 à 5.7 | Non traité | Dépendent de textes officiels, de juristes ou de comptes externes. |
 | 6.1 | Partiel | Le public ne voit que ACC, COM et IT (variable `MATRICIA_PUBLIC_LIBRARIES`, ALL pour tout ouvrir). Pas de filtre dans l'espace connecté ; complétude FR et AR des 3 bibliothèques non vérifiée. |
 | 6.2, 6.3, 6.4 | Non traité | |
+
+Vérification pgTAP de fin de session : 55 fichiers touchant les zones modifiées (facturation, rapprochements, profils de matching, restrictions, mode administrateur unique, candidatures franchise) ont été exécutés à blanc, chacun dans sa transaction annulée. 51 passent intégralement, dont 0347, 0356, 0359, 0360, 0425, 0426, 0429 à 0431 et les nouveaux 0432 à 0435. Les 4 autres (0352, 0353, 0355b, 0355c) échouent uniquement sur des assertions « nombre de lignes = 0 » contre des restes de la base locale partagée (10 missions et 3 fils de messages laissés par d'autres sessions de test) : la source « propre » exigée par le lanceur isolé ne l'est plus. Le test 0227 (clé étrangère de devis) échoue indépendamment de ces changements et figure déjà dans docs/evidence/ci-repair-20261103.json. Une suite complète valide demande une base locale remise à zéro (supabase db reset), non faite ici car interdite par la consigne de la session mère.
 
 Prochaine étape recommandée : 2.3 avec la session commission V2 ; 4.1, 4.3, 4.4 et 4.6 en SQL testé (Docker disponible) ; 2.9 et la phase 5 dépendent de comptes et d'avis externes.
