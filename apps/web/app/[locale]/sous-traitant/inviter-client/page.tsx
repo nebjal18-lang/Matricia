@@ -30,7 +30,7 @@ export default async function ProviderInviteClientPage({ params, searchParams }:
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState || !space.selectedOrganizationId) {
     return <ProviderAppShell {...shell}><main className="client-page">
-      <ProviderReadState locale={locale} state={contextState ?? "no-organization"} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
+      <ProviderReadState locale={locale} organizations={space.organizations} state={contextState ?? "no-organization"} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
     </main></ProviderAppShell>;
   }
   const organizationId = space.selectedOrganizationId;

@@ -44,14 +44,15 @@ test("cleanup attempts every stage, closes the database, and retains every failu
     disableUser: async () => { calls.push("user-disable"); throw new Error("user-disable"); },
     getUser: async () => { calls.push("user-verify"); throw new Error("user-verify"); },
     verifyNeutralized: async () => { calls.push("database-verify"); throw new Error("database-verify"); },
+    verifyForeignKeys: async () => { calls.push("foreign-key-verify"); throw new Error("foreign-key-verify"); },
     closeDatabase: async () => { calls.push("database-close"); throw new Error("database-close"); },
   };
   await assert.rejects(() => cleanupRemote(resources, dependencies), (error) => {
     assert.ok(error instanceof AggregateError);
-    assert.equal(error.errors.length, 8);
+    assert.equal(error.errors.length, 9);
     return true;
   });
-  assert.deepEqual(calls, ["storage", "neutralize", "mfa-list", "mfa-delete", "user-disable", "mfa-verify", "user-verify", "database-verify", "database-close"]);
+  assert.deepEqual(calls, ["storage", "neutralize", "mfa-list", "mfa-delete", "user-disable", "mfa-verify", "user-verify", "database-verify", "foreign-key-verify", "database-close"]);
 });
 
 test("cleanup continues after an initial MFA listing failure", async () => {
@@ -69,9 +70,10 @@ test("cleanup continues after an initial MFA listing failure", async () => {
     disableUser: async () => { calls.push("user-disable"); return { error: null }; },
     getUser: async () => { calls.push("user-verify"); return { error: null, data: { user: { banned_until: "2999-01-01T00:00:00Z" } } }; },
     verifyNeutralized: async () => { calls.push("database-verify"); },
+    verifyForeignKeys: async () => { calls.push("foreign-key-verify"); },
     closeDatabase: async () => { calls.push("database-close"); },
   }), AggregateError);
-  assert.deepEqual(calls, ["neutralize", "mfa-list", "user-disable", "mfa-verify", "user-verify", "database-verify", "database-close"]);
+  assert.deepEqual(calls, ["neutralize", "mfa-list", "user-disable", "mfa-verify", "user-verify", "database-verify", "foreign-key-verify", "database-close"]);
   assert.equal(resources.retainedEvidence, 1);
 });
 

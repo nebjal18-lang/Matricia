@@ -1,6 +1,7 @@
 import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
 import { franchiseeAllocation, type FranchiseDashboard } from "@/modules/franchise/data/governance/model";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
+import { isOverdueFollowup } from "@/modules/franchise/data/followups/model";
 import type { FranchiseCorrectivePlan } from "@/modules/franchise/data/quality/repository";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { evaluateWizard, WIZARD_ROUTES, type WizardKind, type WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
@@ -370,7 +371,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
     ["Devis", "عروض الأسعار", ["RFQ_STARTED"]],
     ["Contrats", "العقود", ["CONTRACT_SIGNED"]],
   ];
-  const overdueFollowups = prospects.filter((item) => item.nextFollowupAt !== null && Date.parse(item.nextFollowupAt) < nowMs).length;
+  const overdueFollowups = prospects.filter((item) => isOverdueFollowup(item.stage, item.nextFollowupAt, nowMs)).length;
   const operations = crm ? {
     stages: STAGE_LABELS.map(([fr, arLabel, codes]) => ({ label: ar ? arLabel : fr, count: prospects.filter((item) => codes.includes(item.stage)).length })),
     overdueFollowups,

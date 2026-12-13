@@ -491,6 +491,7 @@
 .client-account > summary {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   min-height: 2.4rem;
   border: 1px solid var(--client-line);
   border-radius: 999px;
@@ -1474,6 +1475,12 @@ button.client-cta {
 .client-space-kpis {
   display: grid;
   gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.client-space-kpis > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 860px) {
@@ -2192,7 +2199,7 @@ button.client-cta {
 .client-orient::before {
   content: "";
   position: absolute;
-  left: 18%;
+  inset-inline-start: 18%;
   top: 28%;
   width: 3.1rem;
   height: 3.8rem;
@@ -2204,7 +2211,7 @@ button.client-cta {
 .client-orient::after {
   content: "";
   position: absolute;
-  left: 38%;
+  inset-inline-start: 38%;
   top: 42%;
   width: 28%;
   height: 2px;
@@ -2219,9 +2226,9 @@ button.client-cta {
   background: var(--mat-violet-soft);
 }
 
-.client-orient span:nth-child(1) { right: 22%; top: 18%; background: var(--mat-mint-soft); }
-.client-orient span:nth-child(2) { right: 12%; top: 46%; background: #fde8c8; }
-.client-orient span:nth-child(3) { right: 28%; top: 68%; background: var(--mat-navy-tint); }
+.client-orient span:nth-child(1) { inset-inline-end: 22%; top: 18%; background: var(--mat-mint-soft); }
+.client-orient span:nth-child(2) { inset-inline-end: 12%; top: 46%; background: #fde8c8; }
+.client-orient span:nth-child(3) { inset-inline-end: 28%; top: 68%; background: var(--mat-navy-tint); }
 
 .client-history-dot {
   width: 0.55rem;
@@ -3099,7 +3106,7 @@ button.client-cta {
 
 .client-brief-kpis {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
   gap: 0.75rem;
   margin: 0;
   padding: 0;

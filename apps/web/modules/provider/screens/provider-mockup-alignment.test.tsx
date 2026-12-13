@@ -55,7 +55,7 @@ describe("provider dashboard mockups", () => {
 
   it("aligne buildProviderNav sur le menu à 9 entrées", () => {
     const nav = buildProviderNav("fr", "");
-    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Argent", "Messages", "Mon entreprise"]);
+    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Facturation", "Messages", "Mon entreprise"]);
     expect(nav.find((item) => item.key === "opportunities")?.href).toContain("/sous-traitant/consultations");
     expect(nav.find((item) => item.key === "missions")?.href).toContain("/sous-traitant/missions");
     expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/qualification");

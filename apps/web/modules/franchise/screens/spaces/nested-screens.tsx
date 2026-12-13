@@ -231,7 +231,7 @@ export async function FranchiseNestedPage({
         </details>
       );
     }
-    if (nested.kind === "messages") {
+    if (nested.kind === "messages" && nested.view !== "notifications") {
       const messagePage = Number(query.page ?? 1);
       const parsedCursor = messageCursorSchema.safeParse({ createdAt: query.before, id: query.beforeId });
       const cursorInvalid = Boolean(query.before || query.beforeId) && !parsedCursor.success;

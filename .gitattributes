@@ -1,0 +1,4 @@
+# SQL files under supabase/ keep LF in every checkout. Some migrations patch function bodies with
+# replace(definition, E'...\n...'); with CRLF (core.autocrlf=true on Windows) those
+# patterns no longer match and the patch is silently skipped.
+supabase/**/*.sql text eol=lf

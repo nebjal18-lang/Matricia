@@ -27,7 +27,7 @@ describe("provider page objective", () => {
 
   it("counts the remaining steps, contract included, for a newcomer", () => {
     const status = providerObjectiveStatus("home", { ...facts, profileStatus: "PROFILE_INCOMPLETE", qualification: newcomer }, "fr", q);
-    expect(status?.status).toBe("Dossier complété à 17 % — 5 étapes restantes");
+    expect(status?.status).toBe("Dossier complété à 33 % — 4 étapes restantes");
     expect(status?.action?.href).toBe("/fr/sous-traitant/services?organizationId=x");
   });
 

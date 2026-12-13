@@ -2,6 +2,13 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminSpaceId } from "./admin-nav";
 import { humanizeTechnicalCode } from "./franchise-presentation";
 import { spaceHref, statusTone, type SpaceTone } from "./screen-catalog";
+import { localizeStatus } from "./view-model";
+
+/** SQL status codes (QUALIFICATION_IN_PROGRESS, VERIFIED) become labels; free text and service codes stay as is. */
+function statusCell(value: string | undefined, locale: Locale): string {
+  if (!value) return "—";
+  return /^[A-Z][A-Z0-9_]+$/u.test(value) ? localizeStatus(value, locale) : value;
+}
 
 export type QueueSpaceRow = {
   id: string;
@@ -53,13 +60,13 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
       return base(locale, space, query, row, [
         cells[0] ?? row.title,
         cells[1] ?? "—",
-        cells[2] ?? row.status,
-        cells[3] ?? "—",
+        statusCell(cells[2] ?? row.status, locale),
+        statusCell(cells[3], locale),
         cells[4] ?? "—",
-        cells[5] && cells[5] !== row.status ? cells[5] : "—",
+        cells[5] && cells[5] !== row.status ? statusCell(cells[5], locale) : "—",
       ]);
     }
-    return base(locale, space, query, row, cells.slice(0, 6));
+    return base(locale, space, query, row, cells.slice(0, 6).map((cell, index) => (index === 2 || index === 3 || index === 5 ? statusCell(cell, locale) : cell)));
   }
   if (space === "qualification") {
     // legacy: name, service, request, eligibility, decision, reason, decision

@@ -34,7 +34,7 @@ export default async function ProviderPartnerContractPage({
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={copy.title} lead={copy.lead}>
-        <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/entreprise/contrat${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`/${locale}/sous-traitant/entreprise/contrat${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
   }

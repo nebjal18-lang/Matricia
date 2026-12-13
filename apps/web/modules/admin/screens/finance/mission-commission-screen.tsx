@@ -3,7 +3,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { MissionCommissionDashboard, MissionCommissionRule } from "@/modules/admin/data/mission-commission/model";
 import { missionCommissionCaseCodes } from "@/modules/admin/data/mission-commission/model";
 import { decideMissionCommissionRuleAction, proposeMissionCommissionRuleAction } from "./mission-commission-actions";
-import { missionCommissionCopy } from "./mission-commission-copy";
+import { feeCategoryLabel, missionCommissionCopy } from "./mission-commission-copy";
 
 /** Minor units (exact decimal string) to "1 700,00 MAD" without floating-point arithmetic. */
 export function formatMinorMad(value: string, locale: Locale): string {
@@ -77,7 +77,7 @@ export function MissionCommissionScreen({ locale, dashboard, result }: { locale:
             <div><dt>{c.rate}</dt><dd>{bpsLabel(active.commission_rate_bps, locale)}</dd></div>
             <div><dt>{c.subcontractor}</dt><dd>{bpsLabel(10_000 - active.commission_rate_bps, locale)}</dd></div>
             <div><dt>{c.providerClientRate}</dt><dd>{bpsLabel(active.provider_client_commission_rate_bps, locale)}</dd></div>
-            <div className="sm:col-span-2"><dt>{c.fees}</dt><dd dir="ltr">{active.fee_categories.join(", ")}</dd></div>
+            <div className="sm:col-span-2"><dt>{c.fees}</dt><dd>{active.fee_categories.map((code) => feeCategoryLabel(code, locale)).join(locale === "ar" ? "، " : ", ")}</dd></div>
           </dl>
           <h3>{c.casesTitle}</h3>
           <CasesTable rule={active} locale={locale} caption={c.casesTitle} />

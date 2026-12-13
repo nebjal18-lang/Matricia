@@ -1,3 +1,80 @@
+## 2026-12-09 — Reste à développer avant production : vérification et finitions
+
+- Vérifié déjà livré (ligne « Reste » de PROJECT_STATE périmée) : carte métier Contrats côté client (titre, prestataire, statut lisible, échéance, prochaine étape, montant ; détail technique replié) ; invitation d'un client par un sous-traitant (`sous-traitant/inviter-client`, consommateur worker `PROVIDER_CLIENT_INVITATION`, page `invitation-prestataire`, pgTAP 0427) ; circuit des offres d'abonnement (proposition puis décision par un second administrateur). Publier les offres reste une action d'administration en production.
+- Accessibilité 768 et 1440 px : matrice statique FR/AR, 728 pages rendues, axe exécuté sur chacune, 0 violation. Matrice des pages à identifiant (`VISUAL_MATRIX_WIDTHS=768,1440`) : 196 pages rendues avec axe, 0 violation ; 3 modèles admin (`entreprises/[organizationId]/archiver`, `…/modifier`, `utilisateurs/[userId]`) sans lien trouvé dans ce passage (`no-seeded-link`), couverts à 360 et 1280 px (208/208, 0 violation). Navigation clavier et lecteur d’écran à la main : non faits.
+- Lisibilité (`scripts/visual/ux-content-lint.mjs`) corrigée : catégories de frais de la règle de commission affichées en libellés FR/AR (`feeCategoryLabel`) ; liste d'évaluation des badges affichée avec le libellé de la politique au lieu du code ; indication « Mode démo inactif … MATRICIA_DEMO_ACCESS_ENABLED » retirée de Finance › Offres (variable d'environnement visible en production). Les codes `E2E_*` restants sont des données de test ; `SESSION_ACCESS_CHECK` est une référence d'assistance voulue. Les « contenu-quasi-vide » des pages partagées sont un défaut de capture (texte de `main` vide), les captures montrent un contenu complet.
+- Fichiers de la session Nettoyage E2E relus : contrôle en lecture seule des clés étrangères après chaque nettoyage (`scripts/p05-e2e/foreign-key-integrity.mjs`), fixtures P24-P26 avec une vraie chaîne demande-devis. `node --test scripts/p05-e2e/run.test.mjs` 7/7.
+- Tests : TypeScript OK ; vitest finance et incitations 19 fichiers, 159 tests PASS.
+- Audit indépendant du diff (agent séparé, lecture seule) : PASS, aucun bloquant. Corrigé :
+  - dérogation `CREDIT_NOTE_EXCEEDS_OUTSTANDING` (migration `20261208120000`) : un FINANCE_MANAGER qui posait lui-même `matricia.recipient_correction_request` sur une connexion SQL directe pouvait émettre l'avoir d'annulation sans décision à quatre yeux. La dérogation exige désormais aussi le rôle de relecteur juridique, un demandeur et un émetteur de facture différents de l'acteur ;
+  - 0429 : 2 tests négatifs comportementaux (marqueur forgé, demandeur de la correction), plan 18, 18/18 ; 0137 (chemin légitime) et 0429 PASS sur clone isolé ;
+  - `run-isolated-db-tests.mjs` garde la fin de stderr (1 Mio) au lieu du début ; `.claude/dev-local.mjs` arrête le serveur par `spawnSync`.
+- Fait ensuite : fixtures `prediagnostic_measure` (9/9) et `prediagnostic_rules_governance` (20/20) créent une vraie catégorie et sous-catégorie au lieu de référencer une sous-catégorie inexistante ; `0429`, `prediagnostic_measure` et `prediagnostic_rules_governance` PASS sur clone isolé (`ISOLATED_DB_PARTIAL`, run filtré).
+- Violations FK `mission_milestone_decisions_v1→mission_milestones` et `delivery_proof_scan_retry_history→delivery_proofs` : 0 orphelin sur base locale propre après `db reset`. Elles viennent donc d'un run E2E antérieur ayant sali la base ; la source n'est pas identifiée. Reste ouvert.
+- Offres d'abonnement : l'écran de gouvernance existe (`/administration/finance/abonnements` : proposition, décision par un second administrateur). Publier les offres réelles reste une action de production à faire par deux administrateurs.
+- Journal d'audit : 3 variantes filtrées ajoutées à la matrice visuelle (`scripts/visual/route-inventory.mjs`) ; captures séparées par variante ; 4/4 rendues, axe 0 violation (FR, 1440 px).
+- Le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
+- Reste ouvert : H1 des pages sous-traitant à onglets (décision UX).
+
+## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
+
+- Base locale (lecture seule) : RLS active sur les 693 tables `public` ; 123 tables sans politique, donc fermées hors fonctions serveur ; aucun droit INSERT/UPDATE/DELETE pour `anon`. 1867 fonctions `SECURITY DEFINER` en `public`/`private`, toutes avec `search_path` fixé ; 3 exécutables par `anon`, toutes publiques par conception (`get_prediagnostic_rules_v1`, `get_public_subscription_plans`, `prepare_current_auth_request_v1`).
+- pgTAP (425 fichiers, `scripts/run-isolated-db-tests.mjs`) : PASS complet sur clone isolé (`ISOLATED_DB_PASS`, 425 fichiers et 4 scénarios de concurrence), après `supabase db reset` de la base Docker locale (accord donné). Avant le reset, le clone échouait à `restore-database` : la base locale violait 3 clés étrangères validées (`contract_versions` vers `quote_versions` 342 lignes, `mission_milestone_decisions_v1` vers `mission_milestones` 10, `private.delivery_proof_scan_retry_history` vers `delivery_proofs` 2), lignes laissées par le nettoyage des données E2E en `session_replication_role=replica`. Défaut du harnais de nettoyage E2E à corriger.
+- Défauts trouvés et corrigés pendant la campagne :
+  - Fins de ligne : avec `core.autocrlf=true`, les migrations étaient extraites en CRLF ; les correctifs de corps de fonction par `replace(definition, E'…\n…')` ne trouvaient rien, sans erreur. Effet constaté : `decide_client_compliance` émettait un second `TrialStartedV1` à chaque re-validation. Ajout de `.gitattributes` (`supabase/**/*.sql text eol=lf`), fichiers normalisés (contenu Git inchangé), base locale reconstruite : 0 fonction avec CR. Requête de contrôle prod en lecture seule : `docs/operations/LECTURE_SEULE_CRLF_FONCTIONS_PROD_2026-12-08.sql` (à exécuter par l'opérateur).
+  - Régression FI-7 (`20261207100000_provider_money_guards_v1`) : l'avoir d'annulation d'une correction de destinataire était refusé sur une facture payée. Migration `20261208120000_recipient_correction_cancellation_credit_v1.sql` : dépassement du restant dû admis seulement pour l'avoir émis par l'exécuteur de correction (marqueur de transaction, demande non décidée visant cette facture, clé d'idempotence nommant la demande, reste net entièrement annulé). pgTAP 0137 et 0429 (3 assertions ajoutées) verts.
+  - Runner : la ligne `DB_TEST_FAILED` sort sur stderr et n'était jamais affichée ; stderr est maintenant lu en mémoire (plafonné) et seule cette ligne fixe est retenue. Tests du runner 6/6.
+  - Tests dépendant du catalogue importé ou de l'horloge du lot, rendus autonomes : 0423 (19 politiques franchise, brouillons d'assistant inclus), 0424 et `franchise_full_cycle_amounts` (frontière de requête : une version prend effet à son heure de déclaration), 0430, 0431, `prediagnostic_measure`, `prediagnostic_rules_governance` (fixtures créées seulement si absentes).
+- 0332 (montée de plan au prorata), assertion 16 : 3 échecs sur 6 passages complets entre 02 h et 07 h UTC le 2026-12-09, tous avant un plantage de Docker Desktop (sockets périmées `Docker/run/sailor-ingest.sock` et `docker-secrets-engine/engine.sock`, dossiers déplacés en `*.old-*`). Depuis le redémarrage de Docker et un nouveau `supabase db reset` : 4/4 passages 0001-0332, 100/100 exécutions directes, passage complet `ISOLATED_DB_PASS` sans aucun code de diagnostic. Cause non prouvée ; hypothèse : dérive d'horloge de la VM WSL avant le plantage. À surveiller.
+- Audit indépendant (relecteur séparé) du diff `57f9db90~1..HEAD` : FAIL. Corrigé :
+  - `.claude/dev-local.mjs` : toutes les clés des fichiers `.env*` passées à vide (Next n'écrase pas une clé déjà présente, même vide), familles sensibles héritées du shell vidées, serveur lié à `localhost` (écoute `::1` uniquement), arrêt relayé au processus enfant. Vérifié : 39 clés neutralisées, page `/fr` servie.
+  - `LECTURE_SEULE_ECRITURES_LOCALES_SUR_PROD_2026-12-08.sql` : transaction `read only` + `rollback`, référence du projet prod retirée, e-mails masqués. Exécuté sans erreur sur la base locale.
+- Signalé à l'opérateur, sans modification (SQL déjà appliqué en prod) : `APPLIQUER_20261206173000_PROD.sql` remplit les colonnes `*_ar` avec le texte français ; il approuve des liens SECONDARY restés DRAFT avec un acteur SYSTEM, sans revue à quatre yeux ; il réécrit `content_hash` sur des questions DRAFT, ce qui casse la comparaison au `row_hash`. `ENREGISTRER_MIGRATIONS_PROD_20261206.sql` vérifie l'existence des objets, pas leur définition.
+- Non retenu après vérification : clés d'idempotence crédits (`randomUUID()` côté serveur, stables tant que la page n'est pas re-rendue ; un double clic réutilise la même clé) ; `statusCell` (un mot non reconnu est rendu tel quel par `localizeStatus`).
+
+## 2026-12-08 — Résolution audit prod, étape 5 : accessibilité
+
+- Matrice visuelle locale avec axe WCAG 2.0/2.1 A et AA (`VISUAL_MATRIX_AXE=1`, FR + AR, 360 px, 6 espaces) : PASSED, 364 pages, 0 violation, 0 bouton sans nom, 0 lien inactif.
+- Matrice dynamique (pages à identifiant), mêmes réglages : PASSED, 208 pages, axe exécuté partout, 0 problème.
+- Non couvert : navigation clavier et lecteur d'écran à la main, largeurs 768 et 1440 px avec axe.
+- Correction annexe (étape 4) : admin › Prestataires, la ligne SQL héritée affichait `QUALIFICATION_IN_PROGRESS` ; `special-queue-normalize.ts` traduit maintenant les cellules de statut (test ajouté).
+- Catalogue : `docs/catalogue/TRADUCTIONS_AR_SERVICES_A_VALIDER_2026-12-08.csv`, 200 noms arabes proposés, statut `A_VALIDER`, à relire puis saisir dans Administration › Préparation › « Noms arabes des services ».
+- Tests : vitest 4780 réussis / 1 ignoré ; tsc 0 erreur.
+- Prochaine étape : étape 6, RLS/pgTAP et audit indépendant.
+
+## 2026-12-08 — Résolution audit prod, étape 4 : arabe et RTL
+
+- Matrice visuelle locale AR 360 px, 6 espaces (`VISUAL_MATRIX_LOCALES=ar VISUAL_MATRIX_PROJECT=chromium-mobile-360 … --visual-route-matrix-only`) : PASSED, 182 pages rendues sur 234, 0 problème de langue (`lang`), de sens (`dir`) ou de débordement horizontal. Les 52 routes restantes demandent un identifiant (matrice dynamique, non relancée).
+- Relance client + admin après corrections : PASSED, 91/118 rendues, 0 problème.
+- Corrections :
+  - CSS : positions physiques remplacées par des propriétés logiques (illustration client, boussole franchise) ;
+  - règle globale : e-mail, téléphone et URL restent LTR dans les pages RTL ;
+  - classe globale `rtl-mirror` pour les flèches d'icônes (file admin) ;
+  - sens des flèches texte en arabe (retour Finance, chemins de services démo) ;
+  - placeholders e-mail arabes (contact, candidature franchise) ;
+  - client crédits : type d'avantage et mode d'exécution traduits au lieu des codes (`MATRICIA_INTERNAL`) ;
+  - admin : statuts de qualification, de documents et de clonage traduits.
+- Contrôle statique : aucune chaîne `t(locale, fr, ar)` ni `ar:` sans arabe ; aucun texte JSX français en dur.
+- Ouvert : noms de services du catalogue sans traduction arabe (données) ; données de test locales visibles (`E2E_…`).
+- Tests : vitest 4779 réussis / 1 ignoré ; tsc 0 erreur.
+- Prochaine étape : étape 5, accessibilité (matrice avec `VISUAL_MATRIX_AXE=1`).
+
+## 2026-12-08 — Résolution audit prod, étape 2 : E2E authentifiés 4 rôles
+
+- Smoke authentifié local (`scripts/run-local-spaces-e2e.mjs --authenticated-route-smoke-only`, Node 22, Supabase Docker local) : 16/16 verts (client, sous-traitant, franchise, admin ; FR et AR ; 360 px et 1280 px).
+- Corrections de tests seulement, aucun changement de comportement : libellés H1 alignés sur le shell actuel (page racine ou sous-page à onglets = libellé de section ; `provider-app-shell.tsx`) pour sous-traitant qualification, devis, missions, marketing, tableau de bord ; titre franchise questionnaires « Questions et questionnaires ».
+- À trancher : sur les pages sous-traitant à onglets, le H1 n'est plus le titre de la page (ex. « Mon entreprise » pour qualification et marketing). Décision UX à prendre ; non modifiée.
+- Prochaine étape : étape 3 du plan de résolution (bugs ouverts).
+
+## 2026-12-08 — Résolution audit prod, étape 3 : bugs ouverts (partiel)
+
+- Admin : titre du parcours « Étape N/11 » remplacé par « Étape N sur 11 : nom de l'étape » (FR/AR, `admin-film.ts`).
+- Client abonnement : plus de « Unité non renseignée » ; l'unité n'apparaît que si un portefeuille existe.
+- Franchise performance : la note « Aucune alerte pour le moment » ne s'affiche plus sous une liste d'alertes.
+- Vérifiés sans changement : `/administration/matching` répond comme les autres routes (307 vers connexion hors session) ; erreur RPC `CENTRAL_MFA_REQUIRED` déjà mappée vers le message MFA.
+- Incident : le serveur de dev local utilisait le Supabase de production via `.env.local`. Lanceur local `.claude/dev-local.mjs` (versionné) qui force Supabase Docker et neutralise toutes les clés des fichiers `.env*`. Contrôle prod en lecture seule : `audit_events` vide sur la fenêtre ; requêtes 2 à 5 en attente.
+- Preuves : vitest web 4779 réussis / 1 ignoré ; typecheck 0. Contrôle navigateur authentifié impossible en local : comptes démo absents du Supabase Docker, et les scripts `demo:*` lisent `.env.local` (prod), donc non lancés.
+
 ## 2026-12-07 — Prédiagnostic intelligent, étapes 6 et 7 : administration des règles et mesure
 
 - Écran `/{locale}/administration/catalogue/prediagnostic` (lien Catalogue › Prédiagnostic) : version en ligne, historique des versions (statuts en attente, approuvée, programmée, refusée, remplacée), proposition par ajustement des seuils ou import d'un fichier JSON complet (2 Mo maximum, validé par le moteur contre le catalogue), décision à quatre yeux, simulateur pas à pas (scores, besoins nets et probables, exclusions, réponses suivantes) sur toute version non refusée.

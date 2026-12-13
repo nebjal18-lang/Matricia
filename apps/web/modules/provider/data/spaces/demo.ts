@@ -63,11 +63,11 @@ export function demoProviderSpaces(locale: Locale, query: string) {
     ],
     services: [
       { id: "sv1", domain: fr ? "Conseil et organisation" : "استشارة وتنظيم", items: [
-        { id: "s1", title: fr ? "Appui stratégique" : "دعم استراتيجي", path: fr ? "Conseil → Organisation → Appui" : "استشارة → تنظيم → دعم" },
-        { id: "s2", title: fr ? "Cadrage de process" : "تأطير المساطر", path: fr ? "Conseil → Organisation → Process" : "استشارة → تنظيم → مساطر" },
+        { id: "s1", title: fr ? "Appui stratégique" : "دعم استراتيجي", path: fr ? "Conseil → Organisation → Appui" : "استشارة ← تنظيم ← دعم" },
+        { id: "s2", title: fr ? "Cadrage de process" : "تأطير المساطر", path: fr ? "Conseil → Organisation → Process" : "استشارة ← تنظيم ← مساطر" },
       ] },
       { id: "sv2", domain: fr ? "Communication et marque" : "تواصل وعلامة", items: [
-        { id: "s3", title: fr ? "Identité de marque" : "هوية العلامة", path: fr ? "Communication → Marque → Identité" : "تواصل → علامة → هوية" },
+        { id: "s3", title: fr ? "Identité de marque" : "هوية العلامة", path: fr ? "Communication → Marque → Identité" : "تواصل ← علامة ← هوية" },
       ] },
     ],
     quotes: [

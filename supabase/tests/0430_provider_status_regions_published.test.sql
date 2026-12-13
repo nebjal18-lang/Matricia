@@ -55,7 +55,10 @@ insert into public.catalog_categories(id,library_id,code,slug,status,created_by)
 insert into public.catalog_subcategories(id,library_id,category_id,code,slug,status,created_by) values
  ('f4304120-0000-4000-8000-000000000001','f4304100-0000-4000-8000-000000000001','f4304110-0000-4000-8000-000000000001','ROTATION_SUB','rotation-sub','DRAFT','f4300000-0000-4000-8000-000000000001');
 insert into public.catalog_services(id,library_id,primary_subcategory_id,code,slug,status,created_by) values
- ('f4304000-0000-4000-8000-000000000001','f4304100-0000-4000-8000-000000000001','f4304120-0000-4000-8000-000000000001','ROTATION_SERVICE','rotation-service','DRAFT','f4300000-0000-4000-8000-000000000001');
+ ('f4304000-0000-4000-8000-000000000001','f4304100-0000-4000-8000-000000000001','f4304120-0000-4000-8000-000000000001','ROTATION_SERVICE','rotation-service','DRAFT','f4300000-0000-4000-8000-000000000001'),
+ -- Own published and archived services, so the request guard does not depend on an imported catalogue.
+ ('f4304000-0000-4000-8000-000000000002','f4304100-0000-4000-8000-000000000001','f4304120-0000-4000-8000-000000000001','REQUEST_430_PUBLISHED','request-430-published','PUBLISHED','f4300000-0000-4000-8000-000000000001'),
+ ('f4304000-0000-4000-8000-000000000003','f4304100-0000-4000-8000-000000000001','f4304120-0000-4000-8000-000000000001','REQUEST_430_ARCHIVED','request-430-archived','ARCHIVED','f4300000-0000-4000-8000-000000000001');
 insert into public.catalog_releases(id,library_id,release_key,status,source_bundle_hash,created_by) values
  ('f4304200-0000-4000-8000-000000000001','f4304100-0000-4000-8000-000000000001','ROTATION.430.V1','DRAFT',repeat('e',64),'f4300000-0000-4000-8000-000000000001');
 insert into public.questionnaires(id,library_id,code,status,created_by) values
@@ -182,11 +185,11 @@ update public.provider_profiles set overall_status='ACTIVE' where provider_organ
 set local session_replication_role=origin;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f4300000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);
-insert into results values('REQUEST',public.request_provider_service('f4301000-0000-4000-8000-000000000002',(select s.id from public.catalog_services s where s.status='PUBLISHED' and not exists(select 1 from public.provider_services ps where ps.provider_organization_id='f4301000-0000-4000-8000-000000000002' and ps.service_id=s.id) order by s.id limit 1),'func430-request',gen_random_uuid()));
+insert into results values('REQUEST',public.request_provider_service('f4301000-0000-4000-8000-000000000002','f4304000-0000-4000-8000-000000000002'::uuid,'func430-request',gen_random_uuid()));
 reset role;
 select is((select value->>'outcome' from results where kind='REQUEST'),'PROVIDER_SERVICE_REQUESTED','a published service can be requested');
 select is((select overall_status from public.provider_profiles where provider_organization_id='f4301000-0000-4000-8000-000000000002'),'ACTIVE','requesting another service keeps an active provider active');
-select throws_ok($$set local role authenticated;select set_config('request.jwt.claims','{"sub":"f4300000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);select public.request_provider_service('f4301000-0000-4000-8000-000000000002',(select s.id from public.catalog_services s where s.status='ARCHIVED' order by s.id limit 1),'func430-archived',gen_random_uuid())$$,'22023','SERVICE_NOT_AVAILABLE','an archived service cannot be requested');
+select throws_ok($$set local role authenticated;select set_config('request.jwt.claims','{"sub":"f4300000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);select public.request_provider_service('f4301000-0000-4000-8000-000000000002','f4304000-0000-4000-8000-000000000003'::uuid,'func430-archived',gen_random_uuid())$$,'22023','SERVICE_NOT_AVAILABLE','an archived service cannot be requested');
 reset role;
 select ok(pg_get_functiondef('public.request_provider_service(uuid,uuid,text,uuid)'::regprocedure) like '%s.status=''PUBLISHED''%','only published services pass the request guard');
 

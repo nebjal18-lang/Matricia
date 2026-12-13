@@ -247,13 +247,19 @@ const SPACE_FILM: Partial<Record<AdminSpaceId, SpaceFilmSpec>> = {
   },
 };
 
+/** « Étape 4 sur 11 : Inscriptions » — names the step instead of a bare counter. */
+function filmStepTitle(locale: Locale, step: FilmStepNumber): string {
+  const name = FILM_LABELS[step];
+  return t(locale, `Étape ${step} sur 11 : ${name.fr}`, `الخطوة ${step} من 11: ${name.ar}`);
+}
+
 export function adminFilmForSpace(locale: Locale, space: AdminSpaceId, query: string): AdminFilmContext | null {
   const spec = SPACE_FILM[space];
   if (!spec) return null;
   const p = `/${locale}/administration`;
   return {
     step: spec.step,
-    title: t(locale, `Étape ${spec.step}/11`, `الخطوة ${spec.step}/11`),
+    title: filmStepTitle(locale, spec.step),
     why: t(locale, spec.whyFr, spec.whyAr),
     owner: t(locale, spec.ownerFr, spec.ownerAr),
     nextAction: t(locale, spec.nextFr, spec.nextAr),

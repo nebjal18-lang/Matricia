@@ -66,7 +66,7 @@ export default async function AdminFinanceCreditsPage({
       hubMode="strip"
     >
       <p className="admin-finance-links mb-2">
-        <Link href={`/${locale}/administration/finance${orgQuery}`}>{ar ? "← العودة إلى المالية" : "← Retour à Finance"}</Link>
+        <Link href={`/${locale}/administration/finance${orgQuery}`}>{ar ? "→ العودة إلى المالية" : "← Retour à Finance"}</Link>
         <Link href={`/${locale}/administration/finance/offres${orgQuery}`}>{ar ? "عروض Box" : "Offres Box"}</Link>
       </p>
 

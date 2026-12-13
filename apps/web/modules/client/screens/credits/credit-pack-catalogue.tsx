@@ -27,7 +27,7 @@ export async function CreditPackCatalogue({ locale, organizationId }: { locale: 
   return <section className="client-card" aria-labelledby="credit-pack-title">
     <h2 id="credit-pack-title">{ar ? "شراء أرصدة إضافية" : "Acheter des crédits supplémentaires"}</h2>
     <PaymentCaptureReturn locale={locale} organizationId={organizationId} messages={messages} purchaseKind="CREDIT_PACK" />
-    {parsed?.success && parsed.data.can_purchase && gateways.length === 0 ? <p role="status">{messages.paymentError}</p> : null}
+    {parsed?.success && parsed.data.can_purchase && gateways.length === 0 ? <p role="status">{ar ? "لا توجد وسيلة دفع متاحة الآن. أعيدوا المحاولة لاحقاً أو اطلبوا المساعدة." : "Aucun moyen de paiement n’est disponible pour le moment. Réessayez plus tard ou demandez de l’aide."} <Link className="underline" href={`/${locale}/client/diagnostics/assistance?organizationId=${organizationId}`}>{messages.contactSupport}</Link></p> : null}
     {!parsed?.success ? <p role="alert">{ar ? "تعذر تحميل عروض الأرصدة. أعيدوا تحميل الصفحة للمحاولة مجدداً." : "Les offres de crédits sont indisponibles. Rechargez la page pour réessayer."}</p>
       : parsed.data.packs.length === 0 ? <p>{ar ? "لا توجد حزمة أرصدة منشورة حالياً." : "Aucun pack de crédits n’est publié actuellement."}</p>
         : <ul className="grid gap-4 md:grid-cols-3">{parsed.data.packs.map(pack => <li className="rounded-xl border p-4" key={pack.id}>

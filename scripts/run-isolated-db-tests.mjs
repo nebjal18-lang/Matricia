@@ -11,14 +11,16 @@ export function execute(command, args, { input, env = process.env, signal, cwd, 
     const child = spawn(command, args, { env, signal, cwd, timeout: timeoutMs, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     const chunks = []; let size = 0, failed = false;
     child.stdout.on('data', chunk => { size += chunk.length; if (size > maxBytes) { failed = true; child.kill(); } else chunks.push(chunk); });
-    child.stderr.on('data', () => {});
+    // stderr stays in memory, capped to its last 1 MiB (the DB_TEST_FAILED line comes last), and is only matched for the fixed safe lines below.
+    const errChunks = []; let errSize = 0;
+    child.stderr.on('data', chunk => { errChunks.push(chunk); errSize += chunk.length; while (errSize > 1024 * 1024 && errChunks.length > 1) errSize -= errChunks.shift().length; });
     child.stdin.on('error', () => {});
     child.on('error', () => reject(new Error('ISOLATED_DB_COMMAND_FAILED')));
     child.on('close', code => {
       if (code === 0 && !failed) return done(Buffer.concat(chunks));
       const error = new Error('ISOLATED_DB_COMMAND_FAILED');
       if (command === process.execPath && !failed) {
-        const output = Buffer.concat(chunks).toString('utf8');
+        const output = `${Buffer.concat(chunks).toString('utf8')}\n${Buffer.concat(errChunks).toString('utf8')}`;
         error.safeSummary = output.match(/^database: failed; observations\/assertions=\d+; skipped=\d+; last-sql-pass=(?:none|[A-Za-z0-9_.-]+\.test\.sql)$/m)?.[0];
         error.safeFailure = output.match(/^DB_TEST_FAILED: file=(?:preflight|[A-Za-z0-9_.-]+\.test\.sql) batch=\d+ sqlstate=(?:NON_SQL|[0-9A-Z]{5}) assertion=(?:none|\d+) position=(?:none|\d+) function=(?:none|[A-Za-z_][A-Za-z0-9_]*) function-line=(?:none|\d+) script-line=(?:none|\d+) reason=(?:none|[A-Z][A-Z0-9_]{2,79}); raw diagnostics withheld$/m)?.[0];
       }

@@ -27,7 +27,7 @@ export default async function ProviderSettingsPage({
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="settings" title={title} lead={lead}>
-        <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`/${locale}/sous-traitant/parametres${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
   }

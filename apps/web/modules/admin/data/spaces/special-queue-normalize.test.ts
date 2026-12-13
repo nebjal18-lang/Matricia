@@ -43,4 +43,16 @@ describe("normalizeSpecialQueueRow", () => {
     expect(row.cells[5]).toBe("—");
     expect(row.cells[8]).toBe("OPEN");
   });
+
+  it("translates providers SQL status codes and keeps service codes", () => {
+    const row = normalizeSpecialQueueRow("ar", "providers", "", {
+      id,
+      href: "",
+      title: "Prestataire",
+      status: "QUALIFICATION_IN_PROGRESS",
+      tone: "sky",
+      cells: ["Prestataire", "IT-AUDIT-SI", "QUALIFICATION_IN_PROGRESS", "VERIFIED", "8", "—", "QUALIFICATION_IN_PROGRESS"],
+    });
+    expect(row.cells).toEqual(["Prestataire", "IT-AUDIT-SI", "التأهيلات قيد التقدم", "متحقق", "8", "—"]);
+  });
 });

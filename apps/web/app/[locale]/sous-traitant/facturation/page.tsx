@@ -30,7 +30,7 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   if (contextState) {
     return (
       <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead}>
-        <ProviderReadState locale={locale} state={contextState} retryHref={`/${locale}/sous-traitant/facturation${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`/${locale}/sous-traitant/facturation${space.selectedQuery}`} reason={space.readError ?? undefined} />
       </ProviderAppShell>
     );
   }

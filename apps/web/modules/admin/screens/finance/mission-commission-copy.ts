@@ -146,3 +146,13 @@ const ar: typeof fr = {
 
 export const missionCommissionCopy: Record<Locale, typeof fr> = { fr, ar };
 export type MissionCommissionCopy = typeof fr;
+
+/** Readable names of the fee categories the rule deducts; unknown codes fall back to the code itself. */
+const feeCategoryNames: Record<Locale, Record<string, string>> = {
+  fr: { PAYMENT_FEE: "Frais de paiement", MISSION_REFUND: "Remboursement de mission", MISSION_CREDIT_NOTE: "Avoir sur mission" },
+  ar: { PAYMENT_FEE: "مصاريف الأداء", MISSION_REFUND: "استرداد مبلغ المهمة", MISSION_CREDIT_NOTE: "إشعار دائن للمهمة" },
+};
+
+export function feeCategoryLabel(code: string, locale: Locale): string {
+  return feeCategoryNames[locale][code] ?? code;
+}

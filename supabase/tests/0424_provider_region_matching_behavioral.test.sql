@@ -192,6 +192,8 @@ grant select,insert on capacity_results to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f4240000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);
 insert into capacity_results values('FULL',public.declare_provider_capacity('f4241000-0000-4000-8000-000000000002',null,'FULL',0,2,'Changement rapide de disponibilité depuis l’accueil','f4249000-0000-4000-8000-0000000000c1'));
+-- The capacity version takes effect at its declaration time; matching reads it as of the next request.
+-- matricia:test-request-boundary
 select set_config('request.jwt.claims','{"sub":"f4240000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
 insert into capacity_results values('MATCH_FULL',public.run_service_request_matching('f4243000-0000-4000-8000-000000000003','MATCH-V1',1,'func424-match-full','f4249000-0000-4000-8000-000000000013'));
 reset role;

@@ -179,7 +179,7 @@ export function ContactForm({
             <label className="block font-medium">
               {messages.email} *
               <span className="sr-only">{messages.emailLegacy}</span>
-              <input name="replyEmail" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="votre@email.com" aria-invalid={emailInvalid} className={`mt-2 w-full ${emailInvalid ? "border-red-500" : ""}`} />
+              <input name="replyEmail" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={locale === "ar" ? "name@example.ma" : "votre@email.com"} aria-invalid={emailInvalid} className={`mt-2 w-full ${emailInvalid ? "border-red-500" : ""}`} />
               {emailInvalid ? <p role="status" className="mt-1 text-sm text-red-700">{messages.emailError}</p> : null}
             </label>
             <label className="is-full block font-medium">

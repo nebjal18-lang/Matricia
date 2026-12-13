@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { cookies } from "next/headers";
 import { readWorkspaceNavigation } from "@/modules/shared/lib/auth/workspace-navigation-server";
 import { notFound, redirect } from "next/navigation";
@@ -8,6 +9,10 @@ import { loadNotificationCenter } from "@/modules/shared/lib/notifications/repos
 import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { getNotificationMessages } from "./messages";
 import { NotificationsPanel } from "./notifications-panel";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Notifications", ar: "الإشعارات" });
+}
 
 export default async function NotificationsPage({
   params,

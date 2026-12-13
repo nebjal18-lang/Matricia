@@ -17,7 +17,7 @@ export default async function ProviderDocumentVersionPage({params,searchParams}:
  const space=await resolveProviderSpace({locale,organizationId:query.organizationId});if(space.status==="unauthenticated")redirect(connexionHref(locale,{next:`/${locale}/sous-traitant/documents/${documentId}`}));
  const contextState=providerContextReadState(space,query.organizationId),ar=locale==="ar",selfHref=`/${locale}/sous-traitant/documents/${documentId}${space.selectedQuery}`;
  const shell=(content:React.ReactNode,title:string)=><ProviderAppShell locale={locale}organizations={space.organizations}selectedQuery={space.selectedQuery}selectedOrganizationId={space.selectedOrganizationId}userEmail={space.userEmail}active="documents"title={title}>{content}</ProviderAppShell>;
- if(contextState)return shell(<ProviderReadState locale={locale}state={contextState}retryHref={selfHref}/>,ar?"وثيقة التأهيل":"Document de qualification");
+ if(contextState)return shell(<ProviderReadState locale={locale}organizations={space.organizations}state={contextState}retryHref={selfHref}/>,ar?"وثيقة التأهيل":"Document de qualification");
  const client=await getSupabaseServerClient(),result=await client.from("provider_document_versions").select("id,family_id,version_number,status,issued_on,expires_on,storage_object_path,content_hash,change_reason,created_at,provider_document_families!inner(code,document_kind)").eq("id",documentId).eq("provider_organization_id",space.selectedOrganizationId).maybeSingle();
  if(result.error)return shell(<ProviderReadState locale={locale}state="unavailable"retryHref={selfHref}/>,ar?"وثيقة التأهيل":"Document de qualification");
  const doc=document.safeParse(result.data);if(!doc.success)notFound();

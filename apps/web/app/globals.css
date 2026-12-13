@@ -129,3 +129,16 @@ body {
   overflow-wrap: anywhere;
   text-underline-offset: 0;
 }
+
+/* Emails, phone numbers and URLs are Latin strings: keep them LTR inside RTL pages, aligned to the reading side. */
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="url"] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* Directional icons (arrows, chevrons) point the reading way in Arabic. */
+[dir="rtl"] .rtl-mirror {
+  transform: scaleX(-1);
+}

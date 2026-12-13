@@ -59,7 +59,7 @@ export function SubscriptionBoard({
           <ul className="client-brief-kpis">
             <li className="client-kpi-card"><span className="client-feed-icon" data-tone="violet"><Users className="size-4" aria-hidden /></span><strong dir="auto">{credits.memberCount ?? unavailable}</strong><small>{c.usersActive}</small></li>
             <li className="client-kpi-card"><span className="client-feed-icon" data-tone="sky"><FileText className="size-4" aria-hidden /></span><strong dir="ltr">{cycles.length}</strong><small>{locale==="fr"?"Cycles comptabilisés":"الدورات المسجلة"}</small></li>
-            <li className="client-kpi-card"><span className="client-feed-icon" data-tone="mint"><CreditCard className="size-4" aria-hidden /></span><strong dir="ltr">{credits.balance}</strong><small>{c.creditsAvailable} · {credits.unitCode}</small></li>
+            <li className="client-kpi-card"><span className="client-feed-icon" data-tone="mint"><CreditCard className="size-4" aria-hidden /></span><strong dir="ltr">{credits.balance}</strong><small>{c.creditsAvailable}{credits.unitCode ? <> · {credits.unitCode}</> : null}</small></li>
             <li className="client-kpi-card"><span className="client-feed-icon" data-tone="peach"><Boxes className="size-4" aria-hidden /></span><strong dir="auto">{credits.available === false ? unavailable : credits.boxes.length}</strong><small>{c.boxesAvailable}</small></li>
           </ul>
         </article>

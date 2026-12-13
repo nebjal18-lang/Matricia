@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import {readAllPages}from"@/modules/shared/lib/data/read-pages";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -20,6 +21,10 @@ import { diagnosticToolMessages } from "@/modules/client/screens/diagnostics/too
 import { formatDimensionKey } from "@/modules/client/screens/diagnostics/journey";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Mes diagnostics", ar: "تشخيصاتي" });
+}
 
 export default async function Diagnostics({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?: string; kind?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -161,7 +166,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
       userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations}
       active="needs"
       kicker={c.kicker}
-      actions={<Link href={hubCards.find((card) => card.status === "in_progress")?.href ?? questionnaireHref} className="client-cta">{hubCards.some((card) => card.status === "in_progress") ? (locale === "fr" ? "Reprendre le questionnaire" : "استئناف الاستبيان") : c.startQuestionnaire}</Link>}
+      actions={hubCards.length > 0 ? <Link href={hubCards.find((card) => card.status === "in_progress")?.href ?? questionnaireHref} className="client-cta">{hubCards.some((card) => card.status === "in_progress") ? (locale === "fr" ? "Reprendre le questionnaire" : "استئناف الاستبيان") : c.startQuestionnaire}</Link> : undefined}
     >
       {organizations.length > 0 ? <CompleteForm disclosure={{summary:c.computeAnalysis,initialOpen:!latest}} serviceChoices={serviceChoices} locale={locale} organizations={organizations} questionnaireHref={questionnaireHref} m={m} keyValue={randomUUID()}>
         {scopeServices.error?<p role="alert">{locale==="fr"?"Les domaines de service sont momentanément indisponibles. Réessayez pour choisir un domaine supplémentaire.":"مجالات الخدمة غير متاحة مؤقتاً. حاولوا مجدداً لاختيار مجال إضافي."}</p>:null}
@@ -175,14 +180,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
         questionnaireHref={questionnaireHref}
         indicativeCount={intakeResult.error ? 0 : (intakeResult.data?.length ?? 0)}
         indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, projectionVersion: intake.projection_version, domain: intake.domain ?? null, result: intake.result, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
-        cards={hubCards.length ? hubCards : [{
-          id: "start",
-          title: locale === "fr" ? "Commencer un diagnostic" : "بدء تشخيص",
-          href: questionnaireHref,
-          status: "draft",
-          meta: locale === "fr" ? "Aucun diagnostic encore" : "لا تشخيص بعد",
-          description: locale === "fr" ? "Répondez au questionnaire pour obtenir vos priorités et recommandations." : "أجيبوا عن الاستبيان للحصول على أولوياتكم وتوصياتكم.",
-        }]}
+        cards={hubCards}
         history={history}
         todos={todos}
         resources={resources}

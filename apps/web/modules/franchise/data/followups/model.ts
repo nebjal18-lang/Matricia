@@ -27,7 +27,17 @@ export const followupPreferenceInput = z.object({
 }).refine((value) => value.contactAllowed || !value.emailAllowed, { path: ["emailAllowed"] })
   .refine((value) => value.quietHoursStart !== value.quietHoursEnd, { path: ["quietHoursEnd"] });
 
-export const followupDecisionInput = z.object({ policyVersionId: uuid, decision: z.enum(["APPROVE","REJECT"]), reason: z.string().trim().min(10).max(1000), idempotencyKey: uuid });
+// Une relance n'existe que pour un prospect dans une étape éligible : un contrat signé
+// ou une étape antérieure ne doit plus remonter comme « en retard ».
+export function isTrackedFollowupStage(stage: string): boolean {
+  return (FOLLOWUP_STAGES as readonly string[]).includes(stage);
+}
+export function isOverdueFollowup(stage: string, nextFollowupAt: string | null, nowMs: number): boolean {
+  if (nextFollowupAt === null || !isTrackedFollowupStage(stage)) return false;
+  const dueMs = Date.parse(nextFollowupAt);
+  return Number.isFinite(dueMs) && dueMs < nowMs;
+}
+export const followupDecisionInput =z.object({ policyVersionId: uuid, decision: z.enum(["APPROVE","REJECT"]), reason: z.string().trim().min(10).max(1000), idempotencyKey: uuid });
 
 export type FollowupDashboard = Readonly<{
   currentUserId: string; canApprove: boolean;

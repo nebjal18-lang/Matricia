@@ -103,7 +103,7 @@ export default async function ProviderCertificationsPage({
       lead={copy.lead}
       kicker={result.status === "error" ? copy.error : undefined}
     >
-      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<><ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/qualification/certifications`} query={space.selectedQuery} page={result.dashboard.documentPage??1} hasMore={Boolean(result.dashboard.documentsHasMore)}/>
+      <main className="client-page">{result.status==="error"?<ProviderReadState locale={locale}organizations={space.organizations}state={contextState??"unavailable"}retryHref={`/${locale}/sous-traitant/qualification/certifications${space.selectedQuery}`}/>:<><ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/qualification/certifications`} query={space.selectedQuery} page={result.dashboard.documentPage??1} hasMore={Boolean(result.dashboard.documentsHasMore)}/>
         <Table locale={locale} title={copy.certs} empty={copy.emptyCerts} rows={documents.filter((item) => CERT_KINDS.has(item.kind))} query={space.selectedQuery} />
         <Table locale={locale} title={copy.refs} empty={copy.emptyRefs} rows={documents.filter((item) => REF_KINDS.has(item.kind))} query={space.selectedQuery} />
       </>}</main>

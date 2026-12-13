@@ -24,6 +24,12 @@ insert into public.organization_memberships(id,organization_id,user_id,status,ac
 ('fc200000-0000-4000-8000-000000000003','fc100000-0000-4000-8000-000000000003','fc000000-0000-4000-8000-000000000003','ACTIVE',now()),
 ('fc200000-0000-4000-8000-000000000004','fc100000-0000-4000-8000-000000000004','fc000000-0000-4000-8000-000000000004','ACTIVE',now());
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT',configuration_reference='TEST_FULL_CYCLE_ROLLBACK_ONLY',configured_at=clock_timestamp() where singleton;
+-- A freshly reset database holds no imported catalogue: provide the IT and BTP libraries
+-- the candidatures name, only when they are absent.
+insert into public.catalog_libraries(code,slug,steward_organization_id,status,created_by)
+select l.code,l.slug,'fc100000-0000-4000-8000-000000000003','PUBLISHED','fc000000-0000-4000-8000-000000000001'
+from (values('IT','fullcycle-it'),('BTP','fullcycle-btp'))l(code,slug)
+where not exists(select 1 from public.catalog_libraries existing where existing.code=l.code);
 -- The local database may hold an earlier ACTIVE demo franchise on these real
 -- libraries; this rolled-back test only needs the territories to be free.
 create temporary table cycle(k text primary key,v jsonb);
@@ -91,6 +97,8 @@ select is((select count(*)::integer from public.franchise_activation_evidence wh
 select is((select entry_fee_minor from public.franchise_mandate_versions where id=(select current_mandate_version_id from public.franchises where id=(select(v->>'franchise_id')::uuid from cycle where k='prop-it'))),0::bigint,'the active IT mandate still carries a zero entry fee');
 
 -- 5. Network invitations by the active IT franchisee (two providers, two clients).
+-- The mandate takes effect at activation time; invitations are a later request.
+-- matricia:test-request-boundary
 set local role authenticated;
 select pg_temp.act('fc000000-0000-4000-8000-000000000003');
 insert into cycle select 'inv-'||t,public.queue_franchise_network_invitations_v1(

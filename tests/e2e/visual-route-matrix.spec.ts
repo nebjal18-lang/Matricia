@@ -195,7 +195,8 @@ if (process.env.E2E_VISUAL_MATRIX_RUN_ID) for (const space of spaces) for (const
           rows.push({ route: entry.route, status: null, rendered: false, issues: ["dynamic-id-required"], screenshot: null });
           continue;
         }
-        const screenshotPath = resolve(evidenceRoot, "screenshots", `${space}-${locale}-${width}-${entry.route.replaceAll("/", "-") || "home"}.png`);
+        const variant = "query" in entry && entry.query ? `-${Object.values(entry.query).join("-")}`.replace(/[^A-Za-z0-9_-]+/gu, "-") : "";
+        const screenshotPath = resolve(evidenceRoot, "screenshots", `${space}-${locale}-${width}-${entry.route.replaceAll("/", "-") || "home"}${variant}.png`);
         mkdirSync(resolve(evidenceRoot, "screenshots"), { recursive: true });
         const page = await context.newPage();
         try {
