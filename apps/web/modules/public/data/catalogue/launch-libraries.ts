@@ -1,26 +1,2 @@
-/**
- * Bibliothèques ouvertes au public. Décision de lancement du 2026-12-12 (D-12) : ACC, COM et IT.
- * La valeur se règle par déploiement avec MATRICIA_PUBLIC_LIBRARIES (codes séparés par des virgules,
- * ou ALL pour tout ouvrir). Aucun secret : seule une liste de codes de bibliothèques.
- * Les autres bibliothèques restent des référentiels internes, jamais proposés au public.
- */
-export const DEFAULT_PUBLIC_LIBRARY_CODES = Object.freeze(["ACC", "COM", "IT"] as const);
-
-const KNOWN_LIBRARY_CODES = new Set(["IT", "COM", "ACC", "LEGAL", "HR", "INS", "LOG", "BTP", "QHSE", "SALES"]);
-
-/** Renvoie les codes ouverts, ou null quand toutes les bibliothèques sont ouvertes. */
-export function publicLibraryCodes(env: Record<string, string | undefined> = process.env): ReadonlySet<string> | null {
-  const raw = env.MATRICIA_PUBLIC_LIBRARIES?.trim();
-  if (!raw) return new Set(DEFAULT_PUBLIC_LIBRARY_CODES);
-  if (raw.toUpperCase() === "ALL") return null;
-  const codes = raw
-    .split(",")
-    .map((code) => code.trim().toUpperCase())
-    .filter((code) => KNOWN_LIBRARY_CODES.has(code));
-  return codes.length > 0 ? new Set(codes) : new Set(DEFAULT_PUBLIC_LIBRARY_CODES);
-}
-
-export function isPublicLibraryOpen(code: string, env: Record<string, string | undefined> = process.env): boolean {
-  const open = publicLibraryCodes(env);
-  return open === null || open.has(code.toUpperCase());
-}
+/** Réexport : la décision de lancement vit dans le module partagé, car le public et l’espace connecté la suivent. */
+export * from "@/modules/shared/lib/catalogue/launch-libraries";
