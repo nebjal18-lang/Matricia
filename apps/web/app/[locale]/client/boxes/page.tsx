@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 
 /** `/[locale]/client/boxes` n’a pas de hub propre : renvoyer vers l’enveloppe Box de l’organisation. */
 export default async function ClientBoxesIndexPage({
@@ -11,6 +12,8 @@ export default async function ClientBoxesIndexPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  
   const query = await searchParams;
   const paramsOut = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {

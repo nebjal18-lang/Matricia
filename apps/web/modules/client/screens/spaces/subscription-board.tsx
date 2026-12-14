@@ -23,12 +23,15 @@ export function SubscriptionBoard({
   query,
   dashboard,
   credits,
+  showCredits = true,
   children,
 }: {
   locale: Locale;
   query: string;
   dashboard: SubscriptionDashboard;
   credits: SubscriptionCreditsView;
+  /** Faux tant que les crédits et Boxes sont gelés au lancement : aucune section ni lien vers eux. */
+  showCredits?: boolean;
   children?: ReactNode;
 }) {
   const c = spaceCopy(locale);
@@ -41,8 +44,12 @@ export function SubscriptionBoard({
       <nav className="client-tabs" aria-label={c.subPageTitle}>
         <HashAwareLink href="#abonnement" aria-current="page">{c.mySub}</HashAwareLink>
         <HashAwareLink href="#factures">{c.paymentsTab}</HashAwareLink>
-        <HashAwareLink href="#credits">{c.myCredits}</HashAwareLink>
-        <HashAwareLink href="#boxes">{c.boxesTab}</HashAwareLink>
+        {showCredits ? (
+          <>
+            <HashAwareLink href="#credits">{c.myCredits}</HashAwareLink>
+            <HashAwareLink href="#boxes">{c.boxesTab}</HashAwareLink>
+          </>
+        ) : null}
       </nav>
       <section className="client-board client-board-compare" id="abonnement">
         <article className="client-card">
@@ -59,8 +66,8 @@ export function SubscriptionBoard({
           <ul className="client-brief-kpis">
             <li className="client-kpi-card"><span className="client-feed-icon" data-tone="violet"><Users className="size-4" aria-hidden /></span><strong dir="auto">{credits.memberCount ?? unavailable}</strong><small>{c.usersActive}</small></li>
             <li className="client-kpi-card"><span className="client-feed-icon" data-tone="sky"><FileText className="size-4" aria-hidden /></span><strong dir="ltr">{cycles.length}</strong><small>{locale==="fr"?"Cycles comptabilisés":"الدورات المسجلة"}</small></li>
-            <li className="client-kpi-card"><span className="client-feed-icon" data-tone="mint"><CreditCard className="size-4" aria-hidden /></span><strong dir="ltr">{credits.balance}</strong><small>{c.creditsAvailable}{credits.unitCode ? <> · {credits.unitCode}</> : null}</small></li>
-            <li className="client-kpi-card"><span className="client-feed-icon" data-tone="peach"><Boxes className="size-4" aria-hidden /></span><strong dir="auto">{credits.available === false ? unavailable : credits.boxes.length}</strong><small>{c.boxesAvailable}</small></li>
+            {showCredits ? <><li className="client-kpi-card"><span className="client-feed-icon" data-tone="mint"><CreditCard className="size-4" aria-hidden /></span><strong dir="ltr">{credits.balance}</strong><small>{c.creditsAvailable}{credits.unitCode ? <> · {credits.unitCode}</> : null}</small></li>
+            <li className="client-kpi-card"><span className="client-feed-icon" data-tone="peach"><Boxes className="size-4" aria-hidden /></span><strong dir="auto">{credits.available === false ? unavailable : credits.boxes.length}</strong><small>{c.boxesAvailable}</small></li></> : null}
           </ul>
         </article>
       </section>
@@ -89,6 +96,8 @@ export function SubscriptionBoard({
           )}
         </article>
       </section>
+      {showCredits ? (
+      <>
       <section className="client-board client-board-compare" id="credits">
         <article className="client-card">
           <header className="client-priority-head">
@@ -124,10 +133,12 @@ export function SubscriptionBoard({
           )}
         </article>
       </section>
+      </>
+      ) : null}
       <section className="client-board">
         <article className="client-card">
           <p><Sparkles className="size-4" aria-hidden /> {c.moreThanSub}</p>
-          <p>{c.creditKnowHow}</p>
+          {showCredits ? <p>{c.creditKnowHow}</p> : null}
           <Link href={`/${locale}/contact${query}`} className="client-soft-link">{c.contactAssist}</Link>
         </article>
       </section>
