@@ -4,7 +4,7 @@ import { sumMoneyByCurrency, type AdminProviderDashboard } from "./model";
 
 const id = z.string().uuid();
 const money = z.union([z.string().regex(/^\d+$/u), z.number().int().nonnegative()]).transform((value): string => String(value));
-const profile = z.object({ provider_organization_id: id, company_status: z.string(), overall_status: z.string(), partner_contract_status: z.string(), row_version: z.number().int().positive() });
+const profile = z.object({ provider_organization_id: id, company_status: z.string(), overall_status: z.string(), partner_contract_status: z.string(), row_version: z.number().int().positive(), review_requested_at: z.string().nullable().optional(), updated_at: z.string().nullable().optional() });
 const service = z.object({ id, provider_organization_id: id, service_id: id, request_status: z.string() });
 const qualification = z.object({ id, provider_service_id: id, row_version: z.number().int().positive(), current_decision_id: id.nullable() });
 const decision = z.object({ id, status: z.string() });
@@ -115,7 +115,7 @@ export async function loadAdminProviders(): Promise<Result> {
   }
   async function byIds(table:string,columns:string,column:string,values:string[]){const rows:unknown[]=[];for(const ids of boundedFilterChunks(values)){const result=await allRows(table,columns,table==="provider_document_scan_jobs"?"storage_object_path":"id",true,{column,ids});if(result.error)return result;rows.push(...(result.data??[]));}return{data:rows,error:null};}
   const [profilesResult, servicesResult, documentsResult, statementsResult, invoicesResult, paymentsResult, allocationsResult, accountsResult, creditNotesResult, plansResult, planDecisionsResult, casesResult, caseDecisionsResult] = await Promise.all([
-    allRows("provider_profiles","provider_organization_id,company_status,overall_status,partner_contract_status,row_version","updated_at",false),
+    allRows("provider_profiles","provider_organization_id,company_status,overall_status,partner_contract_status,row_version,review_requested_at,updated_at","updated_at",false),
     allRows("provider_services","id,provider_organization_id,service_id,request_status","updated_at",false),
     allRows("provider_document_versions","id,provider_organization_id,family_id,version_number,status,expires_on,storage_object_path","created_at",false),
     allRows("provider_statements","id,provider_organization_id,statement_number,period_start,period_end,currency,total_minor","issued_at",false),
@@ -224,7 +224,8 @@ export async function loadAdminProviders(): Promise<Result> {
     status: "success",
     dashboard: {
       capabilities: { qualificationDecision: canQualification, financeAction: canFinance, readOnly },
-      providers: profiles.data.map((item) => ({ organizationId: item.provider_organization_id, organizationName: name(item.provider_organization_id), companyStatus: item.company_status, overallStatus: item.overall_status, partnerContractStatus: item.partner_contract_status, rowVersion: item.row_version })),
+      loadedAt: new Date().toISOString(),
+      providers: profiles.data.map((item) => ({ organizationId: item.provider_organization_id, organizationName: name(item.provider_organization_id), companyStatus: item.company_status, overallStatus: item.overall_status, partnerContractStatus: item.partner_contract_status, rowVersion: item.row_version, reviewRequestedAt: item.review_requested_at ?? item.updated_at ?? null })),
       services: services.data.map((item, index) => {
         const qualificationRow = qualificationByService.get(item.id) ?? null;
         const localStatus = qualificationRow?.current_decision_id ? decisionById.get(qualificationRow.current_decision_id) ?? "NOT_REQUESTED" : "NOT_REQUESTED";

@@ -116,4 +116,27 @@ describe("loadAdminProviders", () => {
     expect(result.dashboard.services[0]?.eligibilityReasons).toEqual(["ELIGIBILITY_UNAVAILABLE"]);
     expect(result.dashboard.providers[0]?.organizationName).toBe("Organisation");
   });
+  it("exposes the review start date, falls back to updated_at, and stamps the load time", async () => {
+    const profileRows = [
+      { provider_organization_id: orgId, company_status: "UNDER_REVIEW", overall_status: "UNDER_REVIEW", partner_contract_status: "PENDING", row_version: 1, review_requested_at: "2026-12-10T08:00:00+00:00", updated_at: "2026-12-12T09:00:00+00:00" },
+      { provider_organization_id: "00000000-0000-4000-8000-0000000000aa", company_status: "UNDER_REVIEW", overall_status: "UNDER_REVIEW", partner_contract_status: "PENDING", row_version: 1, review_requested_at: null, updated_at: "2026-12-11T10:00:00+00:00" },
+      { provider_organization_id: "00000000-0000-4000-8000-0000000000bb", company_status: "UNDER_REVIEW", overall_status: "UNDER_REVIEW", partner_contract_status: "PENDING", row_version: 1 },
+    ];
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "platform_user_roles") return thenable({ data: [{ role_code: "MATRICIA_ADMIN" }], error: null });
+      if (table === "provider_profiles") return thenable({ data: profileRows, error: null });
+      return empty();
+    });
+    mocks.rpc.mockImplementation(async (name: string) => {
+      if (name === "get_my_account_security_requirement") return { data: [{ requirement_satisfied: true, matched_role_codes: ["MATRICIA_ADMIN"] }], error: null };
+      return { data: { organizations: [] }, error: null };
+    });
+    const before = Date.now();
+    const result = await loadAdminProviders();
+    expect(result.status).toBe("success");
+    if (result.status !== "success") return;
+    expect(result.dashboard.providers.map((item) => item.reviewRequestedAt)).toEqual(["2026-12-10T08:00:00+00:00", "2026-12-11T10:00:00+00:00", null]);
+    expect(Date.parse(result.dashboard.loadedAt ?? "")).toBeGreaterThanOrEqual(before);
+    expect(mocks.selects.some((columns) => columns.includes("review_requested_at") && columns.includes("updated_at"))).toBe(true);
+  });
 });

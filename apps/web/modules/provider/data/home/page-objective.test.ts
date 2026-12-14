@@ -31,6 +31,17 @@ describe("provider page objective", () => {
     expect(status?.action?.href).toBe("/fr/sous-traitant/services?organizationId=x");
   });
 
+  it("announces the review delay once the folder is complete and waiting for Matricia", () => {
+    const waiting = computeProviderQualificationProgress({
+      profileExists: true, overallStatus: "UNDER_REVIEW", serviceCount: 1, documentCount: 1, capacityDeclared: true,
+      questionnaire: null, partnerContractStatus: "SIGNED", activeMissions: 0,
+    });
+    const fr = providerObjectiveStatus("home", { ...facts, profileStatus: "UNDER_REVIEW", qualification: waiting }, "fr", q);
+    expect(fr?.status).toBe("Dossier complet, en cours d’examen par Matricia. Délai annoncé : 48 h.");
+    const ar = providerObjectiveStatus("home", { ...facts, profileStatus: "UNDER_REVIEW", qualification: waiting }, "ar", q);
+    expect(ar?.status).toContain("48");
+    expect(ar?.status).toContain("قيد المراجعة");
+  });
   it("sends an unqualified provider from requests to the folder", () => {
     const status = providerObjectiveStatus("opportunities", { ...facts, qualification: newcomer }, "fr", q);
     expect(status?.status).toContain("dossier accepté");

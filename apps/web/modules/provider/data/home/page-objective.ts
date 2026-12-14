@@ -1,4 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { PROVIDER_REVIEW_SLA_HOURS } from "@/modules/shared/lib/provider-review-sla";
 import { formatMinor } from "@/modules/provider/data/billing/model";
 import type { ProviderSectionKey } from "@/modules/provider/ui/provider-nav";
 import type { ProviderQualificationProgress } from "../qualification/progress";
@@ -121,7 +122,7 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
       action: q.nextStep ? { label: ar ? "الخطوة التالية" : "Faire l’étape suivante", href: stepHref(q.nextStep, base, query) } : null,
     };
     if (!qualified) return {
-      status: ar ? "ملفكم كامل وقيد المراجعة من طرف ماتريسيا." : "Dossier complet, en cours d’examen par Matricia.",
+      status: ar ? `ملفكم كامل وقيد المراجعة من طرف ماتريسيا. الأجل المعلن: ${PROVIDER_REVIEW_SLA_HOURS} ساعة.` : `Dossier complet, en cours d’examen par Matricia. Délai annoncé : ${PROVIDER_REVIEW_SLA_HOURS} h.`,
       tone: "ok", action: null,
     };
     if (section === "company") {
