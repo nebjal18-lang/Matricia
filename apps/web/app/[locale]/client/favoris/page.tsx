@@ -8,6 +8,7 @@ import { getFavoriteMessages } from "@/modules/client/screens/favoris/messages";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { loadClientFavorites, loadFavoriteProviderOptions } from "@/modules/provider/data/reputation/repository";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 
 export default async function FavoritesPage({
   params,
@@ -18,6 +19,8 @@ export default async function FavoritesPage({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
+  if (!isLaunchFeatureOpen("FAVORITES")) notFound();
+  
   const space = await resolveClientSpace({ locale, organizationId: query.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/favoris` }));
   const messages = getFavoriteMessages(locale);

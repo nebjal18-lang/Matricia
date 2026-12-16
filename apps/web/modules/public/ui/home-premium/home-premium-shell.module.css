@@ -1,5 +1,6 @@
 .page {
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Naskh Arabic", Georgia, serif;
+  /* Audit D1 et D3 : la même police sans empattement, latin et arabe, que le reste du site. */
+  --display: var(--mat-font-sans);
   --ink: var(--mat-navy);
   --muted: var(--mat-slate);
   --line: rgba(20, 28, 80, 0.1);
@@ -73,7 +74,7 @@
 
 .brand {
   color: #fff;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(2.35rem, 5vw, 3.4rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -93,7 +94,7 @@
   max-width: 18em;
   margin-block-start: 0.7rem;
   color: #fff;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(1.45rem, 3vw, 2.15rem);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -136,12 +137,17 @@
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
+/* Audit D1 : l'action principale est le bleu d'action du design partagé, comme sur toutes les autres pages. */
 .primaryAction,
 .finalPrimary {
   color: #fff;
-  background: var(--mat-coral-ink, #b8373e);
-  box-shadow: 0 14px 28px rgba(184, 55, 62, 0.28);
+  background: var(--mat-blue);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--mat-blue) 32%, transparent);
 }
+
+.primaryAction:hover,
+.finalPrimary:hover { background: var(--mat-blue-strong); }
 
 .secondaryAction {
   border: 1px solid rgba(255, 255, 255, 0.42);
@@ -295,7 +301,7 @@
 .cycle h2,
 .panels h2 {
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(1.35rem, 2vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -306,7 +312,7 @@
 
 .cycleOutcome {
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1rem;
   font-style: italic;
   line-height: 1.35;
@@ -546,7 +552,7 @@
 .final h2 {
   flex: 1 1 14rem;
   color: #fff;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(1.35rem, 2.2vw, 1.85rem);
   font-weight: 700;
   line-height: 1.2;

@@ -42,11 +42,16 @@ export function ClientWorkspaceNav({
 }) {
   const c = clientDashboardCopy[locale];
   const entry = clientNavEntryFor(active);
+  const utility = buildClientUtilityNav({ locale, selectedQuery });
   return (
     <>
       <NavList items={buildClientPrimaryNav({ locale, selectedQuery, messagesUnread })} active={entry} label={c.navHome} />
-      <p className="client-side-nav-label">{c.navMore}</p>
-      <NavList items={buildClientUtilityNav({ locale, selectedQuery })} active={entry} label={c.navMore} />
+      {utility.length > 0 ? (
+        <>
+          <p className="client-side-nav-label">{c.navMore}</p>
+          <NavList items={utility} active={entry} label={c.navMore} />
+        </>
+      ) : null}
     </>
   );
 }

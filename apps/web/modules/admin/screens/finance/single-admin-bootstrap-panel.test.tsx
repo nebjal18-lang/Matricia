@@ -45,6 +45,7 @@ describe("single admin bootstrap panel", () => {
   it("maps database refusals to explicit reasons", () => {
     expect(singleAdminBootstrapFailure({ code: "55000", message: "SINGLE_ADMIN_BOOTSTRAP_SECOND_ADMIN_EXISTS" })).toBe("SECOND_ADMIN");
     expect(singleAdminBootstrapFailure({ code: "55000", message: "SINGLE_ADMIN_BOOTSTRAP_ALREADY_ACTIVE" })).toBe("ALREADY_ACTIVE");
+    expect(singleAdminBootstrapFailure({ code: "55000", message: "SINGLE_ADMIN_BOOTSTRAP_CAP_REACHED" })).toBe("CAP_REACHED");
     expect(singleAdminBootstrapFailure({ code: "55000", message: "SINGLE_ADMIN_BOOTSTRAP_NOT_ACTIVE" })).toBe("NOT_ACTIVE");
     expect(singleAdminBootstrapFailure({ code: "22023", message: "SINGLE_ADMIN_BOOTSTRAP_INVALID" })).toBe("VALIDATION");
     expect(singleAdminBootstrapFailure({ code: "42501", message: "SINGLE_ADMIN_BOOTSTRAP_DENIED" })).toBe("FORBIDDEN");

@@ -19,6 +19,7 @@ import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import Link from "next/link";
 import { CreditPackCatalogue } from "@/modules/client/screens/credits/credit-pack-catalogue";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return pageTitleMetadata(params, { fr: "Crédits et avantages", ar: "الأرصدة والمزايا" });
@@ -28,6 +29,8 @@ export default async function Credits({ params, searchParams }: { params: Promis
   const { locale } = await params;
   const { organizationId } = await searchParams;
   if (!isLocale(locale)) notFound();
+  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/credits` }));
   const result = await (await createServerCreditsRepository(space.selectedOrganizationId)).load();

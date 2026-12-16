@@ -1,5 +1,6 @@
 import { connectDemoPersona, connectDemoRegionalActor } from "./demo-actions";
 import { demoPersonaHome, type DemoPersona } from "./demo-personas";
+import { isDemoPersonaAvailable } from "./demo-policy";
 import {
   demoRegionalSummary,
   listDemoRegionalActors,
@@ -113,7 +114,7 @@ export function DemoDashboardButtons({ locale }: { locale: Locale }) {
   const messages = copy[locale];
   return (
     <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {personas.map((persona) => (
+      {personas.filter((persona) => isDemoPersonaAvailable(persona)).map((persona) => (
         <form action={connectDemoPersona} key={persona}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="persona" value={persona} />

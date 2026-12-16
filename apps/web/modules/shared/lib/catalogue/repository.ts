@@ -1,5 +1,6 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { isPublicLibraryOpen } from "./launch-libraries";
 import type { CatalogCursor, CatalogSearchPage, PublishedCategoryGroup, PublishedLibrary, PublishedService, PublishedServiceDetail } from "./model";
 
 type CatalogErrorCode = "UNAUTHENTICATED" | "CATALOG_UNAVAILABLE" | "INVALID_RESPONSE";
@@ -77,7 +78,8 @@ export async function listPublishedLibraries(locale: Locale): Promise<CatalogLib
   if (!isRecord(data) || data.locale !== locale || !Array.isArray(data.items)) return { status: "error", reason: "INVALID_RESPONSE" };
   const libraries = data.items.map((item) => isRecord(item) ? parseLibrary(item.library, item.release_id, item.category_count, item.service_count) : null);
   if (libraries.some((library) => !library) || libraries.length > 10) return { status: "error", reason: "INVALID_RESPONSE" };
-  return { status: "success", libraries: libraries as PublishedLibrary[] };
+  // Décision de lancement : seules les bibliothèques ouvertes sont proposées dans l’espace connecté.
+  return { status: "success", libraries: (libraries as PublishedLibrary[]).filter((library) => isPublicLibraryOpen(library.code)) };
 }
 
 export async function searchPublishedCatalog(input: { locale: Locale; releaseId: string; search: string; cursor: CatalogCursor | null }): Promise<CatalogSearchResult> {
@@ -96,6 +98,7 @@ export async function searchPublishedCatalog(input: { locale: Locale; releaseId:
   const cursorMatchesLast = !nextCursor || Boolean(last && nextCursor.sort_order === last.sortOrder && nextCursor.name === last.name && nextCursor.code === last.code && nextCursor.service_id === last.id);
   if (returned > 12 || total < returned || new Set(returnedIds).size !== returnedIds.length || (total === 0 && returned !== 0)
     || hasMore !== Boolean(nextCursor) || (hasMore && returned !== 12) || !cursorMatchesLast || library.releaseId !== input.releaseId) return { status: "error", reason: "INVALID_RESPONSE" };
+  if (!isPublicLibraryOpen(library.code)) return { status: "success", page: null };
   return { status: "success", page: { library, categories: grouped.categories, total, hasMore, nextCursor } };
 }
 
@@ -109,5 +112,6 @@ export async function getPublishedCatalogService(input: { locale: Locale; releas
   const releaseId = string(data.release_id); const library = parseLibrary(data.library, releaseId, data.category_count, data.service_count); const service = parseService(data.service);
   const categoryName = isRecord(data.category) ? string(data.category.name) : null; const subcategoryName = isRecord(data.subcategory) ? string(data.subcategory.name) : null;
   if (data.locale !== input.locale || !library || !service || !categoryName || !subcategoryName || library.releaseId !== input.releaseId || library.slug !== input.librarySlug || service.slug !== input.serviceSlug) return { status: "error", reason: "INVALID_RESPONSE" };
+  if (!isPublicLibraryOpen(library.code)) return { status: "success", detail: null };
   return { status: "success", detail: { library, categoryName, subcategoryName, service } };
 }

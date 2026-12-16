@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getPublicProviderTaxonomy } from "../provider-intent/model";
 import { getStaticPublicCatalogue } from "./static-projection";
 import { publicCatalogueLabel } from "./localized-label";
 
+beforeAll(() => vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL"));
+afterAll(() => vi.unstubAllEnvs());
 describe("public catalogue label provenance", () => {
   it("uses supplied approved Arabic content and explicitly labels a missing translation", () => {
     const approvedDomainName = getStaticPublicCatalogue("ar").libraries[0]!.name;

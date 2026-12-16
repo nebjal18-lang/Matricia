@@ -6,6 +6,7 @@ import { getPublicProviderTaxonomy } from "@/modules/public/data/provider-intent
 import { getPublicServicesGuideMessages } from "@/modules/public/data/provider-intent/messages";
 import { ServicesGuide } from "./services-guide";
 import { PublicPhoto } from "@/modules/public/ui/site/public-photo";
+import { isPublicLibraryOpen } from "@/modules/public/data/catalogue/launch-libraries";
 
 const domainIcons = [Sparkles, Briefcase, Users, Cpu, Wallet, ShieldCheck, BarChart3, Globe2, Leaf, Search] as const;
 
@@ -54,7 +55,7 @@ export default async function ServicesTransition({ params, searchParams }: { par
       </section>
       <section className="public-wrap" aria-labelledby="domains-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="domains-title">{locale === "ar" ? "مجالات تدخلنا العشرة" : "Nos 10 domaines d’intervention"}</h2>
+          <h2 id="domains-title">{locale === "ar" ? "مجالات تدخلنا" : "Nos domaines d’intervention"}</h2>
           <p className="public-muted max-w-xl">{locale === "ar" ? "هذه المجالات تصنيف داخلي لطرح الأسئلة المناسبة وتوجيهكم نحو الحلول الأنسب." : "Ces domaines sont une taxonomie interne qui nous permet de vous poser les bonnes questions et de vous orienter vers les solutions les plus pertinentes."}</p>
         </div>
         <div className="public-domain-grid">
@@ -83,7 +84,7 @@ export default async function ServicesTransition({ params, searchParams }: { par
                 ["QHSE", "Durabilité & impact", "Intégrez des pratiques plus responsables et durables."],
                 ["BTP", "Secteurs spécifiques", "Explorez des solutions adaptées à votre secteur d’activité."],
               ] as const
-          ).map(([code, name, text], index) => {
+          ).filter(([code]) => isPublicLibraryOpen(code)).map(([code, name, text], index) => {
             const Icon = domainIcons[index] ?? Sparkles;
             return (
               <Link key={`${code}-${name}`} href={`/${locale}/besoin?library=${encodeURIComponent(code)}`} className="public-card block no-underline">

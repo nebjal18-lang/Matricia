@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createProviderIntentDraft, getPublicProviderTaxonomy, MAX_PROVIDER_SERVICES, parseProviderIntentDraft, PROVIDER_INTENT_TTL_MS, summarizeProviderIntent } from "./model";
 
 describe("public provider intent", () => {
+  beforeAll(() => vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL"));
+  afterAll(() => vi.unstubAllEnvs());
   const now = new Date("2026-09-15T12:00:00.000Z");
 
   it("uses the canonical 10-domain / 200-service public projection", () => {
@@ -14,6 +16,12 @@ describe("public provider intent", () => {
     expect(new Set(services.map((service) => service.code)).size).toBe(200);
   });
 
+  it("n’expose au public que les bibliothèques ouvertes au lancement : ACC, COM et IT", () => {
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "");
+    const taxonomy = getPublicProviderTaxonomy("fr");
+    expect(taxonomy.libraries.map((library) => library.code).sort()).toEqual(["ACC", "COM", "IT"]);
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL");
+  });
   it("stores only known stable codes, bounds free text and expires", () => {
     const codes = getPublicProviderTaxonomy("fr").libraries.flatMap((library) => library.categories.flatMap((category) => category.services.map((service) => service.code)));
     const firstCode = codes[0];
