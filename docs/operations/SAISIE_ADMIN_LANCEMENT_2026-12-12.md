@@ -76,7 +76,11 @@ Attention : le code applique aujourd'hui un taux par version de règle. La dégr
 
 ## 4. RIB de Matricia
 
-À saisir dans la configuration prévue pour l'encaissement (voir tâche 2.1 du plan). Tant que la configuration n'existe pas dans l'administration, communiquer le RIB par la facture de commission. Format de référence de virement : **le numéro de facture**.
+À saisir dans Administration › Configuration, section **Entreprise**, champs « Banque de Matricia », « Titulaire du compte bancaire », « RIB (24 chiffres) » et « IBAN » (facultatif). La saisie passe par la double validation de la configuration : une personne propose, une autre approuve, avec audit et version. L'écran refuse un RIB qui n'a pas 24 chiffres, un IBAN dont la somme de contrôle est fausse ou qui ne se termine pas par le RIB, et un RIB sans banque ni titulaire. Le format ne prouve pas que le compte existe : l'équipe finance compare avec le relevé d'identité bancaire de la banque avant d'approuver.
+
+Une fois la version approuvée, les prestataires voient ces coordonnées dans Facturation (Factures Matricia, Commissions, Échéancier), avec la règle de référence : **le numéro de facture**. Tant qu'aucune version n'est approuvée, l'écran le dit au lieu d'afficher une valeur.
+
+Les PDF de factures déjà émis ne changent jamais : le RIB n'y figure pas, car leur identité d'émetteur est figée par la politique de facturation approuvée. Changer de RIB demande donc une nouvelle version approuvée, et tout changement de compte se confirme par un second canal avec la banque (risque de fraude au changement de RIB).
 
 ## 5. Mandat de la franchise IT
 
