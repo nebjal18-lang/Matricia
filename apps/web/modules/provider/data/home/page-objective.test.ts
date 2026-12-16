@@ -37,10 +37,13 @@ describe("provider page objective", () => {
       questionnaire: null, partnerContractStatus: "SIGNED", activeMissions: 0,
     });
     const fr = providerObjectiveStatus("home", { ...facts, profileStatus: "UNDER_REVIEW", qualification: waiting }, "fr", q);
-    expect(fr?.status).toBe("Dossier complet, en cours d’examen par Matricia. Délai annoncé : 48 h.");
-    const ar = providerObjectiveStatus("home", { ...facts, profileStatus: "UNDER_REVIEW", qualification: waiting }, "ar", q);
-    expect(ar?.status).toContain("48");
+    expect(fr?.status).toBe("Dossier complet, en cours d’examen par Matricia.");
+    const announced = { ...facts, profileStatus: "UNDER_REVIEW", qualification: waiting, reviewSlaBusinessDays: 2 };
+    expect(providerObjectiveStatus("home", announced, "fr", q)?.status).toBe("Dossier complet, en cours d’examen par Matricia. Délai annoncé : 2 jours ouvrés.");
+    const ar = providerObjectiveStatus("home", announced, "ar", q);
+    expect(ar?.status).toContain("يومَا عمل");
     expect(ar?.status).toContain("قيد المراجعة");
+    expect(providerObjectiveStatus("home", { ...announced, reviewSlaBusinessDays: 3 }, "ar", q)?.status).toContain("3 أيام عمل");
   });
   it("sends an unqualified provider from requests to the folder", () => {
     const status = providerObjectiveStatus("opportunities", { ...facts, qualification: newcomer }, "fr", q);

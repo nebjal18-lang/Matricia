@@ -139,4 +139,33 @@ describe("loadAdminProviders", () => {
     expect(Date.parse(result.dashboard.loadedAt ?? "")).toBeGreaterThanOrEqual(before);
     expect(mocks.selects.some((columns) => columns.includes("review_requested_at") && columns.includes("updated_at"))).toBe(true);
   });
+  it("lit l'échéance de revue en jours ouvrés et le délai annoncé en base, sans rien inventer en cas d'échec", async () => {
+    const profileRows = [{ provider_organization_id: orgId, company_status: "UNDER_REVIEW", overall_status: "UNDER_REVIEW", partner_contract_status: "PENDING", row_version: 1, review_requested_at: "2026-12-18T09:00:00+00:00", updated_at: "2026-12-18T09:00:00+00:00" }];
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "platform_user_roles") return thenable({ data: [{ role_code: "MATRICIA_ADMIN" }], error: null });
+      if (table === "provider_profiles") return thenable({ data: profileRows, error: null });
+      return empty();
+    });
+    const rpcWith = (deadlines: unknown, policy: unknown) => async (name: string) => {
+      if (name === "get_my_account_security_requirement") return { data: [{ requirement_satisfied: true, matched_role_codes: ["MATRICIA_ADMIN"] }], error: null };
+      if (name === "list_provider_review_deadlines_v1") return deadlines;
+      if (name === "get_provider_review_sla_v1") return policy;
+      return { data: { organizations: [] }, error: null };
+    };
+    mocks.rpc.mockImplementation(rpcWith(
+      { data: [{ provider_organization_id: orgId, review_started_at: "2026-12-18T09:00:00+00:00", review_due_at: "2026-12-22T09:00:00+00:00" }], error: null },
+      { data: { version: 3, business_days: 2, warning_percent: 80, time_zone: "Africa/Casablanca", holidays: [] }, error: null },
+    ));
+    const ok = await loadAdminProviders();
+    expect(ok.status).toBe("success");
+    if (ok.status !== "success") return;
+    expect(ok.dashboard.providers[0]?.reviewDueAt).toBe("2026-12-22T09:00:00+00:00");
+    expect(ok.dashboard.reviewSla).toEqual({ businessDays: 2, warningPercent: 80 });
+    mocks.rpc.mockImplementation(rpcWith({ data: null, error: { code: "42501" } }, { data: { business_days: "deux" }, error: null }));
+    const failed = await loadAdminProviders();
+    expect(failed.status).toBe("success");
+    if (failed.status !== "success") return;
+    expect(failed.dashboard.providers[0]?.reviewDueAt).toBeNull();
+    expect(failed.dashboard.reviewSla).toBeNull();
+  });
 });

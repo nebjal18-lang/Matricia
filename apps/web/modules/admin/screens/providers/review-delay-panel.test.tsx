@@ -8,14 +8,20 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), replac
 
 const loadedAt = "2026-12-13T12:00:00.000Z";
 const hoursAgo = (hours: number) => new Date(Date.parse(loadedAt) - hours * 3_600_000).toISOString();
-const provider = (id: string, name: string, patch: Partial<AdminProvider>): AdminProvider => ({
-  organizationId: id, organizationName: name, companyStatus: "UNDER_REVIEW", overallStatus: "UNDER_REVIEW",
-  partnerContractStatus: "PENDING", rowVersion: 1, reviewRequestedAt: hoursAgo(2), ...patch,
-});
+// Échéance fournie par la base : 48 h après le début de la revue (jours ouvrés, hors week-end).
+const dueFrom = (startedAt: string) => new Date(Date.parse(startedAt) + 48 * 3_600_000).toISOString();
+const provider = (id: string, name: string, patch: Partial<AdminProvider>): AdminProvider => {
+  const reviewRequestedAt = patch.reviewRequestedAt ?? hoursAgo(2);
+  return {
+    organizationId: id, organizationName: name, companyStatus: "UNDER_REVIEW", overallStatus: "UNDER_REVIEW",
+    partnerContractStatus: "PENDING", rowVersion: 1, reviewDueAt: dueFrom(reviewRequestedAt), ...patch, reviewRequestedAt,
+  };
+};
 const base: AdminProviderDashboard = {
   capabilities: { qualificationDecision: true, financeAction: false, readOnly: false },
   providers: [], services: [], documents: [], statements: [], invoices: [], payments: [], accounts: [],
   creditNotes: [], paymentPlans: [], collectionCases: [], totalsByCurrency: [], limitsReached: [], loadedAt,
+  reviewSla: { businessDays: 2, warningPercent: 75 },
 };
 const keys = (items: AdminProvider[]) => Object.fromEntries(items.map((item) => [`company:${item.organizationId}`, `key-${item.organizationId}`]));
 const render = (dashboard: AdminProviderDashboard, locale: "fr" | "ar") =>
@@ -29,9 +35,9 @@ const verified = provider("00000000-0000-4000-8000-000000000004", "Cabinet Souss
 describe("délai de revue des dossiers sous-traitants (plan 4.6)", () => {
   it("FR : indicateur par dossier, synthèse et dossiers en retard en tête", () => {
     const html = render({ ...base, providers: [fresh, late, soon] }, "fr");
-    expect(html).toContain("3 dossier(s) en revue, dont 1 hors du délai annoncé (48 h).");
+    expect(html).toContain("3 dossier(s) en revue, dont 1 hors du délai annoncé (2 jours ouvrés).");
     expect(html).toContain("Délai dépassé");
-    expect(html).toContain("En revue depuis 60 h, soit 12 h de retard sur le délai annoncé (48 h).");
+    expect(html).toContain("En revue depuis 60 h, soit 12 h de retard sur le délai annoncé (2 jours ouvrés).");
     expect(html).toContain("Échéance proche");
     expect(html).toContain("Dans le délai");
     expect(html).toContain('data-review-delay="OVERDUE"');
@@ -44,7 +50,7 @@ describe("délai de revue des dossiers sous-traitants (plan 4.6)", () => {
     const html = render({ ...base, providers: [fresh, late] }, "ar");
     expect(html).toContain("تجاوز الأجل");
     expect(html).toContain("ضمن الأجل");
-    expect(html).toContain("2 ملف قيد المراجعة، منها 1 تجاوز الأجل المعلن (48 ساعة).");
+    expect(html).toContain("2 ملف قيد المراجعة، منها 1 تجاوز الأجل المعلن (يومَا عمل).");
     expect(html).toContain('data-review-delay="OVERDUE"');
   });
 
