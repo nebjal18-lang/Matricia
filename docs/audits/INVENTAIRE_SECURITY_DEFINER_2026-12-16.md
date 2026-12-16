@@ -45,6 +45,10 @@ Risque : un utilisateur connecté qui connaît l'identifiant d'une ligne peut en
 
 `accept_delivery_version_v1`, `acknowledge_my_dsr_response_v1`, `acknowledge_my_dsr_restriction_v1`, `cancel_dsr_redacted_file_upload_v1`, `confirm_my_dsr_scope_v1`, `confirm_my_processing_restriction_scope_v1`, `confirm_provider_receipt_declaration_v1`, `create_quote_revision`, `create_service_request_from_opportunity`, `decide_provider_closing_policy_v1`, `dispute_provider_billing_line_v1`, `issue_provider_credit_note`, `open_franchise_network_invitation_v1`, `open_mission_dispute`, `open_provider_client_invitation_v1`, `reopen_provider_quote_for_identity_review_v1`, `resolve_provider_billing_line_v1`, `retry_dsr_redacted_file_scan_v1`, `revoke_admin_support_access_v1`.
 
+### Mise à jour : les 19 fonctions sont corrigées
+
+Migration `20261216114000_caller_precheck_before_row_lock_v1.sql` : pour chaque fonction, le contrôle d'appelant existant est rejoué sur une lecture sans verrou avant le `FOR UPDATE`, puis le verrou et le contrôle d'origine restent à l'identique. Pour les deux invitations, la validation du jeton (lecture seule) passe avant le verrou ; pour les deux fonctions de fichiers de demande d'accès, c'est le contrôle de personnel et de demande vérifiée. La migration est rejouable (sans effet sur une fonction déjà corrigée) et échoue bruyamment si le texte visé a changé. Test : `0440` (structure et droits des 19 fonctions). Le script d'inventaire relève 0 fonction à verrou avant contrôle.
+
 ## Ce que ce document ne couvre pas
 
 - Une justification écrite des 813 fonctions : la liste ci-dessus ne retient que celles où un défaut est visible dans le texte. Ligne 1.5 du plan : « Partiel ».
