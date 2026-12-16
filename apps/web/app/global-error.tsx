@@ -8,6 +8,10 @@
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="fr" dir="ltr">
+      <head>
+        <title>Incident · حدث عطل | Matricia</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </head>
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: "#0f2a43", background: "#ffffff" }}>
         <main style={{ maxWidth: "40rem", margin: "0 auto", padding: "4rem 1.5rem", display: "grid", gap: "2rem" }}>
           <section lang="fr" dir="ltr">
