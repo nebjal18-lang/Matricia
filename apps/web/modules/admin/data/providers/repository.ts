@@ -7,7 +7,7 @@ const money = z.union([z.string().regex(/^\d+$/u), z.number().int().nonnegative(
 const profile = z.object({ provider_organization_id: id, company_status: z.string(), overall_status: z.string(), partner_contract_status: z.string(), row_version: z.number().int().positive(), review_requested_at: z.string().nullable().optional(), updated_at: z.string().nullable().optional() });
 const service = z.object({ id, provider_organization_id: id, service_id: id, request_status: z.string() });
 const reviewDeadline = z.object({ provider_organization_id: id, review_started_at: z.string(), review_due_at: z.string() });
-const reviewSlaPolicy = z.object({ business_days: z.number().int().min(1).max(30), warning_percent: z.number().int().min(50).max(95) });
+const reviewSlaPolicy = z.object({ business_days: z.number().int().min(1).max(30), warning_percent: z.number().int().min(50).max(95), version: z.number().int().positive().optional(), holidays: z.array(z.string()).optional() });
 const qualification = z.object({ id, provider_service_id: id, row_version: z.number().int().positive(), current_decision_id: id.nullable() });
 const decision = z.object({ id, status: z.string() });
 const catalogService = z.object({ id, code: z.string() });
@@ -138,7 +138,7 @@ export async function loadAdminProviders(): Promise<Result> {
   const deadlineRows = deadlinesResult.error ? null : z.array(reviewDeadline).safeParse(deadlinesResult.data);
   const dueByOrganization = new Map((deadlineRows?.success ? deadlineRows.data : []).map((row) => [row.provider_organization_id, row.review_due_at] as const));
   const slaRow = reviewSlaResult.error ? null : reviewSlaPolicy.safeParse(reviewSlaResult.data);
-  const reviewSla = slaRow?.success ? { businessDays: slaRow.data.business_days, warningPercent: slaRow.data.warning_percent } : null;
+  const reviewSla = slaRow?.success ? { businessDays: slaRow.data.business_days, warningPercent: slaRow.data.warning_percent, version: slaRow.data.version, holidays: slaRow.data.holidays } : null;
   const services = await readRows(z.array(service), servicesResult);
   const documents = await readRows(z.array(document), documentsResult);
   const statements = await readRows(z.array(statement), statementsResult);
@@ -231,7 +231,7 @@ export async function loadAdminProviders(): Promise<Result> {
   return {
     status: "success",
     dashboard: {
-      capabilities: { qualificationDecision: canQualification, financeAction: canFinance, readOnly },
+      capabilities: { qualificationDecision: canQualification, financeAction: canFinance, readOnly, reviewSlaEdit: !readOnly && central },
       loadedAt: new Date().toISOString(),
       reviewSla,
       providers: profiles.data.map((item) => ({ organizationId: item.provider_organization_id, organizationName: name(item.provider_organization_id), companyStatus: item.company_status, overallStatus: item.overall_status, partnerContractStatus: item.partner_contract_status, rowVersion: item.row_version, reviewRequestedAt: item.review_requested_at ?? item.updated_at ?? null, reviewDueAt: dueByOrganization.get(item.provider_organization_id) ?? null })),

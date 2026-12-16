@@ -198,3 +198,32 @@ export async function cancelAdminBillingIntent(_: AdminBillingIntentState, form:
   const result = await access.client.rpc("cancel_my_provider_billing_intent", { p_intent_id: id.data });
   return result.error ? { status: "error" } : { status: "success" };
 }
+
+const reviewSlaInput = z.object({
+  businessDays: z.coerce.number().int().min(1).max(30),
+  warningPercent: z.coerce.number().int().min(50).max(95),
+  holidays: z.string().max(8000),
+  reason: z.string().trim().min(3).max(1000),
+});
+/** Nouvelle version du délai de revue (jours ouvrés). Réservé à SUPER_ADMIN et MATRICIA_ADMIN, avec double authentification. */
+export async function setProviderReviewSla(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
+  const parsed = reviewSlaInput.safeParse({ businessDays: text(data, "businessDays"), warningPercent: text(data, "warningPercent"), holidays: text(data, "holidays"), reason: text(data, "reason") });
+  if (!parsed.success) return { status: "error", reason: "VALIDATION" };
+  const holidays = [...new Set(parsed.data.holidays.split(/[\s,;]+/u).filter(Boolean))].sort();
+  if (holidays.length > 400 || holidays.some((day) => !/^\d{4}-\d{2}-\d{2}$/u.test(day) || Number.isNaN(Date.parse(day)))) return { status: "error", reason: "VALIDATION" };
+  const access = await loadMyPlatformAccess();
+  if (access.status === "error") return { status: "error", reason: access.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "FAILED" };
+  if (!hasPlatformRole(access.roles, ["SUPER_ADMIN", "MATRICIA_ADMIN"])) return { status: "error", reason: "FORBIDDEN" };
+  if (!access.requirementSatisfied) return { status: "error", reason: "MFA_REQUIRED" };
+  const current = await access.client.rpc("get_provider_review_sla_v1");
+  if (current.error) return failure(current.error);
+  const version = typeof (current.data as { version?: unknown } | null)?.version === "number" ? (current.data as { version: number }).version : 0;
+  // Même contenu sur la même version : même clé, donc un double envoi ne crée pas deux versions.
+  const idempotencyKey = "sla-" + createHash("sha256").update(JSON.stringify([version, parsed.data.businessDays, parsed.data.warningPercent, holidays, parsed.data.reason])).digest("hex").slice(0, 40);
+  const result = await access.client.rpc("set_provider_review_sla_v1", { p_business_days: parsed.data.businessDays, p_warning_percent: parsed.data.warningPercent, p_holidays: holidays, p_reason: parsed.data.reason, p_idempotency_key: idempotencyKey });
+  if (result.error) return failure(result.error);
+  const outcome = output.safeParse(result.data);
+  if (!outcome.success) return { status: "error", reason: "FAILED" };
+  refreshProviderDossiers();
+  return { status: "success", outcome: outcome.data.outcome };
+}

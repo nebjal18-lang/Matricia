@@ -160,7 +160,7 @@ describe("loadAdminProviders", () => {
     expect(ok.status).toBe("success");
     if (ok.status !== "success") return;
     expect(ok.dashboard.providers[0]?.reviewDueAt).toBe("2026-12-22T09:00:00+00:00");
-    expect(ok.dashboard.reviewSla).toEqual({ businessDays: 2, warningPercent: 80 });
+    expect(ok.dashboard.reviewSla).toEqual({ businessDays: 2, warningPercent: 80, version: 3, holidays: [] });
     mocks.rpc.mockImplementation(rpcWith({ data: null, error: { code: "42501" } }, { data: { business_days: "deux" }, error: null }));
     const failed = await loadAdminProviders();
     expect(failed.status).toBe("success");
