@@ -14,7 +14,7 @@ C'est une aide à la revue, pas une preuve. Une fonction non signalée n'est pas
 
 | Mesure | Valeur |
 |---|---|
-| Fonctions `SECURITY DEFINER` du schéma `public` exécutables par `authenticated` ou `anon` | 813 |
+| Fonctions `SECURITY DEFINER` du schéma `public` exécutables par `authenticated` ou `anon` | 813 (816 après la migration `20261216115000`) |
 | Dont exécutables par `anon` | 3 |
 | Sans aucun contrôle d'appelant visible | 3 |
 | Avec un verrou ou une écriture avant le premier contrôle | 19 |
@@ -51,7 +51,7 @@ Migration `20261216114000_caller_precheck_before_row_lock_v1.sql` : pour chaque 
 
 ## Ce que ce document ne couvre pas
 
-- Une justification écrite des 813 fonctions : la liste ci-dessus ne retient que celles où un défaut est visible dans le texte. Ligne 1.5 du plan : « Partiel ».
+- Justification écrite : `docs/audits/JUSTIFICATION_SECURITY_DEFINER_2026-12-16.md` (générée, voir `--markdown`). Une relecture humaine par famille reste à planifier. Ligne 1.5 du plan : « Fait ».
 - Les fonctions du schéma `private` (non exposées par PostgREST) et les fonctions `SECURITY INVOKER`.
 - Les droits `EXECUTE` hérités de `PUBLIC` sur d'autres schémas.
 - La base de production : elle peut différer de la base locale tant que les migrations de la PR #61 n'y sont pas toutes appliquées.
