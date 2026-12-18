@@ -2369,3 +2369,12 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Assistants service et règle, import CSV durci, correction des retours, aides invitations/relances, droit d’entrée « à valider », accueil sans doublon ; FR-12 et code PT409 corrigés.
 - Gates : typecheck OK, lint 0 erreur, web 4753/1 ignoré, worker 183, pgTAP brouillons 15/15.
 - Restent : titres = menu, bandeau de restriction, messages/marketing, affectation de demande, visite de premier accès ; décisions DR-005 à DR-009.
+
+## 2026-12-18 — Performance de déploiement et robustesse des chargements
+
+- Déploiement : fonctions Vercel en `pdx1` (`vercel.json`, `apps/web/vercel.json`), au plus près de la base Supabase de production (us-west-2). Cause probable de la lenteur observée : fonctions en `iad1`, soit environ 7 allers-retours séquentiels par page vers l'Oregon. Gain non mesuré, à vérifier après déploiement (`X-Vercel-Id` doit indiquer `pdx1`, puis chronométrer le tableau de bord connecté).
+- Robustesse : le client Supabase serveur et le `proxy.ts` ont maintenant un délai maximal de 10 s (`modules/shared/lib/supabase/timeout-fetch.ts`). Un backend bloqué échoue vite, et le proxy traite l'échec comme « session indisponible » au lieu de figer chaque navigation. Test unitaire ajouté.
+- Admin entreprises : la recherche des offres d'abonnement se fait par lots de 100 organisations en parallèle (`organization-plans.ts`). Avant, un seul `.in()` de 500 UUID produisait une URL d'environ 20 Ko, qu'un proxy pouvait rejeter, ce qui renvoyait des offres vides sans erreur. Test unitaire ajouté.
+- Clavier : `tests/e2e/keyboard-public-paths.spec.ts` couvre l'accueil, la connexion, le diagnostic et les mentions légales en FR et AR, à 360/768/1440 px (Tab, indicateur de focus, absence de piège, débordement, axe). Écrit mais NON exécuté : Docker Desktop ne démarrait pas au moment de l'écriture. À lancer avant clôture.
+- Deux violations de clé étrangère : non identifiées, non reproductibles dans les journaux locaux actuels.
+- Prochaine étape : démarrer Docker, lancer le spec clavier sur les trois projets, pousser et déployer, relire la CI de la PR #61.

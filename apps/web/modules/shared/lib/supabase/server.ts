@@ -2,11 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getPublicEnvironment } from "@/modules/shared/lib/env";
 import { withRequestCache } from "./request-cache";
+import { createTimeoutFetch } from "./timeout-fetch";
 
 async function createSupabaseServerClient() {
   const cookieStore = await cookies();
   const environment = getPublicEnvironment();
   return createServerClient(environment.NEXT_PUBLIC_SUPABASE_URL, environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    global: { fetch: createTimeoutFetch() },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {
