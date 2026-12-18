@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnvironment } from "@/modules/shared/lib/env";
 import { normalizeLocale } from "@/modules/shared/lib/i18n/locale";
+import { createTimeoutFetch } from "./timeout-fetch";
 
 const PUBLIC_EXACT_SEGMENTS = new Set([
   "",
@@ -49,6 +50,7 @@ export async function refreshSupabaseSession(request: NextRequest) {
   if (isPublicPath(request.nextUrl.pathname, locale)) return withLocaleCookie(response, request, locale);
   const environment = getPublicEnvironment();
   const supabase = createServerClient(environment.NEXT_PUBLIC_SUPABASE_URL, environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    global: { fetch: createTimeoutFetch() },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {
