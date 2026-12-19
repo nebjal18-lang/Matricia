@@ -8,6 +8,20 @@ import { Textarea } from "@/modules/shared/ui/textarea";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { saveClientProfile, type ClientProfileDraft, type ProfileActionState } from "./actions";
 import { formatVersionMessage, type ClientOnboardingMessages } from "./messages";
+import { NativeSelect, NativeSelectOption } from "@/modules/shared/ui/native-select";
+import { choiceLabel, choicesWithCurrent, legalFormChoices, representativePowerChoices, representativeTitleChoices, sectorChoices, type ProfileChoice } from "./profile-choices";
+
+/** Required single-choice answer; an older free-text value stays selectable so editing never drops it. */
+function ChoiceSelect({ id, name, locale, placeholder, choices, current, invalid, autoComplete }: {
+  id: string; name: string; locale: Locale; placeholder: string; choices: readonly ProfileChoice[]; current: string | null | undefined; invalid: boolean; autoComplete?: string;
+}) {
+  return (
+    <NativeSelect id={id} name={name} defaultValue={current?.trim() ?? ""} required aria-invalid={invalid} autoComplete={autoComplete} className="min-h-11">
+      <NativeSelectOption value="" disabled>{placeholder}</NativeSelectOption>
+      {choicesWithCurrent(choices, current).map((item) => <NativeSelectOption key={item.value} value={item.value}>{choiceLabel(item, locale)}</NativeSelectOption>)}
+    </NativeSelect>
+  );
+}
 
 const initialState: ProfileActionState = { status: "idle" };
 const subscribeHydration = () => () => {};
@@ -65,13 +79,13 @@ export function ClientProfileForm({
         <legend className="text-base font-semibold">{messages.sections.company}</legend>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <Field id={fieldId("legal-form")} label={messages.fields.legalForm}>
-            <Input id={fieldId("legal-form")} name="legalForm" defaultValue={profile?.legal_form ?? ""} required minLength={2} maxLength={120} aria-invalid={invalid} className="min-h-11" />
+            <ChoiceSelect id={fieldId("legal-form")} name="legalForm" locale={locale} placeholder={messages.choosePlaceholder} choices={legalFormChoices} current={profile?.legal_form} invalid={invalid} />
           </Field>
           <Field id={fieldId("incorporation-date")} label={messages.fields.incorporationDate}>
             <Input id={fieldId("incorporation-date")} name="incorporationDate" type="date" defaultValue={profile?.incorporation_date ?? ""} required aria-invalid={invalid} className="min-h-11" />
           </Field>
           <Field id={fieldId("sector")} label={messages.fields.sector}>
-            <Input id={fieldId("sector")} name="sector" defaultValue={profile?.sector ?? ""} required minLength={2} maxLength={120} aria-invalid={invalid} className="min-h-11" />
+            <ChoiceSelect id={fieldId("sector")} name="sector" locale={locale} placeholder={messages.choosePlaceholder} choices={sectorChoices} current={profile?.sector} invalid={invalid} />
           </Field>
           <Field id={fieldId("employee-count")} label={messages.fields.employeeCount}>
             <Input id={fieldId("employee-count")} name="employeeCount" type="number" inputMode="numeric" min={0} max={100000000} step={1} defaultValue={profile?.employee_count ?? ""} required dir="ltr" aria-invalid={invalid} className="min-h-11 text-start" />
@@ -124,7 +138,7 @@ export function ClientProfileForm({
             <Input id={fieldId("representative-last-name")} name="representativeLastName" defaultValue={profile?.representative.last_name ?? ""} required minLength={2} maxLength={120} autoComplete="family-name" aria-invalid={invalid} className="min-h-11" />
           </Field>
           <Field id={fieldId("representative-title")} label={messages.fields.representativeTitle}>
-            <Input id={fieldId("representative-title")} name="representativeTitle" defaultValue={profile?.representative.title ?? ""} required minLength={2} maxLength={160} autoComplete="organization-title" aria-invalid={invalid} className="min-h-11" />
+            <ChoiceSelect id={fieldId("representative-title")} name="representativeTitle" locale={locale} placeholder={messages.choosePlaceholder} choices={representativeTitleChoices} current={profile?.representative.title} invalid={invalid} autoComplete="organization-title" />
           </Field>
           <Field id={fieldId("representative-phone")} label={messages.fields.representativePhone}>
             <Input id={fieldId("representative-phone")} name="representativePhone" type="tel" inputMode="tel" defaultValue={profile?.representative.phone ?? ""} required minLength={6} maxLength={40} autoComplete="tel" dir="ltr" aria-invalid={invalid} className="min-h-11 text-start" />
@@ -134,7 +148,7 @@ export function ClientProfileForm({
           <Input id={fieldId("representative-email")} name="representativeEmail" type="email" inputMode="email" defaultValue={profile?.representative.email ?? ""} required maxLength={320} autoComplete="email" dir="ltr" spellCheck={false} aria-invalid={invalid} className="min-h-11 text-start" />
         </Field>
         <Field id={fieldId("representative-power")} label={messages.fields.representativePower}>
-          <Textarea id={fieldId("representative-power")} name="representativePower" defaultValue={profile?.representative.power ?? ""} required minLength={2} maxLength={500} rows={3} aria-invalid={invalid} />
+          <ChoiceSelect id={fieldId("representative-power")} name="representativePower" locale={locale} placeholder={messages.choosePlaceholder} choices={representativePowerChoices} current={profile?.representative.power} invalid={invalid} />
         </Field>
       </fieldset>
 
