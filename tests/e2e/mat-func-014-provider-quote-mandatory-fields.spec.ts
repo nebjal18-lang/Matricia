@@ -64,7 +64,16 @@ async function openQuoteCard(page: Page, locale: MatFuncLocale, config: NonNulla
   return card;
 }
 
+/** The quote form is a 4-step wizard: show every step to fill it, and open the last one, which holds the save button. */
+async function showAllQuoteSteps(card: Locator) {
+  await card.locator("section[hidden]").evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
+}
+async function openLastQuoteStep(card: Locator) {
+  await card.locator("nav button").last().click();
+}
+
 async function fillCompleteQuote(card: Locator) {
+  await showAllQuoteSteps(card);
   await card.locator('[name="solution"]').fill("Solution E2E MAT-FUNC-014");
   await card.locator('[name="deliverables"]').fill("Livrable A\nLivrable B");
   await card.locator('[name="warranty"]').fill("Garantie douze mois");
@@ -119,6 +128,7 @@ for (const locale of ["fr", "ar"] as const) {
         await expect(card.getByText(copy[locale].completeness)).toBeVisible();
         const progress = card.locator('progress[aria-label="' + copy[locale].completeness + '"]');
         await expect(progress).toHaveAttribute("value", "0");
+        await openLastQuoteStep(card);
         const saveButton = card.getByRole("button", { name: copy[locale].save });
         await expect(saveButton).toBeDisabled();
         await expect(card.getByText(copy[locale].validation)).toBeVisible();
@@ -143,6 +153,7 @@ for (const locale of ["fr", "ar"] as const) {
           const output = card.locator("output").first();
           const percent = Number(await output.innerText());
           expect(percent).toBeLessThan(100);
+          await openLastQuoteStep(card);
           await expect(card.getByRole("button", { name: copy[locale].save })).toBeDisabled();
         } finally {
           await context.close();

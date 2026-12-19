@@ -28,5 +28,15 @@ export const organizationLegalProfileSchema = z.object({
   if_number: z.string().min(3).max(40),
   rc_number: z.string().min(3).max(40),
   website: z.string().url().max(500).optional(),
+  // Optional company details (client profile step 4), bounded in SQL by validate_client_profile_details_v1.
+  library_codes: z.array(z.string().regex(/^[A-Z]{2,12}$/)).max(10).optional(),
+  company_details: z.object({
+    capital_amount_minor: z.number().int().min(0).max(1_000_000_000_000_000),
+    revenue_band: z.enum(["UNDER_500K", "FROM_500K_TO_2M", "FROM_2M_TO_10M", "FROM_10M_TO_50M", "OVER_50M", "NOT_DISCLOSED"]),
+    site_count: z.number().int().min(1).max(100_000),
+    intervention_regions: z.array(z.string()).max(12),
+    certifications: z.array(z.enum(["ISO_9001", "ISO_14001", "ISO_27001", "ISO_45001", "HACCP", "OTHER"])).max(6),
+    insurance_civil_liability: z.boolean(),
+  }).partial().optional(),
 }).passthrough();
 export type OrganizationLegalProfile = z.infer<typeof organizationLegalProfileSchema>;

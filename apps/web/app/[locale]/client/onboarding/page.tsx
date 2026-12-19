@@ -166,6 +166,26 @@ function OrganizationOnboarding({ organization, locale, messages }: {
 
           <section aria-labelledby={`evidence-${organization.id}`} className="space-y-3">
             <h2 id={`evidence-${organization.id}`} className="text-lg font-semibold">{messages.evidenceTitle}</h2>
+            {complianceCase && organization.requiredDocuments.length > 0 ? (
+              <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
+                <h3 className="font-semibold">{messages.requiredDocumentsTitle}</h3>
+                <p className="text-sm text-muted-foreground">{organization.requiredDocuments.every((item) => item.state === "IN_REVIEW" || item.state === "VERIFIED") ? messages.requiredDocumentsAllReady : messages.requiredDocumentsIntro}</p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {organization.requiredDocuments.map((item) => {
+                    const ready = item.state === "IN_REVIEW" || item.state === "VERIFIED";
+                    return (
+                      <li key={item.type} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm", ready ? "border-primary/30 bg-primary/5" : "border-destructive/40 bg-destructive/5")}>
+                        <span>
+                          {messages.evidenceTypes[item.type]}
+                          {item.state === "EXPIRED" && item.expiresOn ? <span className="block text-xs text-muted-foreground">{messages.requiredDocumentsExpiredOn} {item.expiresOn}</span> : null}
+                        </span>
+                        <Badge variant={ready ? "outline" : "destructive"}>{messages.requiredDocumentStates[item.state]}</Badge>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
             {organization.evidence.length === 0 ? <p className="text-sm text-muted-foreground">{messages.evidenceEmpty}</p> : (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {organization.evidence.map((item) => (

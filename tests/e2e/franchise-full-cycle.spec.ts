@@ -580,12 +580,15 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await page.goto(`/fr/sous-traitant/identite?organizationId=${organizationId}`);
     const legal = page.locator("form").filter({ has: page.locator("[name=legalForm]") }).first();
     const answerLists = new Set(["legalForm", "sector", "representativeTitle", "representativePower"]);
+    // The profile is a 5-step wizard: show every step to fill it, then open the last one, which holds the save button.
+    await legal.evaluate((form) => form.querySelectorAll("fieldset[hidden]").forEach((step) => step.removeAttribute("hidden")));
     for (const [name, value] of Object.entries(profile)) {
       const field = legal.locator(`[name="${name}"]`);
       if (answerLists.has(name)) await field.selectOption(value); else await field.fill(value);
     }
     await legal.locator("[name=accuracyConfirmed]").check();
     await legal.locator("[name=representationAuthorized]").check();
+    await legal.locator("nav button").last().click();
     await legal.getByRole("button").last().click();
     await expect.poll(async () => (await identity()).profile_version, { timeout: 30_000 }).toBe(1);
 

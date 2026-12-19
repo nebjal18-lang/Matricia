@@ -56,6 +56,8 @@ async function tenantDeny(browser: Browser, state: string, locale: Locale, targe
 
 const requiredQuoteFields = ["solution", "deliverables", "warranty", "correctionTerms", "paymentTerms", "proposedStartDate", "durationDays", "validUntil", "lineLabel", "quantity", "unitCode", "unitPrice", "taxRuleVersionId", "changeReason"] as const;
 async function fillValidQuote(card: Locator) {
+  // The quote form is a 4-step wizard: show every step to fill it (hidden steps stay in the form).
+  await card.locator("section[hidden]").evaluateAll((steps) => steps.forEach((step) => step.removeAttribute("hidden")));
   const fields = {
     solution: "Solution Provider contrôlée", deliverables: "Audit\nRapport signé", warranty: "Garantie douze mois",
     correctionTerms: "Corrections incluses", paymentTerms: "Paiement de recette à réception",
@@ -115,6 +117,7 @@ for (const locale of ["fr", "ar"] as const) {
       await expect(form.locator('[name="solution"]')).toBeVisible();
       await settleVisualState(page);
       await fillValidQuote(card);
+      await card.locator("nav button").last().click();
       await card.getByRole("button", { name: copy[locale].save }).click();
       await card.locator('a[href*="/apercu?"]').click();
       await expect(page).toHaveURL(/\/sous-traitant\/devis\/[^/]+\/apercu\?/u);

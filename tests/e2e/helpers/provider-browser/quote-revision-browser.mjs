@@ -43,11 +43,13 @@ try {
   const revised = `${before.data.solution_fr}\nPrécision TEST demandée par le client : rapport remis dans le coffre du dossier.`;
   if(!resumePrivate){const form = page.locator('form').filter({ has: page.locator(`input[name="rfqProviderId"][value="${upstream.ids.invitationId}"]`) });
   await expect(form.locator('[name="expectedCurrentVersionId"]')).toHaveValue(quotes.versionOneId);
+  await form.evaluate(el=>el.querySelectorAll('section[hidden]').forEach(s=>s.removeAttribute('hidden')));
   await form.locator('[name="solution"]').fill(revised);
   await form.locator('[name="changeReason"]').fill('TEST ONLY — réponse à la demande de révision du client, prix identique.');
   const attachmentConsent=form.locator('[name="shareAttachmentsConfirmed"]');if(await attachmentConsent.count())await attachmentConsent.check();
   const invalid=await form.evaluate(element=>Array.from(element.elements).filter(control=>control.willValidate&&!control.validity.valid).map(control=>({name:control.name,message:control.validationMessage})));
   if(invalid.length)throw Error('NATIVE_REVISION_FORM_INVALID:'+JSON.stringify(invalid));
+  await form.locator('nav button').last().click();
   await form.getByRole('button', { name: 'Créer la nouvelle version', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await owner.client.from('quotes').select('current_version_id').eq('id', quotes.quoteId).single()).data?.current_version_id, { timeout: 25000 }).not.toBe(quotes.versionOneId);

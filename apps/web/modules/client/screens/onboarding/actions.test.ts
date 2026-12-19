@@ -140,6 +140,27 @@ describe("Client onboarding mutations", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("explique que des justificatifs obligatoires manquent à la soumission", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "REQUIRED_CLIENT_DOCUMENTS_MISSING" } });
+    const form = new FormData();
+    form.set("complianceCaseId", "22222222-2222-4222-8222-222222222222");
+    form.set("locale", "fr");
+    form.set("idempotencyKey", idempotencyKey);
+    form.set("confirmed", "yes");
+    await expect(submitClientCompliance({ status: "idle" }, form)).resolves.toEqual({ status: "error", reason: "DOCUMENTS_MISSING" });
+  });
+
+  it("refuse une date de création dans le futur et nomme le champ", async () => {
+    const result = await saveClientProfile(profileIdle, profileForm({ incorporationDate: "2999-01-01" }));
+    expect(result).toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("renvoie au champ à corriger quand la base refuse la date", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "CLIENT_PROFILE_INVALID_DATE" } });
+    await expect(saveClientProfile(profileIdle, profileForm())).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
+  });
+
   it("enregistre une version par RPC avec idempotence, corrélation et payload borné", async () => {
     mocks.rpc.mockResolvedValue({ data: { outcome: "CLIENT_PROFILE_VERSION_CREATED", profile_version: 2, internal: "ignored" }, error: null });
     await expect(saveClientProfile(profileIdle, profileForm())).resolves.toEqual({ status: "success", profileVersion: 2 });
