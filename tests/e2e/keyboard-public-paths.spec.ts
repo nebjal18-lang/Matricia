@@ -13,6 +13,8 @@ async function focusSnapshot(page: Page) {
   return page.evaluate(() => {
     const element = document.activeElement as HTMLElement | null;
     if (!element || element === document.body) return null;
+    // The Next.js dev overlay is not part of the product and does not exist in a production build.
+    if (element.tagName === "NEXTJS-PORTAL") return { key: "dev-overlay", visible: true, indicator: true };
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     const outlined = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
