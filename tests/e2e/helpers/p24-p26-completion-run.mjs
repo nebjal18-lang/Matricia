@@ -40,7 +40,7 @@ const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,cli
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
 const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
 const visualProjectCount = visualProjects.length || 2;
-const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 40 : 64;
+const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 76 : 100;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -661,9 +661,10 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     E2E_DELIVERY_PROOF_SCANNER_MODE: "SANDBOX",
     E2E_MARKETING_CHAIN_FIXTURE: JSON.stringify({content:{organizationId:roleFixture.organizationId,campaignId:roleFixture.marketing.campaignId,serviceId:roleFixture.marketing.serviceId,libraryId:roleFixture.marketing.libraryId,language:"FR",serviceName:roleFixture.marketing.serviceName,valueProposition:"Une valeur structurée et vérifiable.",primaryCta:"Diagnostiquer",trackedUrl:"https://matricia.ma/diagnostic",approvedHashtags:["#Matricia"],templateKey:"PROBLEM_SOLUTION",sourceHash:roleFixture.marketing.sourceHash,idempotencyKey:randomUUID()},attribution:{organizationId:roleFixture.organizationId,campaignId:roleFixture.marketing.campaignId,contentId:null,eventType:"CTA_CLICKED",source:"linkedin",medium:"social",visitorHash:hash(`${runToken}:visitor`),economicValueMinor:null,occurredAt:new Date().toISOString(),metadata:{utm_campaign:"p24-e2e"},idempotencyKey:randomUUID()}}),
   });
-  const specifications = visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
+  const onlySpecifications = (process.env.E2E_ONLY_SPECS ?? "").split(",").map((item) => item.trim()).filter(Boolean); // diagnostic runs only: the exact-count check still fails them
+  const specifications = onlySpecifications.length ? onlySpecifications : visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
     "tests/e2e/p29-marketing-workspaces.spec.ts", "tests/e2e/p25-client-provider-completion.spec.ts",
-    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts",
+    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts",
   ] : smokeOnly ? [
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ] : [
@@ -671,7 +672,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "tests/e2e/p29-marketing-workspaces.spec.ts",
     "tests/e2e/p25-client-provider-completion.spec.ts",
     "tests/e2e/p26-transversal-completion.spec.ts",
-    "tests/e2e/p28-reputation-checklists.spec.ts",
+    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts",
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ];
   const child = spawn(process.execPath, [

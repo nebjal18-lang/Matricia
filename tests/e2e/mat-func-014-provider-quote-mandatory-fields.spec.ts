@@ -6,7 +6,7 @@ type ProviderCase = { description: string; invitationId: string };
 
 const copy = {
   fr: {
-    heading: "Vos devis",
+    heading: "Demandes & devis",
     organization: "Organisation prestataire",
     choose: "Afficher",
     accept: "Accepter",
@@ -15,7 +15,7 @@ const copy = {
     validation: "Vérifiez les champs indiqués et les montants.",
   },
   ar: {
-    heading: "عروضكم",
+    heading: "الطلبات والعروض",
     organization: "منظمة مقدم الخدمات",
     choose: "عرض",
     accept: "قبول",

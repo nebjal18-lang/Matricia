@@ -50,7 +50,7 @@ test.describe("P29 Marketing workspaces", () => {
           await expect(page).toHaveURL(new RegExp(`/${locale}/${workspace.route}/?(\\?.*)?$`));
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
           await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
-          await expect(page.getByRole("heading", { level: 1, name: copy[locale].heading })).toBeVisible();
+          await expect(page.getByRole("heading", { level: 1, name: workspace.name === "Provider" ? (locale === "ar" ? "مؤسستي" : "Mon entreprise") : copy[locale].heading })).toBeVisible();
           await expect(page.getByRole("heading", { name: locale === "ar" ? "مجموعة العلامة" : "Kit de marque", exact: true })).toBeVisible();
           await expect(page.getByText(copy[locale].prefilled, { exact: true })).toBeVisible();
           await expect(page.locator('input[name="trackedUrl"]')).toHaveValue(/^https:\/\//);

@@ -7,8 +7,8 @@ type Locale = "fr" | "ar";
 type ProviderCase = { description: string; invitationId: string };
 test.describe.configure({ timeout: 180_000 });
 const copy = {
-  fr: { heading: "Vos devis", organization: "Organisation prestataire", choose: "Afficher", accept: "Accepter", save: "Créer la nouvelle version", submit: "Soumettre ce devis", submitted: "Soumise" },
-  ar: { heading: "عروضكم", organization: "منظمة مقدم الخدمات", choose: "عرض", accept: "قبول", save: "إنشاء نسخة جديدة", submit: "إرسال العرض", submitted: "مرسل" },
+  fr: { heading: "Demandes & devis", organization: "Organisation prestataire", choose: "Afficher", accept: "Accepter", save: "Créer la nouvelle version", submit: "Soumettre ce devis", submitted: "Soumise" },
+  ar: { heading: "الطلبات والعروض", organization: "منظمة مقدم الخدمات", choose: "عرض", accept: "قبول", save: "إنشاء نسخة جديدة", submit: "إرسال العرض", submitted: "مرسل" },
 } as const;
 
 function configuration() {

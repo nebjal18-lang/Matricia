@@ -4,7 +4,7 @@ import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-fu
 
 const copy = {
   fr: {
-    heading: "Votre qualification",
+    heading: "Mon entreprise",
     organization: "Organisation prestataire",
     choose: "Afficher",
     capacityHeading: "Déclarer une capacité",
@@ -12,7 +12,7 @@ const copy = {
     statuses: ["AVAILABLE", "LIMITED", "FULL", "PAUSED"] as const,
   },
   ar: {
-    heading: "تأهيلكم",
+    heading: "مؤسستي",
     organization: "منظمة مقدم الخدمات",
     choose: "عرض",
     capacityHeading: "التصريح بالقدرة",

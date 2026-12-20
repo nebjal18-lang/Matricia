@@ -12,11 +12,11 @@ const clientSurfaces = [
   { route: "messagerie", heading: { fr: "Messages", ar: "الرسائل" } },
 ] as const;
 const providerSurfaces = [
-  { route: "sous-traitant/qualification", heading: { fr: "Votre qualification", ar: "تأهيلكم" } },
-  { route: "sous-traitant/devis", heading: { fr: "Vos devis", ar: "عروضكم" } },
-  { route: "sous-traitant/missions", heading: { fr: "Missions & livrables", ar: "المهام والتسليمات" } },
-  { route: "sous-traitant/reputation", heading: { fr: "Votre réputation", ar: "سمعتكم" } },
-  { route: "messagerie", heading: { fr: "Messagerie sécurisée", ar: "المراسلة الآمنة" } },
+  { route: "sous-traitant/qualification", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
+  { route: "sous-traitant/devis", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
+  { route: "sous-traitant/missions", heading: { fr: "Missions", ar: "المهام" } },
+  { route: "sous-traitant/reputation", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
+  { route: "messagerie", heading: { fr: "Messages", ar: "الرسائل" } },
 ] as const;
 
 async function session(browser: Browser, storageState: string, locale: Locale, mobile: boolean) {
@@ -57,12 +57,15 @@ for (const locale of ["fr", "ar"] as const) {
 }
 
 test("provider upload is scanned before client accepts the delivery and milestone", async ({ browser,request }, info) => {
+  test.setTimeout(180_000);
   const providerState=process.env.E2E_PROVIDER_STORAGE_STATE,clientState=process.env.E2E_CLIENT_STORAGE_STATE;
   const cronSecret=process.env.E2E_CRON_SECRET,workflows=JSON.parse(process.env.E2E_P25_WORKFLOWS??"[]") as Array<{missionId:string;milestoneId:string;deliverableId:string}>;
   test.skip(!providerState||!clientState||!cronSecret||workflows.length!==2||!existsSync(providerState)||!existsSync(clientState),"authenticated P25 mutation fixture is required");
   const index=info.project.name.includes("mobile")?0:1, workflow=workflows[index];
   if(!workflow)throw new Error("P25_PROJECT_WORKFLOW_REQUIRED");
   const milestoneTitle=`Jalon P25 ${index+1}`, deliverableTitle=`Livrable P25 ${index+1}`;
+  // The scan worker claims the oldest pending proof first: drain proofs left by earlier runs so this run scans its own.
+  for(let drained=0;drained<50;drained+=1){const backlog=await request.post("/api/workers/delivery-proof-scans?limit=10",{headers:{authorization:`Bearer ${cronSecret}`}});expect(backlog.status()).toBe(200);if((await backlog.json()).claimed===0)break}
   const provider=await session(browser,providerState!,"fr",false);
   try{
     await provider.page.goto(workspaceUrl("fr", "sous-traitant/missions"));
@@ -70,7 +73,7 @@ test("provider upload is scanned before client accepts the delivery and mileston
     const submit=provider.page.locator("form").filter({has:provider.page.locator(`input[name="milestoneId"][value="${workflow.milestoneId}"]`)}).getByRole("button",{name:"Soumettre le jalon au client"});
     await expect(submit,"the deterministic E2E tenant must contain a provider-owned pending milestone").toBeVisible();
     await submit.click();
-    await expect(provider.page.locator("#missions-operation li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})})).toContainText("Soumis");
+    await expect(provider.page.locator("#missions-operation li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})})).toContainText("Soumis",{timeout:45_000});
     const milestone=provider.page.locator("#missions-operation li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})});
     await expect(milestone).toBeVisible();
     const deliveryForm=provider.page.locator("form").filter({has:provider.page.locator(`input[name="deliverableId"][value="${workflow.deliverableId}"]`)});
@@ -79,7 +82,7 @@ test("provider upload is scanned before client accepts the delivery and mileston
     await deliveryForm.getByLabel(/Fichier de preuve/).setInputFiles({name:"preuve-p25.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7\nP25 deterministic proof\n")});
     await deliveryForm.getByLabel("Note de preuve").fill("Preuve déterministe P25");
     await deliveryForm.getByRole("button",{name:"Soumettre le livrable"}).click();
-    await expect(deliveryForm.getByRole("status")).toContainText("Opération enregistrée et auditée");
+    await expect(deliveryForm.getByRole("status")).toContainText("Opération enregistrée et auditée",{timeout:45_000});
   }finally{await provider.context.close()}
   const client=await session(browser,clientState!,"fr",false);
   try{

@@ -34,7 +34,7 @@ test("FR provider mission exposes frozen checklist template version and hash", a
   const provider = await openMatFuncSession(browser, providerState!, "fr", mobile);
   try {
     await provider.page.goto("/fr/sous-traitant/missions");
-    await expect(provider.page.getByRole("heading", { level: 1, name: "Missions & livrables" })).toBeVisible();
+    await expect(provider.page.getByRole("heading", { level: 1, name: "Missions" })).toBeVisible();
     const operations = provider.page.locator("#missions-operation");
     if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
       await operations.locator("summary").click();
