@@ -40,7 +40,7 @@ const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,cli
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
 const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
 const visualProjectCount = visualProjects.length || 2;
-const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 76 : 100;
+const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 84 : 108;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -139,6 +139,11 @@ async function provisionProviderAndFranchise(fixture, onStage = () => {}) {
       await transaction`insert into public.catalog_library_mandates(library_id,organization_id,status,valid_from,policy_version,created_by) values(${library.id}::uuid,${organizationId}::uuid,'ACTIVE',clock_timestamp(),1,${providerFranchiseUserId}::uuid)`;
     }
     onStage("role-fixture-workflows");
+    // Question Oui/Non de la bibliothèque du franchisé : l'assistant de règle part d'une question existante.
+    const ruleQuestionId = randomUUID(), ruleQuestionVersionId = randomUUID();
+    await transaction`insert into public.question_bank_questions(id,library_id,question_key,scope,status,created_by) values(${ruleQuestionId}::uuid,${library.id}::uuid,${`E2E_RULE_${runToken.replaceAll("-", "").slice(0, 12).toUpperCase()}`},'LIBRARY','DRAFT',${providerFranchiseUserId}::uuid)`;
+    await transaction`insert into public.question_versions(id,question_id,library_id,version,status,label_fr,label_ar,answer_type,data_key,content_hash,change_reason,created_by) values(${ruleQuestionVersionId}::uuid,${ruleQuestionId}::uuid,${library.id}::uuid,1,'DRAFT','Employez-vous plus de dix salariés ?','هل تشغلون أكثر من عشرة أجراء؟','YES_NO','ruleTriggerQuestion',${hash(`${runToken}:rule-question`)},'Question de départ pour la recette des règles',${providerFranchiseUserId}::uuid)`;
+    await transaction`update public.question_bank_questions set current_draft_version_id=${ruleQuestionVersionId}::uuid where id=${ruleQuestionId}::uuid`;
     await transaction.unsafe("set local session_replication_role='replica'");
     for(const [index,workflow] of workflows.entries()){
       // Replica mode skips foreign-key triggers: every referenced row must exist,
@@ -664,7 +669,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
   const onlySpecifications = (process.env.E2E_ONLY_SPECS ?? "").split(",").map((item) => item.trim()).filter(Boolean); // diagnostic runs only: the exact-count check still fails them
   const specifications = onlySpecifications.length ? onlySpecifications : visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
     "tests/e2e/p29-marketing-workspaces.spec.ts", "tests/e2e/p25-client-provider-completion.spec.ts",
-    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts",
+    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts",
   ] : smokeOnly ? [
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ] : [
@@ -672,7 +677,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "tests/e2e/p29-marketing-workspaces.spec.ts",
     "tests/e2e/p25-client-provider-completion.spec.ts",
     "tests/e2e/p26-transversal-completion.spec.ts",
-    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts",
+    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts",
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ];
   const child = spawn(process.execPath, [
@@ -774,7 +779,7 @@ async function main() {
     stage = "admin-platform-role";
     const central = await fixture.sessions.central.client.auth.getUser();
     if (central.error || !central.data.user || !fixture.resources.userIds.includes(central.data.user.id)) throw new Error("FIXTURE_ADMIN_IDENTITY_INVALID");
-    await fixture.resources.database`insert into public.platform_user_roles(user_id,role_code,granted_by) values(${central.data.user.id}::uuid,'MATRICIA_ADMIN',null)`;
+    await fixture.resources.database`insert into public.platform_user_roles(user_id,role_code,granted_by) values(${central.data.user.id}::uuid,'MATRICIA_ADMIN',null),(${central.data.user.id}::uuid,'FINANCE_MANAGER',null)`;
     if (config.runtimeMode === "isolated-local-docker") {
       stage = "local-secondary-mandate";
       await provisionLocalSecondaryMandate(fixture, roleFixture);

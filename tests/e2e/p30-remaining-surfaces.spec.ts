@@ -62,6 +62,7 @@ async function openAuthenticated(browser: Browser, storageState: string, locale:
     storageState,
     locale: locale === "ar" ? "ar-MA" : "fr-MA",
     timezoneId: "Africa/Casablanca",
+    reducedMotion: "reduce",
     viewport: mobile ? { width: 360, height: 800 } : { width: 1280, height: 900 },
   });
   const page = await context.newPage();
@@ -108,13 +109,17 @@ async function assertSurface(page: Page, locale: Locale, route: string, isolated
   if (foreignOrganization && isolated) await expect(page.locator("body")).not.toContainText(foreignOrganization);
   const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   expect(dimensions.content, `${route} horizontal overflow`).toBeLessThanOrEqual(dimensions.viewport);
-  await page.getByRole("link").first().focus();
-  await page.keyboard.press("Tab");
-  await expect(page.locator(":focus")).toBeVisible();
+  // A client re-render can replace the focused node: retry the keyboard check until the page is stable.
+  await expect(async () => {
+    await page.getByRole("link").first().focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus"), `${route} keyboard focus`).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   expect(await unnamedControls(page), `${route} form controls without accessible name`).toEqual([]);
   await settleVisualState(page);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-  const violations = audit.violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map(({ target }) => target) }));
+  const violations = audit.violations.map(({ id, impact, nodes }) => ({ id, impact, targets: nodes.map(({ target, any }) => [target[0], any[0]?.data?.fgColor, any[0]?.data?.bgColor, any[0]?.data?.contrastRatio]) }));
   expect(violations, JSON.stringify({ route, violations })).toEqual([]);
 }
 
@@ -127,6 +132,8 @@ async function submitEveryFormEmpty(page: Page, locale: Locale, route: string) {
   for (let index = 0; index < count; index += 1) {
     await page.goto(url);
     const form = page.locator("main form:has(button[type=submit]:not([disabled]))").nth(index);
+    // A form that no longer renders on reload (data-dependent) has nothing to submit.
+    if ((await page.locator("main form:has(button[type=submit]:not([disabled]))").count()) <= index) continue;
     // A destructive or confirm-gated control never fires without its own explicit confirmation field.
     if (await form.locator("[data-destructive], [name=confirm]").count()) continue;
     // The sign-out control is a form too: submitting it ends the session on purpose.
@@ -184,6 +191,7 @@ for (const locale of ["fr", "ar"] as const) {
       expect(response?.status()).toBeLessThan(400);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
       const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(audit.violations.map(({ id }) => id)).toEqual([]);
     } finally {
