@@ -24,6 +24,7 @@ import {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const requireFromWeb = createRequire(resolve(root, "apps", "web", "package.json"));
 const { createClient } = requireFromWeb("@supabase/supabase-js");
+const { createServerClient } = requireFromWeb("@supabase/ssr");
 const runToken = randomUUID();
 const outputDirectory = resolve(root, "artifacts", "test-results", `p24-p26-completion-${runToken}`);
 const authDirectory = resolve(root, "artifacts", "test-results", `.p24-p26-auth-${runToken}`);
@@ -40,7 +41,7 @@ const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,cli
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
 const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
 const visualProjectCount = visualProjects.length || 2;
-const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 92 : 116;
+const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 104 : 128;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -302,6 +303,14 @@ async function provisionVisualDynamicBusinessRecords(fixture, roleFixture) {
         offer.rivals.push(rv);
       }
       await tx`update public.rfqs set invited_count=3 where id=${offer.rfq}::uuid`;
+      // Litige ouvert sur une mission dédiée (le client a signalé un retard) : le sous-traitant répond, le client fait appel.
+      // Le contrat du litige référence le devis d'une mission déjà conclue : les devis de la comparaison restent sélectionnables.
+      const [{ selected_quote_version_id: disputeQuoteVersion }] = await tx`select selected_quote_version_id from public.contract_versions where id=${roleFixture.workflows[0].contractVersionId}::uuid`;
+      offer.disputeContract = randomUUID(); offer.disputeContractVersion = randomUUID(); offer.disputeMission = randomUUID(); offer.dispute = randomUUID();
+      await tx`insert into public.contracts(id,client_organization_id,provider_organization_id,status,current_version,created_by) values(${offer.disputeContract}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'ACTIVE',1,${clientUserId}::uuid)`;
+      await tx`insert into public.contract_versions(id,contract_id,version,selected_quote_version_id,request_snapshot,quote_snapshot,clauses,price_minor,currency,commission_rule_snapshot,content_hash,change_reason,created_by) values(${offer.disputeContractVersion}::uuid,${offer.disputeContract}::uuid,1,${disputeQuoteVersion}::uuid,'{"fixture":"DISPUTE"}'::jsonb,jsonb_build_object('quote_version_id',${disputeQuoteVersion}::text),'{}'::jsonb,50000,'MAD','{}'::jsonb,${hash(`${runToken}:dispute-contract:${offerKey}`)},'Fixture E2E litige',${clientUserId}::uuid)`;
+      await tx`insert into public.missions(id,contract_id,contract_version_id,client_organization_id,provider_organization_id,status,started_at,created_by) values(${offer.disputeMission}::uuid,${offer.disputeContract}::uuid,${offer.disputeContractVersion}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'ACTIVE',clock_timestamp(),${clientUserId}::uuid)`;
+      await tx`insert into public.dispute_cases(id,mission_id,contract_id,contract_version_id,client_organization_id,provider_organization_id,obligation_key,description,urgency,status,policy_snapshot,response_due_at,opened_by) values(${offer.dispute}::uuid,${offer.disputeMission}::uuid,${offer.disputeContract}::uuid,${offer.disputeContractVersion}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'DELIVERY_DELAY','Le livrable promis n’a pas été remis à la date prévue au contrat.','STANDARD','WARNING_LEVEL_1',${tx.json({version:"DISPUTE-E2E",content_hash:hash(`${runToken}:dispute-policy`),response_hours:48,urgent_response_hours:8,correction_business_days:5,review_business_days:5,appeal_hours:72})},clock_timestamp()+interval'2 days',${clientUserId}::uuid)`;
     }
   });
   // A balanced, isolated historical invoice fixture. Commission accrual is not
@@ -605,6 +614,29 @@ async function copyAndVerifyStates(fixture) {
   return paths;
 }
 
+/** Second platform admin (finance, aal2): the independent reviewer that four-eyes decisions require. */
+async function provisionSecondAdmin(fixture) {
+  const email = `p05-e2e-admin2-${runToken}@example.invalid`;
+  const created = await fixture.resources.admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { p05_e2e_fixture: true }, user_metadata: { full_name: "Second admin E2E" } });
+  if (created.error || !created.data.user) throw new Error("SECOND_ADMIN_IDENTITY_FAILED");
+  fixture.resources.userIds.push(created.data.user.id);
+  const central = await fixture.sessions.central.client.auth.getUser();
+  await fixture.resources.database`insert into public.platform_user_roles(user_id,role_code,granted_by) values(${created.data.user.id}::uuid,'MATRICIA_ADMIN',${central.data.user.id}::uuid),(${created.data.user.id}::uuid,'FINANCE_MANAGER',${central.data.user.id}::uuid)`;
+  const cookies = new Map();
+  const client = createServerClient(fixture.config.supabaseUrl, fixture.config.publishableKey, {
+    cookies: { getAll: () => [...cookies.values()], setAll: (changes) => { for (const change of changes) { if (change.value === "" || change.options?.maxAge === 0) cookies.delete(change.name); else cookies.set(change.name, change); } } },
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: true },
+  });
+  const link = await fixture.resources.admin.auth.admin.generateLink({ type: "magiclink", email });
+  const signedIn = await client.auth.verifyOtp({ token_hash: link.data?.properties?.hashed_token ?? "", type: "magiclink" });
+  if (link.error || signedIn.error || !signedIn.data.session) throw new Error("SECOND_ADMIN_SESSION_FAILED");
+  await elevateToAal2({ client });
+  const path = resolve(authDirectory, "admin2.json");
+  await writeFile(path, JSON.stringify(toPlaywrightState(cookies, fixture.config.baseUrl)), { mode: 0o600 });
+  await secureLocalPaths(authDirectory, [path]);
+  return path;
+}
+
 async function runPlaywright(config, fixture, roleFixture, statePaths) {
   await mkdir(outputDirectory, { recursive: false, mode: 0o700 });
   const uiAuthManifest = localAuthOnly ? await provisionLocalUiAuthFixture(fixture, runToken, authDirectory) : null;
@@ -691,6 +723,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     E2E_PROVIDER_STORAGE_STATE: statePaths.provider,
     E2E_FRANCHISE_STORAGE_STATE: statePaths.franchise,
     E2E_ADMIN_STORAGE_STATE: statePaths.admin,
+    E2E_ADMIN2_STORAGE_STATE: statePaths.admin2 ?? "",
     E2E_ROLE_ORGANIZATION_ID: roleFixture.organizationId,
     E2E_FRANCHISE_ID: roleFixture.franchiseId,
     E2E_FOREIGN_ORGANIZATION_NAME: fixture.manifest.fixtures.organizationB.name,
@@ -706,7 +739,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
   const onlySpecifications = (process.env.E2E_ONLY_SPECS ?? "").split(",").map((item) => item.trim()).filter(Boolean); // diagnostic runs only: the exact-count check still fails them
   const specifications = onlySpecifications.length ? onlySpecifications : visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
     "tests/e2e/p29-marketing-workspaces.spec.ts", "tests/e2e/p25-client-provider-completion.spec.ts",
-    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts",
+    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts",
   ] : smokeOnly ? [
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ] : [
@@ -714,7 +747,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "tests/e2e/p29-marketing-workspaces.spec.ts",
     "tests/e2e/p25-client-provider-completion.spec.ts",
     "tests/e2e/p26-transversal-completion.spec.ts",
-    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts",
+    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts",
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ];
   const child = spawn(process.execPath, [
@@ -837,6 +870,7 @@ async function main() {
     if (!fixtureProofsOnly) {
       stage = "authentication-states";
       const statePaths = await copyAndVerifyStates(fixture);
+      if (needsBusinessRecords) statePaths.admin2 = await provisionSecondAdmin(fixture);
       stage = "playwright";
       if (config.runtimeMode === "isolated-local-docker") {
         localServer = ownedLocalHttpServer(root, config, {cronSecret: hash(`${runToken}:cron`)});

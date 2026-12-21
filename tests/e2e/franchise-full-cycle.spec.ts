@@ -309,7 +309,50 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     expect(proof!.signatures).toBe(2);
     test.info().annotations.push({ type: "chaine-commerce", description: JSON.stringify({ service: catalog!.code, ...proof, missionId: chain.missionId }) });
     recordGap("Le matching exige la disponibilité globale du prestataire (accueil), alors que l'éligibilité se contente de la capacité déclarée par service : un prestataire éligible reste exclu (CAPACITY_UNAVAILABLE) tant que sa disponibilité globale est PAUSED.");
-    recordGap("Paiement et répartition sur la mission non prouvables : MISSION_RECEIPT sans appelant, pas de paiement DEMO de commission, la commission n'alimente pas le P&L franchise.");
+    // Paiement direct (Matricia ne détient jamais le capital) : le client déclare, le sous-traitant confirme, la finance répartit.
+    const priceMajor = (BigInt(proof!.price_minor as string) / 100n).toString();
+    const paymentReference = `CYCLE-${run}`;
+    const clientPage = await clientContext!.newPage();
+    clientPage.setDefaultTimeout(30_000);
+    await clientPage.goto(`${env.baseUrl}/fr/client/missions/${chain.missionId}?organizationId=${clientActor!.organizationId}`);
+    await clientPage.locator("details.client-ops > summary").first().click();
+    const declare = clientPage.locator("[data-testid=direct-payment-declare] form");
+    await expect(declare, "formulaire de déclaration de paiement").toBeVisible();
+    await declare.locator("input[name=amount]").fill(priceMajor);
+    await declare.locator("input[name=paidAt]").fill(new Date().toISOString().slice(0, 10));
+    await declare.locator("select[name=method]").selectOption("BANK_TRANSFER");
+    await declare.locator("input[name=reference]").fill(paymentReference);
+    await declare.getByRole("button").last().click();
+    await expect(declare.getByRole("status"), "paiement déclaré par le client").toBeVisible();
+    await clientPage.close();
+
+    const providerPage = await provider!.context.newPage();
+    providerPage.setDefaultTimeout(30_000);
+    await providerPage.goto(`${env.baseUrl}/fr/sous-traitant/facturation?organizationId=${provider!.organizationId}`);
+    await providerPage.locator("details#facturation-operation > summary").click();
+    const decide = providerPage.locator("[data-testid=direct-payment-decide-row]").filter({ hasText: paymentReference });
+    await expect(decide, "paiement à confirmer chez le sous-traitant").toBeVisible();
+    await decide.locator("textarea[name=reason]").fill("Virement reçu et rapproché du relevé bancaire.");
+    await decide.locator("button[name=decision][value=confirm]").click();
+    await expect(decide.getByRole("status").first(), "réception confirmée par le sous-traitant").toBeVisible();
+    await providerPage.close();
+
+    // La finance répartit la commission V2 : le rôle finance est accordé à l'administrateur A de ce test local.
+    await sql`insert into public.platform_user_roles(user_id,role_code) select ${adminA.userId}::uuid,'FINANCE_MANAGER' where not exists(select 1 from public.platform_user_roles where user_id=${adminA.userId}::uuid and role_code='FINANCE_MANAGER' and revoked_at is null)`;
+    const financePage = await adminA.context.newPage();
+    financePage.setDefaultTimeout(30_000);
+    await financePage.goto(`${env.baseUrl}/fr/administration/finance/regle-commission`);
+    const allocate = financePage.locator("[data-testid=direct-payment-allocate-row]").filter({ hasText: paymentReference });
+    await expect(allocate, "paiement confirmé à répartir côté finance").toBeVisible();
+    await allocate.locator("input[name=price]").fill(priceMajor);
+    await allocate.getByRole("button").last().click();
+    await expect(allocate.getByRole("status"), "commission répartie par la finance").toBeVisible();
+    await financePage.close();
+    const [allocation] = await sql`select a.case_code, a.net_commission_minor::text net, (select count(*)::int from public.mission_commission_ledger_entries l where l.allocation_id=a.id) ledger_entries
+      from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
+    expect(allocation, "répartition enregistrée pour le paiement du cycle").toBeTruthy();
+    test.info().annotations.push({ type: "commission-mission", description: JSON.stringify(allocation) });
+    recordGap("La commission répartie n'alimente pas encore le P&L franchise.");
   });
   await (clientContext as BrowserContext | null)?.close();
 }

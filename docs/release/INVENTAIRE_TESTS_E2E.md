@@ -33,6 +33,11 @@ Les suites lancées par `scripts/run-local-spaces-e2e.mjs` (Docker local uniquem
 | `p27-automation-runtime` | Les workers échouent fermés sans secret ; le worker autorisé exécute ; le planificateur vide les pages. | all |
 | `p28-financial-value-center`, `p28-reputation-checklists` | Montants exacts et séparation des organisations ; réputation et listes de contrôle publiées par l'admin. | business / all |
 | `p24-marketing-completion`, `p29-marketing-workspaces` | Marketing : génération, publication, attribution ; espaces par organisation. | marketing / business |
+| `p31-client-offer-select` | Le client reçoit trois devis concurrents (prix, délais, garanties), lance la comparaison, retient l'un d'eux avec motif et confirmation ; la sélection est durable après rechargement. | business |
+| `p31-direct-payment-commission` | Le client déclare un paiement direct, le sous-traitant le confirme, la finance répartit la commission V2 ; la ligne sort de la file. | business |
+| `p32-dispute-response` | Un litige est ouvert : le sous-traitant répond en contestant avec sa preuve, le client retrouve la réponse dans son dossier. | business |
+| `p32-commission-rule-four-eyes`, `p32-subscription-plan-four-eyes` | Un premier admin propose une règle de commission ou une offre d'abonnement ; un second admin finance, en double facteur, la valide depuis son propre écran. | business |
+| `franchise-full-cycle` (étape 13) | Demande, devis, contrat, signature DEMO, mission, réception, notation, puis paiement direct, confirmation et répartition de la commission (cas E, franchise IT). | franchise-full-cycle |
 
 ## 2. Surfaces (rendu, droits, accessibilité)
 
@@ -51,4 +56,14 @@ Les suites lancées par `scripts/run-local-spaces-e2e.mjs` (Docker local uniquem
 
 ## 3. Ce qui n'est pas prouvé par une action réelle
 
-Litiges (ouverture, réponse), seconde validation de la règle de commission, avoirs et abonnements admin, paiements et commissions réels, cas franchise ACC et COM. Ces écrans sont rendus et contrôlés mais pas pilotés de bout en bout.
+Ouverture d'un litige par le client (exige une politique de contrat et des pièces du coffre), appel et décision du litige, avoirs (la page admin est en lecture seule ; l'émission passe par la facturation du sous-traitant), émission automatique des relevés et factures (worker), cas franchise ACC et COM, alimentation du P&L franchise par la commission. La suite `--business-spaces-only` compte 104 tests.
+
+## 4. Lancer les tests dans un navigateur visible, au ralenti
+
+Variables : `E2E_HEADED=1` ouvre Chromium (bureau seulement), `E2E_SLOWMO=<ms>` ralentit chaque action (600 est lisible). `E2E_ONLY_SPECS` limite le lancement ; la ligne « FAIL » finale est alors normale (le compte exact de tests n'est pas atteint) : seule la ligne « DIAGNOSTIC » compte, « exit=0 » signifiant que les tests ont passé.
+
+```powershell
+$env:E2E_HEADED="1"; $env:E2E_SLOWMO="600"; $env:E2E_ONLY_SPECS="tests/e2e/p31-client-offer-select.spec.ts"; corepack pnpm --use-node-version=22.23.5 exec node scripts/run-local-spaces-e2e.mjs --business-spaces-only
+```
+
+Le cycle complet de la franchise a ses propres réglages : `FULL_CYCLE_SLOW_MO_MS` et `FULL_CYCLE_STEP_PAUSE_MS` (lancer avec `--franchise-full-cycle`).
