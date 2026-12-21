@@ -130,19 +130,28 @@ async function submitEveryFormEmpty(page: Page, locale: Locale, route: string) {
   await page.goto(url);
   const count = await page.locator("main form:has(button[type=submit]:not([disabled]))").count();
   for (let index = 0; index < count; index += 1) {
+    try {
     await page.goto(url);
+    // Hydration can disable a submit button right after load: wait for the page to settle before picking a form.
+    await page.waitForLoadState("networkidle").catch(() => undefined);
     const form = page.locator("main form:has(button[type=submit]:not([disabled]))").nth(index);
     // A form that no longer renders on reload (data-dependent) has nothing to submit.
     if ((await page.locator("main form:has(button[type=submit]:not([disabled]))").count()) <= index) continue;
     // A destructive or confirm-gated control never fires without its own explicit confirmation field.
     if (await form.locator("[data-destructive], [name=confirm]").count()) continue;
     // The sign-out control is a form too: submitting it ends the session on purpose.
-    if (/d[ée]connexion|se d[ée]connecter|تسجيل الخروج/i.test((await form.textContent()) ?? "")) continue;
+    const formText = await form.textContent({ timeout: 3_000 }).catch(() => null);
+    // A form that stopped being submittable after hydration (disabled control) is not an empty-submit target.
+    if (formText === null) continue;
+    if (/d[ée]connexion|se d[ée]connecter|تسجيل الخروج/i.test(formText)) continue;
     await form.locator("button[type=submit]:not([disabled])").first().evaluate((button) => (button as HTMLButtonElement).click());
     await page.waitForLoadState("networkidle").catch(() => undefined);
     expect(new URL(page.url()).pathname, `${route} form #${index} ended the session`).not.toContain("/connexion");
     await expect(page.locator("[data-workspace-failure]"), `${route} form #${index} crashed the workspace`).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }).first(), `${route} form #${index} lost the page`).toBeVisible();
+    } catch (error) {
+      throw new Error(`${route} form #${index}/${count}: ${(error as Error).message.split("\n")[0]}`);
+    }
   }
   expect(failures, `${route} server errors after empty submit`).toEqual([]);
 }

@@ -40,7 +40,7 @@ const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,cli
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
 const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
 const visualProjectCount = visualProjects.length || 2;
-const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 84 : 108;
+const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 92 : 116;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -254,7 +254,8 @@ async function provisionVisualDynamicBusinessRecords(fixture, roleFixture) {
     await tx`insert into public.quote_items(quote_version_id,line_number,item_kind,label_fr,quantity,unit_code,unit_price_minor,subtotal_minor,tax_rule_version_id,tax_rate_basis_points,tax_minor,total_minor) values(${ids.quoteVersion}::uuid,1,'ONE_TIME','Prestation de test',1.0000,'UNIT',${subtotalMinor},${subtotalMinor},${taxRule.id}::uuid,${taxRule.rate_basis_points},${taxMinor},${totalMinor})`;
     await tx`update public.quotes set current_version_id=${ids.quoteVersion}::uuid where id=${ids.quote}::uuid`;
     const workflow = roleFixture.workflows[0];
-    await tx`insert into public.dispute_cases(id,mission_id,contract_id,contract_version_id,client_organization_id,provider_organization_id,obligation_key,description,urgency,status,policy_snapshot,response_due_at,opened_by) values(${ids.dispute}::uuid,${workflow.missionId}::uuid,${workflow.contractId}::uuid,${workflow.contractVersionId}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'VISUAL_DELAY','Signalement synthétique pour la recette visuelle','STANDARD','WARNING_LEVEL_1',${tx.json({version:"DISPUTE-VISUAL-ONLY",content_hash:hash(`${runToken}:visual-dispute-policy`),response_hours:48,urgent_response_hours:8,correction_business_days:5,review_business_days:5,appeal_hours:72})},clock_timestamp()+interval'2 days',${clientUserId}::uuid)`;
+    // Le litige synthétique bloque les décisions de jalon de la mission 0 : réservé à la matrice visuelle.
+    if (visualDynamicOnly) await tx`insert into public.dispute_cases(id,mission_id,contract_id,contract_version_id,client_organization_id,provider_organization_id,obligation_key,description,urgency,status,policy_snapshot,response_due_at,opened_by) values(${ids.dispute}::uuid,${workflow.missionId}::uuid,${workflow.contractId}::uuid,${workflow.contractVersionId}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'VISUAL_DELAY','Signalement synthétique pour la recette visuelle','STANDARD','WARNING_LEVEL_1',${tx.json({version:"DISPUTE-VISUAL-ONLY",content_hash:hash(`${runToken}:visual-dispute-policy`),response_hours:48,urgent_response_hours:8,correction_business_days:5,review_business_days:5,appeal_hours:72})},clock_timestamp()+interval'2 days',${clientUserId}::uuid)`;
     await tx`insert into public.internal_message_threads(id,object_type,object_id,service_request_id,client_organization_id,provider_organization_id,subject,created_by) values(${ids.thread}::uuid,'RFQ',${ids.rfq}::uuid,${ids.request}::uuid,${clientOrganizationId}::uuid,${providerOrganizationId}::uuid,'Clarification de test',${clientUserId}::uuid)`;
     await tx`insert into public.internal_message_participants(id,thread_id,organization_id,participant_kind,display_alias) values(${ids.clientParticipant}::uuid,${ids.thread}::uuid,${clientOrganizationId}::uuid,'CLIENT','CLIENT'),(${ids.providerParticipant}::uuid,${ids.thread}::uuid,${providerOrganizationId}::uuid,'PROVIDER','PROVIDER')`;
     await tx`insert into public.internal_messages(id,thread_id,sender_participant_id,sender_organization_id,sender_user_id,body,idempotency_key) values(${ids.message}::uuid,${ids.thread}::uuid,${ids.clientParticipant}::uuid,${clientOrganizationId}::uuid,${clientUserId}::uuid,'Message synthétique de recette visuelle',${`visual-${runToken}`})`;
@@ -268,6 +269,40 @@ async function provisionVisualDynamicBusinessRecords(fixture, roleFixture) {
     await tx`update public.question_bank_questions set current_draft_version_id=${ids.questionVersion}::uuid where id=${ids.question}::uuid`;
     await tx`insert into public.questionnaire_sessions(id,organization_id,actor_user_id,library_id,catalog_release_id,questionnaire_version_id,audience,locale,status,submitted_at,answer_manifest,answer_manifest_hash) values(${ids.questionnaireSession}::uuid,${clientOrganizationId}::uuid,${clientUserId}::uuid,${roleFixture.marketing.libraryId}::uuid,${catalogReleaseId}::uuid,${ids.questionnaireVersion}::uuid,'CLIENT','fr-MA','SUBMITTED',clock_timestamp(),'{}'::jsonb,${hash(`${runToken}:visual-answers`)})`;
     await tx`insert into public.diagnostic_runs(id,organization_id,questionnaire_session_id,library_id,status,input_manifest_hash,scoring_policy_snapshot,overall_score,rating,explanation,completed_by,correlation_id) values(${ids.diagnostic}::uuid,${clientOrganizationId}::uuid,${ids.questionnaireSession}::uuid,${roleFixture.marketing.libraryId}::uuid,'COMPLETED',${hash(`${runToken}:visual-answers`)},${tx.json({version:"DIAGNOSTIC-VISUAL-ONLY",content_hash:hash(`${runToken}:visual-scoring-policy`),thresholds:{good:80,attention:60,important:40}})},55.00,'IMPORTANT','{}'::jsonb,${clientUserId}::uuid,${randomUUID()}::uuid)`;
+    // Parcours d'offre dédié (comparer puis choisir) : chaîne séparée de la fixture visuelle,
+    // pour que le choix n'altère aucune autre page. Une offre complète, RFQ ouvert.
+    roleFixture.offerFlow = {};
+    for (const offerKey of ["fr:chromium-mobile-360", "fr:chromium-desktop", "ar:chromium-mobile-360", "ar:chromium-desktop"]) {
+      const offer = Object.fromEntries(["request", "requestVersion", "matchingRun", "candidate", "rfq", "invitation", "quote", "quoteVersion"].map((name) => [name, randomUUID()]));
+      offer.organization = clientOrganizationId;
+      roleFixture.offerFlow[offerKey] = offer;
+      await tx`insert into public.service_requests(id,client_organization_id,library_id,service_id,status,created_by) values(${offer.request}::uuid,${clientOrganizationId}::uuid,${roleFixture.marketing.libraryId}::uuid,${roleFixture.marketing.serviceId}::uuid,'MATCHING',${clientUserId}::uuid)`;
+      await tx`insert into public.service_request_versions(id,request_id,client_organization_id,library_id,version_number,description,urgency,currency_code,required_quote_data,required_fields_complete,catalog_snapshot_hash,questionnaire_snapshot_hash,change_reason,content_hash,created_by) values(${offer.requestVersion}::uuid,${offer.request}::uuid,${clientOrganizationId}::uuid,${roleFixture.marketing.libraryId}::uuid,1,'Besoin synthétique du parcours d’offre','NORMAL','MAD','{}'::jsonb,true,${roleFixture.marketing.sourceHash},${hash(`${runToken}:offer-questionnaire:${offerKey}`)},'Fixture parcours offre',${hash(`${runToken}:offer-request:${offerKey}`)},${clientUserId}::uuid)`;
+      await tx`update public.service_requests set current_version_id=${offer.requestVersion}::uuid where id=${offer.request}::uuid`;
+      await tx`insert into public.matching_runs(id,request_id,request_version_id,policy_version,status,target_panel_size,started_by,completed_at) values(${offer.matchingRun}::uuid,${offer.request}::uuid,${offer.requestVersion}::uuid,'MATCH-V1','COMPLETED',1,${clientUserId}::uuid,clock_timestamp())`;
+      await tx`insert into public.matching_candidates(id,matching_run_id,provider_organization_id,eligible,score_basis_points,score_explanation,rotation_component) values(${offer.candidate}::uuid,${offer.matchingRun}::uuid,${providerOrganizationId}::uuid,true,9000,'{}'::jsonb,0)`;
+      await tx`insert into public.rfqs(id,request_id,request_version_id,matching_run_id,status,deadline,confidentiality_settings,invited_count,opened_by) values(${offer.rfq}::uuid,${offer.request}::uuid,${offer.requestVersion}::uuid,${offer.matchingRun}::uuid,'OPEN',clock_timestamp()+interval'30 days','{"mask_direct_contacts":true,"competitor_offers_visible":false}'::jsonb,1,${clientUserId}::uuid)`;
+      await tx`insert into public.rfq_providers(id,rfq_id,provider_organization_id,matching_candidate_id,status,responded_at) values(${offer.invitation}::uuid,${offer.rfq}::uuid,${providerOrganizationId}::uuid,${offer.candidate}::uuid,'ACCEPTED',clock_timestamp())`;
+      await tx`insert into public.quotes(id,rfq_id,rfq_provider_id,provider_organization_id,status,created_by) values(${offer.quote}::uuid,${offer.rfq}::uuid,${offer.invitation}::uuid,${providerOrganizationId}::uuid,'SUBMITTED',${providerUserId}::uuid)`;
+      await tx`insert into public.quote_versions(id,quote_id,rfq_id,provider_organization_id,version_number,lifecycle_status,change_reason,currency,solution_fr,deliverables,warranty_fr,correction_terms_fr,proposed_start_date,duration_days,valid_until,subtotal_minor,tax_minor,total_minor,recurring_subtotal_minor,calculation_basis,content_hash,submitted_at,created_by) values(${offer.quoteVersion}::uuid,${offer.quote}::uuid,${offer.rfq}::uuid,${providerOrganizationId}::uuid,1,'SUBMITTED','Fixture parcours offre','MAD','Solution synthétique du parcours d’offre',jsonb_build_array('Livrable du parcours d’offre'),'Garantie de test','Corrections de test',current_date+interval'7 days',10,clock_timestamp()+interval'30 days',${subtotalMinor},${taxMinor},${totalMinor},0,${tx.json({fixture:"offer-flow",tax_rule_version_id:taxRule.id,tax_proof:false})},${hash(`${runToken}:offer-quote:${offerKey}`)},clock_timestamp(),${providerUserId}::uuid)`;
+      await tx`insert into public.quote_items(quote_version_id,line_number,item_kind,label_fr,quantity,unit_code,unit_price_minor,subtotal_minor,tax_rule_version_id,tax_rate_basis_points,tax_minor,total_minor) values(${offer.quoteVersion}::uuid,1,'ONE_TIME','Prestation du parcours d’offre',1.0000,'UNIT',${subtotalMinor},${subtotalMinor},${taxRule.id}::uuid,${taxRule.rate_basis_points},${taxMinor},${totalMinor})`;
+      await tx`update public.quotes set current_version_id=${offer.quoteVersion}::uuid,last_published_version_id=${offer.quoteVersion}::uuid where id=${offer.quote}::uuid`;
+      // Deux concurrents : le client compare trois devis aux prix, délais et garanties différents.
+      offer.rivals = [];
+      for (const [rivalIndex, rival] of [{name:"Concurrent Alpha",price:1.18,days:14,warranty:"Garantie de six mois"},{name:"Concurrent Beta",price:0.92,days:6,warranty:"Garantie de trois mois"}].entries()) {
+        const rv = Object.fromEntries(["organization", "candidate", "invitation", "quote", "quoteVersion"].map((name) => [name, randomUUID()]));
+        const rivalSubtotal = Math.round(Number(subtotalMinor) * rival.price), rivalTax = Math.round(Number(taxMinor) * rival.price), rivalTotal = rivalSubtotal + rivalTax;
+        await tx`insert into public.organizations(id,legal_name,display_name,status,created_by) values(${rv.organization}::uuid,${`${rival.name} SARL`},${rival.name},'ACTIVE',${providerUserId}::uuid)`;
+        await tx`insert into public.matching_candidates(id,matching_run_id,provider_organization_id,eligible,score_basis_points,score_explanation,rotation_component) values(${rv.candidate}::uuid,${offer.matchingRun}::uuid,${rv.organization}::uuid,true,${8000 - rivalIndex * 500},'{}'::jsonb,0)`;
+        await tx`insert into public.rfq_providers(id,rfq_id,provider_organization_id,matching_candidate_id,status,responded_at) values(${rv.invitation}::uuid,${offer.rfq}::uuid,${rv.organization}::uuid,${rv.candidate}::uuid,'ACCEPTED',clock_timestamp())`;
+        await tx`insert into public.quotes(id,rfq_id,rfq_provider_id,provider_organization_id,status,created_by) values(${rv.quote}::uuid,${offer.rfq}::uuid,${rv.invitation}::uuid,${rv.organization}::uuid,'SUBMITTED',${providerUserId}::uuid)`;
+        await tx`insert into public.quote_versions(id,quote_id,rfq_id,provider_organization_id,version_number,lifecycle_status,change_reason,currency,solution_fr,deliverables,warranty_fr,correction_terms_fr,proposed_start_date,duration_days,valid_until,subtotal_minor,tax_minor,total_minor,recurring_subtotal_minor,calculation_basis,content_hash,submitted_at,created_by) values(${rv.quoteVersion}::uuid,${rv.quote}::uuid,${offer.rfq}::uuid,${rv.organization}::uuid,1,'SUBMITTED','Fixture parcours offre','MAD',${`Solution synthétique de ${rival.name}`},jsonb_build_array('Livrable concurrent'),${rival.warranty},'Corrections de test',current_date+interval'7 days',${rival.days},clock_timestamp()+interval'30 days',${rivalSubtotal},${rivalTax},${rivalTotal},0,${tx.json({fixture:"offer-flow-rival",tax_rule_version_id:taxRule.id,tax_proof:false})},${hash(`${runToken}:offer-rival:${offerKey}:${rivalIndex}`)},clock_timestamp(),${providerUserId}::uuid)`;
+        await tx`insert into public.quote_items(quote_version_id,line_number,item_kind,label_fr,quantity,unit_code,unit_price_minor,subtotal_minor,tax_rule_version_id,tax_rate_basis_points,tax_minor,total_minor) values(${rv.quoteVersion}::uuid,1,'ONE_TIME','Prestation concurrente',1.0000,'UNIT',${rivalSubtotal},${rivalSubtotal},${taxRule.id}::uuid,${taxRule.rate_basis_points},${rivalTax},${rivalTotal})`;
+        await tx`update public.quotes set current_version_id=${rv.quoteVersion}::uuid,last_published_version_id=${rv.quoteVersion}::uuid where id=${rv.quote}::uuid`;
+        offer.rivals.push(rv);
+      }
+      await tx`update public.rfqs set invited_count=3 where id=${offer.rfq}::uuid`;
+    }
   });
   // A balanced, isolated historical invoice fixture. Commission accrual is not
   // a client receipt, payment, PSP callback, or proof of real settlement.
@@ -660,6 +695,8 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     E2E_FRANCHISE_ID: roleFixture.franchiseId,
     E2E_FOREIGN_ORGANIZATION_NAME: fixture.manifest.fixtures.organizationB.name,
     E2E_P25_WORKFLOWS: JSON.stringify(roleFixture.workflows),
+    E2E_OFFER_FLOW: JSON.stringify(roleFixture.offerFlow ?? {}),
+    ...(process.env.E2E_SLOWMO ? {E2E_SLOWMO: process.env.E2E_SLOWMO} : {}),
     E2E_P28_RUN_TOKEN: runToken,
     ...(fixture.resources.localCatalog ? {E2E_P28_SERVICE_VERSION_ID:fixture.resources.localCatalog.serviceVersion} : {}),
     E2E_CRON_SECRET: hash(`${runToken}:cron`),
@@ -669,7 +706,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
   const onlySpecifications = (process.env.E2E_ONLY_SPECS ?? "").split(",").map((item) => item.trim()).filter(Boolean); // diagnostic runs only: the exact-count check still fails them
   const specifications = onlySpecifications.length ? onlySpecifications : visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
     "tests/e2e/p29-marketing-workspaces.spec.ts", "tests/e2e/p25-client-provider-completion.spec.ts",
-    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts",
+    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts",
   ] : smokeOnly ? [
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ] : [
@@ -677,7 +714,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "tests/e2e/p29-marketing-workspaces.spec.ts",
     "tests/e2e/p25-client-provider-completion.spec.ts",
     "tests/e2e/p26-transversal-completion.spec.ts",
-    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts",
+    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts",
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ];
   const child = spawn(process.execPath, [
@@ -685,6 +722,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "test",
     ...specifications,
     ...(localAuthOnly || visualDynamicOnly ? ["--project=chromium-desktop"] : visualOnly ? visualProjects.map((project) => `--project=${project}`) : []),
+    ...(process.env.E2E_HEADED === "1" ? ["--headed", "--project=chromium-desktop"] : []), // recette à l'œil : navigateur visible, bureau seulement (voir E2E_SLOWMO)
     "--workers=1",
     "--retries=0",
     ...(process.env.E2E_FAIL_FAST === "1" ? ["--max-failures=1"] : []),
@@ -786,7 +824,9 @@ async function main() {
     }
     stage = "role-isolation";
     await proveRoleIsolation(fixture, roleFixture);
-    if (visualDynamicOnly) {
+    // Le parcours d'offre (p31) a besoin des mêmes enregistrements métier que la matrice dynamique.
+    const needsBusinessRecords = visualDynamicOnly || !(visualOnly || functionalControlsOnly || fixtureProofsOnly || localAuthOnly || smokeOnly || marketingOnly || marketingSpacesOnly);
+    if (needsBusinessRecords) {
       stage = "visual-dynamic-business-records";
       await provisionVisualDynamicBusinessRecords(fixture, roleFixture);
     }

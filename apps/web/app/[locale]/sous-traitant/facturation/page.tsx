@@ -16,6 +16,8 @@ import { BillingPanel } from "@/modules/provider/screens/facturation/billing-pan
 import { getBillingMessages } from "@/modules/provider/screens/facturation/messages";
 import { loadBillingMissionOptions } from "@/modules/provider/screens/facturation/options";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { loadProviderPayments } from "@/modules/shared/lib/finance/direct-payment-data";
+import { DecidePaymentsPanel } from "@/modules/shared/ui/direct-payment-forms";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
@@ -39,6 +41,7 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   const [missions, receivables] = result.status === "success"
     ? await Promise.all([loadBillingMissionOptions(result.dashboard.organizationId, locale), loadProviderClientReceivables(result.dashboard.organizationId, locale)])
     : [[], null];
+  const directPayments = result.status === "success" ? await loadProviderPayments(result.dashboard.organizationId) : [];
   const receivableRows = receivables?.status === "success" ? receivables.rows : null;
   // "Déclarer l’encaissement" from a mission row preselects it and its remaining amount.
   const preselected = typeof query.mission === "string" ? receivableRows?.find((row) => row.missionId === query.mission) ?? null : null;
@@ -54,7 +57,10 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
         {result.status === "error" ? (
           <Alert variant={result.reason === "NO_BILLING_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_BILLING_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle></Alert>
         ) : (
-          <BillingPanel dashboard={result.dashboard} missions={missions} preselected={preselected ? { missionId: preselected.missionId, remainingMinor: preselected.remainingMinor } : null} locale={locale} m={m} keys={Array.from({ length: 6 }, () => crypto.randomUUID())} />
+          <>
+            <BillingPanel dashboard={result.dashboard} missions={missions} preselected={preselected ? { missionId: preselected.missionId, remainingMinor: preselected.remainingMinor } : null} locale={locale} m={m} keys={Array.from({ length: 6 }, () => crypto.randomUUID())} />
+            <DecidePaymentsPanel locale={locale} payments={directPayments} />
+          </>
         )}
       </details>
     </ProviderAppShell>

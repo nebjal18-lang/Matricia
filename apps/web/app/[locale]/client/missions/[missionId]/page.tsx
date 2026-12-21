@@ -14,6 +14,8 @@ import { AmendmentPanel } from "@/modules/client/screens/missions/amendment-pane
 import { getMissionMessages } from "@/modules/client/screens/missions/messages";
 import { MilestoneDecisions } from "@/modules/client/screens/missions/milestone-decisions";
 import { MissionPanel } from "@/modules/client/screens/missions/mission-panel";
+import { loadMissionPayments } from "@/modules/shared/lib/finance/direct-payment-data";
+import { DeclarePaymentForm } from "@/modules/shared/ui/direct-payment-forms";
 import { SpaceActions } from "@/modules/client/screens/spaces/boards";
 import { FollowBoard } from "@/modules/client/screens/spaces/follow-board";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
@@ -36,6 +38,7 @@ export default async function ClientMissionFollowPage({
   const c = spaceCopy(locale);
   const [result, amendments] = await Promise.all([loadContractMissions(locale, space.selectedOrganizationId), loadClientAmendments(space.selectedOrganizationId)]);
   const followPath = `/${locale}/client/missions/${missionId}${space.selectedQuery}`;
+  const payments = result.status === "success" ? await loadMissionPayments(missionId) : [];
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: followPath }));
   const dashboard = result.status === "success"
     ? { ...result.dashboard, missions: result.dashboard.missions.filter((item) => item.id === missionId) }
@@ -69,6 +72,7 @@ export default async function ClientMissionFollowPage({
           <div className="space-y-6">
             <MissionPanel d={dashboard} locale={locale} m={messages} />
             <MilestoneDecisions dashboard={dashboard} locale={locale} messages={messages} />
+            <DeclarePaymentForm locale={locale} missionId={missionId} payments={payments} />
             {amendments.status==="error"?<p role="alert">{locale==="fr"?"Les avenants sont momentanément indisponibles ou nécessitent une nouvelle vérification de vos droits. Les autres données restent consultables.":"ملاحق العقود غير متاحة مؤقتاً أو تتطلب التحقق مجدداً من الصلاحيات. ما تزال البيانات الأخرى متاحة."}</p>:null}
             {amendments.status === "success" && amendments.value.organizationId === dashboard.organizationId ? (
               <AmendmentPanel d={amendments.value} locale={locale} keys={Object.fromEntries(amendments.value.items.flatMap((item) => [[`submit:${item.id}`, randomUUID()], [`sign:${item.id}`, randomUUID()]]))} />

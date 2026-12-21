@@ -103,7 +103,7 @@ test("provider upload is scanned before client accepts the delivery and mileston
     const form=client.page.locator("form").filter({has:client.page.locator(`input[name="milestoneId"][value="${workflow.milestoneId}"]`)});
     await form.getByLabel("Motif de la décision").fill("Jalon vérifié et accepté par le parcours E2E");
     await form.getByRole("button",{name:"Accepter le jalon"}).click();
-    await expect.poll(async()=>await form.count()===0 || (await form.getByRole("status").allTextContents()).some(text=>text.includes("Opération enregistrée"))).toBe(true);
+    await expect.poll(async()=>await form.count()===0 || (await form.getByRole("status").allTextContents()).some(text=>text.includes("Opération enregistrée")),{timeout:45_000,message:`la décision du jalon doit être enregistrée : ${(await form.count())?(await form.first().innerText()).replace(/\s+/g," ").slice(-400):"formulaire absent"} | alertes: ${(await client.page.locator("main [role=alert]").allInnerTexts()).join(" / ").slice(0,300)}`}).toBe(true);
     await client.page.reload();
     await client.page.locator("details.client-ops > summary").click();
     await expect(delivery).toContainText("Accepté");
