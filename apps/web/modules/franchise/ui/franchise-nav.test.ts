@@ -12,11 +12,11 @@ import {
 const allPages = Object.keys(FRANCHISE_ROUTE_BY_PAGE) as FranchiseNavKey[];
 
 describe("franchise menu", () => {
-  it.each(["fr", "ar"] as const)("exposes at most 9 entries with distinct labels (%s)", (locale) => {
+  it.each(["fr", "ar"] as const)("exposes 10 entries with distinct labels, Finance included (%s)", (locale) => {
     const nav = buildFranchiseNav(locale, "");
-    expect(nav).toHaveLength(9);
-    expect(new Set(nav.map((item) => item.label)).size).toBe(9);
-    expect(nav.map((item) => item.key)).toEqual(["home", "library", "submissions", "network", "requests", "supervision", "marketing", "messages", "mandate"]);
+    expect(nav).toHaveLength(10);
+    expect(new Set(nav.map((item) => item.label)).size).toBe(10);
+    expect(nav.map((item) => item.key)).toEqual(["home", "library", "submissions", "network", "requests", "supervision", "marketing", "messages", "finance", "mandate"]);
   });
 
   it("keeps the selected mandate query on every entry", () => {
@@ -34,7 +34,8 @@ describe("franchise menu", () => {
     expect(franchiseSectionOf("rules")).toBe("library");
     expect(franchiseSectionOf("followups")).toBe("requests");
     expect(franchiseSectionOf("performance")).toBe("supervision");
-    expect(franchiseSectionOf("finance")).toBe("mandate");
+    expect(franchiseSectionOf("finance")).toBe("finance");
+    expect(franchiseSectionOf("documents")).toBe("mandate");
   });
 
   it("shows section tabs only for grouped sections", () => {
@@ -45,7 +46,6 @@ describe("franchise menu", () => {
       "/ar/franchise/perimetre?franchiseId=f1",
       "/ar/franchise/gouvernance?franchiseId=f1",
       "/ar/franchise/documents?franchiseId=f1",
-      "/ar/franchise/finance?franchiseId=f1",
     ]);
   });
 });

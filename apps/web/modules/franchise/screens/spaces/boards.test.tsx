@@ -62,7 +62,8 @@ describe("franchise space boards", () => {
     expect(html).toContain("Couverture du réseau");
     expect(html).toContain("Conseil Anfa");
     expect(html).toContain("Vérification financière indisponible");
-    expect(html).toContain("/fr/franchise/fournisseurs/inviter");
+    // The list view leaves « Inviter un professionnel » to the page header: one button, not two.
+    expect(html).not.toContain("/fr/franchise/fournisseurs/inviter");
     expect(html).toContain("/fr/franchise/clients/inviter");
     expect(html).toContain("/fr/franchise/fournisseurs/accompagnement");
     expect(html).toContain("franchise-workbench");

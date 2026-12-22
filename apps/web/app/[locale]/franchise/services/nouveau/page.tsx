@@ -9,6 +9,9 @@ import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { FranchiseServiceConstructor } from "@/modules/franchise/screens/library/constructors";
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("services/nouveau");
 
 export default async function FranchiseNewServicePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string; mode?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

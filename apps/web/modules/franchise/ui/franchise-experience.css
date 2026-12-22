@@ -306,6 +306,7 @@
 }
 
 .franchise-field input,
+.franchise-field select,
 .franchise-field textarea {
   width: 100%;
   border: 1px solid var(--client-line);
@@ -364,9 +365,19 @@
     align-items: start;
   }
 
+  /* Main content and an explanatory aside: the content always takes the wide column. */
   .franchise-workbench {
-    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
     align-items: start;
+  }
+
+  /* Rail, content and aside only when the workbench really has three blocks. */
+  .franchise-workbench:has(> :nth-child(3)) {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(18rem, 22rem);
+  }
+
+  .franchise-workbench:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2408,10 +2419,8 @@
 
   .franchise-mobile-dock a span {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.58rem;
+    overflow-wrap: anywhere;
+    font-size: 0.68rem;
     line-height: 1.15;
     text-align: center;
   }
@@ -2692,6 +2701,7 @@
 .franchise-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .franchise-dash-more { font-size: 0.875rem; text-decoration: underline; }
 .franchise-dash-lead, .franchise-dash-note, .franchise-dash-empty { margin: 0; font-size: 0.875rem; color: #475569; }
+.franchise-dash-figure-line { margin: 0; font-size: 0.9rem; color: #0f172a; }
 .franchise-dash-ok { margin: 0; color: #166534; font-weight: 600; }
 .franchise-checklist, .franchise-dash-priorities { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
 .franchise-checklist li, .franchise-dash-priorities li { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.75rem; align-items: start; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; }
@@ -2792,15 +2802,18 @@
 }
 
 .franchise-goal {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   margin: 0 0 1rem;
-  padding: 0.85rem 1rem;
+  padding: 0.5rem 0.85rem;
   border: 1px solid var(--border, #d8dee6);
   border-radius: 0.75rem;
   background: var(--card, #fff);
 }
+.franchise-goal-status { margin: 0; font-size: 0.9rem; color: var(--client-ink, #0f172a); overflow-wrap: anywhere; }
 .franchise-goal-item { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
 .franchise-goal-item p { margin: 0; overflow-wrap: anywhere; }
 .franchise-goal-item .franchise-tool { justify-self: start; }
@@ -2821,3 +2834,165 @@
 .franchise-wizard-help, .franchise-wizard-kicker { overflow-wrap: anywhere; }
 .franchise-wizard-field select { font: inherit; font-weight: 400; padding: 0.5rem 0.625rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; background: #fff; width: 100%; max-width: 100%; }
 .franchise-wizard-field select:focus-visible { outline: 2px solid var(--client-cta, #b8373e); outline-offset: 1px; }
+
+/* Demo accounts: a persistent, readable notice that the data is fictitious. */
+.franchise-demo-notice {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #f5d0a9;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+/* The bottom scene image carries a slogan (« Des partenariats pour demain »): in work screens it reads
+   as text over the content, so only the abstract patterns are kept. */
+.franchise-workspace .client-scene-arch {
+  display: none;
+}
+
+/* Network filters: search first, the five lists folded under « Filtres » in a grid wide enough for their labels. */
+.franchise-filter-more {
+  flex: 1 1 100%;
+  order: 1;
+}
+.franchise-filter-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.franchise-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.franchise-filter-grid select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* Filter rows: each list or search keeps room for its label instead of being cut to « Catégories de cette biblioth ». */
+.franchise-filters > label {
+  flex: 1 1 12rem;
+  min-width: min(100%, 12rem);
+}
+.franchise-filters > label.franchise-search {
+  flex: 2 1 16rem;
+}
+.franchise-filters > label select,
+.franchise-filters > label input {
+  width: 100%;
+}
+
+/* Button hierarchy: coral filled is the page's main action only; secondary links and tabs stay neutral navy,
+   so red keeps its meaning (act here, or urgent) and no second filled colour competes with it. */
+.franchise-workspace .franchise-cta {
+  background: #fff;
+  border: 1px solid var(--client-line);
+  color: var(--client-ink);
+}
+.franchise-workspace .franchise-cta:hover {
+  border-color: var(--client-ink);
+}
+.franchise-workspace .client-soft-link {
+  background: transparent;
+  border-color: var(--client-line);
+  color: var(--client-ink);
+}
+.franchise-workspace .franchise-pill-tab[data-active="true"] {
+  background: var(--mat-navy, #0f2244);
+  color: #fff;
+  box-shadow: none;
+}
+.franchise-workspace .franchise-pill-tab[data-active="true"] em {
+  color: var(--mat-navy, #0f2244);
+}
+
+.franchise-quality-models { display: inline-block; }
+.franchise-quality-models > summary { cursor: pointer; min-height: 2.4rem; display: inline-flex; align-items: center; }
+.franchise-quality-models > span { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+
+.franchise-composition-section { border: 1px solid var(--client-line); border-radius: 12px; padding: 0.5rem 0.75rem; }
+.franchise-composition-section > summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; gap: 0.35rem; font-weight: 650; }
+.franchise-composition-list { display: grid; gap: 0.25rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.franchise-composition-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--client-line); }
+.franchise-composition-label { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.franchise-composition-moves { display: inline-flex; gap: 0.25rem; }
+.franchise-icon-btn { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--client-line); border-radius: 10px; background: #fff; color: var(--client-ink); }
+.franchise-icon-btn:disabled { opacity: 0.4; }
+.franchise-icon-btn:focus-visible { outline: 2px solid var(--client-cta); outline-offset: 2px; }
+
+/* WCAG 2.5.8: checkboxes and radios of the franchise space are at least 24 × 24 px (relances had 14 smaller ones). */
+.franchise-workspace input[type="checkbox"],
+.franchise-workspace input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  accent-color: var(--mat-navy, #0f2244);
+}
+
+/* Due dates: never clipped (the Arabic date « 21/11/2026 » showed as « /21 » in a narrow chip). */
+.franchise-date-chip {
+  max-width: none;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.franchise-date-cell {
+  min-width: 7.5rem;
+  white-space: nowrap;
+}
+
+/* 360 px: the mandated library fits on one line (name only, ellipsis), so the header no longer takes ~120 px. */
+@media (max-width: 639px) {
+  .franchise-topbar .franchise-mandate-chip {
+    min-height: 0;
+    padding-block: 0.3rem;
+  }
+  .franchise-topbar .franchise-mandate-chip small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .franchise-topbar .franchise-mandate-chip > span:not(.franchise-mandate-chip-icon) {
+    min-width: 0;
+  }
+  .franchise-topbar .franchise-mandate-chip strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Status badges keep their content width even in grid or flex cells (« Vérifiée » was stretched full width). */
+.franchise-workspace .client-status-chip {
+  justify-self: start;
+  align-self: center;
+  width: max-content;
+  max-width: 100%;
+}
+
+/* Brand colour picker: a swatch, not a full-width bar. */
+.franchise-workspace input[type="color"] {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+
+.franchise-muted {
+  color: var(--client-muted);
+  font-size: 0.85rem;
+}
