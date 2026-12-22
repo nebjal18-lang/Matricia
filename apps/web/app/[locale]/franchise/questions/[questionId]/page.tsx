@@ -8,6 +8,9 @@ import { FranchiseQuestionEditor } from "@/modules/franchise/screens/library/que
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { FranchiseAccessState } from "@/modules/franchise/ui/franchise-access-state";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("questions");
 
 export default async function QuestionPage({ params, searchParams }: {
   params: Promise<{ locale: string; questionId: string }>;

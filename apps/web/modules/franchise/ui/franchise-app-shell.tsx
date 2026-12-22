@@ -19,6 +19,14 @@ import "./franchise-page-standard.css";
 
 export type { FranchiseNavKey };
 
+const DOCK_LABELS: Partial<Record<string, readonly [string, string]>> = {
+  home: ["Accueil", "الرئيسية"],
+  library: ["Bibliothèque", "المكتبة"],
+  network: ["Réseau", "الشبكة"],
+  requests: ["Demandes", "الطلبات"],
+  mandate: ["Mandat", "التفويض"],
+};
+
 export function FranchiseAppShell({
   locale,
   selectedQuery,
@@ -163,7 +171,9 @@ export function FranchiseAppShell({
             return (
               <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
                 <Icon aria-hidden className="size-4" />
-                <span>{item.label}</span>
+                {/* Short labels: « Ma bibliothèque » or « Réseau de professionnels » were cut to « Ma biblioth… » at 360 px. */}
+                <span aria-hidden>{DOCK_LABELS[item.key]?.[locale === "ar" ? 1 : 0] ?? item.label}</span>
+                <span className="sr-only">{item.label}</span>
               </Link>
             );
           })}

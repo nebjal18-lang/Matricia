@@ -2419,10 +2419,8 @@
 
   .franchise-mobile-dock a span {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.58rem;
+    overflow-wrap: anywhere;
+    font-size: 0.68rem;
     line-height: 1.15;
     text-align: center;
   }
@@ -2930,3 +2928,49 @@
 .franchise-icon-btn { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--client-line); border-radius: 10px; background: #fff; color: var(--client-ink); }
 .franchise-icon-btn:disabled { opacity: 0.4; }
 .franchise-icon-btn:focus-visible { outline: 2px solid var(--client-cta); outline-offset: 2px; }
+
+/* WCAG 2.5.8: checkboxes and radios of the franchise space are at least 24 × 24 px (relances had 14 smaller ones). */
+.franchise-workspace input[type="checkbox"],
+.franchise-workspace input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  accent-color: var(--mat-navy, #0f2244);
+}
+
+/* Due dates: never clipped (the Arabic date « 21/11/2026 » showed as « /21 » in a narrow chip). */
+.franchise-date-chip {
+  max-width: none;
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.franchise-date-cell {
+  min-width: 7.5rem;
+  white-space: nowrap;
+}
+
+/* 360 px: the mandated library fits on one line (name only, ellipsis), so the header no longer takes ~120 px. */
+@media (max-width: 639px) {
+  .franchise-topbar .franchise-mandate-chip {
+    min-height: 0;
+    padding-block: 0.3rem;
+  }
+  .franchise-topbar .franchise-mandate-chip small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .franchise-topbar .franchise-mandate-chip > span:not(.franchise-mandate-chip-icon) {
+    min-width: 0;
+  }
+  .franchise-topbar .franchise-mandate-chip strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
