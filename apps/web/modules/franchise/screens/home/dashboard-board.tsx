@@ -12,7 +12,7 @@ const TONE_LABEL: Record<DashboardTone, [string, string]> = {
   done: ["À jour", "محدَّث"],
 };
 
-/** Guided action: the button plus a « Comment faire ? » guide listing the assistant steps. */
+/** Guided action: the button plus a folded « Voir les étapes » guide, named after its action for screen readers. */
 export function AssistedActionLink({ action, locale, primary = false, id }: { action: AssistedAction; locale: Locale; primary?: boolean; id: string }) {
   const ar = locale === "ar";
   return (
@@ -21,7 +21,7 @@ export function AssistedActionLink({ action, locale, primary = false, id }: { ac
         {action.label}
       </Link>
       <details className="franchise-assist-guide">
-        <summary>{ar ? "كيف أقوم بذلك؟" : "Comment faire ?"}</summary>
+        <summary>{ar ? "الخطوات" : "Voir les étapes"}<span className="sr-only"> : {action.label}</span></summary>
         <p id={`${id}-help`}>{action.help}</p>
         <ol>
           {action.steps.map((step) => <li key={step}>{step}</li>)}

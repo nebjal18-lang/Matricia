@@ -170,7 +170,7 @@ export function FranchiseServiceSimulation({ locale, workspace, service }: {
   const c = libraryCopy(locale);
   return <main className="client-page">
     <section className="client-card" aria-labelledby="service-simulation-title">
-      <h2 id="service-simulation-title">{locale === "ar" ? "معاينة الخدمة" : "Simulation du service"} : {service.title}</h2>
+      <h2 id="service-simulation-title">{locale === "ar" ? "معاينة الخدمة" : "Aperçu du service"} : {service.title}</h2>
       <p className="mt-2">{locale === "ar" ? "هذه معاينة للنسخة الحالية. لا تغيّر بيانات الخدمة." : "Aperçu de la version actuelle. Cette consultation ne modifie pas le service."}</p>
       <StatusChip status={service.status} locale={locale} />
       <dl className="franchise-props mt-5">

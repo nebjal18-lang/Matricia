@@ -306,6 +306,7 @@
 }
 
 .franchise-field input,
+.franchise-field select,
 .franchise-field textarea {
   width: 100%;
   border: 1px solid var(--client-line);
@@ -2803,15 +2804,18 @@
 }
 
 .franchise-goal {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   margin: 0 0 1rem;
-  padding: 0.85rem 1rem;
+  padding: 0.5rem 0.85rem;
   border: 1px solid var(--border, #d8dee6);
   border-radius: 0.75rem;
   background: var(--card, #fff);
 }
+.franchise-goal-status { margin: 0; font-size: 0.9rem; color: var(--client-ink, #0f172a); overflow-wrap: anywhere; }
 .franchise-goal-item { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
 .franchise-goal-item p { margin: 0; overflow-wrap: anywhere; }
 .franchise-goal-item .franchise-tool { justify-self: start; }
@@ -2844,4 +2848,10 @@
   color: #7c2d12;
   font-size: 0.85rem;
   line-height: 1.4;
+}
+
+/* The bottom scene image carries a slogan (« Des partenariats pour demain »): in work screens it reads
+   as text over the content, so only the abstract patterns are kept. */
+.franchise-workspace .client-scene-arch {
+  display: none;
 }

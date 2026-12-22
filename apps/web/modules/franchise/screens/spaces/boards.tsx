@@ -567,7 +567,8 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
         <Link href={`/${locale}/franchise/${networkSegment}${query}`} className="franchise-tool">{c.resetFilters}</Link>
       </form>
       <div className="franchise-net-invite-row" aria-label={c.netInviteRow}>
-        <Link href={`/${locale}/franchise/fournisseurs/inviter${query}`} className="franchise-tool">{c.inviteProvider}</Link>
+        {/* The list page already carries « Inviter un professionnel » in its header; sub-views do not. */}
+        {view ? <Link href={`/${locale}/franchise/fournisseurs/inviter${query}`} className="franchise-tool">{c.inviteProvider}</Link> : null}
         <Link href={`/${locale}/franchise/clients/inviter${query}`} className="franchise-tool">{c.inviteClient}</Link>
       </div>
       <section className="franchise-workbench franchise-network-workbench">
@@ -1507,7 +1508,7 @@ export function DocumentsBoard({ locale, query, view, search, page, board }: Spa
         <form action={docsPath} method="get" className="franchise-search">
           <ScopeInputs query={query}/>{view==="verifier"?<input type="hidden" name="vue" value="verifier"/>:null}
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
-          <button type="submit" className="franchise-scope-chip">{c.search}</button>
+          <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
         <span className="franchise-sort-chip">{c.documentType}</span>
         <span className="franchise-sort-chip">{c.sensitivity}</span>
@@ -1604,7 +1605,7 @@ export function MessagesBoard({ locale, query, view, search, page, board }: Spac
         <form action={`/${locale}/franchise/${view === "notifications" ? "notifications" : "messages"}`} method="get" className="franchise-search">
           <ScopeInputs query={query}/>
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
-          <button type="submit" className="franchise-scope-chip">{c.search}</button>
+          <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
         <Link href={`/${locale}/franchise/messages${query}`} className="franchise-tool franchise-tool-primary" data-active={!view || view !== "notifications" ? "true" : undefined}>{n.messagesTitle}</Link>
         <Link href={`/${locale}/franchise/notifications${query}`} className="franchise-tool" data-active={view === "notifications" ? "true" : undefined}>{n.notifications}</Link>

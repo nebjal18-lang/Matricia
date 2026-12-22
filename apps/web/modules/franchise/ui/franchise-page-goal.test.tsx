@@ -11,18 +11,16 @@ describe("franchise page goal frame", () => {
     }
   });
 
-  it("shows objective, status and one next action", () => {
+  it("shows the status and one next action on a single strip, the objective only for screen readers", () => {
     const html = renderToStaticMarkup(<FranchiseGoalBanner locale="fr" active="network" status="2 sous-traitants actifs" nextAction={{ href: "/fr/franchise/fournisseurs/inviter", label: "Inviter un sous-traitant" }} />);
-    expect(html).toContain("Objectif");
     expect(html).toContain("2 sous-traitants actifs");
+    expect(html).toContain(`aria-label="Où vous en êtes : ${FRANCHISE_PAGE_GOALS.network.fr}"`);
+    expect(html).not.toContain(">Objectif<");
     expect(html.match(/<a /g)).toHaveLength(1);
   });
 
-  it("omits status and action when the page has none", () => {
-    const html = renderToStaticMarkup(<FranchiseGoalBanner locale="ar" active="home" />);
-    expect(html).toContain("الهدف");
-    expect(html).not.toContain("أين وصلتم");
-    expect(html).not.toContain("<a ");
+  it("renders nothing when the page has neither status nor action", () => {
+    expect(renderToStaticMarkup(<FranchiseGoalBanner locale="ar" active="home" />)).toBe("");
   });
 
   it("empty state gives a reason and an unblocking link; help is folded", () => {

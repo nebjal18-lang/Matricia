@@ -155,9 +155,11 @@ export function FranchiseMessagesWorkspace({
           ) : (
             <OpenFranchiseMessageForm scope={scope} options={loaded.options} />
           )}
-          <Link className="franchise-tool" href={link({ fil: null, before: null, beforeId: null })}>
-            {ar ? "تبادل جديد" : "Nouvel échange"}
-          </Link>
+          {loaded.conversation ? (
+            <Link className="franchise-tool" href={link({ fil: null, before: null, beforeId: null })}>
+              {ar ? "تبادل جديد" : "Nouvel échange"}
+            </Link>
+          ) : null}
         </section>
       </div>
     </main>

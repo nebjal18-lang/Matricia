@@ -202,7 +202,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
 
   it("shows the selected service in read-only simulation", () => {
     const html = renderToStaticMarkup(<FranchiseServiceSimulation locale="fr" workspace={catalog} service={catalog.services[0]!} />);
-    expect(html).toContain("Simulation du service");
+    expect(html).toContain("Aperçu du service");
     expect(html).toContain("Sauvegarde gérée");
     expect(html).toContain("v1");
     expect(html).not.toContain("<form");
