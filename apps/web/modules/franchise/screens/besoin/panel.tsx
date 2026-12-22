@@ -44,11 +44,17 @@ export function NeedQuestionForm({ locale, franchiseId, services }: { locale: Lo
   const [questionKey, setQuestionKey] = useState(newQuestionKey);
   const formRef = useRef<HTMLFormElement>(null);
   const id = useId();
+  // Fresh keys after each accepted proposal, adjusted during render; the DOM reset stays in the effect.
+  const [handled, setHandled] = useState(state);
+  if (handled !== state) {
+    setHandled(state);
+    if (state.status === "success") {
+      setKey(newKey());
+      setQuestionKey(newQuestionKey());
+    }
+  }
   useEffect(() => {
-    if (state.status !== "success") return;
-    formRef.current?.reset();
-    setKey(newKey());
-    setQuestionKey(newQuestionKey());
+    if (state.status === "success") formRef.current?.reset();
   }, [state]);
   return (
     <section aria-labelledby={`${id}-title`} className="grid gap-3" data-testid="need-question-form">
