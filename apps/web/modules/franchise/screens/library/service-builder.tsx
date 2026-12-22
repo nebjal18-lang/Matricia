@@ -1,5 +1,6 @@
 "use client";
 import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
+import { ARABIC_INPUT_PATTERN, arabicInputHint } from "@/modules/shared/lib/i18n/arabic-text";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
 import { editorialFailureMessage } from "./command-errors";
 
@@ -74,7 +75,7 @@ export function FranchiseServiceDraftForm({
       </div>
       <div>
         <Label htmlFor={`${prefix}-ar`}>{c.servicesTitle} (AR)</Label>
-        <Input id={`${prefix}-ar`} name="nameAr" {...fields.field("nameAr")} required maxLength={240} dir="rtl" lang="ar" className="min-h-11" />
+        <Input id={`${prefix}-ar`} name="nameAr" {...fields.field("nameAr")} required maxLength={240} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11" />
       </div>
       <div>
         <Label htmlFor={`${prefix}-code`}>{c.technicalKey}</Label>
@@ -178,7 +179,7 @@ export function FranchiseServiceCommandForms({
         </div>
         <div>
           <Label htmlFor={`${prefix}-ar`}>{c.labelAr}</Label>
-          <Input id={`${prefix}-ar`} name="nameAr" required maxLength={240} dir="rtl" lang="ar" className="min-h-11" {...fields.field("nameAr")} readOnly={!editable} />
+          <Input id={`${prefix}-ar`} name="nameAr" required maxLength={240} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11" {...fields.field("nameAr")} readOnly={!editable} />
         </div>
         <div>
           <Label htmlFor={`${prefix}-sub`}>{c.linked}</Label>

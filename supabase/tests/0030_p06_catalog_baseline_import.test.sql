@@ -1,6 +1,6 @@
 begin;
 set local search_path=public,extensions;
-select plan(43);
+select plan(51);
 
 select ok((select count(*)=5 and bool_and(p.prosecdef and p.proconfig::text like '%search_path=pg_catalog%') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in('begin_catalog_import','stage_catalog_import_rows','validate_catalog_import','commit_catalog_import','get_catalog_import_report')),'all five import RPCs are SECURITY DEFINER with fixed search paths');
 select ok(not exists(select 1 from (values('public.catalog_source_files'),('public.catalog_import_chunks'),('public.catalog_import_chunk_rows'))t(name) cross join(values('anon'),('authenticated'),('service_role'))r(role) where has_table_privilege(r.role,t.name,'SELECT,INSERT,UPDATE,DELETE')),'source, chunk and row-link evidence tables expose no direct runtime privilege');
@@ -119,6 +119,13 @@ do $runtime$begin perform public.commit_catalog_import(f.batch_id,f.commit_expec
 reset role;
 select is((select sqlstate||':'||message from p06_import_errors where test_key='materialized-conflict'),'22000:CATALOG_BASELINE_TARGET_ALREADY_EXISTS'::text,'commit refuses any pre-existing deterministic materialization instead of adopting conflicted state');
 select ok((select status='READY' and row_version=(select commit_expected from p06_import_fixture) from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)) and not exists(select 1 from public.catalog_library_versions where library_id=private.catalog_baseline_uuid('catalog-library','TST')) and not exists(select 1 from public.catalog_releases where library_id=private.catalog_baseline_uuid('catalog-library','TST')),'failed materialization is atomic and leaves the validated batch retryable');
+insert into private.catalog_baseline_translations_ar(kind,business_key,value_ar) values
+('CATEGORY_NAME','TST-MACRO-1','فئة الاختبار'),('CATEGORY_DESCRIPTION','TST-MACRO-1','وصف فئة الاختبار'),
+('SERVICE_NAME','TST-SVC-1','خدمة الاختبار'),('SERVICE_DESCRIPTION','TST-SVC-1','وصف خدمة الاختبار'),('SERVICE_UNIT','TST-SVC-1','وحدة'),
+('SERVICE_DELIVERABLES','TST-SVC-1','تقرير الاختبار'),('SERVICE_PROOF','TST-SVC-1','محضر التسلم'),
+('QUESTION_LABEL','Q-RFQ-TST-1','سؤال الاختبار 1'),('QUESTION_HELP','Q-RFQ-TST-1','مساعدة الاختبار'),('SECTION','Cadrage','التأطير'),
+('QUESTIONNAIRE_TITLE_FR','RFQ_TST-SVC-1','Demande de devis — Service informatique 1'),('QUESTIONNAIRE_TITLE_AR','RFQ_TST-SVC-1','طلب عرض سعر — خدمة الاختبار')
+on conflict(kind,business_key) do update set value_ar=excluded.value_ar;
 delete from public.catalog_libraries where id=private.catalog_baseline_uuid('catalog-library','TST');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f3000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}',true);
@@ -130,6 +137,17 @@ select ok((select private.is_valid_question_metadata(v) and v.validation_schema=
 select ok((select count(*) from public.catalog_libraries where code='TST')=1 and(select count(*) from public.catalog_categories where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=4 and(select count(*) from public.catalog_subcategories where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=8 and(select count(*) from public.catalog_services where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=20,'commit creates deterministic catalogue identities');
 select ok((select count(*) from public.questionnaires where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=22 and(select count(*) from public.question_bank_questions where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=600,'commit creates 22 targeted questionnaires and 600 question identities');
 select ok((select count(*)=600 and bool_and(status='DRAFT' and translation_review_status='PENDING' and source_phase is not null and source_import_batch_id=(select batch_id from p06_import_fixture) and source_file='catalogue/Matricia_Catalogue_Metier_V1/questions_all.jsonl' and source_line_number is not null and source_row_hash=content_hash) from public.question_versions where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))),'question versions remain DRAFT/PENDING and preserve phase, service and source provenance');
+select ok((select v.name_ar='فئة الاختبار' and v.description_ar='وصف فئة الاختبار' from public.catalog_category_versions v where v.code='TST-MACRO-1' and v.status='DRAFT')
+  and (select v.name_ar=v.name_fr and v.description_ar=v.description_fr from public.catalog_category_versions v where v.code='TST-MACRO-2' and v.status='DRAFT'),'commit writes the baseline Arabic text and keeps the French copy only where no translation exists');
+select ok((select v.name_ar='خدمة الاختبار' and v.short_description_ar='وصف خدمة الاختبار' and v.long_description_ar='وصف خدمة الاختبار' and v.unit_label_ar='وحدة'
+  and v.fulfillment_config->>'standard_deliverables_ar'='تقرير الاختبار' and v.fulfillment_config->>'standard_proof_ar'='محضر التسلم' and v.fulfillment_config ? 'standard_deliverables_fr'
+  from public.catalog_service_versions v where v.code='TST-SVC-1' and v.status='DRAFT'),'commit writes the Arabic service name, descriptions, unit, deliverables and proof');
+select ok((select v.label_ar='سؤال الاختبار 1' and v.help_ar='مساعدة الاختبار' and v.translation_review_status='PENDING' from public.question_versions v where v.id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-1:1'))
+  and (select v.label_ar=v.label_fr from public.question_versions v where v.id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-2:1')),'questions receive their Arabic label and help, still pending human translation review');
+select ok((select count(*)>0 and bool_and(s.label_ar='التأطير') from public.questionnaire_sections s join public.questionnaire_versions v on v.id=s.questionnaire_version_id where s.label_fr='Cadrage' and v.library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))),'questionnaire sections receive their Arabic label');
+select ok((select v.title_fr='Demande de devis — Service informatique 1' and v.title_ar='طلب عرض سعر — خدمة الاختبار' and v.description_ar='استبيان مرجعي من الكتالوج الأساسي'
+  from public.questionnaire_versions v join public.questionnaires q on q.id=v.questionnaire_id where q.code='RFQ_TST-SVC-1')
+  and (select v.title_fr='RFQ TST-SVC-2' from public.questionnaire_versions v join public.questionnaires q on q.id=v.questionnaire_id where q.code='RFQ_TST-SVC-2'),'questionnaires get a readable title instead of their technical code');
 select ok((select count(*) from public.question_rules where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)))=0,'empty source conditions do not create fictitious rules');
 select ok((select status='DRAFT' from public.catalog_releases where id=(select candidate_release_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))) and not exists(select 1 from public.catalog_library_versions where library_id=(select library_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture)) and translation_review_status<>'PENDING'),'French-only baseline remains a non-published translation-pending candidate');
 set local role authenticated;
@@ -144,5 +162,14 @@ select ok((select count(distinct command_id)=3 from (select (begin_response->>'c
 select is((select count(*)::integer from public.catalog_release_items where release_id=(select candidate_release_id from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))),53,'candidate release freezes 1+4+8+20+20 catalogue versions');
 select ok((select count(*) from public.catalog_source_files where batch_id=(select batch_id from p06_import_fixture))=10 and not exists(select 1 from public.catalog_source_files where source_path like '%..%'),'source registry contains the exact ten canonical bounded paths');
 
+insert into private.catalog_baseline_translations_ar(kind,business_key,value_ar) values('QUESTION_LABEL','Q-RFQ-TST-2','سؤال الاختبار 2'),('QUESTION_LABEL','Q-RFQ-TST-3','سؤال الاختبار 3');
+update public.question_versions set label_ar='صياغة راجعها محرر' where id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-3:1');
+create temporary table p06_arabic_fill as select private.fill_catalog_baseline_arabic_drafts() first_fill;
+select ok((select label_ar='سؤال الاختبار 2' from public.question_versions where id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-2:1'))
+  and (select label_ar='صياغة راجعها محرر' from public.question_versions where id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-3:1'))
+  and (select (first_fill->>'QUESTION')::integer=1 from p06_arabic_fill)
+  and (select row_version from public.question_versions where id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-2:1'))=(select row_version+1 from public.question_versions where id=private.catalog_baseline_uuid('question-version','Q-RFQ-TST-4:1')),'the draft fill replaces only an untouched French copy and bumps the row version');
+select ok((select count(*)=1 and bool_and(actor_type='SYSTEM' and (metadata->'filled_versions'->>'QUESTION')::integer=1 and metadata->>'translation_review_status'='PENDING_HUMAN_REVIEW') from public.audit_events where action='catalog.translation.ar_draft_filled' and resource_id=(select library_id::text from public.catalog_import_batches where id=(select batch_id from p06_import_fixture))),'the draft fill is audited per library');
+select is(private.fill_catalog_baseline_arabic_drafts(),'{}'::jsonb,'the draft fill is idempotent');
 select * from finish();
 rollback;

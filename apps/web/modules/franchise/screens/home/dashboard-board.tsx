@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatDateCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { plural } from "@/modules/shared/lib/format/plural";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import type { AssistedAction, DashboardTone, FranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -123,7 +125,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
         {unavailableNote("CRM")}
         {model.score ? (
           <>
-            <p className="franchise-dash-score"><strong dir="ltr">{model.score.globalPercent}</strong> <span data-tone={model.score.healthTone}>{model.score.health}</span> <small dir="ltr">{model.score.period}</small></p>
+            <p className="franchise-dash-score"><strong dir="ltr">{model.score.globalPercent}</strong> <span data-tone={model.score.healthTone}>{model.score.health}</span> <small>{model.score.period}</small></p>
             <ul className="franchise-dash-axes">
               {model.score.axes.map((axis) => <li key={axis.label} data-tone={axis.tone}><span>{axis.label}</span><strong dir="ltr">{axis.percent}</strong></li>)}
             </ul>
@@ -134,7 +136,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
                   {model.score.objectives.map((objective) => (
                     <li key={objective.title} data-tone={objective.overdue ? "critical" : undefined}>
                       <strong>{objective.title}</strong>
-                      <small><span dir="ltr">{objective.progress}</span> · {t("échéance", "الأجل")} <span dir="ltr">{objective.dueOn}</span></small>
+                      <small><span dir="ltr">{objective.progress}</span> · {t("échéance", "الأجل")} <span>{humanizeIsoDatesInText(objective.dueOn, locale)}</span></small>
                     </li>
                   ))}
                 </ul>
@@ -159,7 +161,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
                 <div><dt>{t("Inscrits", "مسجَّلون")}</dt><dd dir="ltr">{model.network.registered}</dd></div>
                 <div><dt>{t("En attente", "معلّقة")}</dt><dd dir="ltr">{model.network.pendingInvitations}</dd></div>
               </dl>
-              {model.network.staleInvitations > 0 ? <p className="franchise-dash-missing-line">{t(`${model.network.staleInvitations} invitation(s) sans réponse depuis plus de 7 jours.`, `${model.network.staleInvitations} دعوة(ات) دون رد منذ أكثر من 7 أيام.`)}</p> : null}
+              {model.network.staleInvitations > 0 ? <p className="franchise-dash-missing-line">{plural(model.network.staleInvitations, locale, { one: "{n} invitation sans réponse depuis plus de 7 jours.", other: "{n} invitations sans réponse depuis plus de 7 jours." }, { one: "دعوة واحدة دون رد منذ أكثر من 7 أيام.", two: "دعوتان دون رد منذ أكثر من 7 أيام.", few: "{n} دعوات دون رد منذ أكثر من 7 أيام.", other: "{n} دعوة دون رد منذ أكثر من 7 أيام." })}</p> : null}
               <div className="franchise-dash-actions">
                 {model.network.actions.map((action, index) => <AssistedActionLink key={action.href} action={action} locale={locale} id={`network-${index}`} primary={index === 0} />)}
               </div>
@@ -175,7 +177,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
               <ol className="franchise-dash-funnel">
                 {model.operations.stages.map((stage) => <li key={stage.label}><strong dir="ltr">{stage.count}</strong><span>{stage.label}</span></li>)}
               </ol>
-              {model.operations.overdueFollowups > 0 ? <p className="franchise-dash-missing-line">{t(`${model.operations.overdueFollowups} relance(s) en retard.`, `${model.operations.overdueFollowups} متابعة(ات) متأخرة.`)}</p> : null}
+              {model.operations.overdueFollowups > 0 ? <p className="franchise-dash-missing-line">{plural(model.operations.overdueFollowups, locale, { one: "{n} relance en retard.", other: "{n} relances en retard." }, { one: "متابعة واحدة متأخرة.", two: "متابعتان متأخرتان.", few: "{n} متابعات متأخرة.", other: "{n} متابعة متأخرة." })}</p> : null}
             </>
           ) : null}
         </section>
@@ -189,7 +191,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
             <dl className="franchise-dash-figures">
               <div><dt>{t("Base distribuable", "الأساس القابل للتوزيع")}</dt><dd dir="ltr">{model.finance.distributable ?? "—"}</dd></div>
               <div><dt>{t("Votre part", "حصتكم")}</dt><dd dir="ltr">{model.finance.franchiseeShare ?? "—"}{model.finance.sharePercent ? ` (${model.finance.sharePercent})` : ""}</dd></div>
-              <div><dt>{t("Période", "الفترة")}</dt><dd dir="ltr">{model.finance.period ?? "—"}</dd></div>
+              <div><dt>{t("Période", "الفترة")}</dt><dd>{model.finance.period ?? "—"}</dd></div>
               <div>
                 <dt>{t("Droit d'entrée restant", "المتبقي من رسم الدخول")}</dt>
                 <dd>{model.finance.exempt ? t("Non applicable (franchise IT)", "غير مطبَّق (امتياز تقنية المعلومات)") : model.finance.entryFee ? <><span dir="ltr">{model.finance.entryFee.remaining}</span> · {model.finance.entryFee.mode} <small className="franchise-dash-note">{t("Montant provisoire, calcul à valider par la Finance.", "مبلغ مؤقت، الحساب في انتظار مصادقة المالية.")}</small></> : "—"}</dd>
@@ -205,7 +207,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
         <h2 id="dash-recent">{t("Activité récente", "النشاط الأخير")}</h2>
         {model.recent.length > 0 ? (
           <ul className="franchise-dash-recent">
-            {model.recent.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.detail}</span><time dir="ltr" dateTime={item.at}>{item.at.slice(0, 10)}</time></li>)}
+            {model.recent.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.detail}</span><time dateTime={item.at}>{formatDateCasablanca(item.at, locale)}</time></li>)}
           </ul>
         ) : <p className="franchise-dash-empty">{t("Aucune activité pour l'instant. Invitez vos premiers contacts pour démarrer.", "لا نشاط بعد. ادعوا جهات اتصالكم الأولى للبدء.")}</p>}
       </section>

@@ -2,7 +2,7 @@ import { casablancaInitialOffsetSeconds, casablancaTransitions } from "./display
 
 // Stable FR/AR display contract: no host CLDR abbreviation/punctuation changes at hydration.
 const civilMonths = {
-  fr: ["jan.", "fév.", "mar.", "avr.", "mai", "jui.", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  fr: ["jan.", "fév.", "mar.", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
   ar: ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"],
 } as const;
 
@@ -55,6 +55,34 @@ export function formatDateTimeCasablanca(value: string, locale: "fr" | "ar") {
   const hour = String(wall.getUTCHours()).padStart(2, "0");
   const minute = String(wall.getUTCMinutes()).padStart(2, "0");
   return `${day} ${month} ${year}${locale === "ar" ? "،" : ","} ${hour}:${minute}`;
+}
+
+const civilMonthsLong = {
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+  ar: civilMonths.ar,
+} as const;
+
+/** Mois civil « YYYY-MM » → « août 2026 » ; la valeur d’origine est rendue si elle n’est pas un mois valide. */
+export function formatCivilMonth(value: string, locale: "fr" | "ar") {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/u.exec(value.trim());
+  if (!match) return value;
+  return `${civilMonthsLong[locale][Number(match[2]) - 1]} ${match[1]}`;
+}
+
+/** Jour civil « YYYY-MM-DD » → « 31 déc. 2026 », sans conversion de fuseau (c’est déjà une date civile). */
+export function formatCivilDay(value: string, locale: "fr" | "ar") {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u.exec(value.trim());
+  if (!match) return value;
+  return `${Number(match[3])} ${civilMonths[locale][Number(match[2]) - 1]} ${match[1]}`;
+}
+
+/**
+ * Remplace les dates ISO incrustées dans un libellé produit par le serveur (« sur la période 2026-08 »).
+ * Les horodatages complets sont rendus en heure de Casablanca ; les jours et mois civils tels quels.
+ */
+export function humanizeIsoDatesInText(text: string, locale: "fr" | "ar") {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?|\b\d{4}-\d{2}-\d{2}\b|\b\d{4}-\d{2}\b(?!-)/gu, (token) =>
+    token.includes("T") ? formatDateTimeCasablanca(token, locale) : token.length === 10 ? formatCivilDay(token, locale) : formatCivilMonth(token, locale));
 }
 
 export function formatMinorAmount(minor: string | number | bigint, currency: string, locale: "fr" | "ar") {
