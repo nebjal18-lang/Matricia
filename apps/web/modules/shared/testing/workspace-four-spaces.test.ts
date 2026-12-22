@@ -111,7 +111,8 @@ describe("quatre espaces connectés — documentation et nav", () => {
   it("aligne admin et franchisé sur buildAdminNav / buildFranchiseNav", () => {
     expect(buildAdminNav("fr", "")).toHaveLength(7);
     expect(buildAdminNav("fr", "").some((item) => item.href.includes("/administration/command-center"))).toBe(true);
-    expect(buildFranchiseNav("fr", "")).toHaveLength(9);
+    expect(buildFranchiseNav("fr", "")).toHaveLength(10);
+    expect(buildFranchiseNav("fr", "").find((item) => item.key === "finance")).toMatchObject({ label: "Finance", href: "/fr/franchise/finance" });
     expect(buildFranchiseNav("fr", "").find((item) => item.key === "marketing")).toMatchObject({ label: "Marketing", href: "/fr/franchise/marketing" });
     expect(buildFranchiseNav("fr", "").some((item) => item.href.includes("/franchise/perimetre"))).toBe(true);
     expect(buildFranchiseNav("fr", "").some((item) => item.href.includes("/franchise/accueil"))).toBe(true);

@@ -93,6 +93,12 @@ describe("franchise editorial commands keep incidents distinct from authorizatio
     expect(await saveFranchiseQuestion({ status: "idle" }, missing)).toEqual({ status: "error", reason: "VALIDATION" });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
+  it("refuses an Arabic label that copies the French one", async () => {
+    const frenchCopy = question(); frenchCopy.set("payload", JSON.stringify({ answer_type: "YES_NO", label_fr: "Avez-vous un site ?", label_ar: "Avez-vous un site ?" }));
+    mocks.rpc.mockResolvedValueOnce({ data: { id }, error: null });
+    expect(await saveFranchiseQuestion({ status: "idle" }, frenchCopy)).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(mocks.rpc).not.toHaveBeenCalledWith("save_catalog_question_draft", expect.anything());
+  });
   it.each(["fr","ar"] as const)("provides distinct localized recovery messages in %s",locale=>{
     const messages=["UNAUTHENTICATED","FORBIDDEN","NO_MANDATE","UNAVAILABLE","CONFLICT","LOCKED","VALIDATION"].map(reason=>editorialFailureMessage(reason as Parameters<typeof editorialFailureMessage>[0],locale));
     expect(new Set(messages).size).toBe(7);expect(messages.every(message=>message.length>20)).toBe(true);
