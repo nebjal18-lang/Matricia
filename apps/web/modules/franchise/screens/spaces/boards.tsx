@@ -1,7 +1,7 @@
-import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
+import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowRight, Bell, Briefcase, CheckCircle2, FileText, LineChart, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -385,6 +385,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
     const availability=dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||unknown;
     const regions=dossier?.regions.map((code)=>moroccoRegionLabel(code,locale)).join(", ")||unknown;
     const decisionNote = selected.activities?.find((item) => /qualif|décision|decision|تأهيل/i.test(`${item.type} ${item.summary}`));
+    const folderStatus = providerFolderStatus(selected, locale);
     return (
       <main className="client-page franchise-network-page franchise-provider-dossier">
         <Banner locale={locale} query={query} mandateName={mandateName} board={demo} />
@@ -393,15 +394,14 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             <span className="franchise-kpi-icon" data-tone={selected.tone}><Briefcase className="size-4" aria-hidden /></span>
             <div>
               <strong>{selected.name}</strong>
-              <em className="client-status-chip" data-tone="sky">{dossier?networkStateLabel(dossier.status,locale):unknown}</em>
+              <em className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</em>
               <p>{selected.email ?? selected.services}</p>
             </div>
-            <Link href={`${providerBase}/${selected.id}${query}`} className="franchise-tool franchise-tool-primary">{c.openProviderFolder}</Link>
           </div>
           <dl className="franchise-props franchise-provider-meta">
             <div><dt>{c.providerType}</dt><dd>{c.serviceTypeLabel}</dd></div>
-            <div><dt>{c.relationSince}</dt><dd dir="ltr">{selected.createdAt ? selected.createdAt.slice(0, 10) : "—"}</dd></div>
-            <div><dt>{c.globalStatus}</dt><dd className="client-status-chip" data-tone={selected.tone}>{networkStateLabel(selected.status,locale)}</dd></div>
+            <div><dt>{c.relationSince}</dt><dd>{selected.createdAt ? formatDateCasablanca(selected.createdAt, locale) : "—"}</dd></div>
+            <div><dt>{c.globalStatus}</dt><dd><span className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</span></dd></div>
             <div><dt>{c.services}</dt><dd>{selected.services || "—"}</dd></div>
             <div><dt>{c.capacityLevel}</dt><dd>{dossier?.teamSize??unknown}</dd></div>
             <div><dt>{c.zoneIntervention}</dt><dd>{regions}</dd></div>
@@ -508,9 +508,9 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
           <aside className="franchise-home-rail">
             <article className="client-card">
               <header><h2>{c.decisionTitle}</h2></header>
-              {decisionNote || selected.status ? (
+              {folderStatus.decided ? (
                 <>
-                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{networkStateLabel(selected.status,locale)}</strong></p>
+                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{folderStatus.label}</strong></p>
                   <p className="client-access-note">{c.decisionReadonly}</p>
                   {decisionNote ? <blockquote className="franchise-decision-quote">{decisionNote.summary}</blockquote> : <p className="franchise-empty-panel">{c.emptyDecision}</p>}
                   <Link href={`/${locale}/franchise/qualite${query}`} className="franchise-tool franchise-tool-primary">{c.requestRevision}</Link>
@@ -592,7 +592,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
                   <tr key={row.id} data-selected={itemId != null && itemId === row.id ? "true" : undefined}>
                     <td><span className="franchise-row-title"><span className="franchise-kpi-icon" data-tone={row.tone}>{row.name.slice(0, 1)}</span>{row.name}</span></td>
                     <td><em className="franchise-kind-chip">{row.services}</em></td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{networkStateLabel(row.status,locale)}</span></td>
+                    <td>{(() => { const status = providerFolderStatus(row, locale); return <span className="client-status-chip" data-tone={status.tone}>{status.label}</span>; })()}</td>
                     <td>{row.dossier?.teamSize??"—"}</td>
                     <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||"—"}</td>
                     <td>{row.dossier?.documents.map((d)=>networkStateLabel(d.status,locale)).join(" · ")||"—"}</td>
@@ -611,7 +611,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             {people.slice(0, 5).map((row) => (
               <li key={`prio-${row.id}`}>
                 <span className="franchise-dot" data-tone={row.tone} />
-                <span><strong>{row.name}</strong><small>{networkStateLabel(row.status,locale)}</small></span>
+                <span><strong>{row.name}</strong> <small>{providerFolderStatus(row, locale).label}</small></span>
                 <Cta href={`${providerBase}/${row.id}${query}`} soft>{c.openProviderFolder}</Cta>
               </li>
             ))}
@@ -730,7 +730,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
           ) : selected && view === "suivi" ? (
             <>
               <FranchiseFolderTimeline locale={locale} events={selected.pipelineEvents} activities={selected.activities} />
-              <p>{selected.nextFollowupAt ? selected.nextFollowupAt.slice(0, 10) : c.suiviEmpty}</p>
+              <p>{selected.nextFollowupAt ? formatDateCasablanca(selected.nextFollowupAt, locale) : c.suiviEmpty}</p>
               {canMutateFranchiseFolder(selected.id, demo.canWrite&&Boolean(selected.rowVersion)) && selected.rowVersion && selected.stageCode ? (
                 <FranchiseFolderAdvanceForm locale={locale} organizationId={org || null} prospectId={selected.id} stage={selected.stageCode} rowVersion={selected.rowVersion} />
               ) : null}
@@ -915,7 +915,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                   <h3>{c.requiredProofs}</h3>
                   {selectedReview.evidence?.length?<ul className="client-feed">{selectedReview.evidence.map(reference=><li key={reference}><bdi dir="auto">{reference}</bdi></li>)}</ul>:<p>{locale==="ar"?"لا تتضمن هذه القراءة إثباتات تحقق موثقة لهذا التنبيه.":"Cette lecture ne contient pas de preuves de contrôle documentées pour ce signalement."}</p>}
                   <h3>{locale==="ar"?"خطط التصحيح في نطاق التفويض":"Plans correctifs du mandat"}</h3>
-                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{plan.due}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
+                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{humanizeIsoDatesInText(plan.due, locale)}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
                   <Link className="client-soft-link" href={`/${locale}/franchise/messages${query}`}>{locale==="ar"?"متابعة المعالجة عبر المراسلة":"Poursuivre l’instruction dans la messagerie"}</Link>
 
                 </>

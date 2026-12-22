@@ -10,6 +10,13 @@ import { saveFranchiseCompositionAction, type CompositionState } from "./composi
 
 type Section = { key: string; labelFr: string; labelAr: string;helpFr?:string;helpAr?:string };
 type Question = { versionId: string; sectionKey: string; required: boolean };
+/** Clé technique de section : générée, unique dans la version, jamais saisie ni affichée. */
+function nextSectionKey(rows: ReadonlyArray<{ key: string }>): string {
+  let rank = rows.length + 1;
+  while (rows.some((row) => row.key === `SECTION_${rank}`)) rank += 1;
+  return `SECTION_${rank}`;
+}
+
 export function QuestionnaireCompositionEditor({ workspace, selected, locale, organizationId }: {
  workspace: FranchiseLibraryWorkspace; selected: FranchiseCatalogRow; locale: "fr" | "ar"; organizationId: string | null;
 }) {
@@ -38,12 +45,11 @@ export function QuestionnaireCompositionEditor({ workspace, selected, locale, or
   <p>{ar?"يُحفظ الترتيب والمحتوى في الخادم. الإصدارات المنشورة غير قابلة للتعديل.":"L’ordre et la composition sont enregistrés sur le serveur. Les versions publiées restent immuables."}</p>
   <DraftAutosaveControl autosave={autosave} locale={locale}/><input type="hidden" name="locale" value={locale}/><input type="hidden" name="organizationId" value={organizationId??""}/><input type="hidden" name="libraryId" value={workspace.mandate.libraryId}/><input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId}/><input type="hidden" name="versionId" value={versionId}/><input type="hidden" name="expectedRowVersion" value={rowVersion}/><input type="hidden" name="idempotencyKey" value={key}/><input type="hidden" name="sections" value={JSON.stringify(sections)}/><input type="hidden" name="questions" value={JSON.stringify(questions)}/><input type="hidden" name="rules" value={JSON.stringify(rules)}/>
   <fieldset disabled={!editable||pending} className="space-y-4"><legend>{ar?"الأقسام والأسئلة":"Sections et questions"}</legend>
-   {sections.map((section,index)=><div key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
-    <label>{ar?"رمز القسم":"Code de section"}<input required value={section.key} pattern="[A-Z][A-Z0-9_-]{1,79}" dir="ltr" onChange={(e)=>{const value=e.target.value;setSections((rows)=>rows.map((s,i)=>i===index?{...s,key:value}:s));setQuestions((rows)=>rows.map((q)=>q.sectionKey===section.key?{...q,sectionKey:value}:q));}} className="min-h-11 w-full rounded border px-3"/></label>
+   {sections.map((section,index)=><div key={section.key} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
     <label>Français<input required maxLength={240} value={section.labelFr} onChange={(e)=>setSections((rows)=>rows.map((s,i)=>i===index?{...s,labelFr:e.target.value}:s))} className="min-h-11 w-full rounded border px-3"/></label>
     <label>العربية<input required dir="rtl" maxLength={240} value={section.labelAr} onChange={(e)=>setSections((rows)=>rows.map((s,i)=>i===index?{...s,labelAr:e.target.value}:s))} className="min-h-11 w-full rounded border px-3"/></label>
    </div>)}
-   <button type="button" className="franchise-tool" onClick={()=>setSections((rows)=>[...rows,{key:`SECTION_${rows.length+1}`,labelFr:"Nouvelle section",labelAr:"قسم جديد"}])}>{ar?"إضافة قسم":"Ajouter une section"}</button>
+   <button type="button" className="franchise-tool" onClick={()=>setSections((rows)=>[...rows,{key:nextSectionKey(rows),labelFr:"Nouvelle section",labelAr:"قسم جديد"}])}>{ar?"إضافة قسم":"Ajouter une section"}</button>
    <CatalogBankSearch franchiseId={workspace.mandate.franchiseId} kind="QUESTION" ar={ar} onResults={items=>setBank(previous=>[...previous.filter(q=>!items.some(i=>i.id===q.id)),...items.map(i=>({id:i.id,questionId:i.objectId,labelFr:i.labelFr,labelAr:i.labelAr,answerType:i.answerType??"SHORT_TEXT",status:i.status}))])}/><ol className="space-y-3">{questions.map((q,index)=><li key={q.versionId} className="rounded-lg border p-3"><strong>{index+1}. {label(q.versionId)}</strong><div className="mt-3 flex flex-wrap gap-3">
     <label>{ar?"القسم":"Section"}<select value={q.sectionKey} onChange={(e)=>setQuestions((rows)=>rows.map((item,i)=>i===index?{...item,sectionKey:e.target.value}:item))} className="min-h-11 rounded border px-3">{sections.map((s)=><option key={s.key} value={s.key}>{ar?s.labelAr:s.labelFr}</option>)}</select></label>
     <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={q.required} onChange={(e)=>setQuestions((rows)=>rows.map((item,i)=>i===index?{...item,required:e.target.checked}:item))}/>{ar?"إلزامي":"Obligatoire"}</label>

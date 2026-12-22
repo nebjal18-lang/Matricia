@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, catalogStatusTone, type FranchiseCatalogRow, type FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { networkStateLabel } from "@/modules/franchise/data/network/filters";
 import { FranchiseRowMenu, validationChipLabel, validationChipTone, workflowChipLabel } from "./library-chrome";
 import { FranchiseCategoryCreateForm, FranchiseHierarchySubmitForm, FranchiseSubcategoryCreateForm } from "./catalog-commands";
 
@@ -12,6 +13,11 @@ const pipelineIcons = [ClipboardList, FileText, Scale, Beaker, Send, Globe, User
 const pipelineTones = ["violet", "peach", "mint", "sky", "peach", "mint", "violet"] as const;
 const kpiIcons = [FileText, Send, MessageSquare, BookOpen] as const;
 const kpiTones = ["violet", "peach", "mint", "sky"] as const;
+
+/** Une publication est désignée par son rang, jamais par sa clé technique (ex. MATRICIA_GOLD_MASTER_BASELINE_V1_COM). */
+function releaseTitle(rank: number, locale: Locale) {
+  return locale === "ar" ? `نشر المكتبة رقم ${rank}` : `Publication n° ${rank}`;
+}
 
 export function nextAction(status: string, locale: Locale) {
   const c = libraryCopy(locale);
@@ -367,7 +373,7 @@ export function FranchiseLibraryStructureBoard({
             {workspace.releases.length === 0 ? <p className="franchise-empty-panel">{c.noActivity}</p> : (
               <ol className="franchise-activity">
                 {workspace.releases.map((item) => (
-                  <li key={item.id}><span className="franchise-dot" data-tone="violet" /><span><strong>{item.key}</strong><small>{item.status}</small></span></li>
+                  <li key={item.id}><span className="franchise-dot" data-tone="violet" /><span><strong>{releaseTitle(workspace.releases.length - workspace.releases.indexOf(item), locale)}</strong> <small>{networkStateLabel(item.status, locale)}</small></span></li>
                 ))}
               </ol>
             )}
@@ -662,7 +668,7 @@ export function FranchiseLibraryOverviewBoard({
                 {workspace.releases.map((item, index) => (
                   <li key={item.id}>
                     <span className="franchise-dot" data-tone={index === 0 ? "mint" : "sky"} />
-                    <span><strong dir="ltr">{item.key}</strong><small>{item.status}</small></span>
+                    <span><strong>{releaseTitle(workspace.releases.length - index, locale)}</strong> <small>{networkStateLabel(item.status, locale)}</small></span>
                   </li>
                 ))}
               </ol>
