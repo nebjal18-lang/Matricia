@@ -19,6 +19,29 @@ export const followupPolicyInput = z.object({
 }).refine((value) => value.maximumAttempts <= value.retryDelaysMinutes.length + 1, { path: ["maximumAttempts"] })
   .refine((value) => !value.effectiveUntil || value.effectiveUntil > value.effectiveFrom, { path: ["effectiveUntil"] });
 
+/**
+ * Cadences proposées au franchisé : il choisit un rythme lisible, jamais des minutes.
+ * Les valeurs restent soumises à l'approbation centrale de la règle versionnée.
+ */
+export const FOLLOWUP_CADENCES = {
+  STANDARD: [0, 1440, 4320],
+  SPACED: [1440, 4320, 10080],
+  SUSTAINED: [0, 240, 1440],
+} as const satisfies Record<string, readonly number[]>;
+export type FollowupCadence = keyof typeof FOLLOWUP_CADENCES;
+export const FOLLOWUP_CADENCE_KEYS = Object.keys(FOLLOWUP_CADENCES) as FollowupCadence[];
+export function followupCadenceOf(delays: readonly number[]): FollowupCadence | null {
+  return FOLLOWUP_CADENCE_KEYS.find((key) => FOLLOWUP_CADENCES[key].join(",") === delays.join(",")) ?? null;
+}
+/** Paramètres d'exécution du worker : fixés par la plateforme, jamais saisis dans l'espace franchise. */
+export const FOLLOWUP_EXECUTION_DEFAULTS = { retryDelaysMinutes: "15,60,240", maximumAttempts: 4, leaseSeconds: 120 } as const;
+/** Fuseaux proposés pour les préférences de contact (liste fermée, pas de saisie libre). */
+export const FOLLOWUP_TIME_ZONES = ["Africa/Casablanca", "Europe/Paris", "Europe/Madrid", "Europe/Brussels", "UTC"] as const;
+/** Une exécution terminée n'a plus de prochaine tentative à afficher. */
+export function followupJobIsPending(status: string): boolean {
+  return status === "PENDING" || status === "RETRY" || status === "LEASED";
+}
+
 export const followupPreferenceInput = z.object({
   prospectId: uuid, contactAllowed: z.boolean(), emailAllowed: z.boolean(), locale: z.enum(["fr","ar"]),
   timeZone: z.string().trim().min(1).max(100), quietHoursStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u),
