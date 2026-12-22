@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-func-session";
+import { assertNoHorizontalOverflow, openMatFuncSession, openProviderMission } from "./helpers/mat-func-session";
 
 async function selectProviderOrg(page: import("@playwright/test").Page, locale: "fr" | "ar") {
   const selector = page.locator("#provider-organization-selector");
@@ -38,10 +38,7 @@ for (const locale of ["fr", "ar"] as const) {
     try {
       await page.goto(`/${locale}/sous-traitant/missions`);
       await selectProviderOrg(page, locale);
-      const ops = page.locator("#missions-operation");
-      if ((await ops.count()) && !(await ops.evaluate((node) => (node as HTMLDetailsElement).open))) {
-        await ops.locator("summary").click();
-      }
+      await openProviderMission(page, locale);
       const checklist =
         locale === "ar"
           ? /قائمة التحقق|النموذج المنشور|لا توجد التزامات|تحضير تسليم|متابعة المهمة|المرحلة/
@@ -99,7 +96,7 @@ for (const locale of ["fr", "ar"] as const) {
         locale === "ar"
           ? /مستند|وثائق|إضافة مستند|المصرّح/
           : /document|Ajouter un document|autoris/i;
-      await expect(page.getByText(vocab).first()).toBeVisible();
+      await expect(page.getByText(vocab).filter({ visible: true }).first()).toBeVisible();
       await assertNoHorizontalOverflow(page);
     } finally {
       await context.close();

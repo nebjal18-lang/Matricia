@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consultationRowsFromInvitations, filterInvitationsByConsultTab, filterInvitationsByQuoteTab, filterListRows, quoteRowsFromInvitations } from "./list-rows";
+import { consultationRowsFromInvitations, filterInvitationsByConsultTab, filterInvitationsByQuoteTab, filterListRows, invitationsAwaitingQuote, missionDisplayTitle, quoteRowsFromInvitations } from "./list-rows";
 
 const id = (value: number) => `${String(value).padStart(8, "0")}-0000-4000-8000-000000000000`;
 
@@ -25,6 +25,21 @@ describe("provider list rows", () => {
     expect(quotes[0]?.href).toContain(`/sous-traitant/devis/${invitation.quote!.id}`);
     expect(filterListRows(consultations, "cvc")[0]?.title).toBe("Lot CVC Rabat");
     expect(filterListRows(consultations, "casablanca")).toEqual([]);
+  });
+
+  it("ne propose à chiffrer que les demandes acceptées sans devis envoyé", () => {
+    const sent = { ...invitation, id: id(6), quote: { ...invitation.quote, status: "SUBMITTED" } };
+    const selected = { ...invitation, id: id(7), quote: { ...invitation.quote, status: "SELECTED" } };
+    const fresh = { ...invitation, id: id(8), quote: null };
+    const invited = { ...invitation, id: id(9), status: "INVITED" as const, quote: null };
+    expect(invitationsAwaitingQuote([invitation, sent, selected, fresh, invited]).map((item) => item.id)).toEqual([invitation.id, fresh.id]);
+  });
+
+  it("nomme la mission par son contenu, jamais par sa position", () => {
+    const deliverable = { label: "Film de 30 s" } as Parameters<typeof missionDisplayTitle>[0]["deliverables"][number];
+    expect(missionDisplayTitle({ title: "Film COM", deliverables: [deliverable], startedAt: null }, "fr")).toBe("Film COM");
+    expect(missionDisplayTitle({ title: undefined, deliverables: [deliverable], startedAt: null }, "fr")).toBe("Film de 30 s");
+    expect(missionDisplayTitle({ title: undefined, deliverables: [], startedAt: "2026-12-19T10:00:00Z" }, "fr")).toMatch(/^Mission du 19/u);
   });
 
   it("filtre les onglets consultation et devis sans inventer de dossiers", () => {

@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
@@ -7,6 +8,10 @@ import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { loadNotificationCenter } from "@/modules/shared/lib/notifications/repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Préférences", ar: "التفضيلات" });
+}
 
 export default async function ProviderSettingsPage({
   params,

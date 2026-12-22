@@ -1,3 +1,4 @@
+import { missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
 import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { SignedScopePendingNotice } from "@/modules/shared/ui/signed-scope-pending-notice";
@@ -19,7 +20,6 @@ import {
   FolderOpen,
   Lock,
   MapPin,
-  MessageSquare,
   Plus,
   Send,
   Settings2,
@@ -39,6 +39,7 @@ import { InvitationDecisionForm, QuotePanel } from "@/modules/provider/screens/d
 import type { QuotePrefill } from "@/modules/provider/screens/devis/prefill";
 import type { ProviderQuoteMessages } from "@/modules/provider/screens/devis/messages";
 import { getProviderQuoteMessages } from "@/modules/provider/screens/devis/messages";
+import { MISSION_DONE, missionProgress } from "@/modules/provider/data/missions/progress";
 import { MissionsPanel } from "@/modules/provider/screens/missions/missions-panel";
 import type { ProviderMissionMessages } from "@/modules/provider/screens/missions/messages";
 import { queryWithWorkspace } from "@/modules/shared/lib/auth/workspace-navigation";
@@ -146,7 +147,7 @@ export function ConsultationDetailWorkbench({
             <Calendar className="size-4" aria-hidden />
             <span>
               <strong>{w.consultDeadlineLabel}</strong>
-              <em dir="ltr">{deadline}</em>
+              <em><bdi>{deadline}</bdi></em>
             </span>
           </span>
         </div>
@@ -244,7 +245,7 @@ export function ConsultationDetailWorkbench({
             <ol className="client-journey provider-timeline">
               <li data-state={quoteSent ? "done" : invitation ? "current" : "todo"}>
                 <span><Calendar className="size-4" aria-hidden /></span>
-                <small>{w.consultQuoteDue}<em dir="ltr">{deadline}</em></small>
+                <small>{w.consultQuoteDue}<em><bdi>{deadline}</bdi></em></small>
               </li>
               <li data-state={quoteDecided ? "done" : quoteSent ? "current" : "todo"}><span /><small>{w.consultAnalysis}</small></li>
               <li data-state={quoteDecided ? "done" : "todo"}><span /><small>{w.consultDecision}</small></li>
@@ -304,7 +305,7 @@ export function QuoteMultilineWorkbench({
       <section className="provider-quote-meta client-card">
         <div><small>{w.quoteConsultation}</small><strong>{invitation?.description ?? w.quoteCreateTitle}</strong></div>
         <div><small>{w.quoteClient}</small><strong>{w.quoteClientMasked}</strong><p>{w.quoteClientHiddenLead}</p></div>
-        <div><small>{w.quoteCreatedOn}</small><strong dir="ltr">{createdOn}</strong></div>
+        <div><small>{w.quoteCreatedOn}</small><strong><bdi>{createdOn}</bdi></strong></div>
         <div><small>{w.quoteValidity}</small><strong>{validity}</strong></div>
       </section>
       <section className="provider-workbench-layout">
@@ -432,35 +433,34 @@ export function QuoteRevisionWorkbench({
 export function MissionDeliveryWorkbench({
   locale,
   query,
-  missionId,
   mission,
+  client = null,
+  amount = null,
   missionsPanel,
 }: {
   locale: Locale;
   query: string;
   missionId: string;
   mission?: ProviderMissionDashboard["missions"][number] | null;
+  client?: string | null;
+  /** Signed contract amount, already formatted. */
+  amount?: string | null;
   missionsPanel?: ReactNode;
 }) {
   const w = workbenchCopy(locale);
-  const title = mission
-    ? (mission.deliverables[0]?.label || mission.milestones[0]?.title || w.missionDeliveryTitle)
-    : w.missionDeliveryTitle;
-  const steps = mission?.milestones.length
-    ? mission.milestones.map((item) => ({
-        id: item.id,
-        title: item.title,
-        due: item.dueAt ? formatMedium(locale, item.dueAt) : null,
-        state: ["DONE", "COMPLETED"].includes(item.status) ? "done" as const : item.status === "IN_PROGRESS" || item.status === "CURRENT" ? "current" as const : "todo" as const,
-      }))
-    : [];
-  const history = mission?.deliverables.flatMap((item) => item.versions.map((version) => ({
-    id: version.id,
-    title: item.label,
-    detail: `${workflowStatusLabel(version.proofScanStatus,locale)} · v${version.version}`,
-  }))) ?? [];
-  const messagesHref = `/${locale}/sous-traitant/messages${query}`;
-  const current = steps.find((step) => step.state === "current") ?? steps[0];
+  const ar = locale === "ar";
+  const title = mission ? missionDisplayTitle(mission, locale) : w.missionDeliveryTitle;
+  const progress = mission ? missionProgress(mission) : null;
+  const next = progress?.nextMilestone ?? null;
+  const unspecified = ar ? "غير محدد" : "Non précisé";
+  const todo = progress && mission ? {
+    DELIVER: { text: ar ? "سلّموا العمل المطلوب مع إثباته." : "Déposez le livrable attendu avec sa preuve.", label: ar ? "إيداع التسليم" : "Déposer le livrable", href: `#deliverables-${mission.id}` },
+    CHECKLIST: { text: ar ? "أكملوا نقاط قائمة التحقق التعاقدية." : "Terminez les points de la checklist contractuelle.", label: ar ? "فتح قائمة التحقق" : "Ouvrir la checklist", href: `#checklist-${mission.id}` },
+    SUBMIT_MILESTONE: { text: ar ? "أرسلوا المرحلة إلى العميل ليصادق عليها." : "Envoyez le jalon au client pour validation.", label: ar ? "إرسال المرحلة" : "Soumettre le jalon", href: `#milestones-${mission.id}` },
+    WAIT_CLIENT: { text: ar ? "دور العميل الآن: تنتظرون قراره." : "C’est au client de décider : rien à faire pour l’instant.", label: null, href: null },
+    NONE: { text: MISSION_DONE.has(mission.status) ? (ar ? "انتهت هذه المهمة." : "Cette mission est terminée.") : (ar ? "لا إجراء مطلوب منكم حاليا." : "Rien à faire pour l’instant."), label: null, href: null },
+  }[progress.nextAction] : null;
+
   return (
     <main className="client-page provider-workbench provider-mission-delivery">
       {mission ? <SignedScopePendingNotice pending={mission.signedScopePending ?? false} locale={locale} audience="provider" contractId={mission.contractId} query={query} /> : null}
@@ -469,75 +469,34 @@ export function MissionDeliveryWorkbench({
         <span aria-hidden>›</span>
         <span>{title}</span>
       </p>
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.missionDeliveryTitle}</h2>
-          <p>{w.missionDeliveryLead}</p>
-        </div>
-        <Link href={`/${locale}/sous-traitant/missions${query}`} className="client-ghost-link">{w.missionBack}</Link>
-      </header>
-      <article className="client-card provider-mission-overview">
-        <div>
-          <p className="client-space-label">{w.missionDeliveryTitle}</p>
-          <h3>{title}</h3>
-          <div className="provider-chip-row">
-            <span className="client-status-chip" data-tone="mint">{mission?.status ? workflowStatusLabel(mission.status,locale):w.missionInProgress}</span>
-            {mission?.status && /SIGN|ACCEPT|ACTIVE|SIGNED/i.test(mission.status) ? (
-              <span className="provider-meta-chip">{w.missionContractSigned}</span>
-            ) : null}
+      <article className="client-card provider-mission-overview" aria-labelledby="mission-title">
+        <header>
+          <div>
+            <p className="client-space-label">{w.missionDeliveryTitle}</p>
+            <h2 id="mission-title">{title}</h2>
           </div>
-        </div>
-        <div>
-          <h4>{w.missionClientAccess}</h4>
-          <ul className="client-feed provider-access-checks">
-            <li><Link href={`/${locale}/sous-traitant/missions/${missionId}${query}#livraison`}><span>{w.missionAccessDeliverables}</span></Link></li>
-            <li><Link href={messagesHref}><span>{w.missionAccessMessages}</span></Link></li>
-            <li><Link href={`/${locale}/sous-traitant/documents${query}`}><span>{w.missionAccessDocs}</span></Link></li>
-            <li><Link href={`/${locale}/sous-traitant/missions/${missionId}${query}#jalons`}><span>{w.missionAccessMilestones}</span></Link></li>
-          </ul>
-        </div>
+          {mission ? <span className="client-status-chip" data-tone={mission.status === "CANCELLED" ? "neutral" : "mint"}>{workflowStatusLabel(mission.status, locale)}</span> : null}
+        </header>
+        <dl className="provider-contract-facts">
+          <div><dt>{ar ? "العميل" : "Client"}</dt><dd>{client ?? unspecified}</dd></div>
+          <div><dt>{ar ? "مبلغ العقد" : "Montant du contrat"}</dt><dd>{amount ? <bdi dir="ltr">{amount}</bdi> : unspecified}</dd></div>
+          <div><dt>{ar ? "المراحل المصادق عليها" : "Jalons validés"}</dt><dd>{progress && progress.milestonesTotal > 0 ? <bdi dir="ltr">{`${progress.milestonesDone} / ${progress.milestonesTotal}`}</bdi> : (ar ? "لا مراحل" : "Aucun jalon")}</dd></div>
+          <div><dt>{ar ? "الأجل القادم" : "Prochaine échéance"}</dt><dd>{next ? <>{next.title}{next.dueAt ? <> · <time dateTime={next.dueAt}>{formatMedium(locale, next.dueAt)}</time></> : null}</> : (ar ? "لا أجل" : "Aucune")}</dd></div>
+        </dl>
+        {todo ? (
+          <div className="provider-mission-next">
+            <p><strong>{ar ? "الإجراء التالي:" : "Prochaine action :"}</strong> {todo.text}</p>
+            {todo.href ? <a href={todo.href} className="client-cta">{todo.label}</a> : null}
+          </div>
+        ) : null}
+        <nav className="provider-mission-links" aria-label={ar ? "روابط المهمة" : "Liens de la mission"}>
+          <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-text-link">{ar ? "مراسلة العميل" : "Écrire au client"}</Link>
+          {mission?.contractId ? <Link href={`/${locale}/sous-traitant/contrats/${mission.contractId}${query}`} className="client-text-link">{ar ? "عرض العقد" : "Voir le contrat"}</Link> : null}
+        </nav>
       </article>
-      <section className="client-card" id="jalons">
-        <header><h3>{w.missionMilestones}</h3></header>
-        {steps.length === 0 ? <p role="status">{w.missionNoMilestones}</p> : (
-          <ol className="provider-milestone-rail">
-            {steps.map((step, index) => (
-              <li key={step.id} data-state={step.state}>
-                <span>{index + 1}</span>
-                <strong>{step.title}</strong>
-                {step.due ? <small>{step.due}</small> : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-      <section className="provider-workbench-layout" id="livraison">
-        <div className="provider-workbench-main">
-          <article className="client-card">
-            <header className="client-priority-head">
-              <h3>{current ? current.title : w.missionDeliverable}</h3>
-              {current?.state === "current" ? <span className="client-status-chip" data-tone="sky">{w.missionInProgress}</span> : null}
-            </header>
-            <p>{w.missionDeliverableHelp}</p>
-            {missionsPanel ?? <p role="status">{w.missionNoFile}</p>}
-            <div className="provider-workbench-actions">
-              <Link href={messagesHref} className="client-ghost-link"><MessageSquare className="size-4" aria-hidden />{w.missionAskClarification}</Link>
-            </div>
-          </article>
-        </div>
-        <aside className="provider-workbench-rail client-stack">
-          <article className="client-card">
-            <header><h3>{w.missionHistory}</h3></header>
-            {history.length === 0 ? <p role="status">{w.missionNoHistory}</p> : (
-              <ul className="client-feed">
-                {history.map((item) => (
-                  <li key={item.id}><span className="client-feed-icon" data-tone="mint" /><span><strong>{item.title}</strong><small>{item.detail}</small></span></li>
-                ))}
-              </ul>
-            )}
-            <p className="client-access-note">{w.missionGoodToKnow}</p>
-          </article>
-        </aside>
+      <section className="client-card" id="livraison" aria-label={ar ? "متابعة المهمة" : "Suivi de la mission"}>
+        {missionsPanel ?? <p role="status">{w.missionNoFile}</p>}
+        {progress && progress.deliverablesToHandOver > 0 ? <p className="client-access-note">{w.missionGoodToKnow}</p> : null}
       </section>
     </main>
   );
@@ -789,7 +748,7 @@ export function ProviderLiveMissionsPanel(props: {
   locale: Locale;
   messages: ProviderMissionMessages;
 }) {
-  return <section className="provider-live-ops"><MissionsPanel {...props} /></section>;
+  return <div className="provider-live-ops"><MissionsPanel {...props} /></div>;
 }
 
 export function ProviderLiveBillingPanel(props: {

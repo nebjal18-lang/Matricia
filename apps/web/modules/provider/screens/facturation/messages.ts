@@ -14,15 +14,15 @@ const fr = {
   accountReceivable: "Compte client", accountRevenue: "Compte produit", accountTax: "Compte TVA", accountCash: "Compte trésorerie", method: "Mode",
   policyRequired:"Une politique d’émission approuvée est requise : identité légale et numérotation à faire valider par la finance.", success: "Opération enregistrée. Actualisez pour afficher les nouveaux soldes.", validation: "Vérifiez les champs, le montant et le justificatif.", forbidden: "Votre rôle ne permet pas cette opération.",
   conflict: "L’opération entre en conflit avec un solde ou une commande existante.", failed: "L’opération n’a pas abouti. Rien n’a été modifié.", pending: "Traitement…",
-  loadError: "Impossible de charger les données de facturation.", noOrg: "Aucune entreprise prestataire n’est rattachée à votre compte.",
+  loadError: "Impossible de charger les données de facturation.", noOrg: "Aucune entreprise sous-traitante n’est rattachée à votre compte.",
   preReleve: "Relevé du mois", preReleveLead: "Commissions et frais du mois en cours, avant l’émission du relevé.",
   facturesMatricia: "Factures Matricia", facturesMatriciaLead: "Factures de commission émises par Matricia à partir de vos relevés.",
   echeancier: "Échéancier", echeancierLead: "Vos échéances de paiement et les règlements déjà effectués.",
   commissionsTitle: "Commissions", commissionsLead: "Reçus de commission liés à vos factures et règlements Matricia.",
   ledgerNav: "Ce que je dois à Matricia", dueSoon: "Échéance", paidOn: "Réglé le", receipt: "Reçu", tax: "TVA",
-  overdueHold: "Une facture Matricia est échue. Les nouvelles consultations sont suspendues jusqu’au règlement. Les missions en cours continuent.",
+  overdueHold: "Une facture Matricia est échue. Les nouvelles demandes sont suspendues jusqu’au règlement. Les missions en cours continuent.",
   requestPlan: "Demander un étalement", firstDue: "Première échéance", secondDue: "Seconde échéance", firstAmount: "Premier montant", secondAmount: "Second montant", planReason: "Motif de la demande",
-  planHint: "Proposez deux dates de paiement à venir pour régler le solde. Après accord de Matricia, les nouvelles consultations reprennent.",
+  planHint: "Proposez deux dates de paiement à venir pour régler le solde. Après accord de Matricia, les nouvelles demandes reprennent.",
   creditNotes: "Avoirs", paymentPlans: "Échéanciers", installment: "Échéance",
 } as const;
 
@@ -46,9 +46,9 @@ const ar: { [K in keyof typeof fr]: string } = {
   echeancier: "جدول الاستحقاق", echeancierLead: "آجال الأداء والمدفوعات المنجزة.",
   commissionsTitle: "العمولات", commissionsLead: "إيصالات العمولة المرتبطة بفواتيركم ومدفوعاتكم لماتريسيا.",
   ledgerNav: "ما أدين به لماتريسيا", dueSoon: "الاستحقاق", paidOn: "تاريخ الدفع", receipt: "الإيصال", tax: "الضريبة",
-  overdueHold: "فاتورة ماتريسيا متأخرة. تُعلَّق الاستشارات الجديدة حتى التسوية. المهام الجارية تستمر.",
+  overdueHold: "فاتورة ماتريسيا متأخرة. تُعلَّق الطلبات الجديدة حتى التسوية. المهام الجارية تستمر.",
   requestPlan: "طلب تقسيط", firstDue: "الاستحقاق الأول", secondDue: "الاستحقاق الثاني", firstAmount: "المبلغ الأول", secondAmount: "المبلغ الثاني", planReason: "سبب الطلب",
-  planHint: "اقترحوا تاريخين قادمين لأداء الرصيد. بعد موافقة ماتريسيا تُستأنف الاستشارات الجديدة.",
+  planHint: "اقترحوا تاريخين قادمين لأداء الرصيد. بعد موافقة ماتريسيا تُستأنف الطلبات الجديدة.",
   creditNotes: "إشعارات دائنة", paymentPlans: "جداول الاستحقاق", installment: "استحقاق",
 };
 

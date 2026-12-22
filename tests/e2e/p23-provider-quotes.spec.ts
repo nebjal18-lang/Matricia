@@ -7,8 +7,8 @@ type Locale = "fr" | "ar";
 type ProviderCase = { description: string; invitationId: string };
 test.describe.configure({ timeout: 180_000 });
 const copy = {
-  fr: { heading: "Demandes & devis", organization: "Organisation prestataire", choose: "Afficher", accept: "Accepter", save: "Créer la nouvelle version", submit: "Soumettre ce devis", submitted: "Soumise" },
-  ar: { heading: "الطلبات والعروض", organization: "منظمة مقدم الخدمات", choose: "عرض", accept: "قبول", save: "إنشاء نسخة جديدة", submit: "إرسال العرض", submitted: "مرسل" },
+  fr: { heading: "Demandes & devis", accept: "Accepter", save: "Créer la nouvelle version", submit: "Soumettre ce devis", submitted: "Soumise" },
+  ar: { heading: "الطلبات والعروض", accept: "قبول", save: "إنشاء نسخة جديدة", submit: "إرسال العرض", submitted: "مرسل" },
 } as const;
 
 function configuration() {
@@ -48,7 +48,7 @@ async function tenantDeny(browser: Browser, state: string, locale: Locale, targe
     await page.goto(`/${locale}/sous-traitant/devis?organizationId=${targetId}`);
     await expect(page.locator("body")).not.toContainText(description);
     await page.goto(`/${locale}/sous-traitant/consultations/${invitationId}?organizationId=${targetId}`);
-    await expect(page.getByRole("heading", { level: 1, name: description, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: description, exact: true })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(description);
   }
   finally { await context.close(); }
@@ -84,11 +84,10 @@ for (const locale of ["fr", "ar"] as const) {
       await page.goto(`/${locale}/sous-traitant/devis?organizationId=${config!.decoyId}`);
       await expect(page.getByRole("heading", { level: 1, name: copy[locale].heading })).toBeVisible();
       await expect(page.locator("body")).not.toContainText(scenario.description);
-      await page.getByLabel(copy[locale].organization).selectOption(config!.targetId);
-      await page.getByRole("button", { name: copy[locale].choose }).click();
+      await page.locator("#provider-organization-selector").selectOption(config!.targetId);
       await expect(page).toHaveURL(new RegExp(`organizationId=${config!.targetId}`));
       await page.goto(`/${locale}/sous-traitant/consultations/${scenario.invitationId}?organizationId=${config!.targetId}`);
-      await expect(page.getByRole("heading", {level:1,name:scenario.description,exact:true})).toBeVisible();
+      await expect(page.getByRole("heading", {level:2,name:scenario.description,exact:true})).toBeVisible();
       let card = page.locator('#consult-quote-panel');
       const foreignName = process.env.E2E_P23_FOREIGN_ORGANIZATION_NAME;
       if (foreignName) await expect(page.locator("body")).not.toContainText(foreignName);

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-func-session";
+import { assertNoHorizontalOverflow, openMatFuncSession, openProviderMission } from "./helpers/mat-func-session";
 
 const copy = {
   fr: {
@@ -33,11 +33,8 @@ for (const locale of ["fr", "ar"] as const) {
           await page.waitForURL(new RegExp(`organizationId=${value}`));
         }
       }
-      const ops = page.locator("#missions-operation");
-      if ((await ops.count()) && !(await ops.evaluate((node) => (node as HTMLDetailsElement).open))) {
-        await ops.locator("summary").click();
-      }
-      await expect(page.getByText(copy[locale].proof).first()).toBeVisible({ timeout: 10_000 });
+      await openProviderMission(page, locale);
+      await expect(page.getByText(copy[locale].proof).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
       await assertNoHorizontalOverflow(page);
     } finally {
       await context.close();

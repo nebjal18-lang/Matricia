@@ -3,7 +3,7 @@ import {interventionModeLabel,type InterventionMode} from "@/modules/provider/da
 import { AvailabilitySwitch } from "@/modules/provider/screens/home/availability-switch";
 import {moroccoRegionLabel} from "@/modules/shared/lib/geo/morocco-regions";
 import Link from "next/link";
-import { ArrowRight, CheckSquare, ClipboardList, Cloud, FileText, Paperclip, Plus, Search, Star, Zap } from "lucide-react";
+import { ArrowRight, CheckSquare, ClipboardList, Cloud, FileText, Paperclip, Search, Star, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatMinor, type BillingDashboard } from "@/modules/provider/data/billing/model";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
@@ -21,7 +21,9 @@ import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
 import { resolveProviderHomeView, type ProviderHomeView } from "@/modules/provider/data/home/stage";
 import { QualificationOverview } from "@/modules/provider/screens/qualification/qualification-overview";
 import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeAdvice, ProviderHomeRestricted, ProviderHomeUnlocks } from "@/modules/provider/screens/home/home-sections";
-import { buildProviderAdvice } from "@/modules/provider/data/home/advice";
+import { buildHomeAdvice } from "@/modules/provider/data/home/advice";
+import { providerObjectiveStatus } from "@/modules/provider/data/home/page-objective";
+import { objectiveFacts } from "@/modules/provider/screens/home/page-objective";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -212,6 +214,10 @@ export function ProviderHomeBoard({
       </main>
     );
   }
+  const homeBar = {
+    folderIncomplete: Boolean(progress && progress.completed < progress.total),
+    actionHref: snapshot?.status === "success" ? providerObjectiveStatus("home", objectiveFacts(snapshot), locale, query)?.action?.href ?? null : null,
+  };
   const orgName = snapshot?.status === "success" ? snapshot.organizationName : null;
   const reputation = live && snapshot?.status === "success" ? snapshot.reputation : null;
   return (
@@ -239,7 +245,7 @@ export function ProviderHomeBoard({
         )}
       </section>
 
-      {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildProviderAdvice(snapshot.advice, locale, query)} /> : null}
+      {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildHomeAdvice(snapshot.advice, homeBar, locale, query)} /> : null}
 
       {/* Nothing to do: the objective banner already says so, the card would only repeat it. */}
       {treatRows.length > 0 ? (
@@ -494,7 +500,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
                   { code: "SALES", label: locale === "ar" ? "تجاري" : "Commercial" },
                 ].map((domainItem) => (
                   <Link key={domainItem.code} href={`/${locale}/sous-traitant/qualification${providerSearchQuery(query, {})}#qualification`}>
-                    <span aria-hidden>{domainItem.code.slice(0, 1)}</span>
+                    <span aria-hidden>{domainItem.label.slice(0, 1)}</span>
                     {domainItem.label}
                   </Link>
                 ))}
@@ -509,7 +515,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
                     <ul>
                       {group.items.map((item) => (
                         <li key={item.id}>
-                          <span><strong>{locale === "ar" ? item.label.ar : item.label.fr}</strong><small>{capacityStatusLabel(item.capacityStatus, locale, c.capacityUnset)} · {item.requestStatus}</small></span>
+                          <span><strong>{locale === "ar" ? item.label.ar : item.label.fr}</strong><small>{capacityStatusLabel(item.capacityStatus, locale, c.capacityUnset)} · {getProviderStatusLabel(locale, item.requestStatus)}</small></span>
                           <Cta href={capacityHref}>{c.edit}</Cta>
                         </li>
                       ))}
@@ -596,7 +602,7 @@ export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale
   if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا يوجد طلب حاليا. تصلكم الطلبات حسب خدماتكم وجهاتكم وتوفركم." : "Aucune demande pour le moment. Les demandes arrivent selon vos services, vos régions et votre disponibilité.")} href={`/${locale}/sous-traitant/services${query}`} label={locale === "ar" ? "التحقق من خدماتي" : "Vérifier mes services"} />;
   return (
     <main className="client-page">
-      <section className="client-board client-board-compare">
+      <section className="provider-list-board">
         <article className="client-card">
           <header>
             <SearchForm locale={locale} path="consultations" query={query} label={c.searchConsult} />
@@ -608,17 +614,17 @@ export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale
             </nav>
           </header>
           <div className="client-table-wrap" id="consultations" role="region" aria-label={c.consultTitle} tabIndex={0}>
-            <table className="client-space-table">
-              <thead><tr><th>{c.consultation}</th><th>{c.scope}</th><th>{c.deadline}</th><th>{c.status}</th><th>{c.action}</th></tr></thead>
+            <table className="client-space-table provider-stack-table">
+              <thead><tr><th scope="col">{c.consultation}</th><th scope="col">{locale === "ar" ? "الجهة" : "Région"}</th><th scope="col">{c.deadline}</th><th scope="col">{c.status}</th><th scope="col"><span className="sr-only">{c.action}</span></th></tr></thead>
               <tbody>
                 {list.length === 0 ? (
                   <tr><td colSpan={5}><p role="status">{empty ?? (locale === "ar" ? "لا يوجد طلب حاليا. تصلكم الطلبات حسب خدماتكم ومناطقكم." : "Aucune demande pour le moment. Les demandes arrivent selon vos services et vos zones.")}</p>{empty ? null : <Link href={`/${locale}/sous-traitant/services${query}`} className="client-text-link">{locale === "ar" ? "التحقق من خدماتي" : "Vérifier mes services"} →</Link>}</td></tr>
                 ) : list.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.title}</td>
-                    <td>{row.scope}</td>
-                    <td>{row.deadline}</td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                    <th scope="row">{row.title}</th>
+                    <td data-label={locale === "ar" ? "الجهة" : "Région"}>{row.scope}</td>
+                    <td data-label={c.deadline}>{row.deadline}</td>
+                    <td data-label={c.status}><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
                     <td><Cta href={row.href}>{c.openFolder}</Cta></td>
                   </tr>
                 ))}
@@ -626,35 +632,17 @@ export function ConsultationsBoard({ locale, query, rows, empty, tab }: { locale
             </table>
           </div>
         </article>
-        <article className="client-card">
-          <header><h2>{c.beforeReply}</h2></header>
-          <p>{c.beforeReplyLead}</p>
-          <ul className="client-feed">
-            <li><span><strong>{c.objective}</strong><small>{locale === "ar" ? "سياق الاستشارة وعناصرها" : "Le contexte et les éléments attendus de la consultation"}</small></span></li>
-            <li><span><strong>{c.deliverables}</strong><small>{locale === "ar" ? "قائمة التسليمات المطلوبة" : "La liste des livrables demandés"}</small></span></li>
-            <li><span><strong>{c.constraints}</strong><small>{locale === "ar" ? "القيود التقنية والتنظيمية" : "Les contraintes techniques, organisationnelles ou réglementaires"}</small></span></li>
-            <li><span><strong>{c.allowedPieces}</strong><small>{locale === "ar" ? "أنواع الوثائق التي يمكن تقديمها" : "Les types de documents que vous pouvez fournir"}</small></span></li>
-            <li><span><strong>{c.delay}</strong><small>{locale === "ar" ? "الأجل المتاح لردكم" : "Le délai dont vous disposez pour votre réponse"}</small></span></li>
-          </ul>
-          <p className="client-access-note">{c.consultPrivacy}</p>
-        </article>
       </section>
-      <section className="client-board">
-        <article className="client-card">
-          <header><h2>{c.prepare}</h2></header>
-          <p>{c.prepareLead}</p>
-          <ol className="client-journey">
-            <li data-state="current"><span><JourneyGlyph index={0} /></span><small>1. {c.stepNeed}<em>{c.stepNeedLead}</em></small></li>
-            <li data-state="todo"><span><JourneyGlyph index={1} /></span><small>2. {c.stepScope}<em>{c.stepScopeLead}</em></small></li>
-            <li data-state="todo"><span><JourneyGlyph index={2} /></span><small>3. {c.stepQuote}<em>{c.stepQuoteLead}</em></small></li>
-          </ol>
-        </article>
-        <article className="client-card">
-          <header><h2>{c.linkedQ}</h2></header>
-          <p>{c.linkedQLead}</p>
-          <Cta href={`/${locale}/sous-traitant/messages${query}`} soft>{c.ask}</Cta>
-        </article>
-      </section>
+      <details className="client-card provider-help">
+        <summary>{locale === "ar" ? "كيف أرد على طلب؟" : "Comment répondre à une demande ?"}</summary>
+        <ol className="client-journey">
+          <li data-state="todo"><span><JourneyGlyph index={0} /></span><small>1. {c.stepNeed}<em>{c.stepNeedLead}</em></small></li>
+          <li data-state="todo"><span><JourneyGlyph index={1} /></span><small>2. {c.stepScope}<em>{c.stepScopeLead}</em></small></li>
+          <li data-state="todo"><span><JourneyGlyph index={2} /></span><small>3. {c.stepQuote}<em>{c.stepQuoteLead}</em></small></li>
+        </ol>
+        <p>{c.linkedQLead}</p>
+        <p className="client-access-note">{c.consultPrivacy}</p>
+      </details>
     </main>
   );
 }
@@ -667,7 +655,7 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
   if (unfilteredEmpty(list, current, query)) return <ProviderEmptyPage text={empty ?? (locale === "ar" ? "لا عرض بعد. أجيبوا عن طلب لإعداد أول عرض." : "Pas encore de devis. Répondez à une demande pour préparer votre premier devis.")} href={`/${locale}/sous-traitant/consultations${query}`} label={locale === "ar" ? "عرض الطلبات" : "Voir les demandes"} />;
   return (
     <main className="client-page">
-      <section className="client-board client-board-compare">
+      <section className="provider-list-board">
         <article className="client-card">
           <header>
             <h2>{c.proposals}</h2>
@@ -685,17 +673,17 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
             </div>
           </header>
           <div className="client-table-wrap" id="devis" role="region" aria-label={c.proposals} tabIndex={0}>
-            <table className="client-space-table">
-              <thead><tr><th>{c.consultation}</th><th>{c.scope}</th><th>{c.status}</th><th>{c.nextAction}</th><th>{c.action}</th></tr></thead>
+            <table className="client-space-table provider-stack-table">
+              <thead><tr><th scope="col">{c.consultation}</th><th scope="col">{locale === "ar" ? "الجهة" : "Région"}</th><th scope="col">{c.status}</th><th scope="col">{c.nextAction}</th><th scope="col"><span className="sr-only">{c.action}</span></th></tr></thead>
               <tbody>
                 {list.length === 0 ? (
                   <tr><td colSpan={5}><p role="status">{empty ?? (locale === "ar" ? "لا يوجد عرض بعد. ردوا على طلب لإعداد أول عرض." : "Pas encore de devis. Répondez à une demande pour préparer votre premier devis.")}</p>{empty ? null : <Link href={`/${locale}/sous-traitant/consultations${query}`} className="client-text-link">{locale === "ar" ? "عرض الطلبات" : "Voir les demandes"} →</Link>}</td></tr>
                 ) : list.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.title}</td>
-                    <td>{row.scope}</td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
-                    <td>{row.next}</td>
+                    <th scope="row">{row.title}</th>
+                    <td data-label={locale === "ar" ? "الجهة" : "Région"}>{row.scope}</td>
+                    <td data-label={c.status}><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                    <td data-label={c.nextAction}>{row.next}</td>
                     <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
                   </tr>
                 ))}
@@ -703,20 +691,15 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
             </table>
           </div>
         </article>
-        <article className="client-card">
-          <header><h2>{c.structured}</h2></header>
-          <p>{c.structuredLead}</p>
-          <ol className="client-feed">
-            {[{ t: c.s1, d: c.s1lead }, { t: c.s2, d: c.s2lead }, { t: c.s3, d: c.s3lead }, { t: c.s4, d: c.s4lead }, { t: c.s5, d: c.s5lead }].map((step, index) => (
-              <li key={step.t}><span className="client-num">{index + 1}</span><span><strong>{step.t}</strong><small>{step.d}</small></span></li>
-            ))}
-          </ol>
-          <Cta href={`/${locale}/sous-traitant/devis/nouveau${query}`} soft><Plus className="size-4" aria-hidden />{c.createQuote}</Cta>
-        </article>
       </section>
-      <article className="client-card">
-        <header><h2>{c.beforeSubmit}</h2></header>
-        <p>{c.beforeSubmitLead}</p>
+      <details className="client-card provider-help">
+        <summary>{locale === "ar" ? "كيف أعد عرضا؟" : "Comment préparer un devis ?"}</summary>
+        <ol className="client-feed">
+          {[{ t: c.s1, d: c.s1lead }, { t: c.s2, d: c.s2lead }, { t: c.s3, d: c.s3lead }, { t: c.s4, d: c.s4lead }, { t: c.s5, d: c.s5lead }].map((step, index) => (
+            <li key={step.t}><span className="client-num">{index + 1}</span><span><strong>{step.t}</strong><small>{step.d}</small></span></li>
+          ))}
+        </ol>
+        <h3>{c.beforeSubmit}</h3>
         <ul className="client-feed">
           <li><span>{c.chk1}</span></li>
           <li><span>{c.chk2}</span></li>
@@ -724,7 +707,7 @@ export function QuotesBoard({ locale, query, rows, empty, tab }: { locale: Local
         </ul>
         <p>{c.taxNote}</p>
         <p className="client-access-note">{c.draftNote}</p>
-      </article>
+      </details>
     </main>
   );
 }
@@ -758,7 +741,7 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
         {list.length === 0 ? (
           <p role="status">{ar ? "لا توجد مهمة مطابقة لهذا البحث." : "Aucune mission ne correspond à cette recherche."}</p>
         ) : (
-        <div className="client-table-wrap" role="region" aria-label={ar ? "المهام" : "Missions"} tabIndex={0}>
+        <div id="missions" className="client-table-wrap" role="region" aria-label={ar ? "المهام" : "Missions"} tabIndex={0}>
           <table className="client-space-table provider-stack-table">
             <thead>
               <tr>
@@ -774,8 +757,8 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
                 <tr key={row.id}>
                   <th scope="row">{row.title}</th>
                   <td data-label={ar ? "المرحلة القادمة" : "Prochain jalon"}>{row.next}</td>
-                  <td dir="ltr" data-label={ar ? "منجزات للتسليم" : "Livrables à remettre"}>{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
-                  <td data-label={c.stage}><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
+                  <td data-label={ar ? "منجزات للتسليم" : "Livrables à remettre"}>{"pendingDeliverables" in row && row.pendingDeliverables !== undefined ? row.pendingDeliverables : "—"}</td>
+                  <td data-label={c.stage}><span className="client-status-chip" data-tone={row.tone === "peach" ? "sky" : row.tone}>{row.status}</span></td>
                   <td><Cta href={row.href}>{(row as { action?: string }).action ?? c.open}</Cta></td>
                 </tr>
               ))}
@@ -784,13 +767,6 @@ export function ProviderMissionsBoard({ locale, query, rows }: { locale: Locale;
         </div>
         )}
       </article>
-      {list.length > 0 ? (
-        <details className="client-card provider-help">
-          <summary>{ar ? "كيف أغيّر نطاق مهمة؟" : "Comment modifier le périmètre d’une mission ?"}</summary>
-          <p>{c.amendmentsLead}</p>
-          <Link href={`/${locale}/sous-traitant/contrats${query}`} className="client-text-link">{ar ? "العقود والملاحق" : "Contrats et avenants"}</Link>
-        </details>
-      ) : null}
     </main>
   );
 }
@@ -1033,16 +1009,18 @@ export function ReputationBoard({ locale, query, dashboard }: { locale: Locale; 
         detail: badge.rationale ?? badge.code,
       }))
     : demo.badges;
+  // The steps explain the process: they are reached only once a review is published.
+  const stepState = reviews.length > 0 ? "done" : "todo";
   return (
     <main className="client-page">
       <article className="client-card">
         <header><h2>{c.howReviews}</h2></header>
         <p>{c.howReviewsLead}</p>
         <ol className="client-journey">
-          <li data-state="done"><span><JourneyGlyph index={0} /></span><small>{c.stepClosed}</small></li>
-          <li data-state="current"><span><JourneyGlyph index={1} /></span><small>{c.stepAsked}</small></li>
-          <li data-state="todo"><span><JourneyGlyph index={2} /></span><small>{c.stepChecked}</small></li>
-          <li data-state="todo"><span><JourneyGlyph index={3} /></span><small>{c.stepVisible}</small></li>
+          <li data-state={stepState}><span><JourneyGlyph index={0} /></span><small>{c.stepClosed}</small></li>
+          <li data-state={stepState}><span><JourneyGlyph index={1} /></span><small>{c.stepAsked}</small></li>
+          <li data-state={stepState}><span><JourneyGlyph index={2} /></span><small>{c.stepChecked}</small></li>
+          <li data-state={stepState}><span><JourneyGlyph index={3} /></span><small>{c.stepVisible}</small></li>
         </ol>
       </article>
       <section className="client-board client-board-compare">

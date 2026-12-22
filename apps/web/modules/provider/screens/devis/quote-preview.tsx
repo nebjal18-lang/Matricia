@@ -67,7 +67,7 @@ export function QuotePreviewWorkbench({
       <header className="provider-workbench-hero">
         <div>
           <div className="provider-chip-row">
-            <h2>{w.quotePreviewTitle}{quote?.versionNumber != null ? <span className="client-space-label" dir="ltr">v{quote.versionNumber}</span> : null}</h2>
+            <h2>{w.quotePreviewTitle}{" "}{quote?.versionNumber != null ? <span className="client-space-label" dir="ltr">v{quote.versionNumber}</span> : null}</h2>
             {quote?.status ? <span className="client-status-chip" data-tone="violet">{workflowStatusLabel(quote.status,locale)}</span> : null}
           </div>
           <p>{invitation?.description ?? w.quotePreviewLead}</p>
@@ -143,6 +143,7 @@ export function QuotePreviewWorkbench({
                       </tr>
                     </thead>
                     <tbody>
+                      {prefill.lines.length === 0 ? <tr><td colSpan={5} role="status">{locale === "ar" ? "لا يوجد أي سطر سعر مسجل في هذه النسخة." : "Aucune ligne de prix enregistrée pour cette version."}</td></tr> : null}
                       {prefill.lines.map((line, index) => (
                         <tr key={`${line.label}-${index}`}>
                           <td dir="ltr">{index + 1}</td>
@@ -174,7 +175,7 @@ export function QuotePreviewWorkbench({
           <footer className="provider-preview-actions">
             <Link href={editHref} className="client-ghost-link">{w.quoteBackToEdit}</Link>
             <div className="provider-workbench-actions">
-              <a href={draftHref} className="client-ghost-link" download>{w.quoteDownloadDraft}</a>
+              {lineCount > 0 ? <a href={draftHref} className="client-ghost-link" download>{w.quoteDownloadDraft}</a> : null}
               {submitPanel}
             </div>
           </footer>

@@ -1,3 +1,4 @@
+import { MISSION_DONE, missionProgress } from "@/modules/provider/data/missions/progress";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
 import type { ProviderQuoteDashboard, ProviderQuoteInvitation } from "@/modules/provider/data/quotes/model";
 import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
@@ -52,6 +53,11 @@ export function consultationRowsFromInvitations(
   });
 }
 
+/** Accepted requests that still need a quote from the provider: none yet, or one it can still edit. */
+export function invitationsAwaitingQuote<T extends Pick<ProviderQuoteInvitation, "status" | "quote">>(invitations: readonly T[]): T[] {
+  return invitations.filter((item) => item.status === "ACCEPTED" && (!item.quote || ["DRAFT", "IN_PROGRESS", "REVISED", "CLARIFICATION_REQUESTED"].includes(item.quote.status)));
+}
+
 export function quoteRowsFromInvitations(
   invitations: readonly ProviderQuoteInvitation[],
   locale: Locale,
@@ -87,9 +93,13 @@ export function quoteRowsFromInvitations(
   });
 }
 
-const MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
-const MILESTONE_DONE = new Set(["DONE", "COMPLETED", "ACCEPTED"]);
-const DELIVERABLE_TO_HAND_OVER = new Set(["PENDING", "IN_PROGRESS", "REJECTED", "CORRECTION_REQUIRED"]);
+
+/** Mission name: the client request, else its first deliverable, else its start date. Never a position in the list. */
+export function missionDisplayTitle(mission: Pick<ProviderMissionDashboard["missions"][number], "title" | "deliverables" | "startedAt">, locale: Locale): string {
+  const ar = locale === "ar";
+  const deliverable = mission.deliverables.find((item) => !item.retirement && item.label.trim())?.label.trim();
+  return mission.title?.trim() || deliverable || (mission.startedAt ? `${ar ? "مهمة بتاريخ" : "Mission du"} ${formatDeadline(mission.startedAt, locale)}` : ar ? "مهمة" : "Mission");
+}
 
 /**
  * One row per mission: the mission name (never a milestone name), its next
@@ -101,14 +111,9 @@ export function missionRowsFromDashboard(
   query: string,
 ): ProviderListRow[] {
   const ar = locale === "ar";
-  return dashboard.missions.map((mission, index) => {
-    const nextMilestone = mission.milestones
-      .filter((item) => !item.retired && !MILESTONE_DONE.has(item.status))
-      .sort((left, right) => (left.dueAt ?? "9999").localeCompare(right.dueAt ?? "9999"))[0];
-    const pendingDeliverables = MISSION_DONE.has(mission.status)
-      ? 0
-      : mission.deliverables.filter((item) => !item.retirement && DELIVERABLE_TO_HAND_OVER.has(item.status)).length;
-    const title = mission.title?.trim() || (ar ? `مهمة ${index + 1}` : `Mission ${index + 1}`);
+  return dashboard.missions.map((mission) => {
+    const { nextMilestone, deliverablesToHandOver: pendingDeliverables } = missionProgress(mission);
+    const title = missionDisplayTitle(mission, locale);
     const next = nextMilestone
       ? `${nextMilestone.title}${nextMilestone.dueAt ? ` · ${formatDeadline(nextMilestone.dueAt, locale)}` : ""}`
       : MISSION_DONE.has(mission.status) ? (ar ? "منتهية" : "Terminée") : (ar ? "لا مرحلة قادمة" : "Aucun jalon à venir");

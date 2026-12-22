@@ -1,4 +1,5 @@
 import { workspaceUrl } from "./helpers/workspace-url";
+import { openProviderMission } from "./helpers/mat-func-session";
 import { settleVisualState } from "./helpers/settled-visual-state";
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
@@ -20,7 +21,7 @@ for(const locale of["fr","ar"]as const){
    await accessible(page);
    await page.goto(workspaceUrl(locale,"sous-traitant/missions"));
    await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"المهام":"Missions"})).toBeVisible();
-   await page.locator("#missions-operation > summary").click();
+   await openProviderMission(page, locale);
    await expect(page.getByText(locale==="ar"?"قائمة التحقق التعاقدية":"Checklist contractuelle").first()).toBeVisible();
    await accessible(page);
   } finally { await context.close(); }

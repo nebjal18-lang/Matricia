@@ -25,7 +25,7 @@ const surfaces: Record<Role, readonly Surface[]> = {
     { route: "sous-traitant/devis", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
     { route: "sous-traitant/missions", heading: { fr: "Missions", ar: "المهام" } },
     { route: "sous-traitant/facturation", heading: { fr: "Facturation", ar: "الفوترة" } },
-    { route: "sous-traitant/marketing", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
+    { route: "sous-traitant/marketing", heading: { fr: "Développer mon activité", ar: "تطوير نشاطي" } },
     { route: "tableau-de-bord?workspace=provider", heading: { fr: "Accueil", ar: "الرئيسية" } },
   ],
   franchise: [

@@ -49,7 +49,7 @@ export async function renderProviderLedgerPage(
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}>
       <ProviderLedgerBoard locale={locale} query={space.selectedQuery} kind={kind} dashboard={result.dashboard} receipts={commissions?.status === "success" ? commissions.receipts : []} planKey={kind === "echeancier" ? crypto.randomUUID() : undefined} today={casablancaToday()} />
-      {kind==="pre-releve"?(workspace?<ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/>:<p role="alert">{locale==="ar"?"تعذر تحميل كشف الشهر.":"Impossible de charger le relevé du mois."}</p>):null}
+      {kind==="pre-releve"?(workspace?<div className="provider-page-inset"><ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/></div>:<p role="alert">{locale==="ar"?"تعذر تحميل كشف الشهر.":"Impossible de charger le relevé du mois."}</p>):null}
       <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation/${kind==="factures"?"factures-matricia":kind==="commissions"?"commissions":kind}`} query={space.selectedQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreInvoices)}/>
     </ProviderAppShell>
   );

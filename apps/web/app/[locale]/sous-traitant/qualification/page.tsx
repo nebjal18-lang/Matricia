@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { randomUUID } from "node:crypto";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
@@ -24,6 +25,10 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 const ACTIVE_MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
 
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Mon dossier", ar: "ملفي" });
+}
+
 export default async function ProviderQualificationPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; session?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -45,6 +50,7 @@ export default async function ProviderQualificationPage({ params, searchParams }
   const progress = result.status === "success"
     ? computeProviderQualificationProgress({
         profileExists: result.dashboard.profile !== null,
+        identity: result.dashboard.identityProgress,
         overallStatus: result.dashboard.profile?.overallStatus ?? null,
         serviceCount: result.dashboard.services.length,
         regionCount: result.dashboard.regionCodes?.length ?? null,

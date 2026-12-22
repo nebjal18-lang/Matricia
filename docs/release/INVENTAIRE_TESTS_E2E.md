@@ -37,6 +37,7 @@ Les suites lancées par `scripts/run-local-spaces-e2e.mjs` (Docker local uniquem
 | `p31-direct-payment-commission` | Le client déclare un paiement direct, le sous-traitant le confirme, la finance répartit la commission V2 ; la ligne sort de la file. | business |
 | `p32-dispute-response` | Un litige est ouvert : le sous-traitant répond en contestant avec sa preuve, le client retrouve la réponse dans son dossier. | business |
 | `p32-commission-rule-four-eyes`, `p32-subscription-plan-four-eyes` | Un premier admin propose une règle de commission ou une offre d'abonnement ; un second admin finance, en double facteur, la valide depuis son propre écran. | business |
+| `p33-franchise-need-questions` | Le franchisé propose une question d'évaluation du besoin pour son territoire (deux situations, chacune liée à un service) ; un administrateur Matricia la met en ligne ; le client amené par ce franchisé la reçoit en premier dans son prédiagnostic. | business |
 | `franchise-full-cycle` (étape 13) | Demande, devis, contrat, signature DEMO, mission, réception, notation, puis paiement direct, confirmation et répartition de la commission (cas E, franchise IT). | franchise-full-cycle |
 
 ## 2. Surfaces (rendu, droits, accessibilité)
@@ -56,7 +57,7 @@ Les suites lancées par `scripts/run-local-spaces-e2e.mjs` (Docker local uniquem
 
 ## 3. Ce qui n'est pas prouvé par une action réelle
 
-Ouverture d'un litige par le client (exige une politique de contrat et des pièces du coffre), appel et décision du litige, avoirs (la page admin est en lecture seule ; l'émission passe par la facturation du sous-traitant), émission automatique des relevés et factures (worker), cas franchise ACC et COM, alimentation du P&L franchise par la commission. La suite `--business-spaces-only` compte 104 tests.
+Ouverture d'un litige par le client (exige une politique de contrat et des pièces du coffre), appel et décision du litige, avoirs (la page admin est en lecture seule ; l'émission passe par la facturation du sous-traitant), émission automatique des relevés et factures (worker), cas franchise ACC et COM, alimentation du P&L franchise par la commission. La suite `--business-spaces-only` compte 108 tests.
 
 ## 4. Lancer les tests dans un navigateur visible, au ralenti
 

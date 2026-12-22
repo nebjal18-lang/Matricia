@@ -41,7 +41,7 @@ const visualSpaceCount = (process.env.VISUAL_MATRIX_SPACES ?? "public,shared,cli
 const visualLocaleCount = (process.env.VISUAL_MATRIX_LOCALES ?? "fr,ar").split(",").filter(Boolean).length;
 const visualProjects = (process.env.VISUAL_MATRIX_PROJECT ?? "").split(",").map((project) => project.trim()).filter(Boolean);
 const visualProjectCount = visualProjects.length || 2;
-const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 104 : 128;
+const expectedTests = visualDynamicOnly ? visualSpaceCount : visualOnly ? visualSpaceCount * visualLocaleCount * visualProjectCount : functionalControlsOnly ? 20 : fixtureProofsOnly ? 0 : localAuthOnly ? 4 : smokeOnly ? 16 : marketingOnly ? 8 : marketingSpacesOnly ? 24 : businessSpacesOnly ? 108 : 132;
 const smokeEvidencePath = resolve(root, "artifacts", "test-results", visualDynamicOnly ? "visual-dynamic-matrix-summary.json" : visualOnly ? "visual-route-matrix-summary.json" : "authenticated-route-smoke-summary.json");
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -135,6 +135,12 @@ async function provisionProviderAndFranchise(fixture, onStage = () => {}) {
       values
         (${membershipId}::uuid,'PROVIDER_OWNER',null,${providerFranchiseUserId}::uuid),
         (${membershipId}::uuid,'FRANCHISE_OWNER',${franchiseId}::uuid,${providerFranchiseUserId}::uuid)`;
+    // Le client de la recette a été amené par ce franchisé : son prédiagnostic ajoute les questions du franchisé.
+    // Mode réplica : la prospection d'origine n'est pas simulée, seule l'attribution immuable est posée.
+    await transaction`set local session_replication_role='replica'`;
+    await transaction`insert into public.franchise_network_referrals(invitation_id,source_franchise_id,prospect_id,target_organization_id,prospect_type,accepted_by)
+      values(${randomUUID()}::uuid,${franchiseId}::uuid,${randomUUID()}::uuid,${fixture.manifest.fixtures.organizationA.id}::uuid,'CLIENT',${fixture.resources.userIds[0]}::uuid)`;
+    await transaction`set local session_replication_role='origin'`;
     if (localCatalog) {
       await transaction`update public.catalog_libraries set steward_organization_id=${organizationId}::uuid where id=${localCatalog.library}::uuid`;
       await transaction`insert into public.catalog_library_mandates(library_id,organization_id,status,valid_from,policy_version,created_by) values(${library.id}::uuid,${organizationId}::uuid,'ACTIVE',clock_timestamp(),1,${providerFranchiseUserId}::uuid)`;
@@ -547,6 +553,8 @@ async function neutralizeRoleFixture(database,roleFixture,admin,centralClient){
   await retainBoundDeliveryObjects(database,admin,storageObjects);
   await database.begin(async(transaction)=>{
     await transaction.unsafe("set local session_replication_role='replica'");
+    // L'attribution du client à la franchise est simulée (sans prospection d'origine) : on la retire pour ne laisser aucune clé orpheline.
+    await transaction`delete from public.franchise_network_referrals where source_franchise_id=${roleFixture.franchiseId}::uuid`;
     await transaction`delete from public.service_checklist_templates template using public.audit_events audit where audit.resource_type='service_checklist_template' and audit.resource_id=template.id::text and audit.metadata->>'change_reason' like ${`E2E ${runToken}%`}`;
     await transaction`delete from public.marketing_conversion_paths where organization_id=${roleFixture.organizationId}::uuid`;
     await transaction`delete from public.marketing_leads where organization_id=${roleFixture.organizationId}::uuid`;
@@ -739,7 +747,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
   const onlySpecifications = (process.env.E2E_ONLY_SPECS ?? "").split(",").map((item) => item.trim()).filter(Boolean); // diagnostic runs only: the exact-count check still fails them
   const specifications = onlySpecifications.length ? onlySpecifications : visualDynamicOnly ? ["tests/e2e/visual-dynamic-matrix.spec.ts"] : visualOnly ? ["tests/e2e/visual-route-matrix.spec.ts"] : functionalControlsOnly ? ["tests/e2e/local-functional-controls.spec.ts", "tests/e2e/local-notification-preferences.spec.ts", "tests/e2e/local-assisted-intelligence.spec.ts", "tests/e2e/local-profile-reassessment.spec.ts"] : localAuthOnly ? ["tests/e2e/local-auth-consent.spec.ts"] : marketingSpacesOnly ? ["tests/e2e/p24-marketing-completion.spec.ts","tests/e2e/authenticated-route-smoke.spec.ts"] : marketingOnly ? ["tests/e2e/p24-marketing-completion.spec.ts"] : businessSpacesOnly ? [
     "tests/e2e/p29-marketing-workspaces.spec.ts", "tests/e2e/p25-client-provider-completion.spec.ts",
-    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts",
+    "tests/e2e/p26-transversal-completion.spec.ts", "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts", "tests/e2e/p33-franchise-need-questions.spec.ts",
   ] : smokeOnly ? [
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ] : [
@@ -747,7 +755,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "tests/e2e/p29-marketing-workspaces.spec.ts",
     "tests/e2e/p25-client-provider-completion.spec.ts",
     "tests/e2e/p26-transversal-completion.spec.ts",
-    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts",
+    "tests/e2e/p28-reputation-checklists.spec.ts", "tests/e2e/p30-remaining-surfaces.spec.ts", "tests/e2e/p31-admin-commission-rule.spec.ts", "tests/e2e/p31-franchise-rule-wizard.spec.ts", "tests/e2e/p31-client-offer-select.spec.ts", "tests/e2e/p31-direct-payment-commission.spec.ts", "tests/e2e/p32-dispute-response.spec.ts", "tests/e2e/p32-commission-rule-four-eyes.spec.ts", "tests/e2e/p32-subscription-plan-four-eyes.spec.ts", "tests/e2e/p33-franchise-need-questions.spec.ts",
     "tests/e2e/authenticated-route-smoke.spec.ts",
   ];
   const child = spawn(process.execPath, [
@@ -755,6 +763,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     "test",
     ...specifications,
     ...(localAuthOnly || visualDynamicOnly ? ["--project=chromium-desktop"] : visualOnly ? visualProjects.map((project) => `--project=${project}`) : []),
+    ...(process.env.E2E_UI === "1" ? ["--ui", "--project=chromium-desktop"] : []), // interface Playwright : liste des tests, lecture pas à pas, fenêtre ouverte jusqu'à fermeture
     ...(process.env.E2E_HEADED === "1" ? ["--headed", "--project=chromium-desktop"] : []), // recette à l'œil : navigateur visible, bureau seulement (voir E2E_SLOWMO)
     "--workers=1",
     "--retries=0",

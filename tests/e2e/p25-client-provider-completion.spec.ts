@@ -68,13 +68,12 @@ test("provider upload is scanned before client accepts the delivery and mileston
   for(let drained=0;drained<50;drained+=1){const backlog=await request.post("/api/workers/delivery-proof-scans?limit=10",{headers:{authorization:`Bearer ${cronSecret}`}});expect(backlog.status()).toBe(200);if((await backlog.json()).claimed===0)break}
   const provider=await session(browser,providerState!,"fr",false);
   try{
-    await provider.page.goto(workspaceUrl("fr", "sous-traitant/missions"));
-    await provider.page.locator("#missions-operation > summary").click();
+    await provider.page.goto(workspaceUrl("fr", `sous-traitant/missions/${workflow.missionId}`));
     const submit=provider.page.locator("form").filter({has:provider.page.locator(`input[name="milestoneId"][value="${workflow.milestoneId}"]`)}).getByRole("button",{name:"Soumettre le jalon au client"});
     await expect(submit,"the deterministic E2E tenant must contain a provider-owned pending milestone").toBeVisible();
     await submit.click();
-    await expect(provider.page.locator("#missions-operation li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})})).toContainText("Soumis",{timeout:45_000});
-    const milestone=provider.page.locator("#missions-operation li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})});
+    await expect(provider.page.locator("#jalons li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})})).toContainText("Soumis",{timeout:45_000});
+    const milestone=provider.page.locator("#jalons li").filter({has:provider.page.getByText(milestoneTitle,{exact:true})});
     await expect(milestone).toBeVisible();
     const deliveryForm=provider.page.locator("form").filter({has:provider.page.locator(`input[name="deliverableId"][value="${workflow.deliverableId}"]`)});
     await deliveryForm.locator("xpath=ancestor::details[1]/summary").click();

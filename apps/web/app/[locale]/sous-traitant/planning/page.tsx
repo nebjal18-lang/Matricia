@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import{z}from"zod";
 import {loadProviderPlanning}from"@/modules/provider/data/planning/repository";
@@ -21,6 +22,10 @@ function requestedMonday(week: string | undefined, today: string): string {
   return mondayOnOrBefore(today);
 }
 
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Planning", ar: "التخطيط" });
+}
+
 export default async function ProviderPlanningPage({
   params,
   searchParams,
@@ -35,8 +40,8 @@ export default async function ProviderPlanningPage({
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/planning` }));
   const copy =
     locale === "ar"
-      ? { title: "التخطيط", eyebrow: "المواعيد الحقيقية", lead: "الاستشارات والعروض والمعالم والفواتير وتجديد الوثائق والعقود — كل حدث يفتح ملفه.", unavailable: "تعذر تحميل المواعيد. أعد المحاولة." }
-      : { title: "Planning", eyebrow: "Échéances réelles", lead: "Consultations, devis, jalons, factures et renouvellements documentaires ou contractuels — chaque événement ouvre son dossier.", unavailable: "Impossible de charger les échéances. Réessayez." };
+      ? { title: "التخطيط", eyebrow: "المواعيد الحقيقية", lead: "الطلبات والعروض والمعالم والفواتير وتجديد الوثائق والعقود — كل حدث يفتح ملفه.", unavailable: "تعذر تحميل المواعيد. أعد المحاولة." }
+      : { title: "Planning", eyebrow: "Échéances réelles", lead: "Demandes, devis, jalons, factures et renouvellements documentaires ou contractuels — chaque événement ouvre son dossier.", unavailable: "Impossible de charger les échéances. Réessayez." };
   const contextState = providerContextReadState(space, query.organizationId);
   if (contextState) {
     return (

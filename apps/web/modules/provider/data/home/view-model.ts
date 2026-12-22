@@ -217,7 +217,7 @@ export function buildProviderDomainActionItems(input: {
         id: `consultation:${invitation.id}`,
         kind: "NOTIFICATION",
         title: invitation.description,
-        detail: input.locale === "ar" ? "استشارة بانتظار الرد" : "Consultation à examiner",
+        detail: input.locale === "ar" ? "استشارة بانتظار الرد" : "Demande à examiner",
         organizationName: input.organizationName,
         organizationId: input.organizationId,
         priority: "HIGH",

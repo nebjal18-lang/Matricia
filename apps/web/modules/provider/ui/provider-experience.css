@@ -7,8 +7,11 @@
 }
 
 .provider-workspace .client-space-table {
-  min-width: max-content;
+  min-width: 0;
 }
+.provider-workspace .client-space-table td,
+.provider-workspace .client-space-table th[scope="row"] { overflow-wrap: break-word; }
+.provider-workspace .client-space-table .client-ghost-link { white-space: nowrap; }
 
 @media (min-width: 1400px) {
   .provider-home-grid {
@@ -471,10 +474,12 @@
   display: grid;
   gap: 0.75rem;
   margin-top: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
 }
 
 .provider-domain-empty a {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -776,55 +781,6 @@
     grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 0.9fr);
     align-items: start;
   }
-}
-
-.provider-access-checks svg {
-  color: var(--mat-mint-ink);
-}
-
-.provider-milestone-rail {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 900px) {
-  .provider-milestone-rail {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.provider-milestone-rail li {
-  display: grid;
-  gap: 0.35rem;
-  border: 1px solid var(--client-line);
-  border-radius: 14px;
-  padding: 0.75rem;
-  background: #fff;
-}
-
-.provider-milestone-rail li[data-state="done"] {
-  border-color: var(--mat-mint-soft);
-  background: var(--mat-mint-soft);
-}
-
-.provider-milestone-rail li[data-state="current"] {
-  border-color: var(--mat-navy-tint);
-  background: var(--mat-navy-tint);
-}
-
-.provider-milestone-rail li span {
-  display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--client-soft);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .provider-secure-banner {
@@ -1179,7 +1135,7 @@
 
 /* Second navigation level: one row of tabs under the page header. */
 .provider-section-tabs {
-  margin: 0 1rem 1rem;
+  margin: 0 1.25rem 0.75rem;
   overflow-x: visible;
   border-bottom: 1px solid var(--client-line);
 }
@@ -1607,7 +1563,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin: 0 1rem 1rem;
+  margin: 0 1.25rem 0.75rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--client-line);
   border-radius: 14px;
@@ -1723,4 +1679,88 @@
   .provider-stack-table th[scope="row"], .provider-stack-table td { padding: 0.2rem 0; border: 0; text-align: start; }
   .provider-stack-table td[data-label] { display: flex; justify-content: space-between; gap: 0.75rem; }
   .provider-stack-table td[data-label]::before { content: attr(data-label); color: var(--client-muted); font-size: 0.85rem; }
+}
+
+/* Single action colour: the brand blue. Coral and red stay reserved for risk. */
+.provider-workspace {
+  --client-cta: var(--mat-blue);
+  --client-soft: var(--mat-blue-soft);
+  --primary: var(--mat-blue);
+  --ring: var(--mat-blue);
+  --color-primary: var(--mat-blue);
+  --color-ring: var(--mat-blue);
+}
+.provider-workspace .client-cta,
+.provider-workspace button.client-cta { background: var(--mat-blue); box-shadow: 0 6px 16px rgb(29 78 216 / 18%); }
+.provider-workspace .client-cta:hover { background: var(--mat-blue-strong); }
+.provider-workspace button.client-cta:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+/* Title band: same left and right edges as the cards below it. */
+.provider-workspace .provider-mast { margin: 0.75rem 1.25rem; }
+.provider-workspace .client-side { background: #fff; }
+
+/* Optional commercial pages, under the six main entries. */
+.provider-growth-nav { display: grid; gap: 0.15rem; margin-top: 0.85rem; padding-top: 0.35rem; border-top: 1px solid var(--client-line); }
+.provider-growth-nav .client-side-nav-label { letter-spacing: 0; text-transform: none; font-size: 0.75rem; }
+
+.provider-list-board { display: grid; min-width: 0; }
+.provider-help > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
+.provider-pane-hint { margin: auto; max-width: 26rem; text-align: center; color: var(--client-muted); }
+.provider-contract-facts .client-text-link { display: inline-flex; margin: 0; }
+.provider-preferences { display: grid; gap: 1rem; }
+.provider-preferences select { min-height: 2.75rem; width: 100%; max-width: 16rem; border: 1px solid var(--client-line); border-radius: 0.6rem; background: #fff; padding: 0 0.6rem; font-size: 1rem; }
+.provider-preferences-save { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.provider-preferences-save p { margin: 0; }
+
+/* Phone: content must be reachable on the first screen. */
+@media (max-width: 719px) {
+  .provider-workspace .client-topbar { gap: 0.4rem; padding: 0.6rem 0.75rem 0; }
+  .provider-workspace .client-topbar .provider-shell-search { display: none; }
+  .provider-workspace .provider-mast { margin: 0.5rem 0.75rem; padding: 0.6rem 0.8rem; gap: 0.5rem; }
+  .provider-workspace .provider-mast h1 { font-size: 1.35rem; line-height: 1.2; }
+  .provider-workspace .provider-mast-objective { margin-top: 0.15rem; font-size: 0.85rem; }
+  .provider-workspace .provider-mast-actions { justify-items: start; }
+  .provider-objective-status, .provider-restriction { margin: 0 0.75rem 0.5rem; padding: 0.55rem 0.75rem; gap: 0.5rem; font-size: 0.88rem; }
+  .provider-section-tabs { margin: 0 0.75rem 0.5rem; overflow-x: auto; }
+  .provider-section-tabs ul { flex-wrap: nowrap; }
+}
+
+.provider-workspace .client-tabs a,
+.provider-workspace .client-lang-switch a { display: inline-flex; align-items: center; justify-content: center; }
+.provider-help > summary { gap: 0.5rem; list-style: none; }
+.provider-help > summary::-webkit-details-marker { display: none; }
+.provider-help > summary::before { content: "+"; font-weight: 700; color: var(--mat-blue); }
+.provider-help[open] > summary::before { content: "−"; }
+.provider-mission-delivery .provider-workbench-hero h2 { font-size: 1.35rem; font-weight: 700; }
+
+/* Mission detail: facts, one next action, then the work itself. */
+.provider-workspace .provider-mission-overview { grid-template-columns: minmax(0, 1fr); }
+.provider-mission-overview > header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.provider-mission-overview h2 { margin: 0.15rem 0 0; font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+.provider-mission-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: 0.75rem; background: var(--client-soft); }
+.provider-mission-next p { margin: 0; }
+.provider-mission-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.provider-mission-links .client-text-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0; }
+
+/* Cards placed outside a page body keep the same side margins as the others. */
+.provider-page-standard > .client-card,
+.provider-page-inset { margin-inline: 1.25rem; }
+.provider-page-inset { margin-bottom: 1.8rem; }
+@media (max-width: 719px) {
+  .provider-page-standard > .client-card,
+  .provider-page-inset { margin-inline: 0.9rem; }
+}
+
+/* Detail pages: readable titles, aligned breadcrumb and card heads. */
+.provider-breadcrumb .client-text-link { display: inline-flex; margin: 0; }
+.provider-workspace .client-card > .provider-card-head { justify-content: flex-start; flex-wrap: nowrap; }
+.provider-workspace .provider-workbench-hero h2 { font-size: 1.35rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.provider-workspace .provider-workbench-hero h2 + p { margin: 0.25rem 0 0; color: var(--client-muted); font-size: 0.92rem; }
+.provider-workspace .client-card.provider-blocker { border-radius: 18px; }
+.provider-workspace .client-card > p + .client-cta,
+.provider-workspace .client-card > p + .provider-workbench-actions { margin-top: 0.75rem; }
+
+/* Preferences on a phone: the channel name stays on one line. */
+@media (max-width: 719px) {
+  .provider-preferences td[data-label]::before { white-space: nowrap; }
 }

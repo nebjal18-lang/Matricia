@@ -1,3 +1,8 @@
+import { formatExactMinor } from "@/modules/provider/data/missions/model";
+import { invitationsAwaitingQuote, missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
+import { loadProviderContracts } from "@/modules/provider/data/missions/contracts";
+import { buildContractCard } from "@/modules/provider/data/missions/contract-card";
+import { loadRequestTitles } from "@/modules/provider/data/messages/request-titles";
 import { providerContextReadState, type ProviderReadState as ProviderContextState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { buildProviderNav } from "@/modules/provider/ui/provider-nav";
@@ -194,8 +199,8 @@ export async function ProviderQuoteWorkbenchPage({
     );
   }
   if(!invitation && quoteId==="nouveau"){
-    const accepted=result.dashboard.invitations.filter(item=>item.status==="ACCEPTED");
-    return <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.quoteCreateTitle}><main className="client-page"><section className="client-card"><h2>{locale==="ar"?"اختاروا الاستشارة المرتبطة بالعرض":"Choisissez la consultation à chiffrer"}</h2><p>{locale==="ar"?"يرتبط كل عرض باستشارة مقبولة. افتحوا جميع الاستشارات للبحث والوصول إلى بقية الصفحات.":"Chaque devis reste lié à une consultation acceptée. Ouvrez toutes les consultations pour rechercher et parcourir les autres pages."}</p>{accepted.length?<form method="get" action={`/${locale}/sous-traitant/devis/nouveau`} className="grid gap-3"><input type="hidden" name="organizationId" value={space.selectedOrganizationId??""}/><label htmlFor="quote-invitation">{locale==="ar"?"الاستشارة":"Consultation"}</label><select className="min-h-11 rounded border px-3" id="quote-invitation" name="invitationId" required><option value="">{locale==="ar"?"اختاروا استشارة":"Choisir une consultation"}</option>{accepted.map(item=><option key={item.id} value={item.id}>{item.description || (locale==="ar"?"استشارة مقبولة":"Consultation acceptée")}</option>)}</select><button className="client-cta" type="submit">{locale==="ar"?"فتح ملف العرض":"Ouvrir le devis"}</button></form>:<p role="status">{locale==="ar"?"لا توجد استشارة مقبولة في هذه الصفحة.":"Aucune consultation acceptée sur cette page."}</p>}<a className="client-text-link" href={`/${locale}/sous-traitant/consultations${space.selectedQuery}`}>{locale==="ar"?"جميع الاستشارات":"Toutes les consultations"}</a></section></main></ProviderAppShell>;
+    const accepted=invitationsAwaitingQuote(result.dashboard.invitations);
+    return <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.quoteCreateTitle}><main className="client-page"><section className="client-card"><h2>{accepted.length?(locale==="ar"?"اختاروا الطلب المرتبط بالعرض":"Choisissez la demande à chiffrer"):(locale==="ar"?"لا عرض للإعداد":"Aucun devis à préparer")}</h2>{accepted.length?<p>{locale==="ar"?"يرتبط كل عرض بطلب قبلتموه.":"Chaque devis est lié à une demande que vous avez acceptée."}</p>:null}{accepted.length?<form method="get" action={`/${locale}/sous-traitant/devis/nouveau`} className="grid gap-3"><input type="hidden" name="organizationId" value={space.selectedOrganizationId??""}/><label htmlFor="quote-invitation">{locale==="ar"?"الطلب":"Demande"}</label><select className="min-h-11 rounded border px-3" id="quote-invitation" name="invitationId" required><option value="">{locale==="ar"?"اختاروا طلبا":"Choisir une demande"}</option>{accepted.map(item=><option key={item.id} value={item.id}>{item.description || (locale==="ar"?"طلب مقبول":"Demande acceptée")}</option>)}</select><button className="client-cta" type="submit">{locale==="ar"?"فتح ملف العرض":"Ouvrir le devis"}</button></form>:<p role="status">{locale==="ar"?"لا طلب مقبول ينتظر عرضا. اقبلوا طلبا أولا، ثم أعدوا عرضكم.":"Aucune demande acceptée n’attend de devis. Acceptez d’abord une demande, puis préparez votre devis."}</p>}<a className="client-text-link" href={`/${locale}/sous-traitant/consultations${space.selectedQuery}`}>{locale==="ar"?"عرض الطلبات":"Voir les demandes"}</a></section></main></ProviderAppShell>;
   }
   if(invitation && invitation.status!=="ACCEPTED"){
     redirect(`/${locale}/sous-traitant/consultations/${invitation.id}${space.selectedQuery}`);
@@ -259,7 +264,7 @@ export async function ProviderQuotePreviewPage({
         invitation={invitation}
         prefill={invitation ? prefills[invitation.id] : undefined}
         organizationName={result.status === "success" ? result.dashboard.organizationName : space.organizationName ?? ""}
-        submitPanel={result.status === "success" && invitation && result.dashboard.canManage
+        submitPanel={result.status === "success" && invitation && result.dashboard.canManage && prefills[invitation.id]?.lines.length
           ? <QuoteSubmitForm item={invitation} locale={locale as Locale} m={m} identity={identities[invitation.id]!} identityReview={result.status==="success"?result.dashboard.identityReview:undefined} organizationId={space.selectedOrganizationId??undefined} />
           : null}
       />
@@ -291,13 +296,19 @@ export async function ProviderMissionDeliveryPage({
     );
   }
   const messages = getProviderMissionMessages(locale as Locale);
+  // Client and amount come from the signed contract; without it the page stays usable.
+  const contracts = mission.contractId ? await loadProviderContracts(result.dashboard.organizationId, mission.contractId) : null;
+  const contract = contracts?.status === "success" ? contracts.value.contracts.find((item) => item.id === mission.contractId) ?? null : null;
+  const card = contract ? buildContractCard(contract, []) : null;
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={w.missionDeliveryTitle} lead={w.missionDeliveryLead}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={missionDisplayTitle(mission, locale as Locale)} lead={w.missionDeliveryLead}>
       <MissionDeliveryWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}
         missionId={missionId}
         mission={mission}
+        client={card?.client ?? null}
+        amount={mission.contract ? formatExactMinor(mission.contract.priceMinor, mission.contract.currency, locale as Locale) : null}
         missionsPanel={result.status === "success" && mission ? <ProviderLiveMissionsPanel dashboard={{ ...result.dashboard, missions: [mission] }} locale={locale as Locale} messages={messages} /> : null}
       />
     </ProviderAppShell>
@@ -371,13 +382,16 @@ export async function ProviderMessagesPage({
   const loaded = await loadProviderInbox(repository, { organizationId:space.selectedOrganizationId, threadId:requestedThread, search, page, cursor:cursor.cursor });
   const { inbox, options, history } = loaded;
   redirectIfUnauth(locale, [inbox, options, history].some(result => result?.status === "error" && result.reason === "UNAUTHENTICATED") ? "UNAUTHENTICATED" : undefined, query.organizationId);
+  const rawOptions = options.status === "success" ? options.value.options : [];
+  const titles = await loadRequestTitles(rawOptions.map((option) => option.rfqId));
+  const threadOptions = rawOptions.map((option) => ({ ...option, ...(titles[option.rfqId] ? { title: titles[option.rfqId]! } : {}) }));
   const threads = inbox.status === "success" ? inbox.value.inbox : [];
   const matched = query.rfq && recordId.test(query.rfq) ? threads.find((thread) => thread.object_id === query.rfq) : undefined;
   const retained = new URLSearchParams({ ...(space.selectedOrganizationId ? {organizationId:space.selectedOrganizationId} : {}), ...(search ? {q:search} : {}), ...(page > 1 ? {page:String(page)} : {}) });
   const selectedQuery = retained.size ? `?${retained}` : "";
   if (!requestedThread && matched) redirect(`/${locale}/sous-traitant/messages/${matched.id}${selectedQuery}`);
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="messages" title={m.title} lead={locale === "ar" ? "محادثاتكم مع العملاء حول الاستشارات والعقود." : "Vos échanges avec les clients sur les consultations et les contrats."}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="messages" title={m.title} lead={locale === "ar" ? "محادثاتكم مع العملاء حول الطلبات والعقود." : "Vos échanges avec les clients sur les demandes et les contrats."}>
       <ProviderInboxBoard
         locale={locale as Locale}
         query={selectedQuery}
@@ -391,7 +405,7 @@ export async function ProviderMessagesPage({
         conversation={history?.status === "success" ? history.value : null}
         conversationError={history?.status === "error" ? history.reason : undefined}
         history={history?.status === "success" ? history.value : undefined}
-        options={options.status === "success" ? options.value.options : []}
+        options={threadOptions}
         optionsError={options.status === "error"}
         preferredRfqId={query.rfq && recordId.test(query.rfq) ? query.rfq : undefined}
       />

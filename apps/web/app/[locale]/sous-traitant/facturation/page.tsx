@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { loadProviderClientReceivables } from "@/modules/provider/data/billing/client-receivables";
 import { ProviderBillingOverview } from "@/modules/provider/screens/facturation/billing-overview";
@@ -20,6 +21,10 @@ import { loadProviderPayments } from "@/modules/shared/lib/finance/direct-paymen
 import { DecidePaymentsPanel } from "@/modules/shared/ui/direct-payment-forms";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Facturation", ar: "الفوترة" });
+}
 
 export default async function ProviderBillingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; page?: string; mission?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

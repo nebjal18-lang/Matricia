@@ -70,4 +70,17 @@ describe("planning calendar", () => {
   });
 });
 
+it("retire la demande du planning une fois le devis envoyé", () => {
+  const invite = { id: id(2), status: "ACCEPTED" as const, rowVersion: 1, rfqId: id(3), deadline: "2025-05-14T11:00:00.000Z", requestId: id(4), description: "Lot CVC", regionCode: "CASABLANCA", currency: "MAD", taxCategoryCode: null };
+  const quote = { id: id(5), validUntil: "2025-05-15T14:00:00Z", currentVersionId: id(6), versionNumber: 1, currency: "MAD", subtotalMinor: "100", taxMinor: "20", totalMinor: "120" };
+  const kinds = (status: string | null) => collectPlanningEvents({
+    locale: "fr", organizationQuery: "", missions: { status: "error" }, qualification: { status: "error" },
+    quotes: { status: "success", dashboard: { organizations: [], organizationId: id(1), organizationName: "Atlas", canManage: true, taxRules: [], invitations: [{ ...invite, quote: status ? { ...quote, status } : null }] } },
+  }).map((event) => event.kind);
+  expect(kinds(null)).toEqual(["consultation"]);
+  expect(kinds("REVISION_REQUESTED")).toEqual(["consultation"]);
+  expect(kinds("SUBMITTED")).toEqual(["quote"]);
+  expect(kinds("SELECTED")).toEqual([]);
+});
+
 it("keeps retired, held and completed mission obligations out of the operational calendar",()=>{const milestone={id:id(11),key:"OLD",title:"Ancienne obligation",status:"PENDING",dueAt:"2026-11-03T12:00:00Z",rowVersion:1},mission={id:id(10),contractId:id(20),status:"ACTIVE",startedAt:null,completedAt:null,contract:null,checklistItems:[],deliverables:[],milestones:[{...milestone,retired:true},{...milestone,id:id(12),status:"ACCEPTED"},{...milestone,id:id(13),title:"Nouvelle obligation"}]};const events=collectPlanningEvents({locale:"fr",organizationQuery:`?organizationId=${id(1)}`,quotes:{status:"error"},qualification:{status:"error"},missions:{status:"success",dashboard:{organizationId:id(1),organizationName:"Test",missions:[mission,{...mission,id:id(30),scopeReconciliationRequired:true,milestones:[{...milestone,id:id(31)}]},{...mission,id:id(40),status:"COMPLETED",milestones:[{...milestone,id:id(41)}]}]}}});expect(events.map(event=>event.id)).toEqual([`ms:${id(13)}`]);expect(events[0]?.href).toBe(`/fr/sous-traitant/missions/${id(10)}?organizationId=${id(1)}`)});

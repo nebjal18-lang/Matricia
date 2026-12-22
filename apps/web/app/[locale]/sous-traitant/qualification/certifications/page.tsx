@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import {ProviderReadState}from"@/modules/provider/ui/provider-read-state";
 import{providerContextReadState}from"@/modules/provider/data/spaces/organization-context";
@@ -71,6 +72,10 @@ function Table({
       )}
     </article>
   );
+}
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Certifications", ar: "الشهادات" });
 }
 
 export default async function ProviderCertificationsPage({

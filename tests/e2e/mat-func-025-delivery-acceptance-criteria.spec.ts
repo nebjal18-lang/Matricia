@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openMatFuncSession } from "./helpers/mat-func-session";
+import { openMatFuncSession, openProviderMission } from "./helpers/mat-func-session";
 
 const copy = {
   fr: {
@@ -43,10 +43,7 @@ test("FR records a contradictory per-criterion delivery decision", async ({ brow
   const provider = await openMatFuncSession(browser, providerState!, "fr", false);
   try {
     await provider.page.goto("/fr/sous-traitant/missions");
-    const operations = provider.page.locator("#missions-operation");
-    if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await operations.locator("summary").click();
-    }
+    await openProviderMission(provider.page, "fr");
     const deliveryForm = provider.page.getByRole("button", { name: "Soumettre le livrable" }).first().locator("xpath=ancestor::form");
     if (await deliveryForm.isVisible()) {
       await deliveryForm.getByLabel("Description du livrable").fill("Livrable MAT-FUNC-025 pour décision critère par critère");

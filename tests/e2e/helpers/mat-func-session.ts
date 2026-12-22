@@ -1,4 +1,4 @@
-import { type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
 export type MatFuncLocale = "fr" | "ar";
 
@@ -26,4 +26,14 @@ export async function assertNoHorizontalOverflow(page: Page) {
   if (dimensions.content > dimensions.viewport) {
     throw new Error(`Horizontal overflow: content=${dimensions.content} viewport=${dimensions.viewport}`);
   }
+}
+
+/** Mission work lives on the mission page: open one from the provider list, preferring one with a deliverable to hand over. */
+export async function openProviderMission(page: Page, locale: MatFuncLocale) {
+  const links = page.locator('#missions a[href*="/sous-traitant/missions/"]');
+  await expect(links.first()).toBeVisible();
+  const deliver = links.filter({ hasText: locale === "ar" ? "تسليم منجز" : "Remettre un livrable" });
+  await ((await deliver.count()) ? deliver : links).first().click();
+  await page.waitForURL(/\/sous-traitant\/missions\/[0-9a-f-]{36}/u);
+  await expect(page.locator("#livraison")).toBeVisible();
 }

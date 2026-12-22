@@ -28,11 +28,28 @@ describe("computeProviderQualificationProgress", () => {
     expect(result.nextStep).toBeNull();
   });
 
-  it("treats the questionnaire as done when none is published", () => {
+  it("treats the questionnaire as done when none is published for a declared service", () => {
     const result = computeProviderQualificationProgress({ ...base, serviceCount: 1, questionnaire: { published: 0, submitted: 0 } });
     expect(result.steps.find((step) => step.id === "questionnaire")?.done).toBe(true);
-    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(true);
+    expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 0, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
+    expect(computeProviderQualificationProgress({ ...base, questionnaire: null }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
     expect(computeProviderQualificationProgress({ ...base, questionnaire: { published: 1, submitted: 0 } }).steps.find((step) => step.id === "questionnaire")?.done).toBe(false);
+  });
+
+  it("keeps the company step open until the legal identity is sent", () => {
+    const company = (identity: ProviderQualificationProgressInput["identity"]) => computeProviderQualificationProgress({ ...base, profileExists: true, identity }).steps[0]?.done;
+    expect(company("missing")).toBe(false);
+    expect(company("saved")).toBe(false);
+    expect(company("submitted")).toBe(true);
+    expect(company("verified")).toBe(true);
+    expect(company(null)).toBe(true);
+  });
+
+  it("asks for the documents before sending a saved identity", () => {
+    const saved = { ...base, profileExists: true, identity: "saved" as const };
+    expect(computeProviderQualificationProgress(saved).nextStep).toBe("documents");
+    expect(computeProviderQualificationProgress({ ...saved, documentCount: 3 }).nextStep).toBe("company");
+    expect(computeProviderQualificationProgress({ ...saved, identity: "missing" }).nextStep).toBe("company");
   });
 
   it("counts the unsigned partner contract as a remaining step", () => {

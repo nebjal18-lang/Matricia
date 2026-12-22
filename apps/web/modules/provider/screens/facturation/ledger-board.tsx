@@ -1,4 +1,4 @@
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { formatDateCasablanca, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import{PagedBillingTable}from"./paged-history";
 import{workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
 import Link from "next/link";
@@ -105,7 +105,7 @@ function PayablesTable({ locale, dashboard, m }: { locale: Locale; dashboard: Bi
       <tbody>
         {dashboard.payables.map((row) => (
           <tr key={row.id}>
-            <td dir="ltr">{row.occurredOn}</td>
+            <td>{formatDateCasablanca(row.occurredOn, locale)}</td>
             <td>{eventLabel(row.eventType, m)}</td>
             <td dir="ltr">{formatMinor(row.totalDueMinor, row.currency, locale)}</td>
           </tr>
@@ -124,7 +124,7 @@ function InvoicesTable({ locale, query, dashboard, m }: { locale: Locale; query:
         {dashboard.invoices.map((row) => (
           <tr key={row.id}>
             <td><Link href={`/${locale}/sous-traitant/facturation/${row.id}${query}`} className="client-text-link" dir="ltr">{row.number}</Link></td>
-            <td dir="ltr">{row.dueOn}</td>
+            <td>{formatDateCasablanca(row.dueOn, locale)}</td>
             <td dir="ltr">{formatMinor(row.totalMinor, row.currency, locale)}</td>
             <td dir="ltr">{formatMinor(row.outstandingMinor, row.currency, locale)}</td>
             <td>{workflowStatusLabel(row.paymentStatus,locale)}</td>
@@ -146,7 +146,7 @@ function ScheduleTables({ locale, query, dashboard, m, planKey }: { locale: Loca
             {open.map((row) => (
               <tr key={row.id}>
                 <td><Link href={`/${locale}/sous-traitant/facturation/${row.id}${query}`} className="client-text-link" dir="ltr">{row.number}</Link></td>
-                <td dir="ltr">{row.dueOn}</td>
+                <td>{formatDateCasablanca(row.dueOn, locale)}</td>
                 <td dir="ltr">{formatMinor(row.outstandingMinor, row.currency, locale)}</td>
                 <td>{workflowStatusLabel(row.paymentStatus,locale)}</td>
               </tr>
@@ -163,7 +163,7 @@ function ScheduleTables({ locale, query, dashboard, m, planKey }: { locale: Loca
               <tr key={plan.id}>
                 <td dir="ltr">{plan.invoiceNumber}</td>
                 <td>{workflowStatusLabel(plan.status,locale)}</td>
-                <td>{plan.installments.map((item) => `${item.dueOn} · ${(plan.currency?formatMinor(item.amountMinor,plan.currency,locale):(locale==="ar"?"المبلغ غير متاح: عملة الفاتورة غير محملة":"Montant indisponible : devise de la facture non chargée"))}`).join(" · ")}</td>
+                <td>{plan.installments.map((item) => `${formatDateCasablanca(item.dueOn, locale)} · ${(plan.currency?formatMinor(item.amountMinor,plan.currency,locale):(locale==="ar"?"المبلغ غير متاح: عملة الفاتورة غير محملة":"Montant indisponible : devise de la facture non chargée"))}`).join(" · ")}</td>
               </tr>
             ))}
           </tbody>
@@ -182,7 +182,7 @@ function ScheduleTables({ locale, query, dashboard, m, planKey }: { locale: Loca
             {dashboard.payments.map((row) => (
               <tr key={row.id}>
                 <td dir="ltr">{row.reference}</td>
-                <td dir="ltr">{row.paidOn}</td>
+                <td>{formatDateCasablanca(row.paidOn, locale)}</td>
                 <td dir="ltr">{formatMinor(row.amountMinor, row.currency, locale)}</td>
               </tr>
             ))}

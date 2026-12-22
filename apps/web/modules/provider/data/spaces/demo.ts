@@ -10,7 +10,7 @@ export function demoProviderSpaces(locale: Locale, query: string) {
   const q = query;
   return {
     treat: [
-      { id: "t1", title: fr ? "Répondre à une consultation" : "الرد على استشارة", badge: fr ? "Nouvelle" : "جديدة", detail: fr ? "Consultation compatible avec votre qualification" : "استشارة متوافقة مع تأهيلكم", href: `/${locale}/sous-traitant/consultations/cr1${q}`, tone: "sky" as const },
+      { id: "t1", title: fr ? "Répondre à une demande" : "الرد على استشارة", badge: fr ? "Nouvelle" : "جديدة", detail: fr ? "Demande compatible avec votre qualification" : "استشارة متوافقة مع تأهيلكم", href: `/${locale}/sous-traitant/consultations/cr1${q}`, tone: "sky" as const },
       { id: "t2", title: fr ? "Finaliser un devis" : "إنهاء عرض سعر", badge: fr ? "À finaliser" : "للإنهاء", detail: fr ? "Reprendre le brouillon avant soumission" : "استئناف المسودة قبل الإرسال", href: `/${locale}/sous-traitant/devis/d1${q}`, tone: "peach" as const },
       { id: "t3", title: fr ? "Ajouter une pièce demandée" : "إضافة وثيقة مطلوبة", badge: fr ? "Pièce demandée" : "وثيقة مطلوبة", detail: fr ? "Compléter le dossier de qualification" : "استكمال ملف التأهيل", href: `/${locale}/sous-traitant/documents${q}`, tone: "mint" as const },
       { id: "t4", title: fr ? "Préparer un livrable" : "تحضير تسليم", badge: fr ? "À préparer" : "للتحضير", detail: fr ? "Mission en cours — dépôt attendu" : "مهمة جارية — إيداع متوقع", href: `/${locale}/sous-traitant/missions/m1${q}`, tone: "violet" as const },
@@ -113,7 +113,7 @@ export function demoProviderSpaces(locale: Locale, query: string) {
       { id: "i2", title: fr ? "Facture — jalon 1" : "فاتورة — مرحلة 1", mission: fr ? "Étude et recommandations" : "دراسة وتوصيات", status: fr ? "À transmettre" : "للإرسال", next: fr ? "Transmettre le document" : "إرسال المستند", action: fr ? "Transmettre" : "إرسال", tone: "peach" as const },
       { id: "i3", title: fr ? "Facture — solde" : "فاتورة — الرصيد", mission: fr ? "Mise en place d’un dispositif" : "إرساء منظومة", status: fr ? "En cours de traitement" : "قيد المعالجة", next: fr ? "Aucune action requise" : "لا إجراء مطلوب", action: fr ? "Voir" : "عرض", tone: "sky" as const },
       { id: "i4", title: fr ? "Avoir — ajustement" : "إشعار دائن — تعديل", mission: fr ? "Formation et transfert" : "تكوين ونقل", status: fr ? "Disponible" : "متاح", next: fr ? "Consulter ou télécharger" : "عرض أو تنزيل", action: fr ? "Ouvrir" : "فتح", tone: "mint" as const },
-      { id: "i5", title: fr ? "Facture — plateforme" : "فاتورة — المنصة", mission: fr ? "Abonnement prestataire" : "اشتراك مقدم الخدمة", status: fr ? "Brouillon" : "مسودة", next: fr ? "Compléter les informations" : "استكمال المعلومات", action: fr ? "Continuer" : "متابعة", tone: "violet" as const },
+      { id: "i5", title: fr ? "Facture — plateforme" : "فاتورة — المنصة", mission: fr ? "Abonnement sous-traitant" : "اشتراك مقدم الخدمة", status: fr ? "Brouillon" : "مسودة", next: fr ? "Compléter les informations" : "استكمال المعلومات", action: fr ? "Continuer" : "متابعة", tone: "violet" as const },
     ],
     reconcil: [
       { id: "r1", title: fr ? "Facture — jalon 1" : "فاتورة — مرحلة 1", mission: fr ? "Étude et recommandations" : "دراسة وتوصيات", rec: fr ? "En cours" : "جارٍ", pay: fr ? "En cours" : "جارٍ", next: fr ? "Aucune action requise" : "لا إجراء مطلوب" },

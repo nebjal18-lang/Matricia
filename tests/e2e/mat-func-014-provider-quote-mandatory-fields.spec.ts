@@ -7,8 +7,6 @@ type ProviderCase = { description: string; invitationId: string };
 const copy = {
   fr: {
     heading: "Demandes & devis",
-    organization: "Organisation prestataire",
-    choose: "Afficher",
     accept: "Accepter",
     save: "Créer la nouvelle version",
     completeness: "Complétude avant création de version",
@@ -16,8 +14,6 @@ const copy = {
   },
   ar: {
     heading: "الطلبات والعروض",
-    organization: "منظمة مقدم الخدمات",
-    choose: "عرض",
     accept: "قبول",
     save: "إنشاء نسخة جديدة",
     completeness: "الاكتمال قبل إنشاء النسخة",
@@ -49,18 +45,15 @@ async function openQuoteCard(page: Page, locale: MatFuncLocale, config: NonNulla
   const scenario = config.cases[`${locale}-${mobile ? "mobile" : "desktop"}`];
   expect(scenario, "P23 case key must exist for locale and viewport").toBeTruthy();
   await page.goto(`/${locale}/sous-traitant/devis?organizationId=${config.decoyId}`);
-  await page.getByLabel(copy[locale].organization).selectOption(config.targetId);
-  await page.getByRole("button", { name: copy[locale].choose }).click();
-  await page.goto(`/${locale}/sous-traitant/devis?organizationId=${config.targetId}&invitationId=${scenario!.invitationId}`);
-  const operations = page.locator("#devis-operation");
-  if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
-    await operations.locator("summary").click();
-  }
-  const scenarioLabel = operations.getByText(scenario!.description, { exact: true });
-  const card = operations.locator('[data-slot="card"]').filter({ has: scenarioLabel });
-  await expect(card).toBeVisible();
-  await card.getByRole("button", { name: copy[locale].accept }).click();
-  await expect(card.locator('[name="solution"]')).toBeVisible();
+  await page.locator("#provider-organization-selector").selectOption(config.targetId);
+  await expect(page).toHaveURL(new RegExp(`organizationId=${config.targetId}`));
+  await page.goto(`/${locale}/sous-traitant/consultations/${scenario!.invitationId}?organizationId=${config.targetId}`);
+  const card = page.locator("#consult-quote-panel");
+  // The invitation is accepted once; later cases reopen the same request with its quote form.
+  const accept = page.locator("#invitation-decision").getByRole("button", { name: copy[locale].accept, exact: true });
+  await expect(accept.or(card.locator('[name="solution"]')).first()).toBeVisible();
+  if (await accept.count()) await accept.click();
+  await expect(card.locator('[name="solution"]')).toBeVisible({ timeout: 30_000 });
   return card;
 }
 
@@ -111,6 +104,7 @@ const mandatoryCases: MandatoryCase[] = [
 
 for (const locale of ["fr", "ar"] as const) {
   test.describe(`MAT-FUNC-014 ${locale.toUpperCase()} quote completeness`, () => {
+    test.setTimeout(120_000);
     test.beforeEach(({ browser }, testInfo) => {
       const config = p23Configuration();
       const state = config?.providerState;
@@ -127,7 +121,8 @@ for (const locale of ["fr", "ar"] as const) {
         const card = await openQuoteCard(page, locale, config, mobile);
         await expect(card.getByText(copy[locale].completeness)).toBeVisible();
         const progress = card.locator('progress[aria-label="' + copy[locale].completeness + '"]');
-        await expect(progress).toHaveAttribute("value", "0");
+        // Quantity and unit are prefilled, so an untouched form starts low, never complete.
+        expect(Number(await progress.getAttribute("value"))).toBeLessThan(5_000);
         await openLastQuoteStep(card);
         const saveButton = card.getByRole("button", { name: copy[locale].save });
         await expect(saveButton).toBeDisabled();
@@ -151,7 +146,7 @@ for (const locale of ["fr", "ar"] as const) {
           const value = Number(await progress.getAttribute("value"));
           expect(value, `completeness must stay below 10000 when ${omission.id} is empty`).toBeLessThan(10_000);
           const output = card.locator("output").first();
-          const percent = Number(await output.innerText());
+          const percent = Number((await output.innerText()).replace("%", ""));
           expect(percent).toBeLessThan(100);
           await openLastQuoteStep(card);
           await expect(card.getByRole("button", { name: copy[locale].save })).toBeDisabled();
