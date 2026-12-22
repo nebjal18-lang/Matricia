@@ -16,6 +16,7 @@ import { localFixturePdf } from "./helpers/local-fixture-pdf.mjs";
 import { activateClient, commerceFixture, ensureServiceTaxRule, liftProviderOnboardingRestrictions, prepareProviderQualification, requestToContract } from "./helpers/franchise-commerce-chain.mjs";
 // @ts-expect-error untyped local E2E helper module
 import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMission, completeLinkedLocalMockSignature, createLinkedLocalContractPolicies, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
+import { bannerMs, filmMode, installFilm, setBanner } from "./helpers/film";
 
 const requireFromWeb = createRequire(resolve(process.cwd(), "apps/web/package.json"));
 // The Supabase SDKs live in the web workspace; tests/e2e has no own type root for them.
@@ -363,7 +364,14 @@ const stepPauseMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_STEP_PAUS
 const slowMoMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_SLOW_MO_MS ?? "0", 10) || 0);
 if (slowMoMs > 0) test.use({ launchOptions: { slowMo: slowMoMs } });
 async function step<T>(title: string, body: () => Promise<T>): Promise<T> {
+  if (filmMode) {
+    // The banner is shown first and read, then the step runs and the display follows each field filled.
+    setBanner(title, "annonce");
+    await new Promise((resolve) => setTimeout(resolve, bannerMs));
+    setBanner(title, "en cours");
+  }
   const result = await test.step(title, body);
+  if (filmMode) setBanner(title, "terminée", true);
   if (stepPauseMs > 0) {
     console.log(`FULL_CYCLE_PAUSE ${stepPauseMs} ms — étape terminée : ${title}`);
     await new Promise((resolve) => setTimeout(resolve, stepPauseMs));
@@ -397,7 +405,8 @@ test.afterAll(async () => {
 });
 
 test("franchise IT: candidature, activation, network invitations and money terms", async ({ browser }) => {
-  test.setTimeout(600_000 + stepPauseMs * 20 + (slowMoMs > 0 ? 1_800_000 : 0));
+  installFilm(browser);
+  test.setTimeout(600_000 + stepPauseMs * 20 + (slowMoMs > 0 ? 1_800_000 : 0) + (filmMode ? 3_600_000 : 0));
   const started = new Date();
   // Real mode: the candidate also receives the application acknowledgement and mandate e-mails.
   const candidateEmail = realEmail ? invitee("candidate") : email("candidate");

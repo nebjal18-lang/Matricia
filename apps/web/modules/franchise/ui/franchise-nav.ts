@@ -9,6 +9,7 @@ export type FranchiseNavKey =
   | "library"
   | "services"
   | "questionnaires"
+  | "needs"
   | "rules"
   | "validations"
   | "perimeter"
@@ -50,6 +51,7 @@ export const FRANCHISE_ROUTE_BY_PAGE: Record<FranchiseNavKey, string> = {
   library: "bibliotheque",
   services: "services",
   questionnaires: "questionnaires",
+  needs: "besoin",
   rules: "regles",
   validations: "validations",
   perimeter: "perimetre",
@@ -68,7 +70,7 @@ export const FRANCHISE_ROUTE_BY_PAGE: Record<FranchiseNavKey, string> = {
 /** Pages grouped under each menu section; the first page is the section entry point. */
 export const FRANCHISE_SECTION_PAGES: Record<FranchiseSectionKey, readonly FranchiseNavKey[]> = {
   home: ["home"],
-  library: ["library", "services", "questionnaires", "rules"],
+  library: ["library", "services", "questionnaires", "needs", "rules"],
   submissions: ["validations"],
   network: ["network"],
   requests: ["requests", "followups"],
@@ -116,6 +118,7 @@ function pageLabel(locale: Locale, page: FranchiseNavKey): string {
     library: n.navLibraryOverview,
     services: n.navServices,
     questionnaires: n.navQuestionnaires,
+    needs: n.navNeeds,
     rules: n.navRules,
     validations: n.navValidations,
     perimeter: n.navPerimeter,
