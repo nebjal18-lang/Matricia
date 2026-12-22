@@ -1,4 +1,6 @@
 import { franchiseHomePriorities } from "@/modules/franchise/data/library/home-priorities";
+import { coveragePercent, libraryTranslationCoverage } from "@/modules/franchise/data/library/translation-coverage";
+import { plural } from "@/modules/shared/lib/format/plural";
 import Link from "next/link";
 import { ArrowRight, Beaker, BookOpen, CheckCircle2, ClipboardList, FileText, Globe, LineChart, Lock, MessageSquare, Scale, Send, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -577,6 +579,8 @@ export function FranchiseLibraryOverviewBoard({
   const totalElements = workspace.serverPage?workspace.serverPage.groups.SERVICE.total+workspace.serverPage.groups.QUESTIONNAIRE.total+workspace.serverPage.groups.RULE.total:workspace.services.length + workspace.questionnaires.length + workspace.rules.length;
   const coverage = totalElements === 0 ? 0 : Math.round((published / Math.max(totalElements, 1)) * 100);
   const versionLabel = `v${workspace.mandate.libraryRowVersion || 1}.0`;
+  const translation = libraryTranslationCoverage(workspace);
+  const coverageStatus = translation.total === 0 ? c.libraryCoverageEmpty : translation.complete ? c.libraryFullCoverage : c.libraryPartialCoverage;
   return (
     <main className="client-page">
 
@@ -638,7 +642,7 @@ export function FranchiseLibraryOverviewBoard({
             <p className="client-access-note">{c.publishedImmutable}</p>
             <dl className="franchise-props">
               <div><dt>{c.libraryElementsIncluded}</dt><dd dir="ltr">{published}</dd></div>
-              <div><dt>FR · AR</dt><dd>{c.libraryFullCoverage}</dd></div>
+              <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
             </dl>
             <Link href={`/${locale}/franchise/bibliotheque/version${query}`} className="franchise-cta">{c.libraryPrepareVersion} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
           </article>
@@ -646,15 +650,31 @@ export function FranchiseLibraryOverviewBoard({
             <header><h2>{c.libraryCoverage}</h2></header>
             <div className="franchise-coverage-row">
               <span>FR</span>
-              <span className="franchise-complete"><span style={{ width: `${coverage}%` }} /></span>
-              <small dir="ltr">{published}/{Math.max(totalElements, published || 1)}</small>
+              <span className="franchise-complete"><span style={{ width: `${coveragePercent(translation.french, translation.total)}%` }} /></span>
+              <small dir="ltr">{translation.french}/{translation.total}</small>
             </div>
             <div className="franchise-coverage-row">
               <span>AR</span>
-              <span className="franchise-complete"><span style={{ width: `${coverage}%` }} /></span>
-              <small dir="ltr">{published}/{Math.max(totalElements, published || 1)}</small>
+              <span className="franchise-complete"><span style={{ width: `${coveragePercent(translation.arabic, translation.total)}%` }} /></span>
+              <small dir="ltr">{translation.arabic}/{translation.total}</small>
             </div>
-            <p className="client-access-note">{c.libraryCoverageOk}</p>
+            {translation.total === 0 ? (
+              <p className="client-access-note">{c.libraryCoverageEmpty}</p>
+            ) : translation.complete ? (
+              <p className="client-access-note">{c.libraryCoverageOk}</p>
+            ) : (
+              <>
+                <p className="client-access-note" role="status">
+                  {plural(translation.arabicGapCount, locale, { one: "{n} libellé n’a pas encore de traduction arabe.", other: "{n} libellés n’ont pas encore de traduction arabe." }, { one: "تسمية واحدة بدون ترجمة عربية بعد.", two: "تسميتان بدون ترجمة عربية بعد.", few: "{n} تسميات بدون ترجمة عربية بعد.", other: "{n} تسمية بدون ترجمة عربية بعد." })}
+                </p>
+                <h3>{c.libraryCoverageGapsTitle}</h3>
+                <ul className="client-feed">
+                  {translation.arabicGaps.map((gap) => (
+                    <li key={gap.id}>{gap.href ? <Link href={`${gap.href}`}><bdi>{gap.title}</bdi></Link> : <bdi>{gap.title}</bdi>}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </article>
         </div>
         <aside className="franchise-home-rail">

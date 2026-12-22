@@ -1,6 +1,7 @@
 "use server";
 
 import { serviceDetails,serviceDetailsSchema } from "@/modules/franchise/data/library/service-details";
+import { arabicTextSchema } from "@/modules/shared/lib/i18n/arabic-text";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { loadFranchiseLibraryWorkspace, type FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
@@ -27,9 +28,9 @@ const createSchema = z.object({
   subcategoryId: uuidSchema,
   code: z.string().trim().regex(/^[A-Z][A-Z0-9_-]{1,79}$/u),
   nameFr: z.string().trim().min(2).max(240),
-  nameAr: z.string().trim().min(2).max(240),
+  nameAr: arabicTextSchema(2, 240),
   descriptionFr: z.string().trim().min(3).max(1000),
-  descriptionAr: z.string().trim().min(3).max(1000),
+  descriptionAr: arabicTextSchema(3, 1000),
   changeReason: z.string().trim().min(3).max(500),
   confirmed: z.literal("yes"),
   idempotencyKey: uuidSchema,
@@ -46,9 +47,9 @@ const commandSchema = z.object({
   subcategoryId: uuidSchema,
   code: z.string().trim().regex(/^[A-Z][A-Z0-9_-]{1,79}$/u),
   nameFr: z.string().trim().min(2).max(240),
-  nameAr: z.string().trim().min(2).max(240),
+  nameAr: arabicTextSchema(2, 240),
   descriptionFr: z.string().trim().min(3).max(1000),
-  descriptionAr: z.string().trim().min(3).max(1000),
+  descriptionAr: arabicTextSchema(3, 1000),
   changeReason: z.string().trim().min(3).max(500),
   confirmed: z.literal("yes").optional(),
   draftVersionId: uuidSchema,
@@ -133,7 +134,7 @@ const duplicateSchema = z.object({
   code: z.string().trim().regex(/^[A-Z][A-Z0-9_-]{1,79}$/u),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
   nameFr: z.string().trim().min(2).max(240),
-  nameAr: z.string().trim().min(2).max(240),
+  nameAr: arabicTextSchema(2, 240),
   changeReason: z.string().trim().min(3).max(500),
   confirmed: z.literal("yes"),
   idempotencyKey: uuidSchema,
@@ -188,9 +189,9 @@ const hierarchySchema = z.object({
   libraryId: uuidSchema,
   code: z.string().trim().regex(/^[A-Z][A-Z0-9_-]{1,79}$/u),
   nameFr: z.string().trim().min(2).max(240),
-  nameAr: z.string().trim().min(2).max(240),
+  nameAr: arabicTextSchema(2, 240),
   descriptionFr: z.string().trim().min(3).max(1000),
-  descriptionAr: z.string().trim().min(3).max(1000),
+  descriptionAr: arabicTextSchema(3, 1000),
   changeReason: z.string().trim().min(3).max(500),
   confirmed: z.literal("yes"),
   idempotencyKey: uuidSchema,
