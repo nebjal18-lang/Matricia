@@ -20,11 +20,8 @@ function policyForm() {
   Object.entries({
     uiLocale: "fr",
     franchiseId,
-    reminderDelaysMinutes: "60,120",
-    retryDelaysMinutes: "1,5,15",
-    maximumAttempts: "3",
+    cadence: "SPACED",
     maximumRemindersPer7Days: "3",
-    leaseSeconds: "60",
     effectiveFrom: "2026-09-21T08:00:00.000Z",
     effectiveUntil: "",
     changeReason: "Ajustement des délais de relance",
@@ -87,11 +84,11 @@ describe("franchise followup actions", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("propose_franchise_followup_policy", {
       p_franchise_id: franchiseId,
       p_eligible_stages: ["SENT", "OPENED"],
-      p_reminder_delays_minutes: [60, 120],
-      p_retry_delays_minutes: [1, 5, 15],
-      p_maximum_attempts: 3,
+      p_reminder_delays_minutes: [1440, 4320, 10080],
+      p_retry_delays_minutes: [15, 60, 240],
+      p_maximum_attempts: 4,
       p_maximum_reminders_per_7_days: 3,
-      p_lease_seconds: 60,
+      p_lease_seconds: 120,
       p_effective_from: "2026-09-21T08:00:00.000Z",
       p_effective_until: null,
       p_change_reason: "Ajustement des délais de relance",
@@ -100,9 +97,31 @@ describe("franchise followup actions", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/fr/franchise/relances");
   });
 
+  it("ignore les réglages techniques du worker envoyés par le formulaire", async () => {
+    const value = policyForm();
+    value.set("reminderDelaysMinutes", "1,2");
+    value.set("retryDelaysMinutes", "1");
+    value.set("maximumAttempts", "10");
+    value.set("leaseSeconds", "900");
+    expect(await proposePolicy(idle, value)).toEqual({ status: "success" });
+    expect(mocks.rpc).toHaveBeenCalledWith("propose_franchise_followup_policy", expect.objectContaining({
+      p_reminder_delays_minutes: [1440, 4320, 10080],
+      p_retry_delays_minutes: [15, 60, 240],
+      p_maximum_attempts: 4,
+      p_lease_seconds: 120,
+    }));
+  });
+
+  it.each(["", "CUSTOM", "__proto__", "toString"])("rejette une cadence inconnue avant le RPC (%s)", async (cadence) => {
+    const value = policyForm();
+    value.set("cadence", cadence);
+    expect(await proposePolicy(idle, value)).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejette une politique mal formée avant le RPC", async () => {
     const value = policyForm();
-    value.set("maximumAttempts", "0");
+    value.set("maximumRemindersPer7Days", "0");
     expect(await proposePolicy(idle, value)).toEqual({ status: "error", reason: "VALIDATION" });
     expect(mocks.rpc).not.toHaveBeenCalled();
   });

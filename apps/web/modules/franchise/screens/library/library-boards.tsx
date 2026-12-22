@@ -1,10 +1,13 @@
 import { franchiseHomePriorities } from "@/modules/franchise/data/library/home-priorities";
+import { coveragePercent, libraryTranslationCoverage } from "@/modules/franchise/data/library/translation-coverage";
+import { plural } from "@/modules/shared/lib/format/plural";
 import Link from "next/link";
 import { ArrowRight, Beaker, BookOpen, CheckCircle2, ClipboardList, FileText, Globe, LineChart, Lock, MessageSquare, Scale, Send, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, catalogStatusTone, type FranchiseCatalogRow, type FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { networkStateLabel } from "@/modules/franchise/data/network/filters";
 import { FranchiseRowMenu, validationChipLabel, validationChipTone, workflowChipLabel } from "./library-chrome";
 import { FranchiseCategoryCreateForm, FranchiseHierarchySubmitForm, FranchiseSubcategoryCreateForm } from "./catalog-commands";
 
@@ -12,6 +15,11 @@ const pipelineIcons = [ClipboardList, FileText, Scale, Beaker, Send, Globe, User
 const pipelineTones = ["violet", "peach", "mint", "sky", "peach", "mint", "violet"] as const;
 const kpiIcons = [FileText, Send, MessageSquare, BookOpen] as const;
 const kpiTones = ["violet", "peach", "mint", "sky"] as const;
+
+/** Une publication est désignée par son rang, jamais par sa clé technique (ex. MATRICIA_GOLD_MASTER_BASELINE_V1_COM). */
+function releaseTitle(rank: number, locale: Locale) {
+  return locale === "ar" ? `نشر المكتبة رقم ${rank}` : `Publication n° ${rank}`;
+}
 
 export function nextAction(status: string, locale: Locale) {
   const c = libraryCopy(locale);
@@ -367,7 +375,7 @@ export function FranchiseLibraryStructureBoard({
             {workspace.releases.length === 0 ? <p className="franchise-empty-panel">{c.noActivity}</p> : (
               <ol className="franchise-activity">
                 {workspace.releases.map((item) => (
-                  <li key={item.id}><span className="franchise-dot" data-tone="violet" /><span><strong>{item.key}</strong><small>{item.status}</small></span></li>
+                  <li key={item.id}><span className="franchise-dot" data-tone="violet" /><span><strong>{releaseTitle(workspace.releases.length - workspace.releases.indexOf(item), locale)}</strong> <small>{networkStateLabel(item.status, locale)}</small></span></li>
                 ))}
               </ol>
             )}
@@ -571,6 +579,8 @@ export function FranchiseLibraryOverviewBoard({
   const totalElements = workspace.serverPage?workspace.serverPage.groups.SERVICE.total+workspace.serverPage.groups.QUESTIONNAIRE.total+workspace.serverPage.groups.RULE.total:workspace.services.length + workspace.questionnaires.length + workspace.rules.length;
   const coverage = totalElements === 0 ? 0 : Math.round((published / Math.max(totalElements, 1)) * 100);
   const versionLabel = `v${workspace.mandate.libraryRowVersion || 1}.0`;
+  const translation = libraryTranslationCoverage(workspace);
+  const coverageStatus = translation.total === 0 ? c.libraryCoverageEmpty : translation.complete ? c.libraryFullCoverage : c.libraryPartialCoverage;
   return (
     <main className="client-page">
 
@@ -624,31 +634,60 @@ export function FranchiseLibraryOverviewBoard({
         </article>
         <div className="client-stack">
           <article className="client-card">
-            <header><h2>{c.libraryPublishedVersion}</h2></header>
-            <p className="franchise-version-badge">
-              <strong dir="ltr">{versionLabel}</strong>
-              <em className="client-status-chip" data-tone="mint">{c.libraryReadOnly}</em>
-            </p>
-            <p className="client-access-note">{c.publishedImmutable}</p>
-            <dl className="franchise-props">
-              <div><dt>{c.libraryElementsIncluded}</dt><dd dir="ltr">{published}</dd></div>
-              <div><dt>FR · AR</dt><dd>{c.libraryFullCoverage}</dd></div>
-            </dl>
+            {/* A version only exists once something is published: no « v1.0 (lecture seule) » holding 0 elements. */}
+            {published === 0 ? (
+              <>
+                <header><h2>{c.libraryNoPublishedVersion}</h2></header>
+                <p className="client-access-note">{c.libraryNoPublishedVersionHint}</p>
+                <dl className="franchise-props">
+                  <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
+                </dl>
+              </>
+            ) : (
+              <>
+                <header><h2>{c.libraryPublishedVersion}</h2></header>
+                <p className="franchise-version-badge">
+                  <strong dir="ltr">{versionLabel}</strong>
+                  <em className="client-status-chip" data-tone="mint">{c.libraryReadOnly}</em>
+                </p>
+                <p className="client-access-note">{c.publishedImmutable}</p>
+                <dl className="franchise-props">
+                  <div><dt>{c.libraryElementsIncluded}</dt><dd dir="ltr">{published}</dd></div>
+                  <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
+                </dl>
+              </>
+            )}
             <Link href={`/${locale}/franchise/bibliotheque/version${query}`} className="franchise-cta">{c.libraryPrepareVersion} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
           </article>
           <article className="client-card">
             <header><h2>{c.libraryCoverage}</h2></header>
             <div className="franchise-coverage-row">
               <span>FR</span>
-              <span className="franchise-complete"><span style={{ width: `${coverage}%` }} /></span>
-              <small dir="ltr">{published}/{Math.max(totalElements, published || 1)}</small>
+              <span className="franchise-complete"><span style={{ width: `${coveragePercent(translation.french, translation.total)}%` }} /></span>
+              <small dir="ltr">{translation.french}/{translation.total}</small>
             </div>
             <div className="franchise-coverage-row">
               <span>AR</span>
-              <span className="franchise-complete"><span style={{ width: `${coverage}%` }} /></span>
-              <small dir="ltr">{published}/{Math.max(totalElements, published || 1)}</small>
+              <span className="franchise-complete"><span style={{ width: `${coveragePercent(translation.arabic, translation.total)}%` }} /></span>
+              <small dir="ltr">{translation.arabic}/{translation.total}</small>
             </div>
-            <p className="client-access-note">{c.libraryCoverageOk}</p>
+            {translation.total === 0 ? (
+              <p className="client-access-note">{c.libraryCoverageEmpty}</p>
+            ) : translation.complete ? (
+              <p className="client-access-note">{c.libraryCoverageOk}</p>
+            ) : (
+              <>
+                <p className="client-access-note" role="status">
+                  {plural(translation.arabicGapCount, locale, { one: "{n} libellé n’a pas encore de traduction arabe.", other: "{n} libellés n’ont pas encore de traduction arabe." }, { one: "تسمية واحدة بدون ترجمة عربية بعد.", two: "تسميتان بدون ترجمة عربية بعد.", few: "{n} تسميات بدون ترجمة عربية بعد.", other: "{n} تسمية بدون ترجمة عربية بعد." })}
+                </p>
+                <h3>{c.libraryCoverageGapsTitle}</h3>
+                <ul className="client-feed">
+                  {translation.arabicGaps.map((gap) => (
+                    <li key={gap.id}>{gap.href ? <Link href={`${gap.href}`}><bdi>{gap.title}</bdi></Link> : <bdi>{gap.title}</bdi>}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </article>
         </div>
         <aside className="franchise-home-rail">
@@ -662,7 +701,7 @@ export function FranchiseLibraryOverviewBoard({
                 {workspace.releases.map((item, index) => (
                   <li key={item.id}>
                     <span className="franchise-dot" data-tone={index === 0 ? "mint" : "sky"} />
-                    <span><strong dir="ltr">{item.key}</strong><small>{item.status}</small></span>
+                    <span><strong>{releaseTitle(workspace.releases.length - index, locale)}</strong> <small>{networkStateLabel(item.status, locale)}</small></span>
                   </li>
                 ))}
               </ol>

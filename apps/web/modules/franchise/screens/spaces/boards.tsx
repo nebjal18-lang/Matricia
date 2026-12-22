@@ -1,7 +1,7 @@
-import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
+import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowRight, Bell, Briefcase, CheckCircle2, FileText, LineChart, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,6 +24,7 @@ import {
   FranchiseVolumeProposeForm,
 } from "@/modules/franchise/screens/spaces/command-forms";
 import { FranchiseMatchingPanel } from "@/modules/franchise/screens/spaces/matching-basket";
+import { CommissionSharesSection, type FranchiseCommissionShares } from "@/modules/franchise/screens/spaces/commission-shares-section";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 function formatQualityBps(value: number): string {
@@ -385,6 +386,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
     const availability=dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||unknown;
     const regions=dossier?.regions.map((code)=>moroccoRegionLabel(code,locale)).join(", ")||unknown;
     const decisionNote = selected.activities?.find((item) => /qualif|décision|decision|تأهيل/i.test(`${item.type} ${item.summary}`));
+    const folderStatus = providerFolderStatus(selected, locale);
     return (
       <main className="client-page franchise-network-page franchise-provider-dossier">
         <Banner locale={locale} query={query} mandateName={mandateName} board={demo} />
@@ -393,15 +395,14 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             <span className="franchise-kpi-icon" data-tone={selected.tone}><Briefcase className="size-4" aria-hidden /></span>
             <div>
               <strong>{selected.name}</strong>
-              <em className="client-status-chip" data-tone="sky">{dossier?networkStateLabel(dossier.status,locale):unknown}</em>
+              <em className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</em>
               <p>{selected.email ?? selected.services}</p>
             </div>
-            <Link href={`${providerBase}/${selected.id}${query}`} className="franchise-tool franchise-tool-primary">{c.openProviderFolder}</Link>
           </div>
           <dl className="franchise-props franchise-provider-meta">
             <div><dt>{c.providerType}</dt><dd>{c.serviceTypeLabel}</dd></div>
-            <div><dt>{c.relationSince}</dt><dd dir="ltr">{selected.createdAt ? selected.createdAt.slice(0, 10) : "—"}</dd></div>
-            <div><dt>{c.globalStatus}</dt><dd className="client-status-chip" data-tone={selected.tone}>{networkStateLabel(selected.status,locale)}</dd></div>
+            <div><dt>{c.relationSince}</dt><dd>{selected.createdAt ? formatDateCasablanca(selected.createdAt, locale) : "—"}</dd></div>
+            <div><dt>{c.globalStatus}</dt><dd><span className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</span></dd></div>
             <div><dt>{c.services}</dt><dd>{selected.services || "—"}</dd></div>
             <div><dt>{c.capacityLevel}</dt><dd>{dossier?.teamSize??unknown}</dd></div>
             <div><dt>{c.zoneIntervention}</dt><dd>{regions}</dd></div>
@@ -508,9 +509,9 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
           <aside className="franchise-home-rail">
             <article className="client-card">
               <header><h2>{c.decisionTitle}</h2></header>
-              {decisionNote || selected.status ? (
+              {folderStatus.decided ? (
                 <>
-                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{networkStateLabel(selected.status,locale)}</strong></p>
+                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{folderStatus.label}</strong></p>
                   <p className="client-access-note">{c.decisionReadonly}</p>
                   {decisionNote ? <blockquote className="franchise-decision-quote">{decisionNote.summary}</blockquote> : <p className="franchise-empty-panel">{c.emptyDecision}</p>}
                   <Link href={`/${locale}/franchise/qualite${query}`} className="franchise-tool franchise-tool-primary">{c.requestRevision}</Link>
@@ -557,16 +558,19 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
       <form action={networkPath} method="get" className="franchise-filters franchise-net-filters">
         <ScopeInputs query={query}/>
         <label><span className="sr-only">{c.searchPro}</span><input name="q" defaultValue={search} placeholder={c.searchPro} /></label>
-        <select name="service" defaultValue={networkFilters.service||"all"} aria-label={c.allServicesFilter}><option value="all">{c.allServicesFilter}</option>{filterOptions.services.map(value=><option key={value} value={value}>{value}</option>)}</select>
-        <select name="status" defaultValue={networkFilters.status||"all"} aria-label={c.allStatusesFilter}><option value="all">{c.allStatusesFilter}</option>{filterOptions.statuses.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
-        <select name="capacity" defaultValue={networkFilters.capacity||"all"} aria-label={c.allCapacitiesFilter}><option value="all">{c.allCapacitiesFilter}</option>{filterOptions.capacities.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
-        <select name="zone" defaultValue={networkFilters.zone||"all"} aria-label={c.allZonesFilter}><option value="all">{c.allZonesFilter}</option>{filterOptions.zones.map((value)=><option key={value} value={value}>{moroccoRegionLabel(value,locale)}</option>)}</select>
-        <select name="docs" defaultValue={networkFilters.docs||"all"} aria-label={c.allDocStatusesFilter}><option value="all">{c.allDocStatusesFilter}</option>{filterOptions.documents.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
+{(()=>{const activeFilters=[networkFilters.service,networkFilters.status,networkFilters.capacity,networkFilters.zone,networkFilters.docs].filter(v=>v&&v!=="all").length;return <details className="franchise-filter-more" open={activeFilters>0}><summary>{c.moreFilters}{activeFilters>0?<span className="client-status-chip" data-tone="sky" dir="ltr">{activeFilters}</span>:null}</summary><div className="franchise-filter-grid">
+          <select name="service" defaultValue={networkFilters.service||"all"} aria-label={c.allServicesFilter}><option value="all">{c.allServicesFilter}</option>{filterOptions.services.map(value=><option key={value} value={value}>{value}</option>)}</select>
+          <select name="status" defaultValue={networkFilters.status||"all"} aria-label={c.allStatusesFilter}><option value="all">{c.allStatusesFilter}</option>{filterOptions.statuses.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
+          <select name="capacity" defaultValue={networkFilters.capacity||"all"} aria-label={c.allCapacitiesFilter}><option value="all">{c.allCapacitiesFilter}</option>{filterOptions.capacities.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
+          <select name="zone" defaultValue={networkFilters.zone||"all"} aria-label={c.allZonesFilter}><option value="all">{c.allZonesFilter}</option>{filterOptions.zones.map((value)=><option key={value} value={value}>{moroccoRegionLabel(value,locale)}</option>)}</select>
+          <select name="docs" defaultValue={networkFilters.docs||"all"} aria-label={c.allDocStatusesFilter}><option value="all">{c.allDocStatusesFilter}</option>{filterOptions.documents.map(value=><option key={value} value={value}>{networkStateLabel(value,locale)}</option>)}</select>
+        </div></details>;})()}
         <button type="submit" className="franchise-scope-chip">{c.filter}</button>
         <Link href={`/${locale}/franchise/${networkSegment}${query}`} className="franchise-tool">{c.resetFilters}</Link>
       </form>
       <div className="franchise-net-invite-row" aria-label={c.netInviteRow}>
-        <Link href={`/${locale}/franchise/fournisseurs/inviter${query}`} className="franchise-tool">{c.inviteProvider}</Link>
+        {/* The list page already carries « Inviter un professionnel » in its header; sub-views do not. */}
+        {view ? <Link href={`/${locale}/franchise/fournisseurs/inviter${query}`} className="franchise-tool">{c.inviteProvider}</Link> : null}
         <Link href={`/${locale}/franchise/clients/inviter${query}`} className="franchise-tool">{c.inviteClient}</Link>
       </div>
       <section className="franchise-workbench franchise-network-workbench">
@@ -592,7 +596,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
                   <tr key={row.id} data-selected={itemId != null && itemId === row.id ? "true" : undefined}>
                     <td><span className="franchise-row-title"><span className="franchise-kpi-icon" data-tone={row.tone}>{row.name.slice(0, 1)}</span>{row.name}</span></td>
                     <td><em className="franchise-kind-chip">{row.services}</em></td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{networkStateLabel(row.status,locale)}</span></td>
+                    <td>{(() => { const status = providerFolderStatus(row, locale); return <span className="client-status-chip" data-tone={status.tone}>{status.label}</span>; })()}</td>
                     <td>{row.dossier?.teamSize??"—"}</td>
                     <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||"—"}</td>
                     <td>{row.dossier?.documents.map((d)=>networkStateLabel(d.status,locale)).join(" · ")||"—"}</td>
@@ -611,7 +615,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             {people.slice(0, 5).map((row) => (
               <li key={`prio-${row.id}`}>
                 <span className="franchise-dot" data-tone={row.tone} />
-                <span><strong>{row.name}</strong><small>{networkStateLabel(row.status,locale)}</small></span>
+                <span><strong>{row.name}</strong> <small>{providerFolderStatus(row, locale).label}</small></span>
                 <Cta href={`${providerBase}/${row.id}${query}`} soft>{c.openProviderFolder}</Cta>
               </li>
             ))}
@@ -730,7 +734,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
           ) : selected && view === "suivi" ? (
             <>
               <FranchiseFolderTimeline locale={locale} events={selected.pipelineEvents} activities={selected.activities} />
-              <p>{selected.nextFollowupAt ? selected.nextFollowupAt.slice(0, 10) : c.suiviEmpty}</p>
+              <p>{selected.nextFollowupAt ? formatDateCasablanca(selected.nextFollowupAt, locale) : c.suiviEmpty}</p>
               {canMutateFranchiseFolder(selected.id, demo.canWrite&&Boolean(selected.rowVersion)) && selected.rowVersion && selected.stageCode ? (
                 <FranchiseFolderAdvanceForm locale={locale} organizationId={org || null} prospectId={selected.id} stage={selected.stageCode} rowVersion={selected.rowVersion} />
               ) : null}
@@ -811,20 +815,33 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
       </form>
       <section className="franchise-workbench franchise-quality-workbench">
         <article className="client-card">
-          <nav className="franchise-pill-tabs" aria-label={c.toExamine}>
-            <Link href={`/${locale}/franchise/qualite/revues${query}`} className="franchise-pill-tab" data-active={!view || view === "revues" ? "true" : undefined}><span>{c.reviewsTab}</span><em dir="ltr">{reviewsCount}</em></Link>
-            <Link href={`/${locale}/franchise/qualite/non-conformites${query}`} className="franchise-pill-tab" data-active={view === "non-conformites" ? "true" : undefined}><span>{c.nonConformities}</span><em dir="ltr">{nonConfCount}</em></Link>
-            <Link href={`/${locale}/franchise/qualite/actions${query}`} className="franchise-pill-tab" data-active={view === "actions" ? "true" : undefined}><span>{c.corrective}</span><em dir="ltr">{correctiveCount}</em></Link>
-          </nav>
-          <nav className="franchise-inspector-tabs franchise-quality-subnav" aria-label={c.toExamine}>
-            <Link href={`/${locale}/franchise/qualite${query}`} data-active={!view || view === "revues" ? "true" : undefined}>{c.toExamine}</Link>
-            <Link href={`/${locale}/franchise/qualite/anomalies${query}`} data-active={view === "anomalies" ? "true" : undefined}>{c.anomalies}</Link>
-            <Link href={`/${locale}/franchise/qualite/recommandations${query}`} data-active={view === "recommandations" ? "true" : undefined}>{c.recommendations}</Link>
-            <Link href={`/${locale}/franchise/qualite/opportunites${query}`} data-active={view === "opportunites" ? "true" : undefined}>{c.opportunities}</Link>
-            <Link href={`/${locale}/franchise/qualite/definitions${query}`} data-active={view === "definitions" ? "true" : undefined}>{c.definitions}</Link>
-            <Link href={`/${locale}/franchise/qualite/risques${query}`} data-active={view === "risques" ? "true" : undefined}>{c.risks}</Link>
-            <Link href={`/${locale}/franchise/qualite/incidents${query}`} data-active={view === "incidents" ? "true" : undefined}>{c.incidents}</Link>
-          </nav>
+          {/* Tabs only for what holds something (or is open): empty lists no longer stack up as 3 tabs + 7 sub-tabs.
+              Model tabs (definitions, risks, recommendations, incidents) also create entries, so they stay reachable,
+              folded under one disclosure. */}
+          {(() => {
+            const pill = (href: string, label: string, count: number, active: boolean) => <Link href={href} className="franchise-pill-tab" data-active={active ? "true" : undefined}><span>{label}</span><em dir="ltr">{count}</em></Link>;
+            const pills = [
+              pill(`/${locale}/franchise/qualite/revues${query}`, c.reviewsTab, reviewsCount, !view || view === "revues"),
+              nonConfCount > 0 || view === "non-conformites" ? pill(`/${locale}/franchise/qualite/non-conformites${query}`, c.nonConformities, nonConfCount, view === "non-conformites") : null,
+              correctiveCount > 0 || view === "actions" ? pill(`/${locale}/franchise/qualite/actions${query}`, c.corrective, correctiveCount, view === "actions") : null,
+            ].filter(Boolean);
+            const lists: Array<[string, string, number]> = [["anomalies", c.anomalies, demo.anomalies.length], ["opportunites", c.opportunities, demo.opportunities.length]];
+            const models: Array<[string, string, number]> = [["recommandations", c.recommendations, demo.recommendations.length], ["definitions", c.definitions, demo.definitions.length], ["risques", c.risks, demo.risks.length], ["incidents", c.incidents, demo.incidents.length]];
+            const shownLists = lists.filter(([key, , count]) => count > 0 || view === key);
+            const modelOpen = models.some(([key]) => view === key);
+            const sub = (key: string, label: string, count: number) => <Link key={key} href={`/${locale}/franchise/qualite/${key}${query}`} data-active={view === key ? "true" : undefined}>{label}{count > 0 ? <em dir="ltr"> {count}</em> : null}</Link>;
+            return <>
+              {pills.length > 1 ? <nav className="franchise-pill-tabs" aria-label={c.toExamine}>{pills}</nav> : null}
+              <nav className="franchise-inspector-tabs franchise-quality-subnav" aria-label={c.toExamine}>
+                <Link href={`/${locale}/franchise/qualite${query}`} data-active={!view || view === "revues" ? "true" : undefined}>{c.toExamine}</Link>
+                {shownLists.map(([key, label, count]) => sub(key, label, count))}
+                <details className="franchise-quality-models" open={modelOpen}>
+                  <summary>{c.qualityModels}</summary>
+                  <span>{models.map(([key, label, count]) => sub(key, label, count))}</span>
+                </details>
+              </nav>
+            </>;
+          })()}
           {view === "definitions" || view === "risques" || view === "recommandations" || view === "incidents" ? (
             <p className="client-access-note">{c.ruleModelsLead}</p>
           ) : null}
@@ -915,7 +932,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                   <h3>{c.requiredProofs}</h3>
                   {selectedReview.evidence?.length?<ul className="client-feed">{selectedReview.evidence.map(reference=><li key={reference}><bdi dir="auto">{reference}</bdi></li>)}</ul>:<p>{locale==="ar"?"لا تتضمن هذه القراءة إثباتات تحقق موثقة لهذا التنبيه.":"Cette lecture ne contient pas de preuves de contrôle documentées pour ce signalement."}</p>}
                   <h3>{locale==="ar"?"خطط التصحيح في نطاق التفويض":"Plans correctifs du mandat"}</h3>
-                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{plan.due}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
+                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{humanizeIsoDatesInText(plan.due, locale)}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
                   <Link className="client-soft-link" href={`/${locale}/franchise/messages${query}`}>{locale==="ar"?"متابعة المعالجة عبر المراسلة":"Poursuivre l’instruction dans la messagerie"}</Link>
 
                 </>
@@ -1358,7 +1375,7 @@ export function GovernanceBoard({ locale, query, mandateName, view, board }: Spa
   );
 }
 
-export function FranchiseFinanceBoard({ locale, query, mandateName, view, board, libraryId, organizationId }: SpaceBoardProps) {
+export function FranchiseFinanceBoard({ locale, query, mandateName, view, board, libraryId, organizationId, commissions }: SpaceBoardProps & { commissions?: FranchiseCommissionShares | undefined }) {
   const c = franchiseCopy(locale);
   const demo = resolveBoard({ locale, query, board });
   if(sourceUnavailable(demo,view==='volume'?['OPERATIONS']:['GOVERNANCE']))return <UnavailableSection locale={locale} query={query}/>;
@@ -1401,6 +1418,7 @@ export function FranchiseFinanceBoard({ locale, query, mandateName, view, board,
           <span><strong dir="ltr">{bindingReview?"—":payouts.length}</strong><small>{c.payments}</small></span>
         </article>
       </section>
+      {!view && commissions ? <CommissionSharesSection locale={locale} shares={commissions} /> : null}
       <section className="franchise-workbench">
         <article className="client-card">
           <header><h2>{heading}</h2></header>
@@ -1505,7 +1523,7 @@ export function DocumentsBoard({ locale, query, view, search, page, board }: Spa
         <form action={docsPath} method="get" className="franchise-search">
           <ScopeInputs query={query}/>{view==="verifier"?<input type="hidden" name="vue" value="verifier"/>:null}
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
-          <button type="submit" className="franchise-scope-chip">{c.search}</button>
+          <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
         <span className="franchise-sort-chip">{c.documentType}</span>
         <span className="franchise-sort-chip">{c.sensitivity}</span>
@@ -1602,7 +1620,7 @@ export function MessagesBoard({ locale, query, view, search, page, board }: Spac
         <form action={`/${locale}/franchise/${view === "notifications" ? "notifications" : "messages"}`} method="get" className="franchise-search">
           <ScopeInputs query={query}/>
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
-          <button type="submit" className="franchise-scope-chip">{c.search}</button>
+          <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
         <Link href={`/${locale}/franchise/messages${query}`} className="franchise-tool franchise-tool-primary" data-active={!view || view !== "notifications" ? "true" : undefined}>{n.messagesTitle}</Link>
         <Link href={`/${locale}/franchise/notifications${query}`} className="franchise-tool" data-active={view === "notifications" ? "true" : undefined}>{n.notifications}</Link>

@@ -1,5 +1,6 @@
 import{CatalogServerPagination}from"./server-pagination";
 import Link from "next/link";
+import { franchiseAnswerTypeLabel } from "@/modules/franchise/data/labels/codes";
 import { Beaker, ClipboardList, Eye, GitBranch, ListOrdered, Lock, Plus, RotateCcw, Send, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { getFranchiseBuilderMessages } from "@/modules/franchise/data/library/builder-messages";
@@ -29,9 +30,7 @@ function completeness(item: FranchiseCatalogRow) {
 }
 
 function answerTypeLabel(type: string | null, locale: Locale) {
-  const fr: Record<string, string> = { YES_NO: "Choix unique", SINGLE_CHOICE: "Choix unique", INTEGER: "Nombre exact", SHORT_TEXT: "Document", LONG_TEXT: "Texte", DATE: "Date", MONEY: "Montant" };
-  const ar: Record<string, string> = { YES_NO: "اختيار واحد", SINGLE_CHOICE: "اختيار واحد", INTEGER: "عدد دقيق", SHORT_TEXT: "وثيقة", LONG_TEXT: "نص", DATE: "تاريخ", MONEY: "مبلغ" };
-  return (locale === "ar" ? ar : fr)[type ?? ""] ?? type ?? "—";
+  return franchiseAnswerTypeLabel(type, locale);
 }
 
 export function FranchiseServicesWorkbench({
@@ -346,11 +345,6 @@ export function FranchiseRulesWorkbench({
   return (
     <main className="client-page">
 
-      <Toolbar>
-        <ToolLink href={selected ? `/${locale}/franchise/regles${query}?ruleId=${selected.id}` : `/${locale}/franchise/regles${query}`} label={c.saveDraft} />
-        <ToolLink href={`/${locale}/franchise/regles${query}#simulation`} label={c.simulate} tone="mint" icon={<Beaker className="size-4" aria-hidden />} />
-        <ToolLink href={`/${locale}/franchise/validations${query}`} label={c.submitMatricia} tone="primary" icon={<Send className="size-4" aria-hidden />} />
-      </Toolbar>
       <section className="franchise-workbench">
         <article className="client-card">
           <header className="client-priority-head"><h2>{c.libraryRules}</h2><Link href={`/${locale}/franchise/regles/nouvelle${query}`} className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.newRule}</Link></header>
@@ -379,8 +373,15 @@ export function FranchiseRulesWorkbench({
             <h2>{createMode || !selected ? c.newRule : selected.title}</h2>
             {selected && !createMode ? <StatusChip status={selected.status} locale={locale} /> : null}
           </header>
-          <details className="franchise-builder" id="nouveau" open>
-            <summary>{c.createRule}</summary>
+          {/* The guided « Si … alors … » assistant is the way in; the full contract form stays folded for experts. */}
+          {createMode || !selected ? (
+            <div className="franchise-rule-guided">
+              <p>{c.ruleGuidedLead}</p>
+              <Link href={`/${locale}/franchise/regles/nouvelle${query}`} className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.createRule}</Link>
+            </div>
+          ) : null}
+          <details className="franchise-builder" id="nouveau">
+            <summary>{c.ruleExpertMode}</summary>
             <RuleBuilder
               locale={locale}
               library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
@@ -396,14 +397,14 @@ export function FranchiseRulesWorkbench({
           ) : null}
         </article>
         <aside className="franchise-home-rail">
-          <article className="client-card" id="simulation">
+          {listed.length > 0 ? <article className="client-card" id="simulation">
             <header className="client-priority-head">
               <h2><Beaker className="size-4" aria-hidden /> {c.sandbox}</h2>
               <Link href={`/${locale}/franchise/regles${query}#simulation`} className="client-soft-link"><RotateCcw className="size-4" aria-hidden /> {c.resetSimulation}</Link>
             </header>
             <p>{c.sandboxHelp}</p>
             <FranchiseQuestionnaireSandbox locale={locale} workspace={workspace} organizationId={organizationId} selectedQuestionnaireId={workspace.questionnaires[0]?.id ?? null} />
-          </article>
+          </article> : null}
           <article className="client-card">
             <header><h2>{c.validationProcess}</h2></header>
             <ol className="franchise-process">
