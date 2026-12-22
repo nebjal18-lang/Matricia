@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pluralFr } from "@/modules/shared/lib/format/plural";
 import { InternalMessageAttachments, MessageAttachments } from "@/modules/shared/ui/internal-message-attachments";
 import { OpenFranchiseMessageForm, SendFranchiseMessageForm } from "@/modules/franchise/screens/messages/forms";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -46,7 +47,7 @@ export function FranchiseMessagesWorkspace({
             <button type="submit" className="franchise-tool">{ar ? "بحث" : "Rechercher"}</button>
           </form>
           <p>
-            {loaded.total} {ar ? "محادثة مطابقة" : "conversation(s) correspondante(s)"}
+            {ar ? `${loaded.total} محادثة مطابقة` : pluralFr(loaded.total, { one: "{n} conversation correspondante", other: "{n} conversations correspondantes" })}
           </p>
           <ul className="space-y-3">
             {loaded.inbox.map((thread) => (
@@ -59,7 +60,7 @@ export function FranchiseMessagesWorkspace({
                   {thread.subject}
                 </Link>
                 <small className="block">
-                  {thread.message_count} {ar ? "رسالة" : "message(s)"} ·{" "}
+                  {ar ? `${thread.message_count} رسالة` : pluralFr(thread.message_count, { one: "{n} message", other: "{n} messages" })} ·{" "}
                   {thread.counterparty_alias === "CLIENT" ? (ar ? "عميل" : "Client") : ar ? "مقدم خدمة" : "Prestataire"}
                 </small>
               </li>
@@ -89,7 +90,7 @@ export function FranchiseMessagesWorkspace({
                 {loaded.conversation.messages.length} / {loaded.conversation.total}{" "}
                 {ar
                   ? "رسالة. تُعرض هوية المشاركين المحمية."
-                  : "message(s). Les participants utilisent leur identité protégée."}
+                  : `${loaded.conversation.total > 1 ? "messages" : "message"}. Les participants utilisent leur identité protégée.`}
               </p>
               <nav aria-label={ar ? "سجل المحادثة" : "Historique de la conversation"} className="flex flex-wrap gap-3">
                 {loaded.conversation.nextCursor ? (
