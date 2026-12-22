@@ -168,6 +168,14 @@ describe("buildFranchiseDashboardModel — score, network and recent activity", 
     expect(model.recent[0]).toMatchObject({ id: "e:e6", detail: "Inscription" });
   });
 
+  it("folds the same event on the same file the same day into one counted line", () => {
+    const events = ["T08", "T09", "T10"].map((hour, index) => ({ id: `r${index}`, from: null, to: "REGISTERED" as const, reasonCode: "X", occurredAt: `2026-11-22${hour}:00:00.000Z`, evidenceRefs: [] }));
+    const model = build({ crm: crm({ prospects: [prospect("p", { pipelineEvents: [...events, { id: "other", from: null, to: "REGISTERED" as const, reasonCode: "X", occurredAt: "2026-11-21T08:00:00.000Z", evidenceRefs: [] }] })] }) });
+    expect(model.recent).toHaveLength(2);
+    expect(model.recent[0]).toMatchObject({ id: "e:r2", count: 3 });
+    expect(model.recent[1]).toMatchObject({ id: "e:other", count: 1 });
+  });
+
   it("reports CRM as unavailable instead of showing zeros", () => {
     const model = build({ crm: null });
     expect(model.unavailable).toContain("CRM");

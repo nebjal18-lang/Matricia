@@ -211,7 +211,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
         <h2 id="dash-recent">{t("Activité récente", "النشاط الأخير")}</h2>
         {model.recent.length > 0 ? (
           <ul className="franchise-dash-recent">
-            {model.recent.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.detail}</span><time dateTime={item.at}>{formatDateCasablanca(item.at, locale)}</time></li>)}
+            {model.recent.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.detail}{item.count > 1 ? <> <bdi dir="ltr">× {item.count}</bdi></> : null}</span><time dateTime={item.at}>{formatDateCasablanca(item.at, locale)}</time></li>)}
           </ul>
         ) : <p className="franchise-dash-empty">{t("Aucune activité pour l'instant. Invitez vos premiers contacts pour démarrer.", "لا نشاط بعد. ادعوا جهات اتصالكم الأولى للبدء.")}</p>}
       </section>

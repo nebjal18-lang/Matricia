@@ -164,7 +164,7 @@ export function FranchiseValidationsWorkbench({
             {selected ? (
               <p>
                 <KindChip kind={selected.kind} locale={locale} />
-                <strong>{selected.title}</strong>
+                <strong>{selected.title}</strong>{" "}
                 <small>{selected.versionLabel ?? "v1.0"} · {selected.subcategory ?? selected.category ?? workspace.mandate.libraryName}</small>
               </p>
             ) : <p>{c.reviewPanelEmpty}</p>}

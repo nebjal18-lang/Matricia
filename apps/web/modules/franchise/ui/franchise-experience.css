@@ -2974,3 +2974,25 @@
     white-space: nowrap;
   }
 }
+
+/* Status badges keep their content width even in grid or flex cells (« Vérifiée » was stretched full width). */
+.franchise-workspace .client-status-chip {
+  justify-self: start;
+  align-self: center;
+  width: max-content;
+  max-width: 100%;
+}
+
+/* Brand colour picker: a swatch, not a full-width bar. */
+.franchise-workspace input[type="color"] {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+
+.franchise-muted {
+  color: var(--client-muted);
+  font-size: 0.85rem;
+}
