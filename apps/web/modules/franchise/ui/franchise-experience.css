@@ -2855,3 +2855,64 @@
 .franchise-workspace .client-scene-arch {
   display: none;
 }
+
+/* Network filters: search first, the five lists folded under « Filtres » in a grid wide enough for their labels. */
+.franchise-filter-more {
+  flex: 1 1 100%;
+  order: 1;
+}
+.franchise-filter-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.4rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.franchise-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.franchise-filter-grid select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+/* Filter rows: each list or search keeps room for its label instead of being cut to « Catégories de cette biblioth ». */
+.franchise-filters > label {
+  flex: 1 1 12rem;
+  min-width: min(100%, 12rem);
+}
+.franchise-filters > label.franchise-search {
+  flex: 2 1 16rem;
+}
+.franchise-filters > label select,
+.franchise-filters > label input {
+  width: 100%;
+}
+
+/* Button hierarchy: coral filled is the page's main action only; secondary links and tabs stay neutral navy,
+   so red keeps its meaning (act here, or urgent) and no second filled colour competes with it. */
+.franchise-workspace .franchise-cta {
+  background: #fff;
+  border: 1px solid var(--client-line);
+  color: var(--client-ink);
+}
+.franchise-workspace .franchise-cta:hover {
+  border-color: var(--client-ink);
+}
+.franchise-workspace .client-soft-link {
+  background: transparent;
+  border-color: var(--client-line);
+  color: var(--client-ink);
+}
+.franchise-workspace .franchise-pill-tab[data-active="true"] {
+  background: var(--mat-navy, #0f2244);
+  color: #fff;
+  box-shadow: none;
+}
+.franchise-workspace .franchise-pill-tab[data-active="true"] em {
+  color: var(--mat-navy, #0f2244);
+}

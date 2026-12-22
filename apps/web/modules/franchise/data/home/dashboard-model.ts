@@ -500,7 +500,8 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       key: "library",
       label: t("Questionnaires publiés", "الاستبيانات المنشورة"),
       value: `${publishedQuestionnaires} / ${questionnaires.length}`,
-      hint: plural(services.length, locale, { one: "{n} service actif", other: "{n} services actifs" }, { one: "خدمة نشطة واحدة", two: "خدمتان نشطتان", few: "{n} خدمات نشطة", other: "{n} خدمة نشطة" }),
+      // « Actif » only for what clients can use: a service counts once it is published, like the questionnaires beside it.
+      hint: plural(services.filter((item) => PUBLISHED.has(item.status)).length, locale, { one: "{n} service publié", other: "{n} services publiés" }, { one: "خدمة منشورة واحدة", two: "خدمتان منشورتان", few: "{n} خدمات منشورة", other: "{n} خدمة منشورة" }),
       href: `${base}/questionnaires${query}`,
       tone: questionnaires.length === 0 ? "action" : "info",
     },

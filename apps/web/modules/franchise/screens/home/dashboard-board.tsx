@@ -57,7 +57,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
                   <small>{step.detail}</small>
                   <span className="sr-only">{step.done ? t("Terminé", "مكتمل") : t("À faire", "للإنجاز")}</span>
                 </span>
-                {step.action ? <AssistedActionLink action={step.action} locale={locale} id={`activation-${step.key}`} primary /> : null}
+                {step.action ? <AssistedActionLink action={step.action} locale={locale} id={`activation-${step.key}`} primary={/* one filled button: the first step still to do */ step.key === model.activation.steps.find((candidate) => !candidate.done && candidate.action)?.key} /> : null}
               </li>
             ))}
           </ol>
@@ -67,14 +67,14 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
       <section className="client-card franchise-dash-block franchise-home-now" aria-labelledby="dash-now">
         <h2 id="dash-now">{t("À faire maintenant", "ما يجب فعله الآن")}</h2>
         <ul className="franchise-dash-priorities">
-          {now.map((item) => (
+          {now.map((item, index) => (
             <li key={item.key} data-tone={item.tone}>
               <span className="franchise-dash-badge" data-tone={item.tone}>{TONE_LABEL[item.tone][ar ? 1 : 0]}</span>
               <span className="franchise-dash-text">
                 <strong>{item.title}</strong>
                 <small>{item.detail}</small>
               </span>
-              <AssistedActionLink action={item.action} locale={locale} id={`priority-${item.key}`} primary />
+              <AssistedActionLink action={item.action} locale={locale} id={`priority-${item.key}`} primary={index === 0} />
             </li>
           ))}
         </ul>

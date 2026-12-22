@@ -55,7 +55,7 @@ export function libraryPageGoal(page: LibraryGoalPage, workspace: Pick<Franchise
 
 export type SpaceGoalPage = "requests" | "followups" | "quality" | "documents" | "messages" | "network" | "finance";
 
-export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoardData, "requests" | "followups" | "quality" | "documents" | "renewals" | "messages" | "unavailableSections" | "providerDossiers" | "finance">, locale: Locale, query: string): PageGoal | null {
+export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoardData, "requests" | "followups" | "quality" | "documents" | "renewals" | "messages" | "unavailableSections" | "people" | "finance">, locale: Locale, query: string): PageGoal | null {
   const ar = locale === "ar";
   const t = (fr: string, arText: string) => (ar ? arText : fr);
   const base = `/${locale}/franchise`;
@@ -81,7 +81,7 @@ export function spacePageGoal(page: SpaceGoalPage, board: Pick<FranchiseSpaceBoa
     case "network":
       if (unavailable.has("OPERATIONS")) return null;
       return {
-        status: board.providerDossiers.length === 0 ? t("Aucun professionnel dans votre réseau : invitez-en un pour que vos clients reçoivent des devis.", "لا يوجد مهنيون في شبكتكم: ادعوا مهنيًا ليتلقى عملاؤكم عروض الأسعار.") : t(n(board.providerDossiers.length, "professionnel dans votre réseau", "professionnels dans votre réseau"), `${board.providerDossiers.length} مهني في شبكتكم`),
+        status: board.people.length === 0 ? t("Aucun professionnel dans votre réseau : invitez-en un pour que vos clients reçoivent des devis.", "لا يوجد مهنيون في شبكتكم: ادعوا مهنيًا ليتلقى عملاؤكم عروض الأسعار.") : t(n(board.people.length, "professionnel dans votre réseau", "professionnels dans votre réseau"), `${board.people.length} مهني في شبكتكم`),
       };
     case "finance": {
       const statements = board.finance.filter((row) => row.kind === "statement").length;
