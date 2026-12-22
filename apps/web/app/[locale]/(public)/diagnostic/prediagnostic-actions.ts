@@ -4,14 +4,14 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { evaluatePrediagnosticStep, type PrediagnosticStepResponse } from "@/modules/public/data/prediagnostic/evaluate";
-import { loadPublishedPrediagnosticRules } from "@/modules/public/data/prediagnostic/rules-repository";
+import { loadPrediagnosticFranchiseId, loadPublishedPrediagnosticRules } from "@/modules/public/data/prediagnostic/rules-repository";
 import { buildPrediagnosticSavePayload, prediagnosticIdempotencyKey } from "@/modules/public/data/prediagnostic/save-payload";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { recordMarketingFunnelEvent } from "@/modules/shared/lib/marketing-autopilot/funnel";
 
 /** One step of the public prediagnostic: the published rules decide the next question or the result. */
 export async function evaluatePublicPrediagnostic(input: unknown): Promise<PrediagnosticStepResponse> {
-  const published = await loadPublishedPrediagnosticRules();
+  const published = await loadPublishedPrediagnosticRules(await loadPrediagnosticFranchiseId());
   return evaluatePrediagnosticStep(published?.rules ?? null, input);
 }
 
@@ -28,7 +28,7 @@ const saveSchema = z.object({ organizationId: z.string().uuid(), state: z.unknow
 export async function savePublicPrediagnostic(input: unknown): Promise<SavePrediagnosticResponse> {
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { status: "error", reason: "VALIDATION" };
-  const published = await loadPublishedPrediagnosticRules();
+  const published = await loadPublishedPrediagnosticRules(await loadPrediagnosticFranchiseId(parsed.data.organizationId));
   const built = buildPrediagnosticSavePayload(published?.rules ?? null, parsed.data.state);
   if (!built.ok) {
     return { status: "error", reason: built.code === "RULES_CHANGED" ? "RULES_CHANGED" : built.code === "RULES_UNAVAILABLE" ? "UNAVAILABLE" : "VALIDATION" };
