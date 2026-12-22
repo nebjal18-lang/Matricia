@@ -150,7 +150,11 @@ describe("alignement maquettes franchise (00–05)", () => {
     expect(services).toContain("Créer une sous-catégorie");
     expect(questionnaires).toContain("franchise-mini-pipe");
     expect(questionnaires).not.toContain("franchise-mandate-banner");
-    expect(rules).toContain("#simulation");
+    // No rule yet: the guided assistant leads, the expert form is folded, no empty simulation nor « Soumettre ».
+    expect(rules).not.toContain('id="simulation"');
+    expect(rules).not.toContain("Soumettre à Matricia");
+    expect(rules).toContain('href="/fr/franchise/regles/nouvelle"');
+    expect(rules).toMatch(/<details class="franchise-builder" id="nouveau"><summary>Mode expert/);
     expect(rules).toContain("franchise-workbench");
     expect(rules).not.toContain("franchise-mandate-banner");
     expect(validationChipLabel("IN_REVIEW", "fr")).toBe("Soumise");

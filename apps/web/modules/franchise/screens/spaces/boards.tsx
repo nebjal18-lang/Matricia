@@ -815,20 +815,33 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
       </form>
       <section className="franchise-workbench franchise-quality-workbench">
         <article className="client-card">
-          <nav className="franchise-pill-tabs" aria-label={c.toExamine}>
-            <Link href={`/${locale}/franchise/qualite/revues${query}`} className="franchise-pill-tab" data-active={!view || view === "revues" ? "true" : undefined}><span>{c.reviewsTab}</span><em dir="ltr">{reviewsCount}</em></Link>
-            <Link href={`/${locale}/franchise/qualite/non-conformites${query}`} className="franchise-pill-tab" data-active={view === "non-conformites" ? "true" : undefined}><span>{c.nonConformities}</span><em dir="ltr">{nonConfCount}</em></Link>
-            <Link href={`/${locale}/franchise/qualite/actions${query}`} className="franchise-pill-tab" data-active={view === "actions" ? "true" : undefined}><span>{c.corrective}</span><em dir="ltr">{correctiveCount}</em></Link>
-          </nav>
-          <nav className="franchise-inspector-tabs franchise-quality-subnav" aria-label={c.toExamine}>
-            <Link href={`/${locale}/franchise/qualite${query}`} data-active={!view || view === "revues" ? "true" : undefined}>{c.toExamine}</Link>
-            <Link href={`/${locale}/franchise/qualite/anomalies${query}`} data-active={view === "anomalies" ? "true" : undefined}>{c.anomalies}</Link>
-            <Link href={`/${locale}/franchise/qualite/recommandations${query}`} data-active={view === "recommandations" ? "true" : undefined}>{c.recommendations}</Link>
-            <Link href={`/${locale}/franchise/qualite/opportunites${query}`} data-active={view === "opportunites" ? "true" : undefined}>{c.opportunities}</Link>
-            <Link href={`/${locale}/franchise/qualite/definitions${query}`} data-active={view === "definitions" ? "true" : undefined}>{c.definitions}</Link>
-            <Link href={`/${locale}/franchise/qualite/risques${query}`} data-active={view === "risques" ? "true" : undefined}>{c.risks}</Link>
-            <Link href={`/${locale}/franchise/qualite/incidents${query}`} data-active={view === "incidents" ? "true" : undefined}>{c.incidents}</Link>
-          </nav>
+          {/* Tabs only for what holds something (or is open): empty lists no longer stack up as 3 tabs + 7 sub-tabs.
+              Model tabs (definitions, risks, recommendations, incidents) also create entries, so they stay reachable,
+              folded under one disclosure. */}
+          {(() => {
+            const pill = (href: string, label: string, count: number, active: boolean) => <Link href={href} className="franchise-pill-tab" data-active={active ? "true" : undefined}><span>{label}</span><em dir="ltr">{count}</em></Link>;
+            const pills = [
+              pill(`/${locale}/franchise/qualite/revues${query}`, c.reviewsTab, reviewsCount, !view || view === "revues"),
+              nonConfCount > 0 || view === "non-conformites" ? pill(`/${locale}/franchise/qualite/non-conformites${query}`, c.nonConformities, nonConfCount, view === "non-conformites") : null,
+              correctiveCount > 0 || view === "actions" ? pill(`/${locale}/franchise/qualite/actions${query}`, c.corrective, correctiveCount, view === "actions") : null,
+            ].filter(Boolean);
+            const lists: Array<[string, string, number]> = [["anomalies", c.anomalies, demo.anomalies.length], ["opportunites", c.opportunities, demo.opportunities.length]];
+            const models: Array<[string, string, number]> = [["recommandations", c.recommendations, demo.recommendations.length], ["definitions", c.definitions, demo.definitions.length], ["risques", c.risks, demo.risks.length], ["incidents", c.incidents, demo.incidents.length]];
+            const shownLists = lists.filter(([key, , count]) => count > 0 || view === key);
+            const modelOpen = models.some(([key]) => view === key);
+            const sub = (key: string, label: string, count: number) => <Link key={key} href={`/${locale}/franchise/qualite/${key}${query}`} data-active={view === key ? "true" : undefined}>{label}{count > 0 ? <em dir="ltr"> {count}</em> : null}</Link>;
+            return <>
+              {pills.length > 1 ? <nav className="franchise-pill-tabs" aria-label={c.toExamine}>{pills}</nav> : null}
+              <nav className="franchise-inspector-tabs franchise-quality-subnav" aria-label={c.toExamine}>
+                <Link href={`/${locale}/franchise/qualite${query}`} data-active={!view || view === "revues" ? "true" : undefined}>{c.toExamine}</Link>
+                {shownLists.map(([key, label, count]) => sub(key, label, count))}
+                <details className="franchise-quality-models" open={modelOpen}>
+                  <summary>{c.qualityModels}</summary>
+                  <span>{models.map(([key, label, count]) => sub(key, label, count))}</span>
+                </details>
+              </nav>
+            </>;
+          })()}
           {view === "definitions" || view === "risques" || view === "recommandations" || view === "incidents" ? (
             <p className="client-access-note">{c.ruleModelsLead}</p>
           ) : null}

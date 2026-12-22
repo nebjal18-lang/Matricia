@@ -2916,3 +2916,17 @@
 .franchise-workspace .franchise-pill-tab[data-active="true"] em {
   color: var(--mat-navy, #0f2244);
 }
+
+.franchise-quality-models { display: inline-block; }
+.franchise-quality-models > summary { cursor: pointer; min-height: 2.4rem; display: inline-flex; align-items: center; }
+.franchise-quality-models > span { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
+
+.franchise-composition-section { border: 1px solid var(--client-line); border-radius: 12px; padding: 0.5rem 0.75rem; }
+.franchise-composition-section > summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; gap: 0.35rem; font-weight: 650; }
+.franchise-composition-list { display: grid; gap: 0.25rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.franchise-composition-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.35rem 0; border-top: 1px solid var(--client-line); }
+.franchise-composition-label { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.franchise-composition-moves { display: inline-flex; gap: 0.25rem; }
+.franchise-icon-btn { display: inline-grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--client-line); border-radius: 10px; background: #fff; color: var(--client-ink); }
+.franchise-icon-btn:disabled { opacity: 0.4; }
+.franchise-icon-btn:focus-visible { outline: 2px solid var(--client-cta); outline-offset: 2px; }
