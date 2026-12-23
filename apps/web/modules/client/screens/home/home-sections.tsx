@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, FileText, HeartPulse, MessageSquare, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ClientHomeCounts, ClientFeedRow, ClientPriorityRow } from "@/modules/client/data/home/view-model";
@@ -287,7 +288,7 @@ export function ClientHomePlanLine({ locale, query, subscription }: { locale: Lo
           <Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{t.manage}</Link>
         </>
       )}
-      <Link href={`/${locale}/client/credits${query}`} className="client-text-link">{t.credits}</Link>
+      {isLaunchFeatureOpen("CREDITS") ? <Link href={`/${locale}/client/credits${query}`} className="client-text-link">{t.credits}</Link> : null}
     </section>
   );
 }

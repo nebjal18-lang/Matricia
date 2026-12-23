@@ -2,6 +2,8 @@ import{providerContextReadState}from"@/modules/provider/data/spaces/organization
 import{ProviderReadState}from"@/modules/provider/ui/provider-read-state";
 import{connexionHref}from"@/modules/shared/lib/auth/connexion-href";
 import{loadBillingWorkspace}from"@/modules/provider/data/billing/workspace";
+import{loadMatriciaTransferDetails}from"@/modules/provider/data/billing/transfer-details";
+import{MatriciaTransferDetailsCard}from"./transfer-details-card";
 import{ProviderBillingWorkspace}from"./workspace-panel";
 import{ProviderListPagination}from"@/modules/provider/ui/list-pagination";
 import { notFound, redirect } from "next/navigation";
@@ -46,8 +48,11 @@ export async function renderProviderLedgerPage(
     );
   }
   const workspace=kind==="pre-releve"?await loadBillingWorkspace(result.dashboard.organizationId):null;
+  const showTransfer=kind==="factures"||kind==="commissions"||kind==="echeancier";
+  const transferDetails=showTransfer?await loadMatriciaTransferDetails():null;
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={title} lead={lead}>
+      {showTransfer?<div className="mb-6"><MatriciaTransferDetailsCard locale={locale} details={transferDetails}/></div>:null}
       <ProviderLedgerBoard locale={locale} query={space.selectedQuery} kind={kind} dashboard={result.dashboard} receipts={commissions?.status === "success" ? commissions.receipts : []} planKey={kind === "echeancier" ? crypto.randomUUID() : undefined} today={casablancaToday()} />
       {kind==="pre-releve"?(workspace?<ProviderBillingWorkspace value={workspace} locale={locale} organizationId={result.dashboard.organizationId}/>:<p role="alert">{locale==="ar"?"تعذر تحميل كشف الشهر.":"Impossible de charger le relevé du mois."}</p>):null}
       <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation/${kind==="factures"?"factures-matricia":kind==="commissions"?"commissions":kind}`} query={space.selectedQuery} page={result.dashboard.listPage??1} hasMore={Boolean(result.dashboard.hasMoreInvoices)}/>
