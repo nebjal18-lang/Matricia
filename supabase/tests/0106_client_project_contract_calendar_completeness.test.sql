@@ -63,8 +63,8 @@ insert into mf011_observed values('link',(public.link_contract_to_client_project
 insert into mf011_observed values
 ('links',(select count(*)::text from public.client_project_contracts)),
 ('rfq',(select count(*)::text from public.client_central_calendar where source_kind='RFQ_DEADLINE' and starts_at='2099-12-15 14:30:00+00')),
-('document',(select count(*)::text from public.client_central_calendar where source_kind='DOCUMENT_EXPIRY' and occurs_on='2026-12-31' and all_day)),
-('invoice',(select count(*)::text from public.client_central_calendar where source_kind='INVOICE_DUE' and occurs_on='2027-01-15' and all_day)),
+('document',(select count(*)::text from public.client_central_calendar where source_kind='DOCUMENT_EXPIRY' and occurs_on=current_date+60 and all_day)),
+('invoice',(select count(*)::text from public.client_central_calendar where source_kind='INVOICE_DUE' and occurs_on=current_date+90 and all_day)),
 ('provider-invoices',(select count(*)::text from public.provider_invoices));
 select public.link_contract_to_client_project('fe130000-0000-4000-8000-000000000001','fe140000-0000-4000-8000-000000000001','mf011-link-contract','fe240000-0000-4000-8000-000000000001');
 insert into mf011_observed values('replay-links',(select count(*)::text from public.client_project_contracts));
