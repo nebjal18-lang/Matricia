@@ -1,7 +1,7 @@
 begin;
 set local search_path=public,private,extensions;
 grant usage on schema extensions to authenticated,service_role;
-select plan(28);
+select plan(29);
 
 -- Identités et prérequis de TEST ; tout est annulé en fin de test.
 -- 1 gérant franchise A, 2 visiteur franchise A (lecture seule), 3 gérant franchise B, 4 admin Matricia, 5 client rattaché à A, 6 client sans franchise.
@@ -103,6 +103,7 @@ select is(jsonb_array_length(public.get_franchise_need_questions_v1('f4453000-00
 select is(public.get_franchise_need_questions_v1('f4453000-0000-4000-8000-000000000002'),'[]'::jsonb,'le franchisé B ne reçoit pas les questions de A');
 select is((select count(*)::integer from jsonb_array_elements(public.get_prediagnostic_rules_for_franchise_v1('f4453000-0000-4000-8000-000000000001')->'rules'->'domains') d, jsonb_array_elements(d->'questions') q where q->>'id' ~ '^F[A-P]{5}-S1$'),1,'les règles du franchisé A contiennent sa question');
 select is((select count(*)::integer from jsonb_array_elements(public.get_prediagnostic_rules_for_franchise_v1('f4453000-0000-4000-8000-000000000002')->'rules'->'domains') d, jsonb_array_elements(d->'questions') q where q->>'id' like 'F%'),0,'les règles du franchisé B restent communes');
+select is((select q->>'scored' from jsonb_array_elements(public.get_prediagnostic_rules_for_franchise_v1('f4453000-0000-4000-8000-000000000001')->'rules'->'domains') d, jsonb_array_elements(d->'questions') q where q->>'id' ~ '^F[A-P]{5}-S1$'),'false','une question de franchisé ne compte pas dans la note commune');
 select is((select d->'orders'->'DEFAULT'->>0 from jsonb_array_elements(public.get_prediagnostic_rules_for_franchise_v1('f4453000-0000-4000-8000-000000000001')->'rules'->'domains') d where d->>'id'='finance'),(select q->>'id' from jsonb_array_elements(public.get_prediagnostic_rules_for_franchise_v1('f4453000-0000-4000-8000-000000000001')->'rules'->'domains') d, jsonb_array_elements(d->'questions') q where q->>'id' ~ '^F[A-P]{5}-S1$'),'la question du franchisé est posée en premier');
 
 -- 6. Retrait : une nouvelle version retire la question une fois approuvée.

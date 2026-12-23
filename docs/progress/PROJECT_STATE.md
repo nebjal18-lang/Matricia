@@ -2397,3 +2397,12 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
   - la commission répartie n'alimente pas le P&L franchise.
 - Film : le même cycle passe en mode visible dans Google Chrome (`FULL_CYCLE_HEADED=1 FULL_CYCLE_FILM=1 FULL_CYCLE_CHANNEL=chrome`), 54 étapes, 1 passed en 59,7 min, avec les corrections d’affichage non commitées de `apps/web`.
 - Prochaine étape : traiter les constats.
+
+## 2026-12-22 — Note sur 100 du prédiagnostic affichée
+
+- Écran du résultat (`/fr/diagnostic`, `/ar/diagnostic`) : note globale, cote, fiabilité et détail des sept domaines ; « À confirmer » sous 50 % de fiabilité, « Non évalué » sans réponse, nombre de réponses écrit par domaine.
+- Calcul : côté serveur dans `packages/prediagnostic-engine` (`scorePrediagnostic`). Les réponses du bilan général comptent dans leur domaine ; les questions d'aiguillage ne comptent pas.
+- Questions des franchisés : `scored: false` (migration `20261222140000_franchise_need_questions_unscored_v1.sql`, appliquée en local, pgTAP 0445 29/29). À appliquer en production.
+- Vérifié : types et lint sans erreur ; tests unitaires verts sauf 2 délais dépassés en exécution parallèle (préexistants) ; parcours bilan général en local, FR, et AR à 360 px sans défilement horizontal.
+- Pas fait : la note n'est pas enregistrée avec le prédiagnostic ni reprise dans l'espace client ; pas d'écran administrateur pour les seuils et poids (valeurs par défaut du moteur).
+- Limite du barème v1 : « Aucun projet de ce type » compte comme une réponse saine (100) ; à traiter dans une nouvelle version des règles.

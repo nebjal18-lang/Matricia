@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rulesV1 } from "./fixtures";
-import { bandOf, defaultScoring, scoreDimension, scoreMaturity } from "./score";
+import { bandOf, defaultScoring, scoreDimension, scoreMaturity, scorePrediagnostic } from "./score";
 import { NONE, UNKNOWN, type Answer, type PrediagnosticRules } from "./types";
 
 const a = (question: string, option: string): Answer => ({ question, option });
@@ -99,5 +99,26 @@ describe("maturity score", () => {
   it("gives the same score for the same answers", () => {
     const answers = { finance: [a("ACC-S1", "c"), a("ACC-R1", "a")] };
     expect(scoreMaturity(rulesV1, answers)).toEqual(scoreMaturity(rulesV1, answers));
+  });
+});
+
+describe("score of a whole prediagnostic", () => {
+  const base = { sector: "SERV", size: "TPE" } as const;
+
+  it("counts each general check-up answer for the dimension it is about", () => {
+    const result = scorePrediagnostic(rulesV1, { ...base, domain: "general", answers: [a("G-ACC", NONE), a("G-IT", UNKNOWN)] });
+    expect(result.dimensions.map((entry) => [entry.domain, entry.score, entry.status])).toEqual([["finance", 100, "SCORED"], ["digital", null, "TO_CONFIRM"]]);
+    expect(result.overall).toBe(100);
+  });
+
+  it("keeps the general answers when the visitor then explores a domain", () => {
+    const result = scorePrediagnostic(rulesV1, { ...base, domain: "finance", generalAnswers: [a("G-CLI", NONE)], answers: [a("ACC-S1", "b")] });
+    expect(result.dimensions.map((entry) => [entry.domain, entry.score])).toEqual([["finance", 25], ["customers", 100]]);
+    expect(result.overall).toBe(62.5);
+  });
+
+  it("does not count a routing question as a healthy answer", () => {
+    const routing = scoreDimension(rulesV1, "operations", [a("OPS-A1", "a")]);
+    expect(routing).toMatchObject({ score: null, answered: 0, status: "TO_CONFIRM" });
   });
 });
