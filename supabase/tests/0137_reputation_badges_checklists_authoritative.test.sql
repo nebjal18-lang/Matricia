@@ -186,7 +186,7 @@ set local session_replication_role=origin;
 select is((select count(*)::integer from public.contract_versions cv join public.quote_versions qv on qv.id=cv.selected_quote_version_id join public.quotes q on q.id=qv.quote_id join public.rfq_providers rp on rp.id=q.rfq_provider_id and rp.rfq_id=q.rfq_id and rp.provider_organization_id=q.provider_organization_id join public.rfqs r on r.id=q.rfq_id join public.matching_runs mr on mr.id=r.matching_run_id and mr.request_id=r.request_id join public.service_request_versions srv on srv.id=r.request_version_id and srv.request_id=r.request_id join public.service_requests sr on sr.id=r.request_id join p137_catalog c on c.service_id=sr.service_id and c.library_id=sr.library_id where cv.id='13780000-0000-4000-8000-000000000019'),1,'fixture contract resolves through a complete valid request, matching, RFQ and quote FK graph');
 
 create temporary table p137_flow(key text primary key,value jsonb);grant select,insert on p137_flow to authenticated,service_role;
-set local role authenticated;select set_config('request.jwt.claims','{"sub":"13700000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"sub":"13700000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}',true);
 select throws_ok($$select public.create_mission(
  '13780000-0000-4000-8000-000000000018','13780000-0000-4000-8000-000000000019',
  '[{"key":"M1","title_fr":"Réception finale","title_ar":"الاستلام النهائي","sort_order":1,"due_at":"2027-01-01T12:00:00Z","owner_organization_id":"13710000-0000-4000-8000-000000000001","validation_required":true}]',
@@ -239,8 +239,8 @@ select is((select value->>'outcome'from p137_flow where key='checklist'),'MISSIO
 select is((select value from p137_flow where key='checklist-replay'),(select value from p137_flow where key='checklist'),'checklist completion replay is cached before the mutable guard');
 
 set local role authenticated;select set_config('request.jwt.claims','{"sub":"13700000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}',true);
-insert into p137_flow select'accept',public.accept_delivery(deliverable_id,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"Conforme au contrat","evidence":[]}]','p137-flow-delivery-accept','13790000-0000-4000-8000-000000000006')from p137_ids;
-insert into p137_flow select'accept-replay',public.accept_delivery(deliverable_id,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"Conforme au contrat","evidence":[]}]','p137-flow-delivery-accept','13790000-0000-4000-8000-000000000006')from p137_ids;
+insert into p137_flow select'accept',public.accept_delivery_version_v1(deliverable_id,1,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"Conforme au contrat","evidence":[]}]','p137-flow-delivery-accept','13790000-0000-4000-8000-000000000006')from p137_ids;
+insert into p137_flow select'accept-replay',public.accept_delivery_version_v1(deliverable_id,1,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"Conforme au contrat","evidence":[]}]','p137-flow-delivery-accept','13790000-0000-4000-8000-000000000006')from p137_ids;
 insert into p137_flow select'milestone-accept',public.decide_mission_milestone(milestone_id,2,'ACCEPTED','Réception client documentée','p137-flow-milestone-accept','13790000-0000-4000-8000-000000000007')from p137_ids;
 reset role;
 select is((select value->>'outcome'from p137_flow where key='accept'),'DELIVERY_ACCEPTED','client accepts only after proof and checklist completion');

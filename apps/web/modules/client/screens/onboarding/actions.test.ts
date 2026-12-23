@@ -126,10 +126,39 @@ describe("Client onboarding mutations", () => {
   });
 
   it("valide le profil et les déclarations avant toute lecture Auth", async () => {
-    await expect(saveClientProfile(profileIdle, profileForm({ accuracyConfirmed: "no", contactEmail: "invalid" })))
-      .resolves.toEqual({ status: "error", reason: "VALIDATION" });
+    const result = await saveClientProfile(profileIdle, profileForm({ accuracyConfirmed: "no", contactEmail: "invalid" }));
+    expect(result).toEqual({
+      status: "error",
+      reason: "VALIDATION",
+      fields: expect.arrayContaining(["accuracyConfirmed", "contactEmail"]),
+      values: expect.objectContaining({ contactEmail: "invalid", legalForm: expect.any(String) }),
+      stamp: expect.any(String),
+    });
+    expect(result.status === "error" && result.fields).toHaveLength(2);
+    expect(result.status === "error" && result.values).not.toHaveProperty("organizationId");
     expect(mocks.getUser).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("explique que des justificatifs obligatoires manquent à la soumission", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "REQUIRED_CLIENT_DOCUMENTS_MISSING" } });
+    const form = new FormData();
+    form.set("complianceCaseId", "22222222-2222-4222-8222-222222222222");
+    form.set("locale", "fr");
+    form.set("idempotencyKey", idempotencyKey);
+    form.set("confirmed", "yes");
+    await expect(submitClientCompliance({ status: "idle" }, form)).resolves.toEqual({ status: "error", reason: "DOCUMENTS_MISSING" });
+  });
+
+  it("refuse une date de création dans le futur et nomme le champ", async () => {
+    const result = await saveClientProfile(profileIdle, profileForm({ incorporationDate: "2999-01-01" }));
+    expect(result).toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("renvoie au champ à corriger quand la base refuse la date", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "CLIENT_PROFILE_INVALID_DATE" } });
+    await expect(saveClientProfile(profileIdle, profileForm())).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
   });
 
   it("enregistre une version par RPC avec idempotence, corrélation et payload borné", async () => {

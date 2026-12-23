@@ -1,3 +1,5 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
@@ -11,6 +13,10 @@ import { ReputationView } from "@/modules/provider/screens/reputation/reputation
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Réputation", ar: "السمعة" });
+}
 
 export default async function ProviderReputationPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -35,7 +41,7 @@ export default async function ProviderReputationPage({ params, searchParams }: {
       <details className="client-ops">
         <summary>{c.opsRep}</summary>
         {result.status === "error" ? (
-          <Alert variant={result.reason === "NO_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle><AlertDescription>{result.reason}</AlertDescription></Alert>
+          <Alert variant={result.reason === "NO_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle><AlertDescription>{errorReasonLabel(result.reason,locale)}</AlertDescription></Alert>
         ) : (
           <ReputationView dashboard={result.dashboard} locale={locale} m={m} />
         )}

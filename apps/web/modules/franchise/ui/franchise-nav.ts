@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardCheck, FolderKanban, Home, Landmark, Megaphone, MessageSquare, Users } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardCheck, FolderKanban, Home, Landmark, Megaphone, MessageSquare, Users, Wallet } from "lucide-react";
 import type { ComponentType } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -9,6 +9,7 @@ export type FranchiseNavKey =
   | "library"
   | "services"
   | "questionnaires"
+  | "needs"
   | "rules"
   | "validations"
   | "perimeter"
@@ -23,7 +24,7 @@ export type FranchiseNavKey =
   | "governance"
   | "finance";
 
-/** Menu sections: the 9 entries of the franchise side menu. */
+/** Menu sections: the 10 entries of the franchise side menu. */
 export type FranchiseSectionKey =
   | "home"
   | "library"
@@ -33,6 +34,7 @@ export type FranchiseSectionKey =
   | "supervision"
   | "marketing"
   | "messages"
+  | "finance"
   | "mandate";
 
 export type FranchiseNavItem = {
@@ -50,6 +52,7 @@ export const FRANCHISE_ROUTE_BY_PAGE: Record<FranchiseNavKey, string> = {
   library: "bibliotheque",
   services: "services",
   questionnaires: "questionnaires",
+  needs: "besoin",
   rules: "regles",
   validations: "validations",
   perimeter: "perimetre",
@@ -68,14 +71,15 @@ export const FRANCHISE_ROUTE_BY_PAGE: Record<FranchiseNavKey, string> = {
 /** Pages grouped under each menu section; the first page is the section entry point. */
 export const FRANCHISE_SECTION_PAGES: Record<FranchiseSectionKey, readonly FranchiseNavKey[]> = {
   home: ["home"],
-  library: ["library", "services", "questionnaires", "rules"],
+  library: ["library", "services", "questionnaires", "needs", "rules"],
   submissions: ["validations"],
   network: ["network"],
   requests: ["requests", "followups"],
   supervision: ["quality", "performance"],
   marketing: ["marketing"],
   messages: ["messages"],
-  mandate: ["perimeter", "governance", "documents", "finance"],
+  finance: ["finance"],
+  mandate: ["perimeter", "governance", "documents"],
 };
 
 const SECTION_ORDER: readonly FranchiseSectionKey[] = [
@@ -87,6 +91,7 @@ const SECTION_ORDER: readonly FranchiseSectionKey[] = [
   "supervision",
   "marketing",
   "messages",
+  "finance",
   "mandate",
 ];
 
@@ -99,6 +104,7 @@ const SECTION_ICONS: Record<FranchiseSectionKey, ComponentType<{ className?: str
   supervision: BarChart3,
   marketing: Megaphone,
   messages: MessageSquare,
+  finance: Wallet,
   mandate: Landmark,
 };
 
@@ -116,6 +122,7 @@ function pageLabel(locale: Locale, page: FranchiseNavKey): string {
     library: n.navLibraryOverview,
     services: n.navServices,
     questionnaires: n.navQuestionnaires,
+    needs: n.navNeeds,
     rules: n.navRules,
     validations: n.navValidations,
     perimeter: n.navPerimeter,
@@ -144,6 +151,7 @@ function sectionLabel(locale: Locale, section: FranchiseSectionKey): string {
     supervision: n.navSupervision,
     marketing: n.navMarketing,
     messages: n.navMessages,
+    finance: n.navFinance,
     mandate: n.navMandate,
   };
   return labels[section];

@@ -4,12 +4,12 @@ import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-fu
 
 const copy = {
   fr: {
-    heading: "Vos devis",
+    heading: "Demandes & devis",
     choose: "Afficher",
     completeness: /Complétude|version|devis/i,
   },
   ar: {
-    heading: "عروضكم",
+    heading: "الطلبات والعروض",
     choose: "عرض",
     completeness: /اكتمال|نسخة|عروض/i,
   },

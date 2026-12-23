@@ -63,7 +63,7 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain('data-home-view="restricted"');
     expect(html).toContain("ما هو موقوف");
     expect(html).toContain("كيف تطلبون إعادة الفحص");
-    expect(html).toContain("/ar/sous-traitant/messages?organizationId=org");
+    expect(html).toContain('href="/ar/contact"');
   });
 
   it("shows Matricia advice from real facts, with a link and no automatic action", () => {

@@ -30,6 +30,6 @@ from unnest(array[
 select is((select count(*)::int from s4_fns),19,'les 19 fonctions visées existent');
 select ok(length(prosrc)-length(replace(prosrc,'caller pre-check (audit S4',''))=length('caller pre-check (audit S4'),fn::text||' : un seul contrôle préalable') from s4_fns order by fn::text;
 select ok(position('caller pre-check (audit S4' in prosrc)<position('for update' in lower(prosrc)),fn::text||' : le contrôle précède le verrou') from s4_fns order by fn::text;
-select ok(prosecdef and exists(select 1 from unnest(proconfig) c where c like 'search_path=%') and has_function_privilege('authenticated',fn,'execute') and not has_function_privilege('anon',fn,'execute'),fn::text||' : SECURITY DEFINER, search_path fixé, authenticated oui, anon non') from s4_fns order by fn::text;
+select ok(prosecdef and exists(select 1 from unnest(proconfig) c where c like 'search_path=%') and has_function_privilege('authenticated',fn,'execute')=(fn::oid<>'public.open_mission_dispute(uuid,text,text,text,jsonb,jsonb,text,uuid)'::regprocedure::oid) and not has_function_privilege('anon',fn,'execute'),fn::text||' : SECURITY DEFINER, search_path fixé, authenticated oui (open_mission_dispute fermée en direct depuis 20261223100000), anon non') from s4_fns order by fn::text;
 select * from finish();
 rollback;

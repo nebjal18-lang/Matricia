@@ -6,6 +6,8 @@ import { z } from "zod";
 import { organizationLegalProfileSchema as profilePayloadSchema } from "@/modules/shared/lib/organization-identity/profile";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { requiredDocumentStatuses, type RequiredDocumentStatus } from "./required-documents";
+import { readCompanyDetails } from "./profile-details";
 
 const uuidSchema = z.string().uuid();
 const complianceStatusSchema = z.enum([
@@ -113,7 +115,7 @@ const actionBaseSchema = z.object({
 });
 const saveProfileSchema = actionBaseSchema.extend({
   legalForm: z.string().trim().min(2).max(120),
-  incorporationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  incorporationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((day) => day >= "1800-01-01" && day <= new Date().toISOString().slice(0, 10)),
   activity: z.string().trim().min(2).max(500),
   sector: z.string().trim().min(2).max(120),
   employeeCount: z.coerce.number().int().min(0).max(100_000_000),
@@ -251,6 +253,8 @@ export type ClientOnboardingOrganization = {
   anomalies: SafeAdministrativeAnomaly[];
   questions: SafeComplianceQuestion[];
   trial: SafeTrial | null;
+  /** Mandatory supporting documents and where each one stands, so the person knows what is still missing. */
+  requiredDocuments: RequiredDocumentStatus[];
 };
 export type ClientOnboardingQueryResult =
   | { status: "success"; organizations: ClientOnboardingOrganization[] }
@@ -258,11 +262,11 @@ export type ClientOnboardingQueryResult =
 export type ProfileActionState =
   | { status: "idle" }
   | { status: "success"; profileVersion: number }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE"; fields?: string[]; values?: Record<string, string>; stamp?: string };
 export type SubmitActionState =
   | { status: "idle" }
   | { status: "success" }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" | "DOCUMENTS_MISSING" };
 export type DocumentUploadActionState =
   | { status: "idle" }
   | { status: "success"; documentType: z.infer<typeof documentTypeSchema>; version: number }
@@ -306,7 +310,7 @@ export async function listClientOnboarding(locale: "fr" | "ar" = "fr"): Promise<
     .map((membership) => membership.organization_id))];
   if (organizationIds.length === 0) return { status: "success", organizations: [] };
 
-  const [organizationsResult, identifiersResult, casesResult, profilesResult, evidenceResult, documentsResult, anomaliesResult, questionsResult, responsesResult, trialsResult] = await Promise.all([
+  const [organizationsResult, identifiersResult, casesResult, profilesResult, evidenceResult, documentsResult, anomaliesResult, questionsResult, responsesResult, trialsResult, requirementsResult] = await Promise.all([
     supabase.from("organizations").select("id,legal_name,display_name,status").in("id", organizationIds),
     supabase.from("organization_identifiers")
       .select("organization_id,identifier_type,normalized_value,verification_status")
@@ -333,10 +337,13 @@ export async function listClientOnboarding(locale: "fr" | "ar" = "fr"): Promise<
       .select("question_id,organization_id,version,submitted_at")
       .in("organization_id", organizationIds).order("version", { ascending: false }),
     supabase.rpc("list_my_client_trials"),
+    supabase.from("client_document_requirement_versions")
+      .select("document_type,library_code")
+      .eq("organization_kind", "CLIENT").eq("required", true).eq("status", "ACTIVE"),
   ]);
   if (organizationsResult.error || identifiersResult.error || casesResult.error
       || profilesResult.error || evidenceResult.error || documentsResult.error || anomaliesResult.error
-      || questionsResult.error || responsesResult.error || trialsResult.error) {
+      || questionsResult.error || responsesResult.error || trialsResult.error || requirementsResult.error) {
     return { status: "error", reason: "UNAVAILABLE" };
   }
   const organizations = z.array(organizationRowSchema).safeParse(organizationsResult.data);
@@ -349,9 +356,10 @@ export async function listClientOnboarding(locale: "fr" | "ar" = "fr"): Promise<
   const questions = z.array(questionRowSchema).safeParse(questionsResult.data);
   const responses = z.array(responseVersionRowSchema).safeParse(responsesResult.data);
   const trials = z.array(trialRowSchema).safeParse(trialsResult.data);
+  const requirements = z.array(z.object({ document_type: documentTypeSchema, library_code: z.string().nullable() })).safeParse(requirementsResult.data);
   if (!organizations.success || !identifiers.success || !cases.success
       || !profiles.success || !evidence.success || !documents.success || !anomalies.success
-      || !questions.success || !responses.success || !trials.success) {
+      || !questions.success || !responses.success || !trials.success || !requirements.success) {
     return { status: "error", reason: "UNAVAILABLE" };
   }
 
@@ -363,6 +371,9 @@ export async function listClientOnboarding(locale: "fr" | "ar" = "fr"): Promise<
   const latestResponseByQuestion = new Map<string, z.infer<typeof responseVersionRowSchema>>();
   for (const response of responses.data) if (!latestResponseByQuestion.has(response.question_id)) latestResponseByQuestion.set(response.question_id, response);
 
+  // Only requirements that apply to every Client; a library-specific one depends on the chosen libraries and is left to the database check.
+  const requiredTypes = requirements.data.filter((item) => item.library_code === null).map((item) => item.document_type);
+  const today = new Date().toISOString().slice(0, 10);
   return {
     status: "success",
     organizations: organizations.data.map((organization) => {
@@ -430,6 +441,11 @@ export async function listClientOnboarding(locale: "fr" | "ar" = "fr"): Promise<
             };
           }),
         trial: trial ? { id: trial.id, status: trial.effective_status, startedAt: trial.trial_started_at, endsAt: trial.trial_ends_at } : null,
+        requiredDocuments: requiredDocumentStatuses(
+          requiredTypes,
+          documents.data.filter((item) => item.organization_id === organization.id).map((item) => ({ type: item.document_type, status: item.status, expiresOn: item.expires_on, version: item.version })),
+          today,
+        ),
       };
     }),
   };
@@ -550,6 +566,30 @@ export async function uploadClientComplianceDocument(
   return { status: "success", documentType: parsed.data.documentType, version: reserved.data.version };
 }
 
+/** React resets an uncontrolled form after its action: hand back what was typed and which fields are wrong. */
+function profileValidationFailure(formData: FormData, rawFields: string[]): ProfileActionState {
+  const keep = new Set(["organizationId", "locale", "idempotencyKey"]);
+  const values: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) if (typeof value === "string" && !keep.has(key)) values[key] = key in values ? `${values[key]},${value}` : value;
+  const fields = [...new Set(rawFields.filter(Boolean))];
+  return { status: "error", reason: "VALIDATION", fields, values, stamp: randomUUID() };
+}
+
+/** The database re-checks the profile; its refusals that the person can fix map back to the fields to correct. */
+function profileFieldsRejectedByDatabase(message: string | undefined): string[] | null {
+  const code = /CLIENT_PROFILE_[A-Z_]+/.exec(message ?? "")?.[0];
+  switch (code) {
+    case "CLIENT_PROFILE_INVALID_DATE": return ["incorporationDate"];
+    case "CLIENT_PROFILE_INVALID_IDENTIFIER": return ["ifNumber", "rcNumber"];
+    case "CLIENT_PROFILE_INVALID_CONTACT": return ["contactPhone", "contactEmail"];
+    case "CLIENT_PROFILE_INVALID_EMPLOYEE_COUNT": return ["employeeCount"];
+    case "CLIENT_PROFILE_INVALID_REPRESENTATIVE": return ["representativeFirstName", "representativeLastName", "representativeTitle", "representativePhone", "representativeEmail", "representativePower"];
+    case "CLIENT_PROFILE_INVALID_DETAILS": return ["capitalAmount", "revenueBand", "siteCount", "interventionRegions", "certifications", "insuranceCivilLiability", "domains"];
+    case "CLIENT_PROFILE_INVALID_TEXT": return ["legalForm", "sector", "activity", "registeredCity", "addressLine1"];
+    default: return null;
+  }
+}
+
 export async function saveClientProfile(
   _previousState: ProfileActionState,
   formData: FormData,
@@ -580,7 +620,10 @@ export async function saveClientProfile(
     accuracyConfirmed: formValue(formData, "accuracyConfirmed"),
     representationAuthorized: formValue(formData, "representationAuthorized"),
   });
-  if (!parsed.success) return { status: "error", reason: "VALIDATION" };
+  const company = readCompanyDetails(formData);
+  if (!parsed.success || company.invalid.length > 0) {
+    return profileValidationFailure(formData, [...(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0] ?? ""))), ...company.invalid]);
+  }
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { status: "error", reason: "UNAUTHENTICATED" };
@@ -610,6 +653,8 @@ export async function saveClientProfile(
     if_number: value.ifNumber,
     rc_number: value.rcNumber,
     ...(value.website ? { website: value.website } : {}),
+    ...(Object.keys(company.details).length > 0 ? { company_details: company.details } : {}),
+    ...(company.libraryCodes.length > 0 ? { library_codes: company.libraryCodes } : {}),
   };
   const { data, error } = await supabase.rpc("save_client_profile_draft", {
     p_organization_id: value.organizationId,
@@ -617,7 +662,10 @@ export async function saveClientProfile(
     p_idempotency_key: value.idempotencyKey,
     p_correlation_id: randomUUID(),
   });
-  if (error) return { status: "error", reason: "UNAVAILABLE" };
+  if (error) {
+    const fields = profileFieldsRejectedByDatabase(error.message);
+    return fields ? profileValidationFailure(formData, fields) : { status: "error", reason: "UNAVAILABLE" };
+  }
   const outcome = saveOutcomeSchema.safeParse(data);
   if (!outcome.success) return { status: "error", reason: "UNAVAILABLE" };
   revalidatePath(`/${value.locale}/client/onboarding`);
@@ -643,7 +691,7 @@ export async function submitClientCompliance(
     p_idempotency_key: parsed.data.idempotencyKey,
     p_correlation_id: randomUUID(),
   });
-  if (error) return { status: "error", reason: "UNAVAILABLE" };
+  if (error) return { status: "error", reason: /REQUIRED_CLIENT_DOCUMENTS_MISSING/.test(error.message ?? "") ? "DOCUMENTS_MISSING" : "UNAVAILABLE" };
   const outcome = submitOutcomeSchema.safeParse(data);
   if (!outcome.success) return { status: "error", reason: "UNAVAILABLE" };
   revalidatePath(`/${parsed.data.locale}/client/onboarding`);

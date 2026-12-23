@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +10,9 @@ import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { MissingFranchiseReferenceContext } from "@/modules/franchise/screens/missing-reference-context";
 import { requireFranchiseMandate } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("documents");
 
 export default async function EvidencePage({params,searchParams}:{params:Promise<{locale:string;documentId:string}>;searchParams:Promise<{franchiseId?:string;organizationId?:string}>}){
   const[{locale,documentId},query]=await Promise.all([params,searchParams]);
@@ -36,7 +40,7 @@ export default async function EvidencePage({params,searchParams}:{params:Promise
               <h1>{ar?`وثيقة ${result.data.providerName}`:`Document de ${result.data.providerName}`}</h1>
               <p>{ar?"الإصدار":"Version"} {result.data.version} · {workflowStatusLabel(result.data.status,locale)} · {ar?"المرجع":"Référence"} <bdi dir="ltr">{result.data.code}</bdi></p>
               <dl>
-                <dt>{ar?"تاريخ الانتهاء":"Expiration"}</dt><dd>{result.data.expiresOn??"—"}</dd>
+                <dt>{ar?"تاريخ الانتهاء":"Expiration"}</dt><dd>{result.data.expiresOn?readableDate(result.data.expiresOn,locale):"—"}</dd>
                 <dt>{ar?"الحجم":"Taille"}</dt><dd>{new Intl.NumberFormat(ar?"ar-MA":"fr-MA",{style:"unit",unit:"kilobyte",maximumFractionDigits:1}).format(Number(result.data.sizeBytes)/1024)}</dd>
               </dl>
               <details><summary className="min-h-11 cursor-pointer py-2 text-sm text-muted-foreground">{ar?"بصمة التحقق (SHA-256)":"Empreinte de vérification (SHA-256)"}</summary><p dir="ltr" className="break-all font-mono text-xs">{result.data.contentHash}</p></details>

@@ -9,7 +9,7 @@ const { rpc, revalidatePath, recordMarketingFunnelEvent, loadRules } = vi.hoiste
 vi.mock("@/modules/shared/lib/supabase/server", () => ({ getSupabaseServerClient: async () => ({ rpc }) }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/modules/shared/lib/marketing-autopilot/funnel", () => ({ recordMarketingFunnelEvent }));
-vi.mock("@/modules/public/data/prediagnostic/rules-repository", () => ({ loadPublishedPrediagnosticRules: loadRules }));
+vi.mock("@/modules/public/data/prediagnostic/rules-repository", () => ({ loadPublishedPrediagnosticRules: loadRules, loadPrediagnosticFranchiseId: async () => null }));
 import { savePublicPrediagnostic } from "./prediagnostic-actions";
 
 const organizationId = "00000000-0000-4000-8000-000000000001";

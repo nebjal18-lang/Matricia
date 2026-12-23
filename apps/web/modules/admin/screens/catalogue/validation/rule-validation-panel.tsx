@@ -1,4 +1,5 @@
 "use client";
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 
 import { usePathname, useRouter } from "next/navigation";
 import { useActionState, useId, useTransition, type FormEvent } from "react";
@@ -58,7 +59,7 @@ function SimulationEvidence({ state, messages, locale }: { state: RuleValidation
       <div><dt className="text-muted-foreground">{messages.score}</dt><dd><bdi>{new Intl.NumberFormat(locale === "ar" ? "ar-MA" : "fr-MA").format(simulation.score_basis_points)}</bdi> {messages.basisPoints}</dd></div>
       <div><dt className="text-muted-foreground">{messages.engine}</dt><dd className={technical} dir="ltr">{simulation.engine_version}</dd></div>
       <div><dt className="text-muted-foreground">{messages.policy}</dt><dd className={technical} dir="ltr">{simulation.policy_version}</dd></div>
-      <div><dt className="text-muted-foreground">{messages.reproducibility}</dt><dd className={technical} dir="ltr">{simulation.reproducibility_hash}</dd></div>
+      <div><dt className="text-muted-foreground">{messages.reproducibility}</dt><dd className={technical} dir="ltr"><ShortReference value={simulation.reproducibility_hash}/></dd></div>
     </dl>
     <h4 className="font-medium">{messages.actionsTriggered}</h4>
     {simulation.triggered_actions.length === 0 ? <p className="text-sm text-muted-foreground">{messages.noActions}</p> : <ol className="space-y-2">{simulation.triggered_actions.map((action, index) => <li key={`${action.rule_version_id}-${action.evaluation_order}-${index}`} className="rounded-md border p-3 text-sm"><span className="font-medium">{localized(messages.actions, action.type, messages.unknown)}</span><span className="mt-1 block text-xs text-muted-foreground">{locale === "ar" ? `الترتيب ${action.evaluation_order}` : `Ordre ${action.evaluation_order}`}</span><details className="mt-1"><summary className="cursor-pointer text-xs text-muted-foreground">{locale === "ar" ? "مرجع تقني" : "Référence technique"}</summary><bdi className={`mt-1 block ${technical}`}>{action.rule_version_id}</bdi></details></li>)}</ol>}

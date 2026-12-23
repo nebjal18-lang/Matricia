@@ -68,7 +68,7 @@ describe.each(["fr", "ar"] as const)("provider read failures in %s", (locale) =>
     for (const readError of ["QUERY_FAILED", null]) {
       scope.mockResolvedValue({ ...selectedScope, selectedOrganizationId: null, selectedQuery: "", organizations: [], readError });
       const html = renderToStaticMarkup(await DocumentsPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({}) }));
-      expect(html).toContain(readError ? (locale === "ar" ? "التحميل غير متاح" : "Chargement indisponible") : (locale === "ar" ? "لا توجد مؤسسة مقدم خدمة مخولة" : "Aucune organisation prestataire autorisée"));
+      expect(html).toContain(readError ? (locale === "ar" ? "التحميل غير متاح" : "Chargement indisponible") : (locale === "ar" ? "لا توجد مؤسسة مقدم خدمة مخولة" : "Aucune organisation sous-traitante autorisée"));
     }
     expect(qualification).not.toHaveBeenCalled();
   });

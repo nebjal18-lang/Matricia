@@ -221,6 +221,7 @@ export async function loadProviderHomeSnapshot(input: {
     const qualificationProgress = qualOk
       ? computeProviderQualificationProgress({
           profileExists: qualification.dashboard.profile !== null,
+          identity: qualification.dashboard.identityProgress,
           overallStatus: qualification.dashboard.profile?.overallStatus ?? null,
           serviceCount: qualification.dashboard.services.length,
           regionCount: qualification.dashboard.regionCodes?.length ?? null,

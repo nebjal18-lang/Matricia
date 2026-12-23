@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
@@ -11,6 +12,10 @@ import { casablancaToday } from "@/modules/client/data/documents/expiry";
 import { ProviderDocumentsBoard } from "@/modules/provider/screens/spaces/boards";
 import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Documents", ar: "المستندات" });
+}
 
 export default async function ProviderDocumentsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; q?: string; vue?: string; page?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

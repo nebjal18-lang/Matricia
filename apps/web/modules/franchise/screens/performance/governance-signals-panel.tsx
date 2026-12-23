@@ -1,3 +1,4 @@
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -28,6 +29,6 @@ export function FranchiseGovernanceSignalsPanel({ locale, result, returnPath }: 
     {result.capabilities.canRequestReview ? <GovernanceReviewForm locale={locale} kind="request" objectId={snapshot.id}/> : result.capabilities.requestRestriction === "MFA_REQUIRED" ? <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/securite/compte`}>{ar ? "تأكيد العامل الثاني لطلب المراجعة" : "Confirmer le second facteur pour demander un examen"}</Link> : null}
     <h3>{ar ? "طلبات الفحص البشري" : "Demandes d’examen humain"} ({result.reviewCount})</h3><ul>{result.reviews.map(review => <li key={review.id}>{review.status === "HUMAN_REVIEW_RECORDED" ? ar ? "مراجعة بشرية مسجلة" : "Examen humain enregistré" : ar ? "مراجعة Matricia مطلوبة" : "Examen Matricia requis"} · {formatDateTimeCasablanca(review.createdAt, locale)}{result.capabilities.canInspect ? <Link className="inline-flex min-h-11 items-center px-3 underline" href={`/${locale}/administration/gouvernance-franchise/signalements/${review.id}`}>{ar ? "فتح الملف الإداري" : "Ouvrir le dossier administratif"}</Link> : null}</li>)}</ul>
     {result.reviewCount > result.reviews.length ? <p>{ar ? "تُعرض أحدث 25 مراجعة؛ يتوفر باقي السجل لدى الإدارة." : "Les 25 derniers examens sont affichés ; l’administration conserve l’historique complet."}</p> : null}
-    <p className="text-sm">{ar ? "المنهجية" : "Méthode"} : NATIVE_GOVERNANCE_SIGNALS_V1 · {ar ? "بصمة المصادر المجمدة" : "Empreinte des sources figées"} <span dir="ltr" className="break-all">{snapshot.source_evidence_hash}</span></p>
+    <p className="text-sm">{ar ? "المنهجية" : "Méthode"} : NATIVE_GOVERNANCE_SIGNALS_V1 · {ar ? "بصمة المصادر المجمدة" : "Empreinte des sources figées"} <span dir="ltr" className="break-all"><ShortReference value={snapshot.source_evidence_hash}/></span></p>
   </section>;
 }

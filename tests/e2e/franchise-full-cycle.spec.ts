@@ -6,16 +6,21 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
 // @ts-expect-error JavaScript helper shared with the other local runners.
 import { totp } from "../../scripts/p05-e2e/totp.mjs";
 // @ts-expect-error JavaScript helper shared with the provider qualification runners.
 import { localFixturePdf } from "./helpers/local-fixture-pdf.mjs";
 // @ts-expect-error untyped local E2E helper module
-import { activateClient, commerceFixture, ensureServiceTaxRule, liftProviderOnboardingRestrictions, prepareProviderQualification, requestToContract } from "./helpers/franchise-commerce-chain.mjs";
+import { activateClient, commerceFixture, ensureServiceTaxRule, prepareProviderQualification } from "./helpers/franchise-commerce-chain.mjs";
 // @ts-expect-error untyped local E2E helper module
-import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMission, completeLinkedLocalMockSignature, createLinkedLocalContractPolicies, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
+import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMockSignature, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
+import { bannerMs, filmMode, installFilm, setBanner } from "./helpers/film";
+import { acceptDelivery, answerWithQuote, chooseQuoteAndContract, createMission, declareInterventionModes, launchConsultation, requestFromFreeText, saveGuidedPrediagnostic, liftRestrictionsOnScreen, publishCommissionPolicy, publishTemplateOnScreen, openDispute, respondToDispute, decideDispute, submitDelivery, submitMilestone } from "./helpers/cycle-ui";
+
+// `next dev` can take well over the 5 s default to repaint a screen it has to recompile.
+const expect = baseExpect.configure({ timeout: 90_000 });
 
 const requireFromWeb = createRequire(resolve(process.cwd(), "apps/web/package.json"));
 // The Supabase SDKs live in the web workspace; tests/e2e has no own type root for them.
@@ -154,6 +159,39 @@ async function adminContext(browser: import("@playwright/test").Browser, label: 
   return { context, userId };
 }
 
+async function prepareSignatureViaScreens({ clientPage, providerPage, sql: database, contractId, clientUserId, providerUserId }: { clientPage: Page; providerPage: Page; sql: typeof sql; contractId: string; clientUserId: string; providerUserId: string }) {
+  const path = `/fr/signatures/contrat/${contractId}`;
+  const evidence = { name: "pouvoir-test-local.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% pouvoir de signature, test local\n%%EOF\n") };
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  await clientPage.goto(path);
+  await clientPage.getByRole("button", { name: "Créer le dossier de signature" }).click();
+  await expect(clientPage.getByText("Dossier de signature créé.")).toBeVisible({ timeout: 90_000 });
+  for (const [side, userId] of [["CLIENT", clientUserId], ["PROVIDER", providerUserId]] as const) {
+    const form = clientPage.locator("form").filter({ has: clientPage.locator(`input[name="side"][value="${side}"]`) });
+    await form.locator("select[name=signerUserId]").selectOption(userId);
+    await form.getByRole("button", { name: "Ajouter ce signataire" }).click();
+    await expect(form).toHaveCount(0, { timeout: 30_000 });
+  }
+  for (const page of [clientPage, providerPage]) {
+    await page.goto(path);
+    const form = page.locator("form").filter({ has: page.locator("input[name=evidence]") });
+    await expect(form, "each party records only its own signer's authority").toHaveCount(1);
+    await form.locator("[name=validFrom]").fill(day(-1));
+    await form.locator("[name=validUntil]").fill(day(30));
+    await form.locator("[name=evidence]").setInputFiles(evidence);
+    await form.getByRole("button", { name: "Enregistrer le pouvoir" }).click();
+    await expect(form).toHaveCount(0, { timeout: 60_000 });
+  }
+  await clientPage.goto(path);
+  await clientPage.getByRole("link", { name: "Envoyer à la signature" }).click();
+  const card = clientPage.locator(`#contrat-${contractId}`);
+  await card.locator("form").filter({ has: clientPage.locator(`input[name="contractId"][value="${contractId}"]`) }).getByRole("button").click();
+  await expect.poll(async () => (await database`select status from public.contracts where id=${contractId}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("PENDING_SIGNATURE");
+  const [envelope] = await database`select id::text envelope_id from public.signature_envelopes where contract_id=${contractId}::uuid and amendment_id is null order by envelope_version desc limit 1`;
+  const signers = await database`select id::text from public.signature_signers where envelope_id=${envelope!.envelope_id}::uuid order by signing_order`;
+  return { envelope: { envelope_id: envelope!.envelope_id as string }, signers: signers.map((row) => row.id as string) };
+}
+
 async function sessionClient(context: BrowserContext) {
   const cookies = (await context.cookies(env.baseUrl)).map(({ name, value }) => ({ name, value }));
   return createServerClient(env.supabaseUrl, env.publishableKey, { cookies: { getAll: () => cookies, setAll: () => undefined }, auth: { autoRefreshToken: false, persistSession: true } });
@@ -174,8 +212,11 @@ async function auditAndOutbox(organizationId: string, since: Date) {
 
 type Actor = { client: any; cookies: Map<string, { name: string; value: string }>; userId: string; organizationId: string | null; email: string };
 type CommerceFixture = { resources: Record<string, any> };
-let networkProvider: { context: BrowserContext; organizationId: string; userId: string; address: string } | null = null;
-let commerceFixtureState: CommerceFixture | null = null;
+const networkProviders: Array<{ context: BrowserContext; organizationId: string; userId: string; address: string; name: string }> = [];
+const commerceFixtures: CommerceFixture[] = [];
+type NetworkProvider = { context: BrowserContext; organizationId: string; userId: string; address: string; name: string };
+type OnboardProvider = (input: { address: string; providerName: string; tag: string; activity: string; invitation: { id: string; status: string } | null }) => Promise<NetworkProvider>;
+type Catalog = Record<string, string>;
 
 /** Native session client bound to the actor's own browser cookies (TOTP elevation stays in its jar). */
 async function actorFor(context: BrowserContext, organizationId: string | null, address: string): Promise<Actor> {
@@ -202,47 +243,57 @@ async function acceptNetworkInvitation(page: Page, invitationId: string, organiz
   expect(referral).toMatchObject({ target_organization_id: organizationId, prospect_type: prospect, source_franchise_id: franchiseId });
 }
 
-async function commerceSteps({ browser, adminA, adminB, candidateContext, invited }: { browser: import("@playwright/test").Browser; adminA: { context: BrowserContext; userId: string }; adminB: { context: BrowserContext; userId: string }; candidateContext: BrowserContext; invited: { CLIENT: readonly string[] } }) {
-  const provider = networkProvider;
-  expect(provider, "qualified network provider from step 10").toBeTruthy();
+async function commerceSteps({ browser, adminA, adminB, candidateContext, invited, onboardProvider }: { onboardProvider: OnboardProvider; browser: import("@playwright/test").Browser; adminA: { context: BrowserContext; userId: string }; adminB: { context: BrowserContext; userId: string }; candidateContext: BrowserContext; invited: { CLIENT: readonly string[] } }) {
+  const provider = networkProviders[0];
+  expect(networkProviders.length, "network sous-traitants from step 10").toBe(3);
   const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const regionCode = "CASABLANCA_SETTAT";
   const reviewerA = await actorFor(adminA.context, null, email("admin-a"));
   const reviewerB = await actorFor(adminB.context, null, email("admin-b"));
-  const providerActor = await actorFor(provider!.context, provider!.organizationId, provider!.address);
+  const providerActors: Actor[] = [];
+  for (const item of networkProviders) providerActors.push(await actorFor(item.context, item.organizationId, item.address));
+  const providerActor = providerActors[0]!;
   let clientActor: Actor | null = null;
   let clientContext: BrowserContext | null = null;
 
-  // IT service of the library: published, with its RFQ questionnaire, and no tax mapping still active from an earlier run.
-  const [catalog] = await sql`select s.id::text service, s.library_id::text library, s.current_published_version_id::text "serviceVersion", s.code, r.id::text release, rq.current_published_version_id::text "rfqQuestionnaire", pq.current_published_version_id::text "providerQuestionnaire", l.steward_organization_id::text steward
+  // Published service of a library, with its questionnaires.
+  const loadCatalog = async (libraryCode: string, serviceCode: string) => (await sql`select s.id::text service, s.library_id::text library, s.current_published_version_id::text "serviceVersion", s.code, r.id::text release, rq.current_published_version_id::text "rfqQuestionnaire", pq.current_published_version_id::text "providerQuestionnaire", l.steward_organization_id::text steward
     from public.catalog_services s join public.catalog_libraries l on l.id=s.library_id
     join public.catalog_releases r on r.library_id=l.id and r.status='PUBLISHED'
     join public.questionnaires rq on rq.library_id=l.id and rq.code='RFQ_'||s.code and rq.current_published_version_id is not null
-    join public.questionnaires pq on pq.library_id=l.id and pq.code='PROVIDER_IT' and pq.current_published_version_id is not null
-    where l.code='IT' and s.status='PUBLISHED' and not exists(select 1 from public.service_tax_category_mappings m where m.service_id=s.id and m.valid_until>=current_date)
-    order by s.code limit 1`;
-  expect(catalog, "an IT service free of an active development tax mapping").toBeTruthy();
+    join public.questionnaires pq on pq.library_id=l.id and pq.code='PROVIDER_'||l.code and pq.current_published_version_id is not null
+    where l.code=${libraryCode} and s.status='PUBLISHED' and s.code=${serviceCode} limit 1`)[0] as unknown as Catalog | undefined;
+  const catalog = await loadCatalog("IT", "IT-BACKUP");
+  expect(catalog, "IT-BACKUP published with its questionnaires").toBeTruthy();
 
-  await step("11. l'invité client crée son compte, est activé par la conformité et accepte l'invitation", async () => {
-    const address = invited.CLIENT[0]!;
+  const joinClient = async (address: string, name: string) => {
     const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='CLIENT'`;
     expect(invitation, "client invitation").toBeTruthy();
-    clientContext = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
-    const page = await clientContext.newPage();
+    const context = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
+    const page = await context.newPage();
     page.setDefaultTimeout(30_000);
     const userId = await registerViaUi(page, address);
-    const organizationId = await createOrganizationViaUi(page, `Client IT ${run}`, "CLIENT_OWNER");
+    const organizationId = await createOrganizationViaUi(page, name, "CLIENT_OWNER");
     expect((await sql`select status from public.organizations where id=${organizationId}::uuid`)[0]?.status).toBe("PENDING");
-    await elevateBrowserSession(clientContext);
-    clientActor = await actorFor(clientContext, organizationId, address);
-    expect(clientActor.userId).toBe(userId);
-    const activated = await activateClient({ sql, service, actor: clientActor, reviewerA, reviewerB, run });
+    await elevateBrowserSession(context);
+    const actor = await actorFor(context, organizationId, address);
+    expect(actor.userId).toBe(userId);
+    const activated = await activateClient({ sql, service, actor, reviewerA, reviewerB, run });
     expect(activated).toMatchObject({ status: "ACTIVE", case_status: "VERIFIED" });
     if (invitation!.status !== "SENT") recordGap("Invité client ACTIVE, mais l'invitation reste QUEUED (aucune origine https) : /rejoindre-reseau ne peut pas l'accepter.");
     else await acceptNetworkInvitation(page, invitation!.id, organizationId, "CLIENT");
+    await page.close();
+    return { context, actor };
+  };
+  let clientA!: { context: BrowserContext; actor: Actor };
+  await step("11. les deux clients invités créent leur compte, sont activés par la conformité et acceptent l'invitation", async () => {
+    clientA = await joinClient(invited.CLIENT[0]!, `Client A ${run}`);
+    const clientB = await joinClient(invited.CLIENT[1]!, `Client B ${run}`);
+    clientContext = clientB.context;
+    clientActor = clientB.actor;
   });
 
-  await step(`12. qualification du sous-traitant sur le service ${catalog!.code} (questionnaire, revue humaine, capacité)`, async () => {
+  const qualify = async (provider: NetworkProvider, providerActor: Actor, catalog: Catalog) => {
     const prepared = await prepareProviderQualification({ sql, provider: providerActor, serviceId: catalog!.service, questionnaireVersionId: catalog!.providerQuestionnaire, regionCode });
     expect(prepared.qualificationId, "qualification aggregate created by the service request").toBeTruthy();
     const self = await providerActor.client.rpc("decide_provider_qualification", { p_qualification_id: prepared.qualificationId, p_status: "APPROVED", p_questionnaire_session_id: prepared.sessionId, p_score_basis_points: 8000, p_mandatory_checks: [], p_blocking_conditions: [], p_rationale: "Auto-qualification interdite", p_rule_version: "FFC-LOCAL", p_expires_at: null, p_expected_row_version: 1, p_idempotency_key: randomUUID() });
@@ -265,32 +316,149 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     await form.locator("[name=rationale]").fill("Revue indépendante des réponses de test local du sous-traitant et de ses pièces actuelles.");
     await form.getByRole("button").last().click();
     await expect.poll(async () => (await providerActor.client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: provider!.organizationId, p_service_id: catalog!.service })).data?.qualification_status, { timeout: 30_000 }).toBe("APPROVED");
+    // Second human decision, still on screen: the default FINANCIAL and QUALITY review restrictions.
+    await liftRestrictionsOnScreen({ page, sql, organizationId: provider!.organizationId, evidenceReference: `Qualification approuvée ${prepared.qualificationId}` });
     await page.close();
-    // No screen lifts the default FINANCIAL/QUALITY review state: governed command, evidence = the approved qualification.
-    recordGap("Aucun écran admin ne lève les restrictions FINANCIAL/QUALITY par défaut d'un nouveau sous-traitant (financial_status RESTRICTED, quality_status REVIEW) : seule la commande decide_provider_restriction le permet.");
-    await liftProviderOnboardingRestrictions({ reviewer: reviewerA, provider: providerActor, evidence: [{ type: "PROVIDER_QUALIFICATION", id: prepared.qualificationId }] });
+    const modesPage = await provider!.context.newPage();
+    modesPage.setDefaultTimeout(30_000);
+    await declareInterventionModes(modesPage, provider!.organizationId);
+    await modesPage.close();
     const eligibility = (await providerActor.client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: provider!.organizationId, p_service_id: catalog!.service })).data as { eligible: boolean; reasons: string[] };
     expect(eligibility.reasons, "remaining eligibility blockers").toEqual([]);
     expect(eligibility.eligible).toBe(true);
+  };
+  await step(`12. les trois sous-traitants se qualifient sur le service ${catalog!.code} (questionnaire, revue humaine, capacité, modes)`, async () => {
+    for (const [index, item] of networkProviders.entries()) await qualify(item, providerActors[index]!, catalog!);
   });
 
-  await step("13. demande client, consultation, devis, contrat, signature DEMO, mission, réception et notation", async () => {
-    const [candidate] = await sql`select f.operator_organization_id::text organization_id from public.franchises f where f.id=${franchiseId}::uuid`;
-    const foreign = await actorFor(candidateContext, candidate!.organization_id as string, email("candidate"));
-    const fixture = commerceFixture({ sql, service, config: { baseUrl: env.baseUrl, supabaseUrl: env.supabaseUrl, publishableKey: env.publishableKey }, run, userIds: [reviewerA.userId, reviewerB.userId, providerActor.userId, clientActor!.userId, foreign.userId], organizationIds: [provider!.organizationId, clientActor!.organizationId, catalog!.steward], catalog: { library: catalog!.library, service: catalog!.service, serviceVersion: catalog!.serviceVersion, release: catalog!.release }, reviewers: { fr: reviewerA, ar: reviewerB }, client: clientActor, foreign }) as CommerceFixture;
-    commerceFixtureState = fixture;
-    const tax = await ensureServiceTaxRule({ sql, author: reviewerA, reviewer: reviewerB, categoryCode: "OTHER_SERVICE" });
+  const [candidate] = await sql`select f.operator_organization_id::text organization_id from public.franchises f where f.id=${franchiseId}::uuid`;
+  const foreign = await actorFor(candidateContext, candidate!.organization_id as string, email("candidate"));
+  const clientId = clientActor!.organizationId as string;
+  let tax!: { taxRuleVersionId: string; reused: boolean };
+  let policies!: { template: string; commission: string };
+  /** Administrator settings of one service: contract template, commission rule, VAT mapping, checklist, signature policy. */
+  const adminSettings = async (catalog: Catalog, buyer: Actor, actors: Actor[]) => {
+    const fixture = commerceFixture({ sql, service, config: { baseUrl: env.baseUrl, supabaseUrl: env.supabaseUrl, publishableKey: env.publishableKey }, run, userIds: [reviewerA.userId, reviewerB.userId, ...actors.map((item) => item.userId)], organizationIds: [...actors.map((item) => item.organizationId), catalog.steward!], catalog: { library: catalog.library, service: catalog.service, serviceVersion: catalog.serviceVersion }, reviewers: { fr: reviewerA, ar: reviewerB }, client: buyer, foreign }) as CommerceFixture;
+    commerceFixtures.push(fixture);
+    await sql`insert into public.platform_user_roles(user_id,role_code) select user_id,'FINANCE_MANAGER' from unnest(${[reviewerA.userId, reviewerB.userId]}::uuid[]) user_id on conflict(user_id,role_code) do nothing`;
+    // Policy windows are read in Casablanca time. One still in force is reused: two commission rules cannot overlap.
+    const [dates] = await sql`with d as (select (clock_timestamp() at time zone 'Africa/Casablanca')::date today),
+      p as (select v.* from public.contract_policy_versions_v1 v join public.contract_policy_decisions_v1 x on x.policy_version_id=v.id and x.decision='APPROVE' where v.service_id=${catalog.service!}::uuid)
+      select d.today::text, (d.today+2)::text "until", greatest(d.today-1, coalesce((select max(valid_until) from p where kind='COMMISSION'), d.today-1))::text "commissionFrom",
+        (select id::text from p where kind='COMMISSION' and valid_from<=d.today and (valid_until is null or valid_until>d.today) order by created_at desc limit 1) commission
+      from d`;
+    const window = { libraryId: catalog.library!, serviceId: catalog.service!, validUntil: dates!.until as string };
+    if (dates!.commission) recordGap("Règle de commission déjà en vigueur d'un passage précédent : réutilisée, sans nouvelle preuve quatre-yeux.");
+    // The contract template, with its dispute rule, is proposed and approved on screen by two administrators.
+    const authorPage = await adminA.context.newPage();
+    const reviewerPage = await adminB.context.newPage();
+    const template = await publishTemplateOnScreen({ authorPage, reviewerPage, sql, validFrom: dates!.today as string, ...window });
+    await authorPage.close();
+    await reviewerPage.close();
+    const servicePolicies = {
+      template,
+      commission: (dates!.commission as string | null) ?? await publishCommissionPolicy({ author: reviewerA, reviewer: reviewerB, validFrom: dates!.commissionFrom as string, ...window }),
+    };
+    const [mapped] = await sql`select m.category_code from public.service_tax_category_mappings m where m.service_version_id=${catalog.serviceVersion!}::uuid and m.valid_until>=(clock_timestamp() at time zone 'Africa/Casablanca')::date order by m.version desc limit 1`;
+    if (mapped) { expect(mapped.category_code).toBe("OTHER_SERVICE"); recordGap("Correspondance TVA du service déjà publiée par un passage précédent : réutilisée."); }
+    else await publishLinkedLocalFiscalMapping(fixture, { taxCategoryCode: "OTHER_SERVICE" });
+    expect(await publishLinkedLocalChecklist(fixture), "checklist published").toBeTruthy();
+    const signaturePolicy: unknown = await createLinkedLocalSignaturePolicy(fixture);
+    return { fixture, policies: servicePolicies, signaturePolicy };
+  };
+  let itSetup!: Awaited<ReturnType<typeof adminSettings>>;
+  await step("13. réglages administrateur : TVA, modèle de contrat, liste de contrôle (modèle de contrat à l'écran, le reste en arrière-plan)", async () => {
+    tax = await ensureServiceTaxRule({ sql, author: reviewerA, reviewer: reviewerB, categoryCode: "OTHER_SERVICE" });
     if (tax.reused) recordGap("Règle TVA OTHER_SERVICE déjà active d'un passage précédent : réutilisée, sans nouvelle preuve quatre-yeux.");
-    const policies = await createLinkedLocalContractPolicies(fixture, { libraryId: catalog!.library, serviceId: catalog!.service });
-    await publishLinkedLocalFiscalMapping(fixture, { taxCategoryCode: "OTHER_SERVICE" });
-    const checklist = await publishLinkedLocalChecklist(fixture);
-    const signaturePolicy = await createLinkedLocalSignaturePolicy(fixture);
-    const providerForChain = { ...providerActor, taxCategoryCode: "OTHER_SERVICE", taxRuleVersionId: tax.taxRuleVersionId };
-    let chain = await requestToContract({ sql, fixture, client: clientActor, provider: providerForChain, catalog: { library: catalog!.library, service: catalog!.service, release: catalog!.release }, questionnaireVersionId: catalog!.rfqQuestionnaire, regionCode, policies, taxRuleVersionId: tax.taxRuleVersionId, run });
+    itSetup = await adminSettings(catalog!, clientActor!, [...providerActors, clientActor!, clientA.actor]);
+    policies = itSetup.policies;
+  });
+
+  const clientPage = await clientContext!.newPage();
+  clientPage.setDefaultTimeout(30_000);
+  let requestId = "";
+  const clientAPage = await clientA.context.newPage();
+  clientAPage.setDefaultTimeout(30_000);
+  const clientAId = clientA.actor.organizationId as string;
+  let requestA = "";
+  let rfqA = "";
+  await step("14. client A : prédiagnostic guidé, enregistrement, puis demande (un champ manquant bloque)", async () => {
+    await saveGuidedPrediagnostic(clientAPage, { domain: "digital", sector: "COMM", size: "TPE" }, catalog!.code);
+    requestA = await requestFromFreeText({ page: clientAPage, sql, organizationId: clientAId, need: `Sauvegarde et restauration de nos données (test local ${run}).`, library: "IT", serviceCode: catalog!.code, regionCode, alreadyOnNeed: true });
+  });
+  await step("15. client A : complète la demande et ouvre la consultation", async () => {
+    rfqA = await launchConsultation({ page: clientAPage, sql, organizationId: clientAId, requestId: requestA });
+  });
+  const offers: Array<{ id: string; current_version_id: string }> = [];
+  await step("16. les trois sous-traitants envoient chacun leur devis", async () => {
+    const prices = ["16800,00", "14200,00", "15500,00"];
+    for (const [index, item] of networkProviders.entries()) {
+      const page = await item.context.newPage();
+      page.setDefaultTimeout(30_000);
+      offers.push(await answerWithQuote({ page, sql, organizationId: item.organizationId, rfqId: rfqA, taxRuleVersionId: tax.taxRuleVersionId, unitPrice: prices[index]!, label: `Sauvegarde des données, offre ${index + 1}` }));
+      await page.close();
+    }
+  });
+  let contractA!: Awaited<ReturnType<typeof chooseQuoteAndContract>>;
+  await step("17. client A : compare les trois devis, en choisit un avec son motif et génère le contrat", async () => {
+    const contract = contractA = await chooseQuoteAndContract({ page: clientAPage, sql, organizationId: clientAId, requestId: requestA, quoteId: offers[1]!.id, reason: "Le prix le plus bas avec un contenu complet.", templateVersionId: policies.template });
+    expect(contract.providerOrganizationId).toBe(networkProviders[1]!.organizationId);
+    const [counted] = await sql`select count(*)::int n from public.quotes q join public.rfq_providers p on p.id=q.rfq_provider_id where p.rfq_id=${rfqA}::uuid and q.status in ('SUBMITTED','SELECTED','REJECTED','NOT_SELECTED')`;
+    expect(counted!.n, "three quotes on the same request").toBeGreaterThanOrEqual(3);
+  });
+  await clientAPage.close();
+
+  await step("18. client B : demande directe en texte libre et crée sa demande (un champ manquant bloque)", async () => {
+    requestId = await requestFromFreeText({ page: clientPage, sql, organizationId: clientId, need: `Maintenance de nos postes informatiques et sauvegarde des données (test local ${run}).`, library: "IT", serviceCode: catalog!.code, regionCode });
+  });
+  const runMission = async ({ first, who, catalog, fixture, policies, signaturePolicy, clientContext, clientActor, provider, providerActor, requestId, unitPrice, quoteLabel, reason, deliveryLabel, reference }: {
+    first: number; who: string; catalog: Catalog; fixture: CommerceFixture; policies: { template: string; commission: string }; signaturePolicy: unknown;
+    clientContext: BrowserContext; clientActor: Actor; provider: NetworkProvider; providerActor: Actor; requestId: string; unitPrice: string; quoteLabel: string; reason: string; deliveryLabel: string; reference: string;
+  }) => {
+    const clientId = clientActor.organizationId as string;
+    const providerId = provider.organizationId;
+    const clientPage = await clientContext.newPage();
+    clientPage.setDefaultTimeout(30_000);
+    const providerPage = await provider.context.newPage();
+    providerPage.setDefaultTimeout(30_000);
+    let rfqId = "";
+  await step(`${first}. ${who} : complète la demande et ouvre la consultation`, async () => {
+    rfqId = await launchConsultation({ page: clientPage, sql, organizationId: clientId, requestId });
+  });
+  let quote!: { id: string; current_version_id: string };
+  await step(`${first + 1}. ${who} : le prestataire accepte la consultation, rédige son devis et le soumet`, async () => {
+    quote = await answerWithQuote({ page: providerPage, sql, organizationId: providerId, rfqId, taxRuleVersionId: tax.taxRuleVersionId, unitPrice, label: quoteLabel });
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let chain: any;
+  await step(`${first + 2}. ${who} : compare, choisit le devis avec son motif et génère le contrat`, async () => {
+    const contract = await chooseQuoteAndContract({ page: clientPage, sql, organizationId: clientId, requestId, quoteId: quote.id, reason, templateVersionId: policies.template });
+    chain = { ...contract, locale: "fr", sessionId: requestId, requestId, clientOrganizationId: clientId };
+  });
+  await step(`${first + 3}. ${who} : les deux parties préparent la signature à l'écran, puis le client envoie le contrat (fournisseur simulé)`, async () => {
     chain = await archiveLinkedLocalContractPdfs(fixture, chain);
-    chain = await completeLinkedLocalMockSignature(fixture, { chain, provider: providerForChain, signaturePolicy });
-    chain = await completeLinkedLocalMission(fixture, { chain, provider: providerForChain, checklist });
-    expect(chain.deliveryAccepted, "delivery received by the client").toBe(true);
+    chain = await completeLinkedLocalMockSignature(fixture, { chain, provider: { ...providerActor, taxCategoryCode: "OTHER_SERVICE" }, signaturePolicy, prepareViaScreens: () => prepareSignatureViaScreens({ clientPage, providerPage, sql, contractId: chain.contractId, clientUserId: clientActor!.userId, providerUserId: providerActor.userId }) });
+  });
+  await step(`${first + 4}. ${who} : crée la mission à partir du contrat signé`, async () => {
+    chain.missionId = await createMission({ page: clientPage, sql, organizationId: clientId, contractId: chain.contractId });
+  });
+  let delivery!: Awaited<ReturnType<typeof submitDelivery>>;
+  await step(`${first + 5}. ${who} : le prestataire livre et dépose sa preuve`, async () => {
+    delivery = await submitDelivery({ page: providerPage, sql, organizationId: providerId, missionId: chain.missionId, label: deliveryLabel });
+    // The antivirus worker is not running locally: the trusted service records the verdict for these exact bytes.
+    const scanned = await service.rpc("record_delivery_proof_scan_result", { p_proof_id: delivery.proof.id, p_result: "CLEAN", p_engine_code: "LOCAL_KNOWN_FIXTURE_PDF", p_engine_version: "1", p_computed_sha256: delivery.proof.evidence_hash, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
+    expect(scanned.error, "proof scan verdict").toBeNull();
+  });
+  await step(`${first + 6}. ${who} : le prestataire coche la liste de contrôle et soumet le jalon`, async () => {
+    await submitMilestone({ page: providerPage, sql, organizationId: providerId, missionId: chain.missionId, proofId: delivery.proof.id });
+  });
+  await step(`${first + 7}. ${who} : accepte le livrable puis le jalon`, async () => {
+    await acceptDelivery({ page: clientPage, sql, organizationId: clientId, missionId: chain.missionId, deliverableId: delivery.deliverableId });
+  });
+  await clientPage.close();
+  await providerPage.close();
+
+  await step(`${first + 8}. ${who} : notation, paiement direct et répartition de la commission`, async () => {
     // The client rates the provider through the mission screen: quality and compliance come from the
     // reception facts, the client only gives the three 1-5 criteria.
     const ratingPage = await clientContext!.newPage();
@@ -304,13 +472,171 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     await ratingPage.close();
     const [rating] = await sql`select satisfaction_basis_points, provider_organization_id::text from public.mission_provider_feedback where mission_id=${chain.missionId}::uuid`;
     expect(rating, "stored rating").toMatchObject({ satisfaction_basis_points: 9167, provider_organization_id: providerActor.organizationId });
-    const [proof] = await sql`select c.status contract_status, m.status mission_status, (select count(*)::int from public.contract_signatures s where s.contract_version_id=${chain.contractVersionId}::uuid) signatures, (select price_minor::text from public.contract_versions where id=${chain.contractVersionId}::uuid) price_minor
+    const [proof] = await sql`select c.status contract_status, m.status mission_status, (select count(*)::int from public.contract_signatures s where s.contract_version_id=${chain.contractVersionId}::uuid) signatures, (select price_minor::text from public.contract_versions where id=${chain.contractVersionId}::uuid) price_minor, (select q.subtotal_minor::text from public.contract_versions v join public.quote_versions q on q.id=v.selected_quote_version_id where v.id=${chain.contractVersionId}::uuid) price_ex_tax_minor
       from public.contracts c join public.missions m on m.contract_id=c.id where c.id=${chain.contractId}::uuid and m.id=${chain.missionId}::uuid`;
     expect(proof!.signatures).toBe(2);
     test.info().annotations.push({ type: "chaine-commerce", description: JSON.stringify({ service: catalog!.code, ...proof, missionId: chain.missionId }) });
     recordGap("Le matching exige la disponibilité globale du prestataire (accueil), alors que l'éligibilité se contente de la capacité déclarée par service : un prestataire éligible reste exclu (CAPACITY_UNAVAILABLE) tant que sa disponibilité globale est PAUSED.");
-    recordGap("Paiement et répartition sur la mission non prouvables : MISSION_RECEIPT sans appelant, pas de paiement DEMO de commission, la commission n'alimente pas le P&L franchise.");
+    // Paiement direct (Matricia ne détient jamais le capital) : le client déclare, le sous-traitant confirme, la finance répartit.
+    // The client pays the price with VAT; the commission is computed on the price without VAT.
+    const priceMajor = (BigInt(proof!.price_minor as string) / 100n).toString();
+    const priceExTaxMajor = (BigInt(proof!.price_ex_tax_minor as string) / 100n).toString();
+    const paymentReference = reference;
+    const clientPage = await clientContext!.newPage();
+    clientPage.setDefaultTimeout(30_000);
+    await clientPage.goto(`${env.baseUrl}/fr/client/missions/${chain.missionId}?organizationId=${clientActor!.organizationId}`);
+    await clientPage.locator("details.client-ops > summary").first().click();
+    const declare = clientPage.locator("[data-testid=direct-payment-declare] form");
+    await expect(declare, "formulaire de déclaration de paiement").toBeVisible();
+    await declare.locator("input[name=amount]").fill(priceMajor);
+    await declare.locator("input[name=paidAt]").fill(new Date().toISOString().slice(0, 10));
+    await declare.locator("select[name=method]").selectOption("BANK_TRANSFER");
+    await declare.locator("input[name=reference]").fill(paymentReference);
+    await declare.getByRole("button").last().click();
+    await expect(declare.getByRole("status"), "paiement déclaré par le client").toBeVisible();
+    await clientPage.close();
+
+    const providerPage = await provider!.context.newPage();
+    providerPage.setDefaultTimeout(30_000);
+    await providerPage.goto(`${env.baseUrl}/fr/sous-traitant/facturation?organizationId=${provider!.organizationId}`);
+    await providerPage.locator("details#facturation-operation > summary").click();
+    const decide = providerPage.locator("[data-testid=direct-payment-decide-row]").filter({ hasText: paymentReference });
+    await expect(decide, "paiement à confirmer chez le sous-traitant").toBeVisible();
+    await decide.locator("textarea[name=reason]").fill("Virement reçu et rapproché du relevé bancaire.");
+    await decide.locator("button[name=decision][value=confirm]").click();
+    await expect(decide.getByRole("status").first(), "réception confirmée par le sous-traitant").toBeVisible();
+    await providerPage.close();
+
+    // La finance répartit la commission V2 : le rôle finance est accordé à l'administrateur A de ce test local.
+    await sql`insert into public.platform_user_roles(user_id,role_code) select ${adminA.userId}::uuid,'FINANCE_MANAGER' where not exists(select 1 from public.platform_user_roles where user_id=${adminA.userId}::uuid and role_code='FINANCE_MANAGER' and revoked_at is null)`;
+    const financePage = await adminA.context.newPage();
+    financePage.setDefaultTimeout(30_000);
+    await financePage.goto(`${env.baseUrl}/fr/administration/finance/regle-commission`);
+    const allocate = financePage.locator("[data-testid=direct-payment-allocate-row]").filter({ hasText: paymentReference });
+    await expect(allocate, "paiement confirmé à répartir côté finance").toBeVisible();
+    await allocate.locator("input[name=price]").fill(priceExTaxMajor);
+    await allocate.getByRole("button").last().click();
+    await expect(allocate.getByRole("status"), "commission répartie par la finance").toBeVisible();
+    await financePage.close();
+    const [allocation] = await sql`select a.case_code, a.net_commission_minor::text net, (select count(*)::int from public.mission_commission_ledger_entries l where l.allocation_id=a.id) ledger_entries
+      from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
+    expect(allocation, "répartition enregistrée pour le paiement du cycle").toBeTruthy();
+    const [base] = await sql`select a.price_ex_tax_minor::text from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
+    expect(base!.price_ex_tax_minor, "commission computed on the price without VAT").toBe(proof!.price_ex_tax_minor);
+    recordGap("L'écran de répartition accepte un prix HT saisi à la main sans le comparer au contrat : un montant TTC saisi par erreur gonfle la commission de 20 %.");
+    test.info().annotations.push({ type: "commission-mission", description: JSON.stringify(allocation) });
+    if (!catalog.code!.startsWith("IT-") && allocation!.case_code === "E") recordGap("Une mission hors IT (comptabilité, communication) liée à la franchise IT est répartie en cas E : part de Mme Asma à 0 %. Règle à confirmer.");
+    recordGap("La commission répartie n'alimente pas encore le P&L franchise.");
   });
+  };
+  await runMission({ first: 19, who: "client B", catalog: catalog!, ...itSetup, clientContext: clientContext!, clientActor: clientActor!, provider: provider!, providerActor, requestId, unitPrice: "15000,00", quoteLabel: "Maintenance informatique et sauvegarde", reason: "Meilleur rapport entre le prix et le contenu.", deliveryLabel: "Intervention terminée, sauvegarde vérifiée.", reference: `CYCLE-${run}-IT` });
+  // One signature policy may be active at a time in DEVELOPMENT: the IT one is revoked before the next service.
+  await disableLinkedLocalSignaturePolicies(itSetup.fixture);
+
+  // Client A disputes the delivery of its own mission instead of accepting it.
+  const disputed = networkProviders[1]!;
+  const disputedActor = providerActors[1]!;
+  let setupA!: Awaited<ReturnType<typeof adminSettings>>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let chainA: any;
+  const clientAScreen = await clientA.context.newPage();
+  clientAScreen.setDefaultTimeout(30_000);
+  const disputedPage = await disputed.context.newPage();
+  disputedPage.setDefaultTimeout(30_000);
+  await step("28. client A et son prestataire préparent la signature à l'écran, puis le contrat est envoyé (fournisseur simulé)", async () => {
+    setupA = await adminSettings(catalog!, clientA.actor, [disputedActor, clientA.actor]);
+    chainA = { ...contractA, locale: "fr", sessionId: requestA, requestId: requestA, clientOrganizationId: clientAId };
+    chainA = await archiveLinkedLocalContractPdfs(setupA.fixture, chainA);
+    chainA = await completeLinkedLocalMockSignature(setupA.fixture, { chain: chainA, provider: { ...disputedActor, taxCategoryCode: "OTHER_SERVICE" }, signaturePolicy: setupA.signaturePolicy, prepareViaScreens: () => prepareSignatureViaScreens({ clientPage: clientAScreen, providerPage: disputedPage, sql, contractId: chainA.contractId, clientUserId: clientA.actor.userId, providerUserId: disputedActor.userId }) });
+  });
+  let deliveryA!: Awaited<ReturnType<typeof submitDelivery>>;
+  await step("29. client A crée la mission, le prestataire livre et dépose sa preuve", async () => {
+    chainA.missionId = await createMission({ page: clientAScreen, sql, organizationId: clientAId, contractId: chainA.contractId });
+    deliveryA = await submitDelivery({ page: disputedPage, sql, organizationId: disputed.organizationId, missionId: chainA.missionId, label: "Sauvegarde mise en place." });
+    const scanned = await service.rpc("record_delivery_proof_scan_result", { p_proof_id: deliveryA.proof.id, p_result: "CLEAN", p_engine_code: "LOCAL_KNOWN_FIXTURE_PDF", p_engine_version: "1", p_computed_sha256: deliveryA.proof.evidence_hash, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
+    expect(scanned.error, "proof scan verdict").toBeNull();
+  });
+  let disputeId = "";
+  await step("30. client A conteste la livraison et ouvre un litige", async () => {
+    disputeId = await openDispute({ page: clientAScreen, sql, organizationId: clientAId, missionId: chainA.missionId });
+  });
+  await step("31. le prestataire répond au litige", async () => {
+    await respondToDispute({ page: disputedPage, sql, organizationId: disputed.organizationId, caseId: disputeId });
+  });
+  await step("32. l'administrateur examine les preuves et rend sa décision", async () => {
+    const page = await adminA.context.newPage();
+    page.setDefaultTimeout(30_000);
+    await decideDispute({ page, sql, caseId: disputeId, outcome: "MINOR_CORRECTION" });
+    await page.close();
+  });
+  await clientAScreen.close();
+  await disputedPage.close();
+  await disableLinkedLocalSignaturePolicies(setupA.fixture);
+  recordGap("Avoir : il porte sur une facture Matricia au sous-traitant, émise seulement par la clôture de facturation périodique (service). Un cycle d'une journée ne peut pas en produire : non joué.");
+
+  // The first IT sous-traitant now buys accounting and communication services for its own company.
+  const buyer = provider!;
+  const buyerActor = providerActor;
+  await step("33. le sous-traitant IT demande le Mode Client, l'administrateur l'approuve et vérifie son identité de client", async () => {
+    const page = await buyer.context.newPage();
+    page.setDefaultTimeout(30_000);
+    await page.goto(`/fr/sous-traitant/mode-client?organizationId=${buyer.organizationId}`);
+    await page.getByRole("button", { name: "Demander le Mode Client" }).click();
+    const request = async () => (await sql`select id::text, status from public.organization_access_requests where organization_id=${buyer.organizationId}::uuid and requested_role_code='CLIENT_OWNER' order by created_at desc limit 1`)[0];
+    await expect.poll(async () => (await request())?.status, { timeout: 30_000 }).toBe("PENDING");
+    const requestRow = await request();
+    const admin = await adminA.context.newPage();
+    admin.setDefaultTimeout(30_000);
+    await admin.goto("/fr/organisation/roles");
+    const approve = admin.locator("form").filter({ has: admin.locator(`input[name=requestId][value="${requestRow!.id}"]`) }).filter({ has: admin.locator("input[name=decision][value=APPROVE]") });
+    await approve.locator("input[name=confirmed]").check();
+    await approve.getByRole("button").click();
+    await expect.poll(async () => (await request())?.status, { timeout: 30_000 }).toBe("APPROVED");
+    await admin.close();
+    await page.reload();
+    await expect(page.locator(`a[href*='/fr/client']`).first(), "client space opened for the sous-traitant").toBeVisible();
+    await page.close();
+    // A contract needs the client legal identity too: same ICE, IF and RC as the verified company.
+    const held = Object.fromEntries((await sql`select identifier_type, normalized_value from public.organization_identifiers where organization_id=${buyer.organizationId}::uuid and is_active`).map((row) => [row.identifier_type as string, row.normalized_value as string]));
+    const activated = await activateClient({ sql, service, actor: buyerActor, reviewerA, reviewerB, run, identifiers: { fiscal: held.IF!, registration: held.RC! } });
+    expect(activated).toMatchObject({ case_status: "VERIFIED" });
+    recordGap("Un sous-traitant qui devient client doit redéposer trois pièces et repasser la conformité, alors que son identité est déjà vérifiée comme prestataire.");
+  });
+
+  const serviceProviders: Array<{ provider: NetworkProvider; actor: Actor; catalog: Catalog }> = [];
+  await step("34. les prestataires comptabilité et communication créent leur société et se qualifient", async () => {
+    for (const [libraryCode, serviceCode, label, activity] of [["ACC", "ACC-CLEANUP", "Cabinet comptable", "Comptabilité et remise en ordre des comptes (test local)"], ["COM", "COM-DIGITAL-ADS", "Agence communication", "Publicité et communication numérique (test local)"]] as const) {
+      const catalog = await loadCatalog(libraryCode, serviceCode);
+      expect(catalog, `${serviceCode} published with its questionnaires`).toBeTruthy();
+      const item = await onboardProvider({ address: email(`provider-${libraryCode.toLowerCase()}`), providerName: `${label} ${run}`, tag: libraryCode, activity, invitation: null });
+      const actor = await actorFor(item.context, item.organizationId, item.address);
+      await qualify(item, actor, catalog!);
+      serviceProviders.push({ provider: item, actor, catalog: catalog! });
+    }
+  });
+
+  const plans = [
+    { first: 35, label: "comptabilité", unitPrice: "6500,00", need: `Nos comptes ont du retard et doivent être remis en ordre (test local ${run}).`, quoteLabel: "Remise en ordre de la comptabilité", deliveryLabel: "Comptes remis en ordre et rapprochés." },
+    { first: 45, label: "communication", unitPrice: "9000,00", need: `Nous voulons des publicités en ligne pour trouver de nouveaux clients (test local ${run}).`, quoteLabel: "Campagne de publicité en ligne", deliveryLabel: "Campagne livrée avec son rapport." },
+  ] as const;
+  for (const [index, plan] of plans.entries()) {
+    const target = serviceProviders[index]!;
+    let setup!: Awaited<ReturnType<typeof adminSettings>>;
+    let requestId = "";
+    const guided = index === 0;
+    await step(`${plan.first}. sous-traitant client, ${plan.label} : ${guided ? "prédiagnostic guidé de sa société" : "demande directe en texte libre"}, puis demande`, async () => {
+      setup = await adminSettings(target.catalog, buyerActor, [buyerActor, target.actor]);
+      const page = await buyer.context.newPage();
+      page.setDefaultTimeout(30_000);
+      const code = target.catalog.code!;
+      if (guided) await saveGuidedPrediagnostic(page, { domain: "finance", sector: "COMM", size: "TPE" }, code);
+      requestId = await requestFromFreeText({ page, sql, organizationId: buyer.organizationId, need: plan.need, library: guided ? "ACC" : "COM", serviceCode: code, regionCode, alreadyOnNeed: guided });
+      await page.close();
+    });
+    await runMission({ first: plan.first + 1, who: `sous-traitant client, ${plan.label}`, catalog: target.catalog, ...setup, clientContext: buyer.context, clientActor: buyerActor, provider: target.provider, providerActor: target.actor, requestId, unitPrice: plan.unitPrice, quoteLabel: plan.quoteLabel, reason: "L'offre répond au besoin décrit.", deliveryLabel: plan.deliveryLabel, reference: `CYCLE-${run}-${target.catalog.code}` });
+    await disableLinkedLocalSignaturePolicies(setup.fixture);
+  }
+  await Promise.all(serviceProviders.map((item) => item.provider.context.close()));
   await (clientContext as BrowserContext | null)?.close();
 }
 
@@ -319,8 +645,17 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
 const stepPauseMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_STEP_PAUSE_MS ?? "0", 10) || 0);
 const slowMoMs = Math.max(0, Number.parseInt(process.env.FULL_CYCLE_SLOW_MO_MS ?? "0", 10) || 0);
 if (slowMoMs > 0) test.use({ launchOptions: { slowMo: slowMoMs } });
+// FULL_CYCLE_CHANNEL=chrome shows the run in the installed Google Chrome (temporary profile) instead of Chromium.
+if (process.env.FULL_CYCLE_CHANNEL) test.use({ channel: process.env.FULL_CYCLE_CHANNEL });
 async function step<T>(title: string, body: () => Promise<T>): Promise<T> {
+  if (filmMode) {
+    // The banner is shown first and read, then the step runs and the display follows each field filled.
+    setBanner(title, "annonce");
+    await new Promise((resolve) => setTimeout(resolve, bannerMs));
+    setBanner(title, "en cours");
+  }
   const result = await test.step(title, body);
+  if (filmMode) setBanner(title, "terminée", true);
   if (stepPauseMs > 0) {
     console.log(`FULL_CYCLE_PAUSE ${stepPauseMs} ms — étape terminée : ${title}`);
     await new Promise((resolve) => setTimeout(resolve, stepPauseMs));
@@ -339,22 +674,23 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!sql) return;
   // Fixture housekeeping only (same convention as the existing local runners).
-  if (commerceFixtureState) {
+  for (const fixture of commerceFixtures) {
     // Signature simulation policies are revoked by their reviewer before the accounts are neutralised.
-    await disableLinkedLocalSignaturePolicies(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_SIGNATURE_POLICIES ${error.message}`));
-    await clearLinkedLocalArtifacts(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_ARTIFACTS ${error.message}`));
-    await clearLinkedLocalDeliveryFiles(commerceFixtureState).catch((error: Error) => console.log(`CLEANUP_DELIVERY_FILES ${error.message}`));
+    await disableLinkedLocalSignaturePolicies(fixture).catch((error: Error) => console.log(`CLEANUP_SIGNATURE_POLICIES ${error.message}`));
+    await clearLinkedLocalArtifacts(fixture).catch((error: Error) => console.log(`CLEANUP_ARTIFACTS ${error.message}`));
+    await clearLinkedLocalDeliveryFiles(fixture).catch((error: Error) => console.log(`CLEANUP_DELIVERY_FILES ${error.message}`));
   }
   if (franchiseId) await sql`update public.franchises set status='TERMINATED',updated_at=clock_timestamp(),row_version=row_version+1 where id=${franchiseId}::uuid and status<>'TERMINATED'`;
   if (grantedRoles.length) await sql`delete from public.platform_user_roles where user_id=any(${grantedRoles}::uuid[])`;
   const service = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   for (const id of createdUsers) await service.auth.admin.updateUserById(id, { ban_duration: "876000h", app_metadata: { p05_e2e_fixture: true, p05_e2e_neutralized: true } });
   await sql.end();
-  if (gaps.length) console.log(`MANQUES_PRODUIT ${JSON.stringify(gaps)}`);
+  if (gaps.length) console.log(`MANQUES_PRODUIT ${JSON.stringify([...new Set(gaps)])}`);
 });
 
 test("franchise IT: candidature, activation, network invitations and money terms", async ({ browser }) => {
-  test.setTimeout(600_000 + stepPauseMs * 20 + (slowMoMs > 0 ? 1_800_000 : 0));
+  installFilm(browser);
+  test.setTimeout(2_400_000 + stepPauseMs * 20 + (slowMoMs > 0 ? 1_800_000 : 0) + (filmMode ? 3_600_000 : 0));
   const started = new Date();
   // Real mode: the candidate also receives the application acknowledgement and mandate e-mails.
   const candidateEmail = realEmail ? invitee("candidate") : email("candidate");
@@ -476,8 +812,8 @@ test("franchise IT: candidature, activation, network invitations and money terms
     expect(organization!.status).toBe("ACTIVE");
   });
 
-  const invited = { PROVIDER: [invitee("provider1"), invitee("provider2")], CLIENT: [invitee("client1"), invitee("client2")] } as const;
-  await step("7. le franchisé invite deux sous-traitants et deux clients", async () => {
+  const invited = { PROVIDER: [invitee("provider1"), invitee("provider2"), invitee("provider3")], CLIENT: [invitee("client1"), invitee("client2")] } as const;
+  await step("7. le franchisé invite trois sous-traitants et deux clients", async () => {
     for (const [type, path] of [["PROVIDER", "fournisseurs"], ["CLIENT", "clients"]] as const) {
       for (const [index, address] of invited[type].entries()) {
         await candidate.goto(`/fr/franchise/${path}/inviter?organizationId=${candidateOrganizationId}&franchiseId=${franchiseId}`);
@@ -491,7 +827,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       }
     }
     const [events] = await sql`select count(*)::int n from public.event_outbox where event_type='FranchiseNetworkInvitationRequestedV1' and organization_id=${candidateOrganizationId}::uuid`;
-    expect(events!.n, "one Outbox event per invitation").toBe(4);
+    expect(events!.n, "one Outbox event per invitation").toBe(invited.PROVIDER.length + invited.CLIENT.length);
   });
 
   await step(env.publicOrigin ? `8. livraison des invitations par le consommateur Outbox (${realEmail ? "Resend réel" : "DEMO, aucun envoi"})` : "8. invitations en attente de livraison (QUEUED) : pas d'origine https", async () => {
@@ -501,7 +837,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       const events = await sql`select o.id::text, o.event_type, o.aggregate_id::text, o.occurred_at, o.correlation_id::text, o.payload
         from public.event_outbox o join public.franchise_network_invitations i on i.id::text=o.aggregate_id::text
         where o.event_type='FranchiseNetworkInvitationRequestedV1' and lower(i.contact_email)=any(${addresses}::text[]) order by o.id`;
-      expect(events.length).toBe(4);
+      expect(events.length).toBe(addresses.length);
       for (const event of events) {
         const response = await fetch(`${env.baseUrl}/api/internal/outbox`, {
           method: "POST",
@@ -524,10 +860,6 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(rows.every((row) => row.status === "QUEUED")).toBe(true);
       recordGap("Invitations réseau : le consommateur Outbox (invitation-consumer.ts) refuse toute origine non https (FRANCHISE_NETWORK_ORIGIN_INVALID) et l'ouverture exige le statut SENT ; en local http aucune invitation ne part, et aucun invité ne peut l'accepter sur /rejoindre-reseau.");
     }
-    const [library] = await sql`select l.status, (select count(*)::int from public.catalog_services s where s.library_id=l.id and s.status='PUBLISHED') services from public.catalog_libraries l where l.code='IT'`;
-    recordGap(library?.status === "PUBLISHED"
-      ? `Demande client, devis du réseau, contrat, mission, réception et notation ne sont pas encore enchaînés par ce test sur les invités du franchisé (bibliothèque IT publiée, ${library.services} services).`
-      : "Bibliothèque IT non publiée en local : lancer scripts/local-catalog-publish.mjs ; la chaîne demande, devis, contrat, mission, réception et notation n'est pas enchaînée.");
     recordGap("Paiements : MISSION_RECEIPT (record_provider_commission_receipt) est réservé au service_role, sans appelant ; aucune passerelle DEMO/sandbox pour payer une facture de commission ; une commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE, seule la consommation de crédits produit un revenu) ; une clôture n'est possible qu'après la fin de la période.");
   });
 
@@ -539,20 +871,16 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect(candidate.locator("body")).not.toContainText("MANDATE_REQUIRED");
   });
 
-  await step("10. l'invité sous-traitant crée son compte, se qualifie et accepte l'invitation", async () => {
-    const address = invited.PROVIDER[0];
-    const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='PROVIDER'`;
-    expect(invitation, "provider invitation").toBeTruthy();
+  const onboardProvider: OnboardProvider = async ({ address, providerName, tag, activity: activityText, invitation }) => {
     const inviteeContext = await browser.newContext({ locale: "fr-MA", timezoneId: "Africa/Casablanca" });
     const page = await inviteeContext.newPage();
     page.setDefaultTimeout(30_000);
-    const token = createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitation!.id}`).digest("base64url");
-    const joinPath = `/fr/rejoindre-reseau?${new URLSearchParams({ invitationId: invitation!.id, token })}`;
+    const joinPath = invitation ? `/fr/rejoindre-reseau?${new URLSearchParams({ invitationId: invitation.id, token: createHmac("sha256", env.appKey).update(`matricia.franchise.network.invitation.v1:${invitation.id}`).digest("base64url") })}` : "";
 
     // 10a. Real sign-up with the invited address (Supabase Auth OTP read in the local Mailpit).
     const userId = await registerViaUi(page, address);
     let elevated = false;
-    if (invitation!.status === "SENT") {
+    if (invitation?.status === "SENT") {
       await elevateBrowserSession(inviteeContext);
       elevated = true;
       await page.goto(joinPath);
@@ -563,7 +891,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     }
 
     // 10b. Provider company (PROVIDER_OWNER, PENDING until qualification).
-    const organizationId = await createOrganizationViaUi(page, `Sous-traitant IT ${run}`, "PROVIDER_OWNER");
+    const organizationId = await createOrganizationViaUi(page, providerName, "PROVIDER_OWNER");
     const [owner] = await sql`select o.status, private.has_org_role(o.id, array['PROVIDER_OWNER'], ${userId}::uuid) owner, (select normalized_value from public.organization_identifiers where organization_id=o.id and identifier_type='ICE' and is_active) ice from public.organizations o where o.id=${organizationId}::uuid`;
     expect(owner).toMatchObject({ status: "PENDING", owner: true });
     const providerClient = await sessionClient(inviteeContext);
@@ -572,22 +900,29 @@ test("franchise IT: candidature, activation, network invitations and money terms
     // 10c. Legal identity, activity profile and four documents (incl. partner contract) through the provider UI.
     const fiscal = String(Number.parseInt(createHash("sha256").update(organizationId).digest("hex").slice(0, 10), 16) % 100_000_000).padStart(8, "0");
     const profile: Record<string, string> = {
-      legalForm: "SARL", incorporationDate: "2020-01-01", activity: "Maintenance informatique et infogérance (test local)", sector: "Services informatiques",
+      legalForm: "SARL", incorporationDate: "2020-01-01", activity: activityText, sector: "Technologies et services numériques",
       employeeCount: "4", registeredCity: "Casablanca", addressLine1: "Adresse de test local — non officielle", postalCode: "20000", contactPhone: "0600000000",
       contactEmail: address, representativeFirstName: "Jalil", representativeLastName: "Test", representativeTitle: "Gérant", representativeEmail: address,
-      representativePhone: "0600000001", representativePower: "Mandat déclaré pour le test local uniquement", ifNumber: fiscal, rcNumber: `RC${run}`, website: "",
+      representativePhone: "0600000001", representativePower: "Procuration signée", ifNumber: fiscal, rcNumber: `RC${run}${tag}`, website: "",
     };
     await page.goto(`/fr/sous-traitant/identite?organizationId=${organizationId}`);
-    const legal = page.locator("form").filter({ has: page.locator("input[name=legalForm]") }).first();
-    for (const [name, value] of Object.entries(profile)) await legal.locator(`[name="${name}"]`).fill(value);
+    const legal = page.locator("form").filter({ has: page.locator("[name=legalForm]") }).first();
+    const answerLists = new Set(["legalForm", "sector", "representativeTitle", "representativePower"]);
+    // The profile is a 5-step wizard: show every step to fill it, then open the last one, which holds the save button.
+    await legal.evaluate((form) => form.querySelectorAll("fieldset[hidden]").forEach((step) => step.removeAttribute("hidden")));
+    for (const [name, value] of Object.entries(profile)) {
+      const field = legal.locator(`[name="${name}"]`);
+      if (answerLists.has(name)) await field.selectOption(value); else await field.fill(value);
+    }
     await legal.locator("[name=accuracyConfirmed]").check();
     await legal.locator("[name=representationAuthorized]").check();
+    await legal.locator("nav button").last().click();
     await legal.getByRole("button").last().click();
     await expect.poll(async () => (await identity()).profile_version, { timeout: 30_000 }).toBe(1);
 
     await page.goto(`/fr/sous-traitant/qualification?organizationId=${organizationId}`);
     const activity = page.locator("form").filter({ has: page.locator("textarea[name=activitySummary]") }).first();
-    await activity.locator("[name=activitySummary]").fill("Équipe de maintenance informatique pour le réseau IT (test local).");
+    await activity.locator("[name=activitySummary]").fill(`Équipe : ${activityText}.`);
     await activity.locator("[name=teamSize]").fill("4");
     await activity.locator("[name=yearsExperience]").fill("3");
     await activity.locator("[name=accountingContactEmail]").fill(address);
@@ -601,9 +936,9 @@ test("franchise IT: candidature, activation, network invitations and money terms
       const form = page.locator("form").filter({ has: page.locator("input[name=documentFile]") }).first();
       await form.locator("[name=documentFile]").setInputFiles({ name: `TEST_${kind}_${run}.pdf`, mimeType: "application/pdf", buffer: bytes });
       await form.locator("[name=documentKind]").selectOption(kind);
-      await form.locator("[name=code]").fill(`FFC_${run}_${kind}`);
+      await form.locator("[name=code]").fill(`FFC_${run}_${tag}_${kind}`);
       await form.locator("[name=issuerName]").fill("Pièce de test local — aucun émetteur officiel");
-      await form.locator("[name=referenceNumber]").fill(`FFC_${run}_${kind}`);
+      await form.locator("[name=referenceNumber]").fill(`FFC_${run}_${tag}_${kind}`);
       await form.locator("[name=issuedOn]").fill(new Date().toISOString().slice(0, 10));
       await form.locator("[name=expiresOn]").fill(new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10));
       await form.locator("[name=changeReason]").fill("Pièce PDF synthétique pour le test local de qualification.");
@@ -667,7 +1002,9 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await expect.poll(async () => (await sql`select status from public.organizations where id=${organizationId}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("ACTIVE");
 
     // 10h. Acceptance of the network invitation with the now ACTIVE provider (UI, aal2).
-    if (invitation!.status !== "SENT") {
+    if (!invitation) {
+      // Public sign-up: this sous-traitant was not brought by the franchise.
+    } else if (invitation.status !== "SENT") {
       recordGap("Invité sous-traitant qualifié et ACTIVE, mais l'invitation reste QUEUED (aucune origine https) : /rejoindre-reseau ne peut pas l'ouvrir ni l'accepter.");
     } else {
       await page.goto(joinPath);
@@ -684,10 +1021,16 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(proof!.events, "acceptance outbox").toBeGreaterThan(0);
       await expect(page.getByRole("status")).toBeVisible();
     }
-    networkProvider = { context: inviteeContext, organizationId, userId, address };
+    await adminReview.close();
+    return { context: inviteeContext, organizationId, userId, address, name: providerName };
+  };
+  for (const [providerIndex, address] of invited.PROVIDER.entries()) await step(`10. sous-traitant ${providerIndex + 1} : compte, qualification de sa société, acceptation`, async () => {
+    const [invitation] = await sql`select id::text, status from public.franchise_network_invitations where lower(contact_email)=${address} and prospect_type='PROVIDER'`;
+    expect(invitation, "provider invitation").toBeTruthy();
+    networkProviders.push(await onboardProvider({ address, providerName: `Sous-traitant IT ${run}-${providerIndex + 1}`, tag: `${providerIndex}`, activity: "Maintenance informatique et infogérance (test local)", invitation: invitation as unknown as { id: string; status: string } }));
   });
 
-  await commerceSteps({ browser, adminA, adminB, candidateContext, invited });
+  await commerceSteps({ browser, adminA, adminB, candidateContext, invited, onboardProvider });
 
-  await Promise.all([candidateContext.close(), adminA.context.close(), adminB.context.close(), networkProvider?.context.close()]);
+  await Promise.all([candidateContext.close(), adminA.context.close(), adminB.context.close(), ...networkProviders.map((item) => item.context.close())]);
 });

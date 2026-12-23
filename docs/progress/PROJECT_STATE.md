@@ -2369,3 +2369,74 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Assistants service et règle, import CSV durci, correction des retours, aides invitations/relances, droit d’entrée « à valider », accueil sans doublon ; FR-12 et code PT409 corrigés.
 - Gates : typecheck OK, lint 0 erreur, web 4753/1 ignoré, worker 183, pgTAP brouillons 15/15.
 - Restent : titres = menu, bandeau de restriction, messages/marketing, affectation de demande, visite de premier accès ; décisions DR-005 à DR-009.
+
+## 2026-12-18 — Performance de déploiement et robustesse des chargements
+
+- Déploiement : fonctions Vercel en `pdx1` (`vercel.json`, `apps/web/vercel.json`), au plus près de la base Supabase de production (us-west-2). Cause probable de la lenteur observée : fonctions en `iad1`, soit environ 7 allers-retours séquentiels par page vers l'Oregon. Gain non mesuré, à vérifier après déploiement (`X-Vercel-Id` doit indiquer `pdx1`, puis chronométrer le tableau de bord connecté).
+- Robustesse : le client Supabase serveur et le `proxy.ts` ont maintenant un délai maximal de 10 s (`modules/shared/lib/supabase/timeout-fetch.ts`). Un backend bloqué échoue vite, et le proxy traite l'échec comme « session indisponible » au lieu de figer chaque navigation. Test unitaire ajouté.
+- Admin entreprises : la recherche des offres d'abonnement se fait par lots de 100 organisations en parallèle (`organization-plans.ts`). Avant, un seul `.in()` de 500 UUID produisait une URL d'environ 20 Ko, qu'un proxy pouvait rejeter, ce qui renvoyait des offres vides sans erreur. Test unitaire ajouté.
+- Clavier : `tests/e2e/keyboard-public-paths.spec.ts` couvre l'accueil, la connexion, le diagnostic et les mentions légales en FR et AR, à 360/768/1440 px (Tab, indicateur de focus, absence de piège, débordement, axe). Exécuté le 2026-12-19 sur Docker local : 24/24 (FR/AR × 4 pages × 360/768/1440 px). Il a révélé un contraste insuffisant (4,16:1 et 4,35:1) sur le panneau d'accès démo de `/connexion` (`text-blue-800/70`, `text-blue-900/70`), corrigé en couleur pleine dans `demo-access.tsx`. L'overlay de dev Next.js est ignoré par le test.
+- Deux violations de clé étrangère : non identifiées, non reproductibles dans les journaux locaux actuels.
+- Prochaine étape : pousser et déployer, relire la CI de la PR #61, étendre le clavier aux parcours connectés.
+
+## 2026-12-22 — Cycle complet franchise IT, trois services (E2E local)
+
+- Résultat : `node scripts/run-local-spaces-e2e.mjs --franchise-full-cycle` passe (1 passed, 9,6 min, Docker local, `chromium-desktop`, FR).
+- Parcouru : candidature et activation du franchisé, trois sous-traitants IT et deux clients invités ; client A (prédiagnostic guidé, trois devis comparés, litige) ; client B (demande en texte libre jusqu'à la commission) ; sous-traitant devenu client, comptabilité (prédiagnostic) et communication (texte libre).
+- Fait à l'écran : demande, consultation, devis, comparaison, contrat, préparation de signature, mission, livraison, jalon, réception, notation, paiement direct, répartition de commission, Mode Client, litige (ouverture, réponse, décision).
+- Fait par commandes en arrière-plan : réglages administrateur (TVA, modèle de contrat, règle de commission, correspondance fiscale, liste de contrôle, politique de signature), conformité des clients, questionnaire de qualification et capacité des prestataires, revue de leurs pièces, levée des restrictions d'entrée.
+- Simulé : e-mail (DEMO), paiement (déclaré puis confirmé, aucun flux), prestataire de signature (`MATRICIA_DEV_MOCK`), verdicts antivirus (aucun moteur local).
+- Dépendances non commitées : écrans `/signatures/contrat/{id}` et migration `20261222130000_contract_signature_setup_v1.sql`.
+- Non joué : avoir (il porte sur une facture Matricia au sous-traitant, émise seulement par la clôture périodique) ; parcours arabe et 360 px de ce cycle.
+- Constats à traiter :
+  - une mission hors IT liée à la franchise IT est répartie en cas E (part Mme Asma à 0 %) : règle à confirmer ;
+  - l'écran des modèles de contrat n'a pas de champ pour la règle de litige : un modèle publié à l'écran rend tout litige impossible ;
+  - l'écran de répartition ne compare pas le prix HT saisi au contrat ;
+  - aucun écran ne lève les restrictions FINANCIAL/QUALITY d'un nouveau sous-traitant ;
+  - un sous-traitant devenu client doit repasser la conformité client avec trois pièces ;
+  - la commission répartie n'alimente pas le P&L franchise.
+- Film : le même cycle passe en mode visible dans Google Chrome (`FULL_CYCLE_HEADED=1 FULL_CYCLE_FILM=1 FULL_CYCLE_CHANNEL=chrome`), 54 étapes, 1 passed en 59,7 min, avec les corrections d’affichage non commitées de `apps/web`.
+- Prochaine étape : traiter les constats.
+
+## 2026-12-22 — Note sur 100 du prédiagnostic affichée
+
+- Écran du résultat (`/fr/diagnostic`, `/ar/diagnostic`) : note globale, cote, fiabilité et détail des sept domaines ; « À confirmer » sous 50 % de fiabilité, « Non évalué » sans réponse, nombre de réponses écrit par domaine.
+- Calcul : côté serveur dans `packages/prediagnostic-engine` (`scorePrediagnostic`). Les réponses du bilan général comptent dans leur domaine ; les questions d'aiguillage ne comptent pas.
+- Questions des franchisés : `scored: false` (migration `20261222140000_franchise_need_questions_unscored_v1.sql`, appliquée en local, pgTAP 0445 29/29). À appliquer en production.
+- Vérifié : types et lint sans erreur ; tests unitaires verts sauf 2 délais dépassés en exécution parallèle (préexistants) ; parcours bilan général en local, FR, et AR à 360 px sans défilement horizontal.
+- Pas fait : la note n'est pas enregistrée avec le prédiagnostic ni reprise dans l'espace client ; pas d'écran administrateur pour les seuils et poids (valeurs par défaut du moteur).
+- Limite du barème v1 : « Aucun projet de ce type » compte comme une réponse saine (100) ; à traiter dans une nouvelle version des règles.
+
+## 2026-12-23 — Levée des restrictions et règle de litige à l’écran
+
+- `/administration/providers` : section « Restrictions à lever » (revue financière, revue qualité). Justificatif, règle appliquée et motif obligatoires ; commande gouvernée `decide_provider_restriction`, sans nouvelle migration.
+- `/administration/politiques-contrats` : un nouveau modèle de contrat exige la version de la règle de litige et ses cinq délais, sans valeur préremplie. La liste signale un modèle sans règle.
+- 360 px, FR et AR : le formulaire des politiques utilise les composants partagés (ses champs étaient invisibles) ; le panneau des prestataires tient dans la largeur de l’écran (il faisait 823 px).
+- Vérifié : `pnpm -r typecheck` sans erreur ; lint sans erreur (7 avertissements) ; tests `modules/admin` 167 fichiers, 1014 tests ; `--franchise-full-cycle` 1 passed (9,6 min) avec les deux écrans à la place des commandes en arrière-plan ; contrôle à 360 px par un test temporaire, supprimé ensuite.
+- Limites : un modèle déjà publié sans règle de litige reste sans règle, il faut publier une nouvelle version ; les contrats déjà créés avec lui ne permettent pas de litige. Aucun écran n’impose une restriction.
+- Constats du 2026-12-22 encore ouverts : répartition en cas E (part Mme Asma à 0 %) sur ACC/COM, prix HT saisi non comparé au contrat, conformité client à refaire pour un sous-traitant devenu client, commission absente du P&L franchise.
+
+## 2026-12-23 — Appel direct de création de mission fermé
+
+- Faille : `create_mission` restait exécutable par un responsable client en double authentification et enregistrait les livrables fournis, sans les comparer au contrat signé (livrable inventé, preuve non exigée). Prouvé en local dans une transaction annulée.
+- Correction : migration `20261223090000_mission_creation_direct_call_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `create_client_prepared_mission_v1`, qui reste ouverte. **À appliquer en production.**
+- Vérifié : pgTAP 0448 7/7, 0165 11/11, 0210 31/31, 0250 26/26 ; 0104 29/29 et 0137 146/146 avec les données de développement en conflit supprimées dans la transaction annulée ; `--franchise-full-cycle` 1 passed (14,7 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Non fait : suite pgTAP complète non rejouée ; état de la production non vérifié.
+- Restent appelables directement : `accept_delivery` (saute le contrôle de version de la livraison) et `open_mission_dispute` (accepte un litige sans document).
+
+## 2026-12-23 — Réception et ouverture de litige : appels directs fermés
+
+- Faille : `accept_delivery` restait appelable directement (sans contrôle de la version de la livraison) et `open_mission_dispute` aussi (litige accepté sans document).
+- Correction : migration `20261223100000_delivery_dispute_direct_calls_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `accept_delivery_version_v1` et `open_client_contract_dispute_v1`, qui restent ouvertes. **À appliquer en production, avec `20261223090000`.**
+- Tests adaptés : 0045 (aussi cassé par la migration précédente, non détecté alors), 0048, 0134, 0137, 0338, 0348, 0351, 0352, 0354, 0355 ; nouveau 0449 ; recette commerciale locale (réception par la commande versionnée).
+- Vérifié sur base vide (`validate-local-migration-replay.mjs --with-sql`, 667 migrations) : 429 fichiers SQL sur 431 ; `--franchise-full-cycle` 1 passed (10,3 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Restent en échec, sans lien avec ces migrations : `0106_client_project_contract_calendar_completeness` (date en dur 2026-12-15 dépassée) et `prediagnostic_rules_v1` (le rôle `anon` du test n’a pas le droit d’exécuter la fonction d’assertion pgTAP).
+- La base de développement garde les données des cycles précédents : la suite SQL y échoue sur des dizaines de fichiers. Utiliser la base vide ci-dessus.
+- Non fait : tests de concurrence non inclus ; état de la production non vérifié.
+
+## 2026-12-23 — Deux tests SQL réparés
+
+- `0106_client_project_contract_calendar_completeness` : les trois échéances en dur (appel d’offres, document, facture) sont remplacées par des dates relatives à la transaction.
+- `prediagnostic_rules_v1` : les rôles `anon` et `authenticated` reçoivent, dans la transaction annulée du test, le droit d’exécuter les fonctions pgTAP.
+- Vérifié sur base vide (667 migrations) : 431 fichiers SQL sur 431, 10246 assertions, statut `passed`. Tests de concurrence non inclus.
+- Sur la base de développement, l’assertion 5 de `prediagnostic_rules_v1` échoue encore : le catalogue y est partiel (204 services) et ne contient pas 140 services cités par les règles version 1.

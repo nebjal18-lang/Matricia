@@ -17,6 +17,7 @@ export const FRANCHISE_PAGE_GOALS: Record<FranchiseNavKey, Bilingual> = {
   library: { fr: "Construire l'offre de diagnostic de votre franchise.", ar: "بناء عرض التشخيص الخاص بامتيازكم." },
   services: { fr: "Définir les services que vos clients peuvent demander.", ar: "تحديد الخدمات التي يمكن لعملائكم طلبها." },
   questionnaires: { fr: "Préparer les questionnaires qui guident le diagnostic.", ar: "إعداد الاستبيانات التي توجّه التشخيص." },
+  needs: { fr: "Faire poser à vos clients les bonnes questions sur leur territoire.", ar: "جعل عملائكم يطرحون الأسئلة الصحيحة حول منطقتهم." },
   rules: { fr: "Transformer les réponses en anomalies et recommandations.", ar: "تحويل الإجابات إلى ملاحظات وتوصيات." },
   validations: { fr: "Faire publier vos éléments par Matricia.", ar: "نشر عناصركم من طرف Matricia." },
   perimeter: { fr: "Connaître le périmètre couvert par votre mandat.", ar: "معرفة النطاق الذي يغطيه تفويضكم." },
@@ -42,24 +43,13 @@ export function FranchiseGoalBanner({ locale, active, status, nextAction }: {
 }): ReactNode {
   const ar = locale === "ar";
   const goal = FRANCHISE_PAGE_GOALS[active];
+  // The page lead already states the objective: the strip only says where the franchisee stands and what
+  // to do next, on one line. Nothing to report means no strip at all.
+  if (!status && !nextAction) return null;
   return (
-    <section className="franchise-goal" aria-label={ar ? "هدف الصفحة" : "Objectif de la page"}>
-      <div className="franchise-goal-item">
-        <span className="franchise-goal-label">{ar ? "الهدف" : "Objectif"}</span>
-        <p>{ar ? goal.ar : goal.fr}</p>
-      </div>
-      {status ? (
-        <div className="franchise-goal-item">
-          <span className="franchise-goal-label">{ar ? "أين وصلتم" : "Où vous en êtes"}</span>
-          <p>{status}</p>
-        </div>
-      ) : null}
-      {nextAction ? (
-        <div className="franchise-goal-item">
-          <span className="franchise-goal-label">{ar ? "الخطوة التالية" : "Prochaine action"}</span>
-          <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">{nextAction.label}</Link>
-        </div>
-      ) : null}
+    <section className="franchise-goal" aria-label={ar ? `أين وصلتم: ${goal.ar}` : `Où vous en êtes : ${goal.fr}`}>
+      {status ? <p className="franchise-goal-status">{status}</p> : null}
+      {nextAction ? <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">{nextAction.label}</Link> : null}
     </section>
   );
 }

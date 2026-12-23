@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
@@ -9,6 +10,10 @@ import { ServicesBoard } from "@/modules/provider/screens/spaces/boards";
 import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Services et disponibilité", ar: "الخدمات والتوفر" });
+}
 
 export default async function ProviderServicesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; q?: string; domain?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

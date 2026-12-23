@@ -19,8 +19,8 @@ export type PlanningEvent = {
 };
 
 const kindLabels: Record<Locale, Record<PlanningKind, string>> = {
-  fr: { consultation: "Consultation", quote: "Devis", milestone: "Jalon", document: "Document", invoice: "Échéance de facture",renewal:"Renouvellement du contrat partenaire" },
-  ar: { consultation: "استشارة", quote: "عرض", milestone: "معلم", document: "وثيقة", invoice: "استحقاق فاتورة",renewal:"تجديد عقد الشراكة" },
+  fr: { consultation: "Demande", quote: "Devis", milestone: "Jalon", document: "Document", invoice: "Échéance de facture",renewal:"Renouvellement du contrat partenaire" },
+  ar: { consultation: "طلب", quote: "عرض", milestone: "معلم", document: "وثيقة", invoice: "استحقاق فاتورة",renewal:"تجديد عقد الشراكة" },
 };
 
 export function ymdInZone(iso: string, timeZone = PLANNING_TIME_ZONE): string {
@@ -77,7 +77,9 @@ export function collectPlanningEvents(input: {
   if (input.quotes.status === "success") {
     const orgQuery = input.organizationQuery || `?organizationId=${input.quotes.dashboard.organizationId}`;
     for (const invite of input.quotes.dashboard.invitations) {
-      if (["INVITED", "VIEWED", "ACCEPTED"].includes(invite.status)) {
+      // The reply deadline matters until the quote is sent; afterwards the quote has its own date.
+      const quoteToSend = !invite.quote || ["DRAFT", "REVISED", "REVISION_REQUESTED"].includes(invite.quote.status);
+      if (["INVITED", "VIEWED"].includes(invite.status) || (invite.status === "ACCEPTED" && quoteToSend)) {
         events.push({
           id: `invite:${invite.id}`,
           kind: "consultation",

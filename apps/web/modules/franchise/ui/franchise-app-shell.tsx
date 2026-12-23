@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import { isDemoAccountEmail } from "@/modules/shared/lib/demo-account";
+import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, BookOpen, Lock, Search } from "lucide-react";
@@ -17,6 +18,14 @@ import "./franchise-experience.css";
 import "./franchise-page-standard.css";
 
 export type { FranchiseNavKey };
+
+const DOCK_LABELS: Partial<Record<string, readonly [string, string]>> = {
+  home: ["Accueil", "الرئيسية"],
+  library: ["Bibliothèque", "المكتبة"],
+  network: ["Réseau", "الشبكة"],
+  requests: ["Demandes", "الطلبات"],
+  mandate: ["Mandat", "التفويض"],
+};
 
 export function FranchiseAppShell({
   locale,
@@ -103,6 +112,12 @@ export function FranchiseAppShell({
           <div className="client-scene-palms" />
           <div className="client-scene-pattern" />
         </div>
+        {isDemoAccountEmail(userEmail) ? (
+          <p className="franchise-demo-notice" role="note">
+            <strong>{locale === "ar" ? "فضاء تجريبي" : "Espace de démonstration"}</strong>{" "}
+            {locale === "ar" ? "الأسماء والأرقام والوثائق المعروضة وهمية ولا تخص أي امتياز حقيقي." : "Les noms, chiffres et documents affichés sont fictifs et n'appartiennent à aucune franchise réelle."}
+          </p>
+        ) : null}
         <div className="client-topbar franchise-topbar">
           <Link href={`/${locale}/franchise/accueil${selectedQuery}`} className="franchise-mobile-brand" aria-label="Matricia">
             <strong>Matricia</strong>
@@ -156,7 +171,9 @@ export function FranchiseAppShell({
             return (
               <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined}>
                 <Icon aria-hidden className="size-4" />
-                <span>{item.label}</span>
+                {/* Short labels: « Ma bibliothèque » or « Réseau de professionnels » were cut to « Ma biblioth… » at 360 px. */}
+                <span aria-hidden>{DOCK_LABELS[item.key]?.[locale === "ar" ? 1 : 0] ?? item.label}</span>
+                <span className="sr-only">{item.label}</span>
               </Link>
             );
           })}

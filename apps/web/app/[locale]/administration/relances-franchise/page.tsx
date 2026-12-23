@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -43,8 +44,8 @@ export default async function FranchiseFollowupReviewPage({params}:{params:Promi
         <div><dt>{m.attempts}</dt><dd>{row.maximum_attempts}</dd></div>
         <div><dt>{m.weekly}</dt><dd>{row.maximum_reminders_per_7_days}</dd></div>
         <div><dt>{m.lease}</dt><dd>{row.lease_seconds}</dd></div>
-        <div><dt>{m.effectiveFrom}</dt><dd>{formatDateTimeCasablanca(row.effective_from,locale)}</dd></div>
-        {row.effective_until?<div><dt>{m.effectiveUntil}</dt><dd>{formatDateTimeCasablanca(row.effective_until,locale)}</dd></div>:null}
+        <div><dt>{m.effectiveFrom?readableDate(m.effectiveFrom,locale):"—"}</dt><dd>{formatDateTimeCasablanca(row.effective_from,locale)}</dd></div>
+        {row.effective_until?<div><dt>{m.effectiveUntil?readableDate(m.effectiveUntil,locale):"—"}</dt><dd>{formatDateTimeCasablanca(row.effective_until,locale)}</dd></div>:null}
       </dl>
       {row.proposed_by===context.access.userId?<p>{ar?"يجب أن يراجع هذه القاعدة مسؤول آخر.":"Cette règle doit être revue par un autre administrateur."}</p>:<Decision id={row.id} locale={locale} m={m} keyValue={randomUUID()}/>}
     </article>)}

@@ -7,6 +7,8 @@ import { loadMissionCommissionDashboard } from "@/modules/admin/data/mission-com
 import { missionCommissionReadRoles } from "@/modules/admin/data/mission-commission/model";
 import { MissionCommissionScreen } from "@/modules/admin/screens/finance/mission-commission-screen";
 import { missionCommissionCopy } from "@/modules/admin/screens/finance/mission-commission-copy";
+import { loadAllocationCandidates } from "@/modules/shared/lib/finance/direct-payment-data";
+import { AllocatePaymentsPanel } from "@/modules/shared/ui/direct-payment-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +25,12 @@ export default async function MissionCommissionRulePage({ params, searchParams }
   const result = await loadMissionCommissionDashboard(context.access.client);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/administration/${path}` }));
   const status = typeof query.resultat === "string" && /^[A-Z][A-Z0-9_]{2,40}$/.test(query.resultat) ? query.resultat : null;
+  const candidates = result.status === "success" && result.value.can_write ? await loadAllocationCandidates() : null;
   return context.wrap(<div className="client-page space-y-5">
     <Link href={`/${locale}/administration/finance`} className="inline-flex min-h-11 items-center underline">{c.backFinance}</Link>
     {result.status === "error"
       ? <section role="alert" className="rounded-xl border p-4"><p>{c.loadFailed}</p><p>{c.results[result.reason]}</p></section>
       : <MissionCommissionScreen locale={locale} dashboard={result.value} result={status} />}
+    {candidates ? <AllocatePaymentsPanel locale={locale} payments={candidates} /> : null}
   </div>);
 }

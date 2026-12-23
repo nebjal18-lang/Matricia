@@ -14,9 +14,10 @@ export default defineConfig({
   outputDir: "artifacts/test-results/playwright",
   use: {
     baseURL,
-    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-      ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } }
-      : {}),
+    launchOptions: {
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
+      ...(Number(process.env.E2E_SLOWMO) > 0 ? { slowMo: Number(process.env.E2E_SLOWMO) } : {}),
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: process.env.PLAYWRIGHT_VIDEO === "off" ? "off" : "retain-on-failure",

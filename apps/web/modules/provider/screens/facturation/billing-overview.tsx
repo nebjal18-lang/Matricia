@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 import { formatMinor } from "@/modules/provider/data/billing/model";
@@ -64,7 +65,7 @@ export function ProviderBillingOverview({ locale, query, balance, receivables, c
           <p className="provider-money-figure">{balance === null
             ? tr("Information indisponible pour le moment.", "المعلومة غير متاحة حاليا.")
             : owed
-              ? `${owed}${balance.nextDueOn ? tr(` · à payer avant le ${balance.nextDueOn}`, ` · قبل ${balance.nextDueOn}`) : ""}`
+              ? `${owed}${balance.nextDueOn ? tr(` · à payer avant le ${formatDateCasablanca(balance.nextDueOn, locale)}`, ` · قبل ${formatDateCasablanca(balance.nextDueOn, locale)}`) : ""}`
               : tr("Rien à payer à Matricia.", "لا شيء مستحق لماتريسيا.")}</p>
           {owed && days !== null ? <p role={balance?.overdue ? "alert" : undefined}>{balance?.overdue
             ? tr("Échéance dépassée : réglez maintenant pour recevoir à nouveau des demandes.", "تجاوزتم الأجل: أدوا الآن لاستقبال الطلبات من جديد.")

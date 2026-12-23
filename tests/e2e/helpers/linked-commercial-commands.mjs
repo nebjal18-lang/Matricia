@@ -257,28 +257,32 @@ export async function clearLinkedLocalArtifacts(fixture){
  const remaining=await fixture.resources.admin.storage.getBucket(bucket);assert.ok(remaining.error);
 }
 
-export async function completeLinkedLocalMockSignature(fixture,{chain,provider,signaturePolicy}){
+export async function completeLinkedLocalMockSignature(fixture,{chain,provider,signaturePolicy,prepareViaScreens}){
  isolated(fixture);
  assert.equal(signaturePolicy.environment,'DEVELOPMENT');assert.equal(signaturePolicy.contractualEvidence,false);
  const actor=fixture.resources.localJourneyActors[chain.locale];assert.equal(actor.organizationId,chain.clientOrganizationId);assert.equal(provider.organizationId,chain.providerOrganizationId);
  await requireRealLocalActorMfa(fixture,actor);await requireRealLocalActorMfa(fixture,provider);
  assert.equal(chain.canonicalPdfPairVerified,true);
  const pdf={path:chain.canonicalPdfs[chain.locale].path,sha256:chain.canonicalPdfs[chain.locale].sha256};
- const envelope=await command(fixture,actor.client,'create_signature_envelope',{p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_provider_code:'MATRICIA_DEV_MOCK',p_environment:'DEVELOPMENT',p_requested_level:'SIMPLE',p_document_file_name:'non-contractual-local-recipe.pdf',p_document_storage_path:pdf.path,p_document_sha256:pdf.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
- assert.ok(envelope.envelope_id);
- const [price]=await fixture.resources.database`select price_minor::text as amount,currency from public.contract_versions where id=${chain.contractVersionId}::uuid and contract_id=${chain.contractId}::uuid`;
- assert.ok(price);const signers=[];
- for(const [index,party]of [actor,provider].entries()){
-  const user=await party.client.auth.getUser();assert.equal(user.error,null);assert.equal(user.data.user?.id,party.userId);assert.ok(user.data.user.email_confirmed_at);
-  const role=index===0?'CLIENT_OWNER':'PROVIDER_OWNER';
-  const signer=await command(fixture,actor.client,'add_signature_signer',{p_envelope_id:envelope.envelope_id,p_organization_id:party.organizationId,p_signer_user_id:party.userId,p_signer_role:role,p_email_hash:hash(user.data.user.email.trim().toLowerCase()),p_signing_order:index+1,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
-  const authority=await uploadLinkedLocalArtifact(fixture,[`Synthetic authority for ${role}`,`User: ${party.userId}`,`Organization: ${party.organizationId}`,`Contract hash: ${chain.contractHash}`]);
-  await command(fixture,party.client,'authorize_signature_signer',{p_signer_id:signer.signer_id,p_authority_type:'LEGAL_REPRESENTATIVE',p_authority_scope:['CONTRACT_SIGNATURE'],p_amount_ceiling_minor:price.amount,p_currency:price.currency,p_valid_from:new Date(Date.now()-86400_000).toISOString().slice(0,10),p_valid_until:new Date(Date.now()+86400_000).toISOString().slice(0,10),p_evidence_storage_path:authority.path,p_evidence_sha256:authority.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
-  signers.push(signer.signer_id);
+ async function prepareByCommands(){
+  const envelope=await command(fixture,actor.client,'create_signature_envelope',{p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_provider_code:'MATRICIA_DEV_MOCK',p_environment:'DEVELOPMENT',p_requested_level:'SIMPLE',p_document_file_name:'non-contractual-local-recipe.pdf',p_document_storage_path:pdf.path,p_document_sha256:pdf.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+  assert.ok(envelope.envelope_id);
+  const [price]=await fixture.resources.database`select price_minor::text as amount,currency from public.contract_versions where id=${chain.contractVersionId}::uuid and contract_id=${chain.contractId}::uuid`;
+  assert.ok(price);const signers=[];
+  for(const [index,party]of [actor,provider].entries()){
+   const user=await party.client.auth.getUser();assert.equal(user.error,null);assert.equal(user.data.user?.id,party.userId);assert.ok(user.data.user.email_confirmed_at);
+   const role=index===0?'CLIENT_OWNER':'PROVIDER_OWNER';
+   const signer=await command(fixture,actor.client,'add_signature_signer',{p_envelope_id:envelope.envelope_id,p_organization_id:party.organizationId,p_signer_user_id:party.userId,p_signer_role:role,p_email_hash:hash(user.data.user.email.trim().toLowerCase()),p_signing_order:index+1,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+   const authority=await uploadLinkedLocalArtifact(fixture,[`Synthetic authority for ${role}`,`User: ${party.userId}`,`Organization: ${party.organizationId}`,`Contract hash: ${chain.contractHash}`]);
+   await command(fixture,party.client,'authorize_signature_signer',{p_signer_id:signer.signer_id,p_authority_type:'LEGAL_REPRESENTATIVE',p_authority_scope:['CONTRACT_SIGNATURE'],p_amount_ceiling_minor:price.amount,p_currency:price.currency,p_valid_from:new Date(Date.now()-86400_000).toISOString().slice(0,10),p_valid_until:new Date(Date.now()+86400_000).toISOString().slice(0,10),p_evidence_storage_path:authority.path,p_evidence_sha256:authority.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+   signers.push(signer.signer_id);
+  }
+  const readiness=await command(fixture,actor.client,'get_contract_signature_readiness_v1',{p_contract_id:chain.contractId});assert.equal(readiness.status,'READY_TO_SUBMIT');
+  const current=await one(actor.client,'contracts','row_version',{id:chain.contractId});
+  await command(fixture,actor.client,'submit_contract_for_signature',{p_contract_id:chain.contractId,p_expected_row_version:current.row_version,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+  return{envelope,signers};
  }
- const readiness=await command(fixture,actor.client,'get_contract_signature_readiness_v1',{p_contract_id:chain.contractId});assert.equal(readiness.status,'READY_TO_SUBMIT');
- const current=await one(actor.client,'contracts','row_version',{id:chain.contractId});
- await command(fixture,actor.client,'submit_contract_for_signature',{p_contract_id:chain.contractId,p_expected_row_version:current.row_version,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+ const {envelope,signers}=prepareViaScreens?await prepareViaScreens():await prepareByCommands();
  for(const [index,step]of [{action:'SENT',signer:null},{action:'SIGNER_SIGNED',signer:signers[0]},{action:'SIGNER_SIGNED',signer:signers[1]}].entries()){
   const queued=await command(fixture,fixture.resources.localJourneyReviewers.fr.client,'request_signature_mock_step_v1',{p_envelope_id:envelope.envelope_id,p_action:step.action,p_signer_id:step.signer,p_idempotency_key:randomUUID()});
   assert.equal(queued.outcome,'SIGNATURE_SIMULATION_QUEUED');
@@ -299,12 +303,15 @@ export async function completeLinkedLocalMission(fixture,{chain,provider,checkli
  const actor=fixture.resources.localJourneyActors[chain.locale],foreign=fixture.resources.localJourneyActors[chain.locale==='fr'?'ar':'fr'];
  assert.equal(actor.organizationId,chain.clientOrganizationId);assert.equal(provider.organizationId,chain.providerOrganizationId);
  assert.equal(chain.signatureMode,'GOVERNED_NON_CONTRACTUAL_DEVELOPMENT_MOCK');
- const labelFr=`Rapport synthétique ${chain.sessionId.slice(0,8)}`,labelAr=`تقرير اصطناعي ${chain.sessionId.slice(0,8)}`;
  const signedDeliverable=await one(actor.client,'contract_items','item_key',{contract_version_id:chain.contractVersionId,item_type:'DELIVERABLE'});
- const input={p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_milestones:[{key:'DELIVERY',title_fr:'Livraison de recette',title_ar:'تسليم الاختبار',sort_order:1,due_at:new Date(Date.now()+7*86400_000).toISOString(),owner_organization_id:provider.organizationId,validation_required:true}],p_deliverables:[{key:signedDeliverable.item_key,milestone_key:'DELIVERY',label_fr:labelFr,label_ar:labelAr,proof_required:true}],p_acceptance_criteria:[{deliverable_key:signedDeliverable.item_key,criterion_key:'QUALITY'}],p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
- const mission=await command(fixture,actor.client,'create_mission',input);assert.equal(mission.outcome,'MISSION_CREATED');assert.equal(mission.checklist_template_id,checklist.templateId);
- assert.deepEqual(await command(fixture,actor.client,'create_mission',input),mission);
- const milestone=await one(provider.client,'mission_milestones','id,row_version',{mission_id:mission.mission_id,milestone_key:'DELIVERY'});
+ // The application's only entry point: deliverables and labels come from the signed contract.
+ const preparation=await command(fixture,actor.client,'get_client_mission_preparation_v1',{p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId});
+ const planned=preparation.deliverables.find(item=>item.key===signedDeliverable.item_key);assert.ok(planned,'LOCAL_COMMERCIAL_SIGNED_DELIVERABLE_REQUIRED');
+ const labelFr=planned.label_fr,labelAr=planned.label_ar;
+ const input={p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_template_hash:preparation.template_hash,p_assignments:[{deliverable_key:signedDeliverable.item_key,due_at:new Date(Date.now()+7*86400_000).toISOString(),owner_organization_id:provider.organizationId,criterion_keys:['QUALITY']}],p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
+ const mission=await command(fixture,actor.client,'create_client_prepared_mission_v1',input);assert.equal(mission.outcome,'MISSION_CREATED');assert.equal(mission.checklist_template_id,checklist.templateId);
+ assert.deepEqual(await command(fixture,actor.client,'create_client_prepared_mission_v1',input),mission);
+ const milestone=await one(provider.client,'mission_milestones','id,row_version',{mission_id:mission.mission_id,milestone_key:'STAGE_1'});
  const deliverable=await one(provider.client,'deliverables','id,milestone_id',{mission_id:mission.mission_id,deliverable_key:signedDeliverable.item_key});
  assert.equal(deliverable.milestone_id,milestone.id,'LOCAL_COMMERCIAL_MILESTONE_LINK_REQUIRED');
  const checklistItem=await one(provider.client,'mission_checklist_items','id,status',{mission_id:mission.mission_id,item_key:'QUALITY'});assert.equal(checklistItem.status,'PENDING');
@@ -316,9 +323,9 @@ export async function completeLinkedLocalMission(fixture,{chain,provider,checkli
  const deliveryInput={p_deliverable_id:deliverable.id,p_description:'Livraison synthétique de recette persistée par la vraie commande',p_links:[],p_proofs:[{type:'DOCUMENT',storage_path:path,url:null,evidence_hash:expectedSha,metadata:{note:'Known synthetic fixture bytes only; no external malware certification',original_file_name:'synthetic-report.pdf',mime_type:'application/pdf',size_bytes:bytes.length,upload_binding_version:1}}],p_idempotency_key:deliveryKey,p_correlation_id:randomUUID()};
  const submitted=await command(fixture,provider.client,'submit_delivery',deliveryInput);assert.equal(submitted.outcome,'DELIVERY_SUBMITTED');assert.deepEqual(await command(fixture,provider.client,'submit_delivery',deliveryInput),submitted);
  const proof=await one(provider.client,'delivery_proofs','id,scan_status,evidence_hash',{delivery_version_id:submitted.delivery_version_id,storage_path:path});assert.equal(proof.scan_status,'PENDING');assert.equal(proof.evidence_hash,expectedSha);
- const acceptInput={p_deliverable_id:deliverable.id,p_decisions:[{criterion_key:'QUALITY',status:'COMPLIANT',comment:'Octets synthétiques attendus vérifiés pendant la recette locale',evidence:[]}],p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
- const beforeScan=await actor.client.rpc('accept_delivery',acceptInput);assert.equal(beforeScan.error?.code,'55000');
- const foreignAccept=await foreign.client.rpc('accept_delivery',{...acceptInput,p_idempotency_key:randomUUID()});assert.equal(foreignAccept.error?.code,'42501');
+ const acceptInput={p_deliverable_id:deliverable.id,p_expected_delivery_version:submitted.version,p_decisions:[{criterion_key:'QUALITY',status:'COMPLIANT',comment:'Octets synthétiques attendus vérifiés pendant la recette locale',evidence:[]}],p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
+ const beforeScan=await actor.client.rpc('accept_delivery_version_v1',acceptInput);assert.equal(beforeScan.error?.code,'55000');
+ const foreignAccept=await foreign.client.rpc('accept_delivery_version_v1',{...acceptInput,p_idempotency_key:randomUUID()});assert.equal(foreignAccept.error?.code,'42501');
  const foreignDownload=await foreign.client.storage.from('delivery-proofs').download(path);assert.ok(foreignDownload.error);
  const publicUrl=fixture.resources.admin.storage.from('delivery-proofs').getPublicUrl(path).data.publicUrl;
  const publicResult=await fetch(publicUrl,{redirect:'error'});assert.ok(publicResult.status>=400&&publicResult.status<500);
@@ -330,7 +337,7 @@ export async function completeLinkedLocalMission(fixture,{chain,provider,checkli
  const itemCompleted=await command(fixture,provider.client,'complete_mission_checklist_item',itemInput);assert.equal(itemCompleted.outcome,'MISSION_CHECKLIST_ITEM_COMPLETED');assert.deepEqual(await command(fixture,provider.client,'complete_mission_checklist_item',itemInput),itemCompleted);
  const milestoneInput={p_milestone_id:milestone.id,p_expected_row_version:milestone.row_version,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
  const milestoneSubmitted=await command(fixture,provider.client,'submit_mission_milestone',milestoneInput);assert.equal(milestoneSubmitted.outcome,'MILESTONE_SUBMITTED');assert.deepEqual(await command(fixture,provider.client,'submit_mission_milestone',milestoneInput),milestoneSubmitted);
- if(!leaveReceptionPending){const acceptance=await command(fixture,actor.client,'accept_delivery',acceptInput);assert.equal(acceptance.outcome,'DELIVERY_ACCEPTED');assert.deepEqual(await command(fixture,actor.client,'accept_delivery',acceptInput),acceptance);}
+ if(!leaveReceptionPending){const acceptance=await command(fixture,actor.client,'accept_delivery_version_v1',acceptInput);assert.equal(acceptance.outcome,'DELIVERY_ACCEPTED');assert.deepEqual(await command(fixture,actor.client,'accept_delivery_version_v1',acceptInput),acceptance);}
  const milestoneDecision={p_milestone_id:milestone.id,p_expected_row_version:milestoneSubmitted.row_version,p_decision:'ACCEPTED',p_reason:'Réception explicite du rapport synthétique de recette locale',p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()};
  if(!leaveReceptionPending){const decided=await command(fixture,actor.client,'decide_mission_milestone',milestoneDecision);assert.equal(decided.outcome,'MILESTONE_ACCEPTED');assert.deepEqual(await command(fixture,actor.client,'decide_mission_milestone',milestoneDecision),decided);}
  const accepted=await one(actor.client,'deliverables','status',{id:deliverable.id});assert.equal(accepted.status,leaveReceptionPending?'SUBMITTED':'ACCEPTED');

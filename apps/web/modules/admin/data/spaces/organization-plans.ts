@@ -12,6 +12,8 @@ const planRow = z.object({
     .optional(),
 });
 
+const PLAN_LOOKUP_CHUNK_SIZE = 100;
+
 /** Best-effort plan codes for admin directory filters — never invents PREMIUM/GOLD/etc. */
 export async function loadOrganizationPlanCodes(organizationIds: readonly string[]): Promise<Map<string, string>> {
   const unique = [...new Set(organizationIds.filter(Boolean))];
@@ -19,13 +21,16 @@ export async function loadOrganizationPlanCodes(organizationIds: readonly string
   if (!unique.length) return out;
   try {
     const client = await getSupabaseServerClient();
-    const response = await client
+    // 500 UUIDs in one `.in()` make a ~20 KB URL that proxies reject; small parallel chunks keep it valid and fast.
+    const chunks: string[][] = [];
+    for (let index = 0; index < unique.length; index += PLAN_LOOKUP_CHUNK_SIZE) chunks.push(unique.slice(index, index + PLAN_LOOKUP_CHUNK_SIZE));
+    const responses = await Promise.all(chunks.map((ids) => client
       .from("subscriptions")
       .select("organization_id,status,subscription_plan_versions(subscription_plans(code))")
-      .in("organization_id", unique)
-      .in("status", ["ACTIVE", "TRIAL_ACTIVE", "PAST_DUE"]);
-    if (response.error || !response.data) return out;
-    for (const raw of response.data) {
+      .in("organization_id", ids)
+      .in("status", ["ACTIVE", "TRIAL_ACTIVE", "PAST_DUE"])));
+    const rows = responses.flatMap((response) => (response.error || !response.data ? [] : response.data));
+    for (const raw of rows) {
       const parsed = planRow.safeParse(raw);
       if (!parsed.success) continue;
       const code = parsed.data.subscription_plan_versions?.subscription_plans?.code?.trim().toUpperCase();

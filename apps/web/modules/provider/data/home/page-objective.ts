@@ -1,3 +1,4 @@
+import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { formatReviewBusinessDays } from "@/modules/shared/lib/provider-review-sla";
 import { formatMinor } from "@/modules/provider/data/billing/model";
@@ -91,7 +92,7 @@ export function providerRestriction(facts: ProviderObjectiveFacts, locale: Local
     code,
     title: ar ? "حسابكم موقوف" : "Compte suspendu",
     why: ar ? `تواصلوا مع ماتريسيا لمعرفة السبب. ${keep}` : `Contactez Matricia pour connaître la raison. ${keep}`,
-    action: { label: ar ? "مراسلة ماتريسيا" : "Écrire à Matricia", href: `${base}/messages${query}` },
+    action: { label: ar ? "مراسلة ماتريسيا" : "Écrire à Matricia", href: `/${locale}/contact` },
   };
 }
 
@@ -152,8 +153,8 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
     const due = facts.consultationsDue, quotes = n(facts.quotesInProgress);
     if (due > 0) return { status: ar ? `${due} طلب للرد · ${quotes} عرض قيد الانتظار` : `${plural(due, "demande à répondre", "demandes à répondre")} · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "todo", action: { label: ar ? "الرد على الأقدم" : "Répondre à la plus ancienne", href: `${base}/consultations${query}` } };
     // Explain why nothing arrives, from the matching exclusion rules (REGION_MISMATCH, CAPACITY_UNAVAILABLE, contract).
-    if (facts.regionCount === 0) return { status: ar ? "لا طلب: لم تصرحوا بأي جهة تدخل." : "Aucune demande : aucune région d’intervention déclarée.", tone: "urgent", action: { label: ar ? "التصريح بجهاتي" : "Déclarer mes régions", href: `${base}/qualification${query}#zones` } };
-    if (facts.capacityStatus === "FULL" || facts.capacityStatus === "PAUSED") return { status: ar ? "لا طلب: توفركم «ممتلئ» أو «متوقف»." : "Aucune demande : votre disponibilité est « Complet » ou « En pause ».", tone: "todo", action: { label: ar ? "تغيير توفري" : "Changer ma disponibilité", href: `/${locale}/tableau-de-bord${query}` } };
+    if (facts.regionCount === 0) return { status: ar ? "لا طلب جديد: لم تصرحوا بأي جهة تدخل." : "Pas de nouvelle demande : aucune région d’intervention déclarée.", tone: "urgent", action: { label: ar ? "التصريح بجهاتي" : "Déclarer mes régions", href: `${base}/qualification${query}#zones` } };
+    if (facts.capacityStatus === "FULL" || facts.capacityStatus === "PAUSED") return { status: ar ? "لا طلب جديد: توفركم «ممتلئ» أو «متوقف»." : "Pas de nouvelle demande : votre disponibilité est « Complet » ou « En pause ».", tone: "todo", action: { label: ar ? "تغيير توفري" : "Changer ma disponibilité", href: `/${locale}/tableau-de-bord${query}` } };
     if (q && q.partnerContract !== "signed") return { status: ar ? "لا طلب جديد: عقد الشراكة غير موقع." : "Pas de nouvelle demande : contrat partenaire non signé.", tone: "urgent", action: { label: ar ? "عرض العقد" : "Voir le contrat", href: `${base}/entreprise/contrat${query}` } };
     return { status: ar ? `لا طلب جديد · ${quotes} عرض قيد الانتظار` : `Aucune nouvelle demande · ${plural(quotes, "devis en attente", "devis en attente")}`, tone: "ok", action: null };
   }
@@ -183,7 +184,7 @@ export function providerObjectiveStatus(section: ProviderSectionKey, facts: Prov
     const billable = receivables?.billableNow ?? 0;
     const parts: string[] = [];
     if (receivables) parts.push(toCollect ? (ar ? `للتحصيل من العملاء: ${toCollect}` : `À encaisser de vos clients : ${toCollect}`) : (ar ? "لا شيء للتحصيل" : "Rien à encaisser"));
-    parts.push(owed ? (ar ? `عليكم لماتريسيا ${owed}${balance?.nextDueOn ? ` قبل ${balance.nextDueOn}` : ""}` : `Dû à Matricia : ${owed}${balance?.nextDueOn ? ` avant le ${balance.nextDueOn}` : ""}`) : (ar ? "لا شيء مستحق لماتريسيا" : "Rien à payer à Matricia"));
+    parts.push(owed ? (ar ? `عليكم لماتريسيا ${owed}${balance?.nextDueOn ? ` قبل ${formatDateCasablanca(balance.nextDueOn, locale)}` : ""}` : `Dû à Matricia : ${owed}${balance?.nextDueOn ? ` avant le ${formatDateCasablanca(balance.nextDueOn, locale)}` : ""}`) : (ar ? "لا شيء مستحق لماتريسيا" : "Rien à payer à Matricia"));
     if (balance === null && receivables === null) return null;
     if (balance?.overdue) return { status: parts.join(" · "), tone: "urgent", action: { label: ar ? "أداء ماتريسيا" : "Payer Matricia", href: `${base}/facturation/factures-matricia${query}` } };
     if (owed) return { status: parts.join(" · "), tone: "todo", action: { label: ar ? "عرض ما علي" : "Voir ce que je dois", href: `${base}/facturation/factures-matricia${query}` } };

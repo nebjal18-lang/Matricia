@@ -1,4 +1,5 @@
 "use client";
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 
 import { useActionState, useId } from "react";
 import { Button } from "@/modules/shared/ui/button";
@@ -34,7 +35,7 @@ export function RuleBuilder({ locale, library, messages, commandIdentity }: {
         <div className="space-y-2"><Label htmlFor={`${prefix}-sensitive`}>{messages.sensitiveRule}</Label><select id={`${prefix}-sensitive`} name="sensitive" className="min-h-11 w-full rounded-md border border-input bg-background px-3"><option value="no">{messages.approvalNo}</option><option value="yes">{messages.approvalYes}</option></select></div>
         <div className="space-y-2"><Label htmlFor={`${prefix}-reason`}>{messages.changeReason}</Label><Input id={`${prefix}-reason`} name="changeReason" required minLength={3} maxLength={500} className="min-h-11" /></div>
         <label className="flex min-h-11 items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm lg:col-span-2"><input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required /><span>{messages.confirmRule}</span></label>
-        <div className="space-y-3 lg:col-span-2"><Button type="submit" disabled={pending} className="min-h-11 w-full sm:w-auto">{pending ? messages.creatingRule : messages.createRule}</Button><div id={`${prefix}-status`} role={error ? "alert" : "status"} aria-live="polite" className={error ? "min-h-6 text-sm text-destructive" : "min-h-6 text-sm text-primary"}>{error ?? (state.status === "success" ? <>{messages.ruleCreated} <bdi dir="ltr" className="break-all font-mono">{state.ruleId}</bdi></> : null)}</div></div>
+        <div className="space-y-3 lg:col-span-2"><Button type="submit" disabled={pending} className="min-h-11 w-full sm:w-auto">{pending ? messages.creatingRule : messages.createRule}</Button><div id={`${prefix}-status`} role={error ? "alert" : "status"} aria-live="polite" className={error ? "min-h-6 text-sm text-destructive" : "min-h-6 text-sm text-primary"}>{error ?? (state.status === "success" ? <>{messages.ruleCreated} <bdi dir="ltr" className="break-all font-mono"><ShortReference value={state.ruleId}/></bdi></> : null)}</div></div>
       </form></CardContent></Card>
   </section>;
 }

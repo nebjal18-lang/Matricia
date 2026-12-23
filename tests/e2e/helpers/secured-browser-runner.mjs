@@ -18,7 +18,7 @@ async function executeSecuredBrowserSuite({root,config,environment,specification
   const reportPath=resolve(output,'private-browser-report.json');
   await rm(reportPath,{force:true});
   const startedAt=new Date().toISOString();
-  const child=spawn(process.execPath,[resolve(root,'node_modules/@playwright/test/cli.js'),'test',...specifications,...projects.map(project=>`--project=${project}`),'--workers=1','--retries=0','--max-failures=1','--reporter=line,json','--output',resolve(output,'results')],{
+  const child=spawn(process.execPath,[resolve(root,'node_modules/@playwright/test/cli.js'),'test',...specifications,...projects.map(project=>`--project=${project}`),'--workers=1','--retries=0',`--max-failures=${process.env.E2E_MAX_FAILURES??1}`,'--reporter=line,json','--output',resolve(output,'results')],{
     cwd:root,shell:false,stdio:['ignore','pipe','pipe'],env:{...environment,E2E_LOCAL_ISOLATED:config.runtimeMode==='isolated-local-docker'?'1':'0',PLAYWRIGHT_JSON_OUTPUT_FILE:reportPath},
   });
   // Output may contain authenticated page snapshots. Never print or persist it.

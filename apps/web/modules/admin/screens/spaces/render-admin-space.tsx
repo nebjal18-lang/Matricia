@@ -305,6 +305,7 @@ function providerKeys(dashboard: { providers: Array<{ organizationId: string }>;
     advance: crypto.randomUUID(),
   };
   for (const provider of dashboard.providers) keys[`company:${provider.organizationId}`] = crypto.randomUUID();
+  for (const provider of dashboard.providers) keys[`restriction:${provider.organizationId}`] = crypto.randomUUID();
   for (const document of dashboard.documents) keys[`document:${document.id}`] = crypto.randomUUID();
   for (const service of dashboard.services) keys[`qualification:${service.id}`] = crypto.randomUUID();
   return keys;

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { openMatFuncSession } from "./helpers/mat-func-session";
+import { openMatFuncSession, openProviderMission } from "./helpers/mat-func-session";
 
 type SnapshotFixture = {
   missionId: string;
@@ -34,11 +34,9 @@ test("FR provider mission exposes frozen checklist template version and hash", a
   const provider = await openMatFuncSession(browser, providerState!, "fr", mobile);
   try {
     await provider.page.goto("/fr/sous-traitant/missions");
-    await expect(provider.page.getByRole("heading", { level: 1, name: "Missions & livrables" })).toBeVisible();
-    const operations = provider.page.locator("#missions-operation");
-    if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await operations.locator("summary").click();
-    }
+    await expect(provider.page.getByRole("heading", { level: 1, name: "Missions" })).toBeVisible();
+    await openProviderMission(provider.page, "fr");
+    await provider.page.getByText("Référence de contrôle du modèle").first().click();
     const checklistHeading = provider.page.getByRole("heading", { name: "Checklist contractuelle" }).first();
     await expect(checklistHeading).toBeVisible();
     await expect(provider.page.getByText("Aucune obligation de checklist.")).toHaveCount(0);
@@ -58,10 +56,8 @@ test("AR provider checklist snapshot line is visible at 360 px", async ({ browse
   try {
     await provider.page.goto("/ar/sous-traitant/missions");
     await expect(provider.page.locator("html")).toHaveAttribute("dir", "rtl");
-    const operations = provider.page.locator("#missions-operation");
-    if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await operations.locator("summary").click();
-    }
+    await openProviderMission(provider.page, "ar");
+    await provider.page.getByText("مرجع التحقق من النموذج").first().click();
     await expect(provider.page.getByText("لا توجد التزامات في قائمة التحقق.")).toHaveCount(0);
     await expect(provider.page.getByText(/النموذج المنشور\s+\d+\s+·\s+[a-f0-9]{12}/i).first()).toBeVisible();
   } finally {

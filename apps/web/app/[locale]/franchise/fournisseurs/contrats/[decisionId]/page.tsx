@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { SignaturePreparationLink } from "@/modules/shared/ui/signer-preparation/link";
 import Link from "next/link";
 import {notFound}from "next/navigation";
@@ -8,6 +9,9 @@ import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { MissingFranchiseReferenceContext } from "@/modules/franchise/screens/missing-reference-context";
 import { requireFranchiseMandate } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("fournisseurs/contrats");
 
 const history=z.object({organizationId:z.string().uuid(),name:z.string(),selectedId:z.string().uuid(),history:z.array(z.object({id:z.string().uuid(),version:z.number().int().positive(),companyStatus:z.string(),status:z.string(),expiresAt:z.string().nullable(),decidedAt:z.string(),ruleVersion:z.string(),reason:z.string()}))});
 
@@ -37,7 +41,7 @@ export default async function PartnerContractPage({params,searchParams}:{params:
           : <>
               <p>{parsed.data.name}</p>
               <p>{ar?"تاريخ قرارات غير قابلة للتعديل. أي ملف تعاقدي مرتبط يخضع للتحقق والوصول الخاص من صفحة الوثائق.":"Historique des décisions immuables. Les fichiers contractuels associés sont accessibles depuis les documents, après contrôle de leur sécurité."}</p>
-              <ol className="space-y-4">{parsed.data.history.map((entry,index)=><li key={entry.id} className="client-card space-y-2" aria-current={entry.id===decisionId?"true":undefined}><h2>{ar?"نسخة":"Version"} {entry.version}{index===0?ar?" · آخر قرار":" · dernière décision":""}</h2><p>{entry.status} · {entry.companyStatus}</p><dl><dt>{ar?"اتخذ في":"Décidé le"}</dt><dd><time dateTime={entry.decidedAt}>{entry.decidedAt}</time></dd><dt>{ar?"ينتهي في":"Échéance"}</dt><dd>{entry.expiresAt??(ar?"بدون تاريخ انتهاء محدد":"Sans échéance définie")}</dd><dt>{ar?"نسخة القاعدة":"Version de règle"}</dt><dd>{entry.ruleVersion}</dd><dt>{ar?"التعليل":"Motif"}</dt><dd>{entry.reason}</dd></dl></li>)}</ol>
+              <ol className="space-y-4">{parsed.data.history.map((entry,index)=><li key={entry.id} className="client-card space-y-2" aria-current={entry.id===decisionId?"true":undefined}><h2>{ar?"نسخة":"Version"} {entry.version}{index===0?ar?" · آخر قرار":" · dernière décision":""}</h2><p>{entry.status} · {entry.companyStatus}</p><dl><dt>{ar?"اتخذ في":"Décidé le"}</dt><dd><time dateTime={entry.decidedAt}>{entry.decidedAt?readableDate(entry.decidedAt,locale):"—"}</time></dd><dt>{ar?"ينتهي في":"Échéance"}</dt><dd>{entry.expiresAt?readableDate(entry.expiresAt,locale):(ar?"بدون تاريخ انتهاء محدد":"Sans échéance définie")}</dd><dt>{ar?"نسخة القاعدة":"Version de règle"}</dt><dd>{entry.ruleVersion}</dd><dt>{ar?"التعليل":"Motif"}</dt><dd>{entry.reason}</dd></dl></li>)}</ol>
             </>}
         <SignaturePreparationLink locale={locale}/>
         <Link className="franchise-tool" href={`/${locale}/franchise/documents?${suffix}`}>{ar?"الوثائق والمواعيد":"Documents et échéances"}</Link>

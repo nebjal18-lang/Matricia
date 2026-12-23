@@ -92,7 +92,7 @@ select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-00000000
 select throws_ok($$select public.submit_mission_milestone('fd170000-0000-4000-8000-000000000001',2,'p25-foreign-deny')$$,'42501'::char(5),'MILESTONE_SUBMIT_DENIED','foreign tenant cannot submit milestone');
 select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}',true);
 select throws_ok($$select public.decide_mission_milestone('fd170000-0000-4000-8000-000000000001',2,'ACCEPTED','Validation client','p25-decide-before-delivery')$$,'55000'::char(5),'MILESTONE_DELIVERABLES_NOT_ACCEPTED','client cannot accept milestone before its delivery is accepted');
-select throws_ok($$select public.accept_delivery('fd180000-0000-4000-8000-000000000001','[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-before-scan')$$,'55000'::char(5),'CLEAN_DELIVERY_PROOF_SCAN_REQUIRED','acceptance is blocked before a trusted clean verdict');
+select throws_ok($$select public.accept_delivery_version_v1('fd180000-0000-4000-8000-000000000001',1,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-before-scan')$$,'55000'::char(5),'CLEAN_DELIVERY_PROOF_SCAN_REQUIRED','acceptance is blocked before a trusted clean verdict');
 reset role;set local role service_role;select set_config('request.jwt.claims','{"role":"service_role","aal":"aal2"}',true);
 create temporary table p25_scan_claim on commit drop as select * from public.claim_delivery_proof_scan_jobs('fd210000-0000-4000-8000-000000000001',10,300) where proof_id='fd200000-0000-4000-8000-000000000001';
 select is((select count(*)::integer from p25_scan_claim),1,'trusted worker claims one pending proof');
@@ -108,8 +108,8 @@ select is((public.record_delivery_proof_scan_result('fd200000-0000-4000-8000-000
 reset role;
 select is((select scan_status from public.delivery_proofs where id='fd200000-0000-4000-8000-000000000001'),'CLEAN','trusted verdict projects onto proof');
 set local role authenticated;select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}',true);
-select is((public.accept_delivery('fd180000-0000-4000-8000-000000000001','[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-after-scan')->>'outcome'),'DELIVERY_ACCEPTED','client accepts after clean trusted scan');
-select is((public.accept_delivery('fd180000-0000-4000-8000-000000000001','[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-after-scan')->>'outcome'),'DELIVERY_ACCEPTED','delivery acceptance replay returns cached success after status changed');
+select is((public.accept_delivery_version_v1('fd180000-0000-4000-8000-000000000001',1,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-after-scan')->>'outcome'),'DELIVERY_ACCEPTED','client accepts after clean trusted scan');
+select is((public.accept_delivery_version_v1('fd180000-0000-4000-8000-000000000001',1,'[{"criterion_key":"QUALITY","status":"COMPLIANT","comment":"OK","evidence":[]}]','p25-accept-after-scan')->>'outcome'),'DELIVERY_ACCEPTED','delivery acceptance replay returns cached success after status changed');
 select is((public.decide_mission_milestone('fd170000-0000-4000-8000-000000000001',2,'ACCEPTED','Validation client','p25-decide-replay')->>'outcome'),'MILESTONE_ACCEPTED','client decides milestone after associated delivery acceptance');
 select is((public.decide_mission_milestone('fd170000-0000-4000-8000-000000000001',2,'ACCEPTED','Validation client','p25-decide-replay')->>'outcome'),'MILESTONE_ACCEPTED','decision replay returns cached success');
 reset role;

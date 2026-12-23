@@ -1,4 +1,5 @@
 "use client";
+import { useWizard, WizardActions, WizardProgress, WizardStep } from "@/modules/shared/ui/wizard";
 
 import { useActionState, useId } from "react";
 import { Button } from "@/modules/shared/ui/button";
@@ -18,11 +19,14 @@ export function QuestionnaireBuilder({ locale, library, messages, commandIdentit
   const [state, action, pending] = useActionState(createQuestionnaireAction, initialState);
   const prefix = useId();
   const [idempotencyRef, correlationRef, prepare] = usePersistentCommandIdentity("CREATE_QUESTIONNAIRE", state.status === "success", commandIdentity);
+  const wizard=useWizard(3),wizardLabels={stepsLabel:locale==="ar"?"خطوات الاستمارة":"Étapes du formulaire",stepOf:locale==="ar"?"الخطوة {current} من {total}":"Étape {current} sur {total}",previous:locale==="ar"?"السابق":"Précédent",next:locale==="ar"?"التالي":"Suivant"},wizardTitles=locale==="ar"?["الاستمارة","القسم الأول","التحقق"]:["Questionnaire","Première section","Validation"];
   const error = state.status === "error" ? messages.errors[state.reason === "VALIDATION" ? "validation" : state.reason.toLowerCase() as "unauthenticated" | "forbidden" | "unavailable"] : null;
   return <section aria-labelledby={`${prefix}-title`}><Card><CardHeader><CardTitle><h2 id={`${prefix}-title`}>{messages.formTitle}</h2></CardTitle><CardDescription>{messages.formDescription} <bdi dir="ltr" className="font-mono">{library.code}</bdi></CardDescription></CardHeader><CardContent>
     <form action={action} onSubmitCapture={prepare} aria-describedby={`${prefix}-status`} className="grid gap-5 lg:grid-cols-2">
       <input type="hidden" name="locale" value={locale}/><input type="hidden" name="libraryId" value={library.id}/><input type="hidden" name="catalogReleaseId" value={library.currentReleaseId ?? ""}/><input ref={idempotencyRef} type="hidden" name="idempotencyKey" defaultValue={commandIdentity.idempotencyKey}/><input ref={correlationRef} type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId}/>
       <div className="rounded-lg border bg-muted/30 p-3 text-sm lg:col-span-2"><span className="font-medium">{locale === "ar" ? "الإصدار النشط للدليل" : "Publication catalogue active"}</span><span className="ms-2 text-muted-foreground">{library.currentReleaseId ? messages.entityStatuses.PUBLISHED : messages.unavailable}</span></div>
+<div className="lg:col-span-2"><WizardProgress labels={wizardLabels} titles={wizardTitles} step={wizard.step} onSelect={wizard.goTo}/></div>
+<WizardStep index={0} step={wizard.step} title={wizardTitles[0]} className="grid gap-5 lg:grid-cols-2 lg:col-span-2">
       <Field id={`${prefix}-code`} label={messages.formCode}><Input id={`${prefix}-code`} name="code" required pattern="[A-Z][A-Z0-9_-]{1,79}" dir="ltr" className="min-h-11 font-mono" /></Field>
       <Field id={`${prefix}-title-fr`} label={messages.titleFr}><Input id={`${prefix}-title-fr`} name="titleFr" required maxLength={240} dir="ltr" className="min-h-11" /></Field>
       <Field id={`${prefix}-title-ar`} label={messages.titleAr}><Input id={`${prefix}-title-ar`} name="titleAr" required maxLength={240} dir="rtl" lang="ar" className="min-h-11" /></Field>
@@ -32,14 +36,19 @@ export function QuestionnaireBuilder({ locale, library, messages, commandIdentit
       <Field id={`${prefix}-sensitive`} label={messages.formSensitive}><select id={`${prefix}-sensitive`} name="sensitive" className="min-h-11 w-full rounded-md border border-input bg-background px-3"><option value="no">{messages.approvalNo}</option><option value="yes">{messages.approvalYes}</option></select></Field>
       <Field id={`${prefix}-engine`} label={messages.engineVersion}><Input id={`${prefix}-engine`} name="engineVersion" required defaultValue="1.0.0" dir="ltr" className="min-h-11 font-mono" /></Field>
       <Field id={`${prefix}-policy`} label={messages.policyVersion}><Input id={`${prefix}-policy`} name="policyVersion" required defaultValue="P06-1" dir="ltr" className="min-h-11 font-mono" /></Field>
+</WizardStep>
+<WizardStep index={1} step={wizard.step} title={wizardTitles[1]} className="grid gap-5 lg:grid-cols-2 lg:col-span-2">
       <Field id={`${prefix}-section-key`} label={messages.sectionKey}><Input id={`${prefix}-section-key`} name="sectionKey" required pattern="[A-Z][A-Z0-9_-]{1,79}" dir="ltr" className="min-h-11 font-mono" /></Field>
       <Field id={`${prefix}-section-fr`} label={messages.sectionLabelFr}><Input id={`${prefix}-section-fr`} name="sectionLabelFr" required maxLength={240} dir="ltr" className="min-h-11" /></Field>
       <Field id={`${prefix}-section-ar`} label={messages.sectionLabelAr}><Input id={`${prefix}-section-ar`} name="sectionLabelAr" required maxLength={240} dir="rtl" lang="ar" className="min-h-11" /></Field>
       <Field id={`${prefix}-help-fr`} label={messages.sectionHelpFr}><Textarea id={`${prefix}-help-fr`} name="sectionHelpFr" maxLength={2000} dir="ltr" /></Field>
       <Field id={`${prefix}-help-ar`} label={messages.sectionHelpAr}><Textarea id={`${prefix}-help-ar`} name="sectionHelpAr" maxLength={2000} dir="rtl" lang="ar" /></Field>
+</WizardStep>
+<WizardStep index={2} step={wizard.step} title={wizardTitles[2]} className="grid gap-5 lg:grid-cols-2 lg:col-span-2">
       <Field id={`${prefix}-reason`} label={messages.changeReason}><Input id={`${prefix}-reason`} name="changeReason" required minLength={3} maxLength={500} className="min-h-11" /></Field>
       <label className="flex min-h-11 items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm lg:col-span-2"><input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required/><span>{messages.confirmForm}</span></label>
-      <div className="space-y-3 lg:col-span-2"><Button type="submit" disabled={pending || !library.currentReleaseId} className="min-h-11 w-full sm:w-auto">{pending?messages.creatingForm:messages.createForm}</Button><div id={`${prefix}-status`} role={error?"alert":"status"} aria-live="polite" className={error?"min-h-6 text-sm text-destructive":"min-h-6 text-sm text-primary"}>{error??(state.status==="success"?<>{messages.formCreated}</>:null)}</div></div>
+</WizardStep>
+      <div className="space-y-3 lg:col-span-2"><WizardActions labels={wizardLabels} step={wizard.step} total={3} onGo={wizard.goTo}><Button type="submit" disabled={pending || !library.currentReleaseId} className="min-h-11 w-full sm:w-auto">{pending?messages.creatingForm:messages.createForm}</Button></WizardActions><div id={`${prefix}-status`} role={error?"alert":"status"} aria-live="polite" className={error?"min-h-6 text-sm text-destructive":"min-h-6 text-sm text-primary"}>{error??(state.status==="success"?<>{messages.formCreated}</>:null)}</div></div>
     </form></CardContent></Card></section>;
 }
 

@@ -45,7 +45,7 @@ export const sendMessagePayload = z.object({ outcome: z.literal("INTERNAL_MESSAG
 
 export type InboxThread = z.infer<typeof threadSummary>;
 export type ThreadConversation = z.infer<typeof threadPayload>;
-export type ThreadOption = { rfqId: string; providerOrganizationId: string; senderOrganizationId: string; label: string; context?: "RFQ" | "CONTRACT" };
+export type ThreadOption = { rfqId: string; providerOrganizationId: string; senderOrganizationId: string; label: string; title?: string; context?: "RFQ" | "CONTRACT" };
 
 export const messageCursorSchema=z.object({createdAt:z.string().datetime({offset:true}),id:uuidSchema});
 export const threadPagePayload=threadPayload.extend({hasMore:z.boolean(),nextCursor:messageCursorSchema.nullable(),total:z.number().int().nonnegative()});

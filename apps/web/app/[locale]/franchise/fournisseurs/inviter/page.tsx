@@ -1,3 +1,4 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import { notFound, redirect } from "next/navigation";
@@ -9,6 +10,9 @@ import { FranchiseInviteForms } from "@/modules/franchise/screens/network/invite
 import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("fournisseurs/inviter");
 
 export default async function FranchiseInvitePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -28,7 +32,7 @@ export default async function FranchiseInvitePage({ params, searchParams }: { pa
             <header><h2>{c.inviteTitle}</h2></header>
             {crm.status === "error" ? (
               <Alert variant="destructive">
-                <AlertTitle>{crm.reason}</AlertTitle>
+                <AlertTitle>{errorReasonLabel(crm.reason,locale)}</AlertTitle>
                 <AlertDescription>{c.inviteUnavailable}</AlertDescription>
               </Alert>
             ) : !writable?.territory ? (

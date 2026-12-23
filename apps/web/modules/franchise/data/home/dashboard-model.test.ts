@@ -120,7 +120,7 @@ describe("buildFranchiseDashboardModel — library", () => {
       rules: [row("RULE", "DRAFT", "r1")],
     }) });
     expect(model.library).toMatchObject({ services: 2, questionnaires: 1, publishedQuestionnaires: 1, rules: 1 });
-    expect(model.library.missing).toEqual(["1 service(s) sans questionnaire associé."]);
+    expect(model.library.missing).toEqual(["1 service sans questionnaire associé."]);
     expect(model.priorities.map((item) => item.key)).not.toContain("start");
   });
 
@@ -168,6 +168,14 @@ describe("buildFranchiseDashboardModel — score, network and recent activity", 
     expect(model.recent[0]).toMatchObject({ id: "e:e6", detail: "Inscription" });
   });
 
+  it("folds the same event on the same file the same day into one counted line", () => {
+    const events = ["T08", "T09", "T10"].map((hour, index) => ({ id: `r${index}`, from: null, to: "REGISTERED" as const, reasonCode: "X", occurredAt: `2026-11-22${hour}:00:00.000Z`, evidenceRefs: [] }));
+    const model = build({ crm: crm({ prospects: [prospect("p", { pipelineEvents: [...events, { id: "other", from: null, to: "REGISTERED" as const, reasonCode: "X", occurredAt: "2026-11-21T08:00:00.000Z", evidenceRefs: [] }] })] }) });
+    expect(model.recent).toHaveLength(2);
+    expect(model.recent[0]).toMatchObject({ id: "e:r2", count: 3 });
+    expect(model.recent[1]).toMatchObject({ id: "e:other", count: 1 });
+  });
+
   it("reports CRM as unavailable instead of showing zeros", () => {
     const model = build({ crm: null });
     expect(model.unavailable).toContain("CRM");
@@ -189,7 +197,7 @@ describe("buildFranchiseDashboardModel — finance", () => {
       distributable: "4 000,00 MAD",
       franchiseeShare: "2 000,00 MAD",
       sharePercent: "50 %",
-      period: "2026-11-01 – 2026-11-30",
+      period: "1 nov. 2026 – 30 nov. 2026",
       entryFee: { mode: "Retenue sur votre part", remaining: "7 000,00 MAD", dueOn: "2026-06-30" },
     });
   });

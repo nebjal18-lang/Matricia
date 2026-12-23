@@ -1,3 +1,4 @@
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 import { randomUUID } from "node:crypto";
 import { loadDisputeDecisionContext } from "@/modules/shared/lib/dispute-economics/server";
 import{AdminDecisionHistory}from"@/modules/admin/screens/history/panel";
@@ -811,7 +812,7 @@ export function SpaceWizardBoard({
         <article className="client-card">
           <h2>{t(locale, "Résumé", "ملخص")}</h2>
           <p>{spec.lead(locale)}</p>
-          {row ? <p><strong>{row.title}</strong><br /><small dir="ltr">{row.id}</small></p> : null}
+          {row ? <p><strong>{row.title}</strong><br /><small dir="ltr"><ShortReference value={row.id}/></small></p> : null}
         </article>
         <article className="admin-note">
           <p>{detailNote(locale, space)}</p>

@@ -41,24 +41,27 @@ const copy = {
     folderLead: {
       incomplete: "Terminez les étapes restantes : votre dossier sera examiné dès qu’il sera complet.",
       under_review: "Toutes les étapes sont faites. Vous serez prévenu dès la décision.",
-      information_required: "Matricia vous demande un complément. Consultez vos messages.",
-      qualified: "Vous recevez les consultations compatibles avec vos services.",
+      information_required: "Matricia vous demande un complément. Complétez votre dossier ou écrivez-nous.",
+      qualified: "Vous recevez les demandes compatibles avec vos services.",
       restricted: "Certaines activités sont suspendues. Contactez Matricia pour demander un réexamen.",
     } satisfies Record<ProviderFolderState, string>,
+    qualifiedOpenTitle: "Entreprise acceptée, dossier à compléter",
+    qualifiedOpen: "Matricia a accepté votre entreprise. Terminez les étapes restantes pour recevoir de nouvelles demandes.",
     contract: {
       signed: "Contrat partenaire signé.",
       pending: "Contrat partenaire en cours de signature.",
-      to_sign: "Contrat partenaire à signer avant de recevoir des consultations.",
-      required_for_new: "Vos missions en cours continuent. Signez le contrat partenaire pour recevoir de nouvelles consultations.",
-      expired: "Contrat partenaire à renouveler pour recevoir de nouvelles consultations.",
+      to_sign: "Contrat partenaire à signer avant de recevoir des demandes.",
+      required_for_new: "Vos missions en cours continuent. Signez le contrat partenaire pour recevoir de nouvelles demandes.",
+      expired: "Contrat partenaire à renouveler pour recevoir de nouvelles demandes.",
     } satisfies Record<ProviderPartnerContractState, string>,
     contractAction: "Voir le contrat partenaire",
     services: {
       declared: null,
       none: null,
-      declare_from_missions: "Vous réalisez déjà des missions : déclarez les services correspondants pour être visible sur de nouvelles consultations.",
+      declare_from_missions: "Vous réalisez déjà des missions : déclarez les services correspondants pour être visible sur de nouvelles demandes.",
     } satisfies Record<ProviderServicesState, string | null>,
-    messages: "Ouvrir mes messages",
+    messages: "Écrire à Matricia",
+    contactMatricia: "Écrire à Matricia",
     identity: "Votre identité juridique doit être vérifiée par Matricia avant de nouvelles opportunités.",
     identityAction: "Mettre à jour mon identité juridique",
   },
@@ -93,24 +96,27 @@ const copy = {
     folderLead: {
       incomplete: "أكملوا الخطوات المتبقية: سيتم فحص ملفكم بمجرد اكتماله.",
       under_review: "اكتملت جميع الخطوات. سيتم إخباركم فور صدور القرار.",
-      information_required: "تطلب ماتريسيا معلومات إضافية. راجعوا رسائلكم.",
-      qualified: "تتلقون الاستشارات المتوافقة مع خدماتكم.",
+      information_required: "تطلب ماتريسيا معلومات إضافية. أكملوا ملفكم أو راسلونا.",
+      qualified: "تتلقون الطلبات المتوافقة مع خدماتكم.",
       restricted: "بعض الأنشطة موقوفة. تواصلوا مع ماتريسيا لطلب إعادة الفحص.",
     } satisfies Record<ProviderFolderState, string>,
+    qualifiedOpenTitle: "مؤسسة مقبولة، ملف يحتاج إلى استكمال",
+    qualifiedOpen: "قبلت ماتريسيا مؤسستكم. أكملوا الخطوات المتبقية لتلقي طلبات جديدة.",
     contract: {
       signed: "عقد الشراكة موقع.",
       pending: "عقد الشراكة قيد التوقيع.",
-      to_sign: "يجب توقيع عقد الشراكة قبل تلقي الاستشارات.",
-      required_for_new: "تستمر مهامكم الجارية. وقعوا عقد الشراكة لتلقي استشارات جديدة.",
-      expired: "يجب تجديد عقد الشراكة لتلقي استشارات جديدة.",
+      to_sign: "يجب توقيع عقد الشراكة قبل تلقي الطلبات.",
+      required_for_new: "تستمر مهامكم الجارية. وقعوا عقد الشراكة لتلقي طلبات جديدة.",
+      expired: "يجب تجديد عقد الشراكة لتلقي طلبات جديدة.",
     } satisfies Record<ProviderPartnerContractState, string>,
     contractAction: "عرض عقد الشراكة",
     services: {
       declared: null,
       none: null,
-      declare_from_missions: "تنجزون مهام بالفعل: صرحوا بالخدمات المقابلة لتظهروا في استشارات جديدة.",
+      declare_from_missions: "تنجزون مهام بالفعل: صرحوا بالخدمات المقابلة لتظهروا في طلبات جديدة.",
     } satisfies Record<ProviderServicesState, string | null>,
-    messages: "فتح رسائلي",
+    messages: "مراسلة ماتريسيا",
+    contactMatricia: "مراسلة ماتريسيا",
     identity: "يجب أن تتحقق ماتريسيا من هويتكم القانونية قبل فرص جديدة.",
     identityAction: "تحديث هويتي القانونية",
   },
@@ -151,21 +157,26 @@ export function QualificationOverview({
   identityReviewPending?: boolean;
 }) {
   const c = copy[locale];
+  // Accepted by Matricia, yet some steps still block new requests: never claim the folder is complete.
+  const qualifiedOpen = progress.folderState === "qualified" && progress.nextStep !== null;
   const servicesNote = c.services[progress.services];
   return (
     <section className="client-card provider-qual-overview" aria-labelledby="provider-qual-overview-title">
       <header className="provider-qual-overview-head">
         <div>
           <h2 id="provider-qual-overview-title">{c.title}</h2>
-          <p className="provider-qual-state" data-state={progress.folderState}>{c.folder[progress.folderState]}</p>
-          <p>{c.folderLead[progress.folderState]}</p>
+          <p className="provider-qual-state" data-state={qualifiedOpen ? "incomplete" : progress.folderState}>{qualifiedOpen ? c.qualifiedOpenTitle : c.folder[progress.folderState]}</p>
+          <p>{qualifiedOpen ? c.qualifiedOpen : c.folderLead[progress.folderState]}</p>
         </div>
         {progress.nextStep ? (
           <Link className="client-cta" href={providerQualificationStepHref(locale, query, progress.nextStep)}>
             {c.next[progress.nextStep]}
           </Link>
-        ) : progress.folderState === "information_required" || progress.folderState === "restricted" ? (
-          <Link className="client-cta" href={`/${locale}/sous-traitant/messages${query}`}>{c.messages}</Link>
+        ) : progress.folderState === "restricted" ? (
+          // Messages only reach clients: a review request goes through the contact page.
+          <Link className="client-cta" href={`/${locale}/contact`}>{c.contactMatricia}</Link>
+        ) : progress.folderState === "information_required" ? (
+          <Link className="client-cta" href={`/${locale}/contact`}>{c.messages}</Link>
         ) : null}
       </header>
       <div className="provider-qual-progress">

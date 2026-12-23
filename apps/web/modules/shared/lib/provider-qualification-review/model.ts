@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readableValue } from "@/modules/shared/lib/format/readable";
 const uuid = z.string().uuid();
 export const qualificationReviewQuestion = z.object({
   id: uuid, labelFr: z.string(), labelAr: z.string(), answerType: z.string(),
@@ -45,7 +46,7 @@ export function reviewAnswerText(question:QualificationReviewQuestion,locale:"fr
     }
     return value;
   }
-  return JSON.stringify(value,null,2)??(locale==="ar"?"قيمة فارغة":"Valeur vide");
+  return readableValue(value,locale);
 }
 
 export function qualificationDecisionStates(current:string):string[]{

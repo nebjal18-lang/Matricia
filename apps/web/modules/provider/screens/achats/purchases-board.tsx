@@ -12,7 +12,7 @@ const copy = {
     needClient: "Activez le Mode Client pour acheter des services et suivre vos achats.",
     activate: "Ouvrir le Mode Client",
     activeRole: "Votre rôle actuel",
-    providerRole: "Prestataire",
+    providerRole: "Sous-traitant",
     clientRole: "Client",
     switchClient: "Passer en Mode Client",
     subscription: "Abonnement Matricia",

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({ context: vi.fn(), load: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({ ...await original<typeof import("next/navigation")>(), redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); }, notFound: () => { throw new Error("NOT_FOUND"); } }));
 vi.mock("@/modules/admin/ui/sensitive-page-context", () => ({ sensitivePageContext: mocks.context }));
 vi.mock("@/modules/admin/data/mission-commission/repository", () => ({ loadMissionCommissionDashboard: mocks.load }));
+vi.mock("@/modules/shared/lib/finance/direct-payment-data", () => ({ loadAllocationCandidates: async () => [] }));
 vi.mock("@/modules/admin/screens/finance/mission-commission-actions", () => ({ proposeMissionCommissionRuleAction: vi.fn(), decideMissionCommissionRuleAction: vi.fn() }));
 
 const id = "11111111-1111-4111-8111-111111111111";

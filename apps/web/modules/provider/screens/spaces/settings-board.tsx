@@ -1,19 +1,10 @@
-import { createHash } from "node:crypto";
 import { queryWithWorkspace } from "@/modules/shared/lib/auth/workspace-navigation";
 import Link from "next/link";
 import { ArrowRight, Bell, Settings2 } from "lucide-react";
-import { PreferenceForm } from "@/app/[locale]/notifications/notification-forms";
+import { ProviderPreferenceTable } from "./preference-table";
 import { getNotificationMessages } from "@/app/[locale]/notifications/messages";
 import type { NotificationDashboard } from "@/modules/shared/lib/notifications/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-
-/** Stable UUID for preference idempotency across re-renders of the same channel. */
-function preferenceIdempotencyKey(seed: string): string {
-  const chars = createHash("sha256").update(seed).digest("hex").slice(0, 32).split("");
-  chars[12] = "4";
-  chars[16] = ((Number.parseInt(chars[16]!, 16) & 3) | 8).toString(16);
-  return `${chars.slice(0, 8).join("")}-${chars.slice(8, 12).join("")}-${chars.slice(12, 16).join("")}-${chars.slice(16, 20).join("")}-${chars.slice(20).join("")}`;
-}
 
 const copy = {
   fr: {
@@ -25,7 +16,7 @@ const copy = {
     notifTitle: "Notifications de l’entreprise",
     notifLead: "Choisissez le rythme par catégorie et canal pour l’organisation active. Les alertes critiques restent immédiates.",
     openCenter: "Ouvrir le centre de notifications",
-    saveHint: "Enregistrez chaque canal pour appliquer le rythme choisi.",
+    saveHint: "Changez les rythmes voulus, puis enregistrez une seule fois.",
     notifUnavailable: "Les préférences de notification n’ont pas pu être chargées. Réessayez depuis le centre de notifications.",
     digestOrg: "Résumé de l’entreprise",
   },
@@ -38,7 +29,7 @@ const copy = {
     notifTitle: "إشعارات المؤسسة",
     notifLead: "اختاروا الوتيرة حسب الفئة والقناة للمؤسسة النشطة. تبقى التنبيهات الحرجة فورية.",
     openCenter: "فتح مركز الإشعارات",
-    saveHint: "احفظوا كل قناة لتطبيق الوتيرة المختارة.",
+    saveHint: "غيروا الوتيرة المرغوبة ثم احفظوا مرة واحدة.",
     notifUnavailable: "تعذر تحميل تفضيلات الإشعارات. أعيدوا المحاولة من مركز الإشعارات.",
     digestOrg: "ملخص المؤسسة",
   },
@@ -89,35 +80,13 @@ export function ProviderSettingsBoard({
             ) : (
               <>
                 <p className="client-access-note">{c.saveHint}</p>
-                <div className="provider-settings-notif">
-                  {notifications.categories
-                    .filter((category) => !/ADMIN|FRANCHISE|DIAGNOSTIC|PLATFORM|MATRICIA/i.test(category.code) && !/administrateur|admin/i.test(category.label))
-                    .map((category) => (
-                    <section key={category.code} className="provider-settings-notif-card">
-                      <header>
-                        <h3>{category.label}</h3>
-                        {category.mandatory ? <span className="client-status-chip" data-tone="peach">{n.mandatory}</span> : null}
-                      </header>
-                      <div className="space-y-3">
-                        {(["IN_APP", "EMAIL"] as const).map((channel) => {
-                          const current = notifications.preferences.find((p) => p.category_code === category.code && p.channel === channel);
-                          return (
-                          <PreferenceForm
-                            key={`${category.code}-${channel}`}
-                            organizationId={notifications.organizationId}
-                            categoryCode={category.code}
-                            channel={channel}
-                            mandatory={category.mandatory}
-                            {...(current === undefined ? {} : { current })}
-                            locale={locale}
-                            keyValue={preferenceIdempotencyKey(`${notifications.organizationId}:${category.code}:${channel}`)}
-                            m={n}
-                          />
-                        ); })}
-                      </div>
-                    </section>
-                  ))}
-                </div>
+                <ProviderPreferenceTable
+                  organizationId={notifications.organizationId}
+                  categories={notifications.categories.filter((category) => !/ADMIN|FRANCHISE|DIAGNOSTIC|PLATFORM|MATRICIA/i.test(category.code) && !/administrateur|admin/i.test(category.label))}
+                  preferences={notifications.preferences}
+                  locale={locale}
+                  m={n}
+                />
               </>
             )}
           </article>

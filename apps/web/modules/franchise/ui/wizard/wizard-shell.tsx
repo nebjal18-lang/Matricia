@@ -106,7 +106,7 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
             </>
           )}
           <p className="franchise-dash-note">{evaluation.outcome}</p>
-          {evaluation.canSubmit ? submit(payload, draftId && rowVersion ? { id: draftId, rowVersion } : null) : null}
+          {evaluation.canSubmit && !saving ? submit(payload, draftId && rowVersion ? { id: draftId, rowVersion } : null) : null}
         </div>
       ) : (
         <div className="franchise-wizard-fields">

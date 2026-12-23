@@ -96,7 +96,7 @@ export default async function ClientContractsPage({
                     <p className="font-semibold" dir="ltr">{formatExactMoney(contract.priceMinor, contract.currency, locale)}</p>
                   </header>
                   {result.status === "success" && contract.status === "DRAFT" ? (
-                    <SubmitContractForm contract={contract} locale={locale} messages={messages} />
+                    <><Link href={`/${locale}/signatures/contrat/${contract.id}`} className="client-cta">{locale === "ar" ? "إعداد التوقيع" : "Préparer la signature"}</Link><SubmitContractForm contract={contract} locale={locale} messages={messages} /></>
                   ) : null}
                   {result.status === "success" && contract.status === "PENDING_SIGNATURE" ? (
                     <SignContractForm contract={contract} organizationId={result.dashboard.organizationId} locale={locale} messages={messages} />

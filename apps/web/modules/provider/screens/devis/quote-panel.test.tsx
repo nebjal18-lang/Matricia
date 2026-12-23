@@ -31,6 +31,13 @@ describe("QuotePanel fiscal fail-closed",()=>{
     expect(html).not.toContain('name="solutionFr"');
     expect(html).not.toContain("STANDARD_SERVICE");
   });
+  it("n’accuse aucune règle fiscale tant que la date de début est vide",()=>{
+    const messages=getProviderQuoteMessages("fr");
+    const render=(proposedStartDate:string)=>renderToStaticMarkup(<QuotePanel dashboard={{...dashboard,invitations:dashboard.invitations.map(item=>({...item,taxCategoryCode:"STANDARD_SERVICE"}))}} locale="fr" m={messages} identities={identities} prefills={{[id(3)]:{...prefill,proposedStartDate}}}/>);
+    expect(render("")).not.toContain(messages.noTax);
+    expect(render("")).toContain(messages.validation);
+    expect(render("2025-01-01")).toContain(messages.noTax);
+  });
   it("autorise le reflow des montants bigint tout en conservant leur direction LTR",()=>{
     const exact={...dashboard,invitations:[{...dashboard.invitations[0]!,taxCategoryCode:"STANDARD_SERVICE",quote:{...dashboard.invitations[0]!.quote!,subtotalMinor:"900719925474099300",taxMinor:"180143985094819860",totalMinor:"1080863910568919160"}}]};
     const html=renderToStaticMarkup(<QuotePanel dashboard={exact} locale="ar" m={getProviderQuoteMessages("ar")} identities={identities} prefills={{[id(3)]:prefill}}/>);

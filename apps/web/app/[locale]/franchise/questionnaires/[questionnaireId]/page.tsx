@@ -6,6 +6,9 @@ import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { FranchiseQuestionnaireConstructor } from "@/modules/franchise/screens/library/constructors";
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("questionnaires");
 
 export default async function FranchiseQuestionnaireDetailPage({ params, searchParams }: { params: Promise<{ locale: string; questionnaireId: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string }> }) {
   const [{ locale, questionnaireId }, query] = await Promise.all([params, searchParams]);

@@ -1,4 +1,5 @@
 "use client";
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { requireCommandKey } from "@/modules/franchise/screens/command-key";
 import Link from "next/link";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -29,7 +30,7 @@ function BookConfirmation({ choice, locale, keyValue, returnPath }: { choice: Bo
     <input type="hidden" name="locale" value={locale}/><input type="hidden" name="idempotencyKey" value={keyValue}/>
     <input type="hidden" name="franchiseId" value={choice.franchiseId}/><input type="hidden" name="approvedMandateVersionId" value={choice.approvedMandateVersionId}/>
     <input type="hidden" name="expectedMandateHash" value={choice.expectedMandateHash}/><input type="hidden" name="financeRuleId" value={choice.financeRuleId}/><input type="hidden" name="currency" value={choice.currency}/>
-    <dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">{m.fee}</dt><dd>{formatMinor(choice.entryFeeMinor, choice.feeCurrency, locale)}</dd></div><div><dt className="text-muted-foreground">{m.currency}</dt><dd dir="ltr">{choice.currency}</dd></div><div><dt className="text-muted-foreground">{m.period}</dt><dd dir="ltr">{choice.effectiveFrom}</dd></div><div><dt className="text-muted-foreground">{m.until}</dt><dd dir="auto">{choice.effectiveUntil ?? m.noEnd}</dd></div></dl>
+    <dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">{m.fee}</dt><dd>{formatMinor(choice.entryFeeMinor, choice.feeCurrency, locale)}</dd></div><div><dt className="text-muted-foreground">{m.currency}</dt><dd dir="ltr">{choice.currency}</dd></div><div><dt className="text-muted-foreground">{m.period}</dt><dd dir="ltr">{choice.effectiveFrom?readableDate(choice.effectiveFrom,locale):"—"}</dd></div><div><dt className="text-muted-foreground">{m.until}</dt><dd dir="auto">{choice.effectiveUntil?readableDate(choice.effectiveUntil,locale):m.noEnd}</dd></div></dl>
     <p className="text-sm text-muted-foreground">{m.currencyNote}</p>
     {choice.boundBookId ? <p>{m.existing}</p> : null}
     <Button disabled={pending} className="min-h-11 max-w-full whitespace-normal">{pending ? m.pending : m.submit}</Button>
