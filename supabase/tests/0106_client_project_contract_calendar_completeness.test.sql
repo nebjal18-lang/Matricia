@@ -42,7 +42,7 @@ set local session_replication_role=replica;
 insert into public.service_requests(id,client_organization_id,library_id,service_id,status,created_by)
 values('fe150000-0000-4000-8000-000000000001','fe110000-0000-4000-8000-000000000001','fe160000-0000-4000-8000-000000000001','fe170000-0000-4000-8000-000000000001','RFQ_OPEN','fe100000-0000-4000-8000-000000000001');
 insert into public.rfqs(id,request_id,request_version_id,matching_run_id,deadline,status,invited_count,opened_by)
-values('fe180000-0000-4000-8000-000000000001','fe150000-0000-4000-8000-000000000001','fe190000-0000-4000-8000-000000000001','fe200000-0000-4000-8000-000000000001',now()+interval '30 days','OPEN',0,'fe100000-0000-4000-8000-000000000001');
+values('fe180000-0000-4000-8000-000000000001','fe150000-0000-4000-8000-000000000001','fe190000-0000-4000-8000-000000000001','fe200000-0000-4000-8000-000000000001','2099-12-15 14:30:00+00','OPEN',0,'fe100000-0000-4000-8000-000000000001');
 insert into public.client_compliance_documents(id,compliance_case_id,organization_id,document_type,version,policy_version_id,document_number,issuer,issued_on,expires_on,original_file_name,file_extension,declared_mime_type,declared_size_bytes,declared_sha256,storage_object_path,status,created_by)
 values('fe210000-0000-4000-8000-000000000001','fe220000-0000-4000-8000-000000000001','fe110000-0000-4000-8000-000000000001','TAX_DOCUMENT',1,'fe230000-0000-4000-8000-000000000001','TAX-1','DGI','2026-01-01',current_date+60,'tax-proof.pdf','pdf','application/pdf',100,repeat('a',64),'fe110000-0000-4000-8000-000000000001/tax-proof.pdf','UPLOAD_PENDING','fe100000-0000-4000-8000-000000000001');
 insert into public.missions(id,contract_id,contract_version_id,client_organization_id,provider_organization_id,status,created_by)
@@ -62,9 +62,9 @@ select set_config('request.jwt.claims','{"sub":"fe100000-0000-4000-8000-00000000
 insert into mf011_observed values('link',(public.link_contract_to_client_project('fe130000-0000-4000-8000-000000000001','fe140000-0000-4000-8000-000000000001','mf011-link-contract','fe240000-0000-4000-8000-000000000001')->>'outcome'));
 insert into mf011_observed values
 ('links',(select count(*)::text from public.client_project_contracts)),
-('rfq',(select count(*)::text from public.client_central_calendar where source_kind='RFQ_DEADLINE' and starts_at=now()+interval '30 days')),
-('document',(select count(*)::text from public.client_central_calendar where source_kind='DOCUMENT_EXPIRY' and occurs_on=current_date+60 and all_day)),
-('invoice',(select count(*)::text from public.client_central_calendar where source_kind='INVOICE_DUE' and occurs_on=current_date+90 and all_day)),
+('rfq',(select count(*)::text from public.client_central_calendar where source_kind='RFQ_DEADLINE' and starts_at='2099-12-15 14:30:00+00')),
+('document',(select count(*)::text from public.client_central_calendar where source_kind='DOCUMENT_EXPIRY' and occurs_on='2026-12-31' and all_day)),
+('invoice',(select count(*)::text from public.client_central_calendar where source_kind='INVOICE_DUE' and occurs_on='2027-01-15' and all_day)),
 ('provider-invoices',(select count(*)::text from public.provider_invoices));
 select public.link_contract_to_client_project('fe130000-0000-4000-8000-000000000001','fe140000-0000-4000-8000-000000000001','mf011-link-contract','fe240000-0000-4000-8000-000000000001');
 insert into mf011_observed values('replay-links',(select count(*)::text from public.client_project_contracts));

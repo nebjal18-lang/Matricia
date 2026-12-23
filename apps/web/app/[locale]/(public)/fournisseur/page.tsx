@@ -52,7 +52,7 @@ export default async function ProviderEntry({ params }: { params: Promise<{ loca
         <p className="journey-eyebrow is-coral">{copy.guidedEyebrow}</p>
         <h2 className="mt-2 max-w-3xl text-[clamp(1.55rem,2.6vw,2.05rem)] font-semibold tracking-[-0.03em] text-[var(--jp-navy)]">{copy.guidedTitle}</h2>
         <p className="journey-login-note mt-3">{copy.note}</p>
-        <div className="public-contact-board mt-6">
+        <div className="public-contact-board is-stacked mt-6">
           <div className="public-card mt-0 max-w-none">
             <ProviderTaxonomySelector locale={locale} libraries={taxonomy.libraries} activityLabel={copy.activity} activityExample={copy.example} />
           </div>

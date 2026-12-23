@@ -19,6 +19,7 @@ import { loadSubscriptionDashboard } from "@/modules/shared/lib/subscriptions/re
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
 import { subscriptionMemberCount } from "@/modules/client/screens/abonnement/member-count";
 import { availablePaymentGateways } from "@/modules/shared/lib/payment-availability";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return pageTitleMetadata(params, { fr: "Abonnement", ar: "الاشتراك" });
@@ -30,9 +31,10 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   if (!isLocale(locale)) notFound();
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/abonnement` }));
+  const creditsOpen = isLaunchFeatureOpen("CREDITS");
   const [result, creditsResult, roles, gateways] = await Promise.all([
     loadSubscriptionDashboard(space.selectedOrganizationId),
-    createServerCreditsRepository(space.selectedOrganizationId).then((repository) => repository.load()),
+    creditsOpen ? createServerCreditsRepository(space.selectedOrganizationId).then((repository) => repository.load()) : Promise.resolve(null),
     listOrganizationRoles(),
     availablePaymentGateways(),
   ]);
@@ -49,19 +51,20 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   const keys = Object.fromEntries(["trial", ...result.dashboard.plans.map((plan) => plan.id)].map((key) => [key, randomUUID()]));
   const selectedId = result.dashboard.organizationId;
   const funding = await loadSubscriptionFunding(selectedId);
-  const wallets = creditsResult.status === "success" ? creditsResult.value.wallets.filter((wallet) => wallet.organizationId === selectedId) : [];
-  const boxes = creditsResult.status === "success" ? creditsResult.value.customerBoxes.filter((box) => box.organizationId === selectedId) : [];
-  const catalog = creditsResult.status === "success" ? creditsResult.value.boxes : [];
-  const redemptions = creditsResult.status === "success" ? creditsResult.value.redemptions.filter((item) => item.organizationId === selectedId) : [];
+  const wallets = creditsResult?.status === "success" ? creditsResult.value.wallets.filter((wallet) => wallet.organizationId === selectedId) : [];
+  const boxes = creditsResult?.status === "success" ? creditsResult.value.customerBoxes.filter((box) => box.organizationId === selectedId) : [];
+  const catalog = creditsResult?.status === "success" ? creditsResult.value.boxes : [];
+  const redemptions = creditsResult?.status === "success" ? creditsResult.value.redemptions.filter((item) => item.organizationId === selectedId) : [];
   return (
     <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={c.subPageTitle} lead={c.subPageLead} kicker={result.dashboard.organizationName}>
-      {creditsResult.status === "success" && creditsResult.value.catalogUnavailable ? <p role="alert" className="client-card">{locale === "fr" ? "Les versions des Boxes n’ont pas pu être chargées. Les quantités de crédits restent consultables." : "تعذر تحميل نسخ الصناديق. يمكن الاطلاع على كميات الأرصدة."}</p> : null}
+      {creditsResult?.status === "success" && creditsResult.value.catalogUnavailable ? <p role="alert" className="client-card">{locale === "fr" ? "Les versions des Boxes n’ont pas pu être chargées. Les quantités de crédits restent consultables." : "تعذر تحميل نسخ الصناديق. يمكن الاطلاع على كميات الأرصدة."}</p> : null}
       <SubscriptionBoard
         locale={locale}
         query={space.selectedQuery}
         dashboard={result.dashboard}
+        showCredits={creditsOpen}
         credits={{
-          available: creditsResult.status === "success",
+          available: creditsResult?.status === "success",
           balance: wallets[0]?.balance ?? (locale === "fr" ? "Aucun solde enregistré" : "لا يوجد رصيد مسجل"),
           unitCode: wallets[0]?.unitCode ?? "",
           memberCount: await subscriptionMemberCount(roles, selectedId),

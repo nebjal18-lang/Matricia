@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseAdminClient } from "@/modules/shared/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-import { demoPersonaEmail, isPublicDemoAccessEnabled } from "./demo-policy";
+import { demoPersonaEmail, isDemoPersonaAllowed, isPublicDemoAccessEnabled } from "./demo-policy";
 import { demoPersonaHome, demoPersonaWorkspace, type DemoPersona } from "./demo-personas";
 import { ensureDemoPersonaAuthorization } from "./demo-authorization";
 import { ensureDemoFranchisePersona } from "./demo-franchise-ensure";
@@ -26,7 +26,7 @@ export async function connectDemoPersona(formData: FormData): Promise<void> {
   const persona = parsePersona(formData.get("persona"));
   const requestedNext = safeReturnPath(formData.get("next"), locale);
   const failure = (reason: string) => `/${locale}/connexion?${new URLSearchParams({ demo: reason, ...(requestedNext ? { next: requestedNext } : {}) })}`;
-  if (!persona || !isPublicDemoAccessEnabled()) redirect(failure("disabled"));
+  if (!persona || !isDemoPersonaAllowed(persona)) redirect(failure("disabled"));
 
   const email = demoPersonaEmail(persona);
   const admin = getSupabaseAdminClient();

@@ -348,16 +348,17 @@ export async function liftRestrictionsOnScreen(input: { page: Page; sql: Sql; or
   const { page, sql, organizationId, evidenceReference } = input;
   for (const [type, column] of [["FINANCIAL", "financial_status"], ["QUALITY", "quality_status"]] as const) {
     await page.goto(`/fr/administration/providers?organizationId=${organizationId}`);
-    const form = page.locator("form")
+    const form = page.locator('section[aria-labelledby="restrictions-heading"] form')
       .filter({ has: page.locator(`input[name="organizationId"][value="${organizationId}"]`) })
       .filter({ has: page.locator("select[name=restrictionType]") });
     await expect(form, "restriction form").toHaveCount(1);
     await openAncestors(form);
+    await form.locator("select[name=action]").selectOption("LIFTED");
     await form.locator("select[name=restrictionType]").selectOption(type);
     await form.locator("[name=ruleVersion]").fill("LOCAL-REVIEW-V1");
-    await form.locator("[name=evidenceReference]").fill(evidenceReference);
+    await form.locator("[name=evidenceRefs]").fill(evidenceReference);
     await form.locator("[name=reason]").fill("Levée humaine de la revue d’entrée après examen du dossier de test local.");
-    await form.getByRole("button", { name: "Lever la restriction" }).click();
+    await form.getByRole("button", { name: "Enregistrer la décision" }).click();
     await waitFor(async () => (await sql`select to_jsonb(p)->>${column} status from public.provider_match_profiles p where p.provider_organization_id=${organizationId}::uuid`)[0]?.status === "OK", `${type} restriction lifted`);
   }
 }

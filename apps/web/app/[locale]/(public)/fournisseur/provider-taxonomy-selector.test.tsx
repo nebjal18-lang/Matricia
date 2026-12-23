@@ -82,4 +82,11 @@ describe("ProviderTaxonomySelector", () => {
     expect(details[0]).toContain("open");
     expect(details[1]).not.toContain("open");
   });
+  it("garde des libellés de domaine lisibles et des boutons d'action hors des colonnes (audit D5)", () => {
+    const html = renderToStaticMarkup(<ProviderTaxonomySelector locale="fr" libraries={libraries} activityLabel="Décrivez" activityExample="Ex." />);
+    expect(html).not.toMatch(/provider-domain-card[^]*?<span class="[^"]*\btruncate\b/);
+    expect(html).toContain("provider-guided-actions");
+    expect(html.indexOf("provider-guided-actions")).toBeGreaterThan(html.lastIndexOf("provider-step"));
+    expect(html.match(/provider-guided-actions/g)).toHaveLength(1);
+  });
 });

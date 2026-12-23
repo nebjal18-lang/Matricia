@@ -9,8 +9,11 @@ import{WorkspaceFailure}from"@/modules/shared/ui/workspace-failure";
 import{MemberBoxPanel}from"@/modules/client/screens/boxes/member/panel";
 import{memberBoxWorkspaceSchema}from"@/modules/client/screens/boxes/member/model";
 import{memberBoxMessages}from"@/modules/client/screens/boxes/member/messages";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 export default async function MemberBoxPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{organizationId?:string;after?:string}>}){
  const[{locale},query]=await Promise.all([params,searchParams]);if(!isLocale(locale))notFound();
+  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  
  const parsed=z.object({organizationId:z.string().uuid().optional(),after:z.string().uuid().optional()}).safeParse(query);if(!parsed.success)notFound();
  const space=await resolveClientSpace({locale,organizationId:parsed.data.organizationId});
  const next=`/${locale}/client/boxes/mon-enveloppe${parsed.data.organizationId?`?organizationId=${parsed.data.organizationId}`:""}`;

@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { companyDecisionInput, documentDecisionInput, qualificationDecisionInput, restrictionLiftInput } from "@/modules/admin/data/providers/model";
+import { companyDecisionInput, documentDecisionInput, qualificationDecisionInput, restrictionDecisionInput } from "@/modules/admin/data/providers/model";
 import { collectionAdvanceInput, collectionOpenInput, creditNoteInput, invoiceInput, paymentInput, paymentPlanDecisionInput, reconciliationInput, statementInput } from "@/modules/provider/data/billing/model";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -60,11 +60,13 @@ async function paymentProof(value: FormDataEntryValue | null): Promise<{ bytes: 
 }
 
 export async function decideCompany(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> { const parsed = companyDecisionInput.safeParse({ organizationId: text(data, "organizationId"), companyStatus: text(data, "companyStatus"), partnerContractStatus: text(data, "partnerContractStatus"), partnerContractExpiresAt: nullable(text(data, "partnerContractExpiresAt")), reason: text(data, "reason"), ruleVersion: text(data, "ruleVersion").toUpperCase(), expectedRowVersion: text(data, "expectedRowVersion"), idempotencyKey: text(data, "idempotencyKey") }); if (!parsed.success) return { status: "error", reason: "VALIDATION" }; const value = parsed.data; const decided = await rpc("decide_provider_company", { p_provider_organization_id: value.organizationId, p_company_status: value.companyStatus, p_partner_contract_status: value.partnerContractStatus, p_partner_contract_expires_at: value.partnerContractExpiresAt, p_reason: value.reason, p_rule_version: value.ruleVersion, p_expected_row_version: value.expectedRowVersion, p_idempotency_key: value.idempotencyKey }); if (decided.status === "success") { try { await getSupabaseAdminClient().rpc("enqueue_provider_review_notifications_v1", { p_limit: 20 }); } catch { /* The domain scheduler drains the same queue on its next cycle. */ } } return decided; }
-export async function liftRestriction(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
-  const parsed = restrictionLiftInput.safeParse({ organizationId: text(data, "organizationId"), restrictionType: text(data, "restrictionType"), evidenceReference: text(data, "evidenceReference"), reason: text(data, "reason"), ruleVersion: text(data, "ruleVersion").toUpperCase(), idempotencyKey: text(data, "idempotencyKey") });
+/** Impose ou lève une restriction d'un sous-traitant. Décision humaine, journalisée par la fonction SQL ; aucune levée automatique. */
+export async function decideRestriction(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
+  const evidenceRefs = text(data, "evidenceRefs").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
+  const parsed = restrictionDecisionInput.safeParse({ organizationId: text(data, "organizationId"), serviceId: nullable(text(data, "serviceId")), restrictionType: text(data, "restrictionType"), action: text(data, "action"), reason: text(data, "reason"), evidenceRefs, ruleVersion: text(data, "ruleVersion").toUpperCase(), idempotencyKey: text(data, "idempotencyKey") });
   if (!parsed.success) return { status: "error", reason: "VALIDATION" };
   const value = parsed.data;
-  return rpc("decide_provider_restriction", { p_provider_organization_id: value.organizationId, p_service_id: null, p_restriction_type: value.restrictionType, p_action: "LIFTED", p_reason: value.reason, p_evidence_refs: [{ type: "DOCUMENT_REFERENCE", reference: value.evidenceReference }], p_rule_version: value.ruleVersion, p_idempotency_key: value.idempotencyKey });
+  return rpc("decide_provider_restriction", { p_provider_organization_id: value.organizationId, p_service_id: value.serviceId, p_restriction_type: value.restrictionType, p_action: value.action, p_reason: value.reason, p_evidence_refs: value.evidenceRefs, p_rule_version: value.ruleVersion, p_idempotency_key: value.idempotencyKey });
 }
 export async function reviewDocument(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> { const parsed = documentDecisionInput.safeParse({ documentVersionId: text(data, "documentVersionId"), status: text(data, "status"), rationale: text(data, "rationale"), ruleVersion: text(data, "ruleVersion").toUpperCase(), idempotencyKey: text(data, "idempotencyKey") }); if (!parsed.success) return { status: "error", reason: "VALIDATION" }; const value = parsed.data; return rpc("review_provider_document", { p_document_version_id: value.documentVersionId, p_status: value.status, p_rationale: value.rationale, p_rule_version: value.ruleVersion, p_idempotency_key: value.idempotencyKey }); }
 export async function decideQualification(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
@@ -195,4 +197,33 @@ export async function cancelAdminBillingIntent(_: AdminBillingIntentState, form:
   if (access.status === "error") return { status: "error" };
   const result = await access.client.rpc("cancel_my_provider_billing_intent", { p_intent_id: id.data });
   return result.error ? { status: "error" } : { status: "success" };
+}
+
+const reviewSlaInput = z.object({
+  businessDays: z.coerce.number().int().min(1).max(30),
+  warningPercent: z.coerce.number().int().min(50).max(95),
+  holidays: z.string().max(8000),
+  reason: z.string().trim().min(3).max(1000),
+});
+/** Nouvelle version du délai de revue (jours ouvrés). Réservé à SUPER_ADMIN et MATRICIA_ADMIN, avec double authentification. */
+export async function setProviderReviewSla(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
+  const parsed = reviewSlaInput.safeParse({ businessDays: text(data, "businessDays"), warningPercent: text(data, "warningPercent"), holidays: text(data, "holidays"), reason: text(data, "reason") });
+  if (!parsed.success) return { status: "error", reason: "VALIDATION" };
+  const holidays = [...new Set(parsed.data.holidays.split(/[\s,;]+/u).filter(Boolean))].sort();
+  if (holidays.length > 400 || holidays.some((day) => !/^\d{4}-\d{2}-\d{2}$/u.test(day) || Number.isNaN(Date.parse(day)))) return { status: "error", reason: "VALIDATION" };
+  const access = await loadMyPlatformAccess();
+  if (access.status === "error") return { status: "error", reason: access.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "FAILED" };
+  if (!hasPlatformRole(access.roles, ["SUPER_ADMIN", "MATRICIA_ADMIN"])) return { status: "error", reason: "FORBIDDEN" };
+  if (!access.requirementSatisfied) return { status: "error", reason: "MFA_REQUIRED" };
+  const current = await access.client.rpc("get_provider_review_sla_v1");
+  if (current.error) return failure(current.error);
+  const version = typeof (current.data as { version?: unknown } | null)?.version === "number" ? (current.data as { version: number }).version : 0;
+  // Même contenu sur la même version : même clé, donc un double envoi ne crée pas deux versions.
+  const idempotencyKey = "sla-" + createHash("sha256").update(JSON.stringify([version, parsed.data.businessDays, parsed.data.warningPercent, holidays, parsed.data.reason])).digest("hex").slice(0, 40);
+  const result = await access.client.rpc("set_provider_review_sla_v1", { p_business_days: parsed.data.businessDays, p_warning_percent: parsed.data.warningPercent, p_holidays: holidays, p_reason: parsed.data.reason, p_idempotency_key: idempotencyKey });
+  if (result.error) return failure(result.error);
+  const outcome = output.safeParse(result.data);
+  if (!outcome.success) return { status: "error", reason: "FAILED" };
+  refreshProviderDossiers();
+  return { status: "success", outcome: outcome.data.outcome };
 }
