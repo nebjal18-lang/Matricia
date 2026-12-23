@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { companyDecisionInput, documentDecisionInput, qualificationDecisionInput } from "@/modules/admin/data/providers/model";
+import { companyDecisionInput, documentDecisionInput, qualificationDecisionInput, restrictionLiftInput } from "@/modules/admin/data/providers/model";
 import { collectionAdvanceInput, collectionOpenInput, creditNoteInput, invoiceInput, paymentInput, paymentPlanDecisionInput, reconciliationInput, statementInput } from "@/modules/provider/data/billing/model";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -60,6 +60,12 @@ async function paymentProof(value: FormDataEntryValue | null): Promise<{ bytes: 
 }
 
 export async function decideCompany(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> { const parsed = companyDecisionInput.safeParse({ organizationId: text(data, "organizationId"), companyStatus: text(data, "companyStatus"), partnerContractStatus: text(data, "partnerContractStatus"), partnerContractExpiresAt: nullable(text(data, "partnerContractExpiresAt")), reason: text(data, "reason"), ruleVersion: text(data, "ruleVersion").toUpperCase(), expectedRowVersion: text(data, "expectedRowVersion"), idempotencyKey: text(data, "idempotencyKey") }); if (!parsed.success) return { status: "error", reason: "VALIDATION" }; const value = parsed.data; const decided = await rpc("decide_provider_company", { p_provider_organization_id: value.organizationId, p_company_status: value.companyStatus, p_partner_contract_status: value.partnerContractStatus, p_partner_contract_expires_at: value.partnerContractExpiresAt, p_reason: value.reason, p_rule_version: value.ruleVersion, p_expected_row_version: value.expectedRowVersion, p_idempotency_key: value.idempotencyKey }); if (decided.status === "success") { try { await getSupabaseAdminClient().rpc("enqueue_provider_review_notifications_v1", { p_limit: 20 }); } catch { /* The domain scheduler drains the same queue on its next cycle. */ } } return decided; }
+export async function liftRestriction(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
+  const parsed = restrictionLiftInput.safeParse({ organizationId: text(data, "organizationId"), restrictionType: text(data, "restrictionType"), evidenceReference: text(data, "evidenceReference"), reason: text(data, "reason"), ruleVersion: text(data, "ruleVersion").toUpperCase(), idempotencyKey: text(data, "idempotencyKey") });
+  if (!parsed.success) return { status: "error", reason: "VALIDATION" };
+  const value = parsed.data;
+  return rpc("decide_provider_restriction", { p_provider_organization_id: value.organizationId, p_service_id: null, p_restriction_type: value.restrictionType, p_action: "LIFTED", p_reason: value.reason, p_evidence_refs: [{ type: "DOCUMENT_REFERENCE", reference: value.evidenceReference }], p_rule_version: value.ruleVersion, p_idempotency_key: value.idempotencyKey });
+}
 export async function reviewDocument(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> { const parsed = documentDecisionInput.safeParse({ documentVersionId: text(data, "documentVersionId"), status: text(data, "status"), rationale: text(data, "rationale"), ruleVersion: text(data, "ruleVersion").toUpperCase(), idempotencyKey: text(data, "idempotencyKey") }); if (!parsed.success) return { status: "error", reason: "VALIDATION" }; const value = parsed.data; return rpc("review_provider_document", { p_document_version_id: value.documentVersionId, p_status: value.status, p_rationale: value.rationale, p_rule_version: value.ruleVersion, p_idempotency_key: value.idempotencyKey }); }
 export async function decideQualification(_: AdminProviderActionState, data: FormData): Promise<AdminProviderActionState> {
   const status=text(data,"status"),needsEvidence=status==="APPROVED"||status==="CONDITIONAL";

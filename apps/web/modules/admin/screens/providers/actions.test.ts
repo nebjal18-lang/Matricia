@@ -19,7 +19,7 @@ vi.mock("@/modules/shared/lib/account-security/platform-access", () => ({
 }));
 vi.mock("@/modules/admin/data/providers/model", async () => await import("@/modules/admin/data/providers/model"));
 vi.mock("@/modules/provider/data/billing/model", async () => await import("@/modules/provider/data/billing/model"));
-import { decideCompany, issueAdminCreditNote, reconcileAdminPayment, recordAdminPayment, resumeAdminBillingIntent, type AdminProviderActionState } from "./actions";
+import { decideCompany, issueAdminCreditNote, liftRestriction, reconcileAdminPayment, recordAdminPayment, resumeAdminBillingIntent, type AdminProviderActionState } from "./actions";
 
 const idle: AdminProviderActionState = { status: "idle" };
 const id = "11111111-1111-4111-8111-111111111111";
@@ -33,6 +33,23 @@ beforeEach(() => {
   mocks.maybeSingle.mockReset().mockResolvedValue({ data: { currency: "MAD",provider_organization_id:id }, error: null });
   mocks.upload.mockReset().mockResolvedValue({ data: { path: "stored" }, error: null });
   mocks.remove.mockReset().mockResolvedValue({ data: [], error: null });
+});
+
+describe("admin provider entry restrictions", () => {
+  function restrictionForm(values: Record<string, string> = {}) {
+    const form = base();
+    Object.entries({ organizationId: id, restrictionType: "FINANCIAL", evidenceReference: "Attestation bancaire 2026", reason: "Dossier financier contrôlé", ruleVersion: "provider_review_v1", ...values }).forEach(([key, value]) => form.set(key, value));
+    return form;
+  }
+  it("lifts the restriction with the named evidence and the applied rule", async () => {
+    mocks.rpc.mockResolvedValue({ data: { outcome: "PROVIDER_RESTRICTION_DECIDED" }, error: null });
+    expect(await liftRestriction(idle, restrictionForm())).toEqual({ status: "success", outcome: "PROVIDER_RESTRICTION_DECIDED" });
+    expect(mocks.rpc).toHaveBeenCalledWith("decide_provider_restriction", expect.objectContaining({ p_provider_organization_id: id, p_service_id: null, p_restriction_type: "FINANCIAL", p_action: "LIFTED", p_rule_version: "PROVIDER_REVIEW_V1", p_evidence_refs: [{ type: "DOCUMENT_REFERENCE", reference: "Attestation bancaire 2026" }] }));
+  });
+  it("refuses a lift without evidence", async () => {
+    expect(await liftRestriction(idle, restrictionForm({ evidenceReference: "" }))).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
 });
 
 describe("admin provider company review", () => {

@@ -13,11 +13,11 @@ import { totp } from "../../scripts/p05-e2e/totp.mjs";
 // @ts-expect-error JavaScript helper shared with the provider qualification runners.
 import { localFixturePdf } from "./helpers/local-fixture-pdf.mjs";
 // @ts-expect-error untyped local E2E helper module
-import { activateClient, commerceFixture, ensureServiceTaxRule, liftProviderOnboardingRestrictions, prepareProviderQualification } from "./helpers/franchise-commerce-chain.mjs";
+import { activateClient, commerceFixture, ensureServiceTaxRule, prepareProviderQualification } from "./helpers/franchise-commerce-chain.mjs";
 // @ts-expect-error untyped local E2E helper module
 import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMockSignature, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
 import { bannerMs, filmMode, installFilm, setBanner } from "./helpers/film";
-import { acceptDelivery, answerWithQuote, chooseQuoteAndContract, createMission, declareInterventionModes, launchConsultation, requestFromFreeText, saveGuidedPrediagnostic, publishServicePolicy, openDispute, respondToDispute, decideDispute, submitDelivery, submitMilestone } from "./helpers/cycle-ui";
+import { acceptDelivery, answerWithQuote, chooseQuoteAndContract, createMission, declareInterventionModes, launchConsultation, requestFromFreeText, saveGuidedPrediagnostic, liftRestrictionsOnScreen, publishCommissionPolicy, publishTemplateOnScreen, openDispute, respondToDispute, decideDispute, submitDelivery, submitMilestone } from "./helpers/cycle-ui";
 
 // `next dev` can take well over the 5 s default to repaint a screen it has to recompile.
 const expect = baseExpect.configure({ timeout: 90_000 });
@@ -316,10 +316,9 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     await form.locator("[name=rationale]").fill("Revue indépendante des réponses de test local du sous-traitant et de ses pièces actuelles.");
     await form.getByRole("button").last().click();
     await expect.poll(async () => (await providerActor.client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: provider!.organizationId, p_service_id: catalog!.service })).data?.qualification_status, { timeout: 30_000 }).toBe("APPROVED");
+    // Second human decision, still on screen: the default FINANCIAL and QUALITY review restrictions.
+    await liftRestrictionsOnScreen({ page, sql, organizationId: provider!.organizationId, evidenceReference: `Qualification approuvée ${prepared.qualificationId}` });
     await page.close();
-    // No screen lifts the default FINANCIAL/QUALITY review state: governed command, evidence = the approved qualification.
-    recordGap("Aucun écran admin ne lève les restrictions FINANCIAL/QUALITY par défaut d'un nouveau sous-traitant (financial_status RESTRICTED, quality_status REVIEW) : seule la commande decide_provider_restriction le permet.");
-    await liftProviderOnboardingRestrictions({ reviewer: reviewerA, provider: providerActor, evidence: [{ type: "PROVIDER_QUALIFICATION", id: prepared.qualificationId }] });
     const modesPage = await provider!.context.newPage();
     modesPage.setDefaultTimeout(30_000);
     await declareInterventionModes(modesPage, provider!.organizationId);
@@ -346,16 +345,20 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     const [dates] = await sql`with d as (select (clock_timestamp() at time zone 'Africa/Casablanca')::date today),
       p as (select v.* from public.contract_policy_versions_v1 v join public.contract_policy_decisions_v1 x on x.policy_version_id=v.id and x.decision='APPROVE' where v.service_id=${catalog.service!}::uuid)
       select d.today::text, (d.today+2)::text "until", greatest(d.today-1, coalesce((select max(valid_until) from p where kind='COMMISSION'), d.today-1))::text "commissionFrom",
-        (select id::text from p where kind='COMMISSION' and valid_from<=d.today and (valid_until is null or valid_until>d.today) order by created_at desc limit 1) commission,
-        (select id::text from p where kind='TEMPLATE' and data#>'{clauses,dispute_policy}' is not null and valid_from<=d.today and (valid_until is null or valid_until>d.today) order by created_at desc limit 1) template
+        (select id::text from p where kind='COMMISSION' and valid_from<=d.today and (valid_until is null or valid_until>d.today) order by created_at desc limit 1) commission
       from d`;
-    const publish = (kind: "TEMPLATE" | "COMMISSION", validFrom: string) => publishServicePolicy({ author: reviewerA, reviewer: reviewerB, kind, libraryId: catalog.library!, serviceId: catalog.service!, validFrom, validUntil: dates!.until as string });
-    if (dates!.template || dates!.commission) recordGap("Modèle de contrat ou règle de commission déjà en vigueur d'un passage précédent : réutilisés, sans nouvelle preuve quatre-yeux.");
+    const window = { libraryId: catalog.library!, serviceId: catalog.service!, validUntil: dates!.until as string };
+    if (dates!.commission) recordGap("Règle de commission déjà en vigueur d'un passage précédent : réutilisée, sans nouvelle preuve quatre-yeux.");
+    // The contract template, with its dispute rule, is proposed and approved on screen by two administrators.
+    const authorPage = await adminA.context.newPage();
+    const reviewerPage = await adminB.context.newPage();
+    const template = await publishTemplateOnScreen({ authorPage, reviewerPage, sql, validFrom: dates!.today as string, ...window });
+    await authorPage.close();
+    await reviewerPage.close();
     const servicePolicies = {
-      template: (dates!.template as string | null) ?? await publish("TEMPLATE", dates!.today as string),
-      commission: (dates!.commission as string | null) ?? await publish("COMMISSION", dates!.commissionFrom as string),
+      template,
+      commission: (dates!.commission as string | null) ?? await publishCommissionPolicy({ author: reviewerA, reviewer: reviewerB, validFrom: dates!.commissionFrom as string, ...window }),
     };
-    recordGap("L'écran administrateur des modèles de contrat n'a pas de champ pour la règle de litige : un modèle publié à l'écran rend tout litige impossible. Modèle publié par commande en arrière-plan.");
     const [mapped] = await sql`select m.category_code from public.service_tax_category_mappings m where m.service_version_id=${catalog.serviceVersion!}::uuid and m.valid_until>=(clock_timestamp() at time zone 'Africa/Casablanca')::date order by m.version desc limit 1`;
     if (mapped) { expect(mapped.category_code).toBe("OTHER_SERVICE"); recordGap("Correspondance TVA du service déjà publiée par un passage précédent : réutilisée."); }
     else await publishLinkedLocalFiscalMapping(fixture, { taxCategoryCode: "OTHER_SERVICE" });
@@ -364,7 +367,7 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     return { fixture, policies: servicePolicies, signaturePolicy };
   };
   let itSetup!: Awaited<ReturnType<typeof adminSettings>>;
-  await step("13. réglages administrateur : TVA, modèle de contrat, liste de contrôle (préparés en arrière-plan)", async () => {
+  await step("13. réglages administrateur : TVA, modèle de contrat, liste de contrôle (modèle de contrat à l'écran, le reste en arrière-plan)", async () => {
     tax = await ensureServiceTaxRule({ sql, author: reviewerA, reviewer: reviewerB, categoryCode: "OTHER_SERVICE" });
     if (tax.reused) recordGap("Règle TVA OTHER_SERVICE déjà active d'un passage précédent : réutilisée, sans nouvelle preuve quatre-yeux.");
     itSetup = await adminSettings(catalog!, clientActor!, [...providerActors, clientActor!, clientA.actor]);

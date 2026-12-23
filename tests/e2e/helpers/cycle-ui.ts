@@ -335,28 +335,79 @@ export async function acceptDelivery(input: { page: Page; sql: Sql; organization
 
 type RpcActor = { client: { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> } };
 
-/**
- * Background settings: a contract template (with a dispute rule, which the admin screen cannot set) or a
- * commission policy, proposed by one administrator and approved by another. Dates are Casablanca dates.
- */
-export async function publishServicePolicy(input: { author: RpcActor; reviewer: RpcActor; kind: "TEMPLATE" | "COMMISSION"; libraryId: string; serviceId: string; validFrom: string; validUntil: string }) {
-  const common = {
-    kind: input.kind, code: `LOCAL_${input.kind}_${randomUUID().replaceAll("-", "").toUpperCase()}`, version: 1, library_id: input.libraryId, service_id: input.serviceId, country_code: "MA",
-    title_fr: "Politique synthétique de recette uniquement", title_ar: "سياسة اصطناعية للاختبار فقط", valid_from: input.validFrom, valid_until: input.validUntil, approval_reference: "LOCAL-SYNTHETIC-TEST-NOT-LEGAL-APPROVAL",
+async function openAncestors(target: Locator) {
+  const ancestors = target.locator("xpath=ancestor::details");
+  for (let index = 0; index < await ancestors.count(); index += 1) {
+    const details = ancestors.nth(index);
+    if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator(":scope > summary").click();
+  }
+}
+
+/** Admin screen: lifts the entry restrictions of a new sous-traitant, one human decision per restriction. */
+export async function liftRestrictionsOnScreen(input: { page: Page; sql: Sql; organizationId: string; evidenceReference: string }) {
+  const { page, sql, organizationId, evidenceReference } = input;
+  for (const [type, column] of [["FINANCIAL", "financial_status"], ["QUALITY", "quality_status"]] as const) {
+    await page.goto(`/fr/administration/providers?organizationId=${organizationId}`);
+    const form = page.locator("form")
+      .filter({ has: page.locator(`input[name="organizationId"][value="${organizationId}"]`) })
+      .filter({ has: page.locator("select[name=restrictionType]") });
+    await expect(form, "restriction form").toHaveCount(1);
+    await openAncestors(form);
+    await form.locator("select[name=restrictionType]").selectOption(type);
+    await form.locator("[name=ruleVersion]").fill("LOCAL-REVIEW-V1");
+    await form.locator("[name=evidenceReference]").fill(evidenceReference);
+    await form.locator("[name=reason]").fill("Levée humaine de la revue d’entrée après examen du dossier de test local.");
+    await form.getByRole("button", { name: "Lever la restriction" }).click();
+    await waitFor(async () => (await sql`select to_jsonb(p)->>${column} status from public.provider_match_profiles p where p.provider_organization_id=${organizationId}::uuid`)[0]?.status === "OK", `${type} restriction lifted`);
+  }
+}
+
+/** Admin screen: one administrator proposes a contract template with its dispute rule, another approves it. */
+export async function publishTemplateOnScreen(input: { authorPage: Page; reviewerPage: Page; sql: Sql; libraryId: string; serviceId: string; validFrom: string; validUntil: string }) {
+  const { authorPage, reviewerPage, sql } = input;
+  const code = `LOCAL_TEMPLATE_${randomUUID().replaceAll("-", "").toUpperCase()}`;
+  await authorPage.goto("/fr/administration/politiques-contrats");
+  const form = authorPage.locator("form").filter({ has: authorPage.locator("select[name=kind]") });
+  await openAncestors(form);
+  await form.locator("select[name=libraryId]").selectOption(input.libraryId);
+  await form.locator("select[name=serviceId]").selectOption(input.serviceId);
+  const values = {
+    code, version: "1", countryCode: "MA", titleFr: "Politique synthétique de recette uniquement", titleAr: "سياسة اصطناعية للاختبار فقط",
+    approvalReference: "LOCAL-SYNTHETIC-TEST-NOT-LEGAL-APPROVAL", validFrom: input.validFrom, validUntil: input.validUntil,
+    clausesFr: "TEXTE SYNTHÉTIQUE DE RECETTE LOCALE UNIQUEMENT. Aucune approbation juridique réelle.",
+    clausesAr: "نص اصطناعي للاختبار المحلي فقط. لا موافقة قانونية حقيقية.",
+    disputeVersion: "LOCAL-TEST", responseHours: "48", urgentResponseHours: "8", correctionBusinessDays: "3", reviewBusinessDays: "5", appealHours: "72",
   };
-  const payload = input.kind === "COMMISSION" ? { ...common, currency: "MAD", basis_points: 750, basis_code: "CONFIRMED_CLIENT_RECEIPT_AMOUNT" } : {
-    ...common,
-    clauses: {
-      fr: "TEXTE SYNTHÉTIQUE DE RECETTE LOCALE UNIQUEMENT. Aucune approbation juridique réelle.",
-      ar: "نص اصطناعي للاختبار المحلي فقط. لا موافقة قانونية حقيقية.",
-      dispute_policy: { version: "LOCAL-TEST", response_hours: 48, urgent_response_hours: 8, correction_business_days: 3, review_business_days: 5, appeal_hours: 72 },
-    },
+  for (const [name, value] of Object.entries(values)) await form.locator(`[name=${name}]`).fill(value);
+  await form.getByRole("button", { name: "Proposer pour approbation indépendante" }).click();
+  const proposed = async () => (await sql`select id::text from public.contract_policy_versions_v1 where code=${code}`)[0]?.id as string | undefined;
+  await waitFor(proposed, "template proposed on screen");
+  const id = (await proposed())!;
+
+  await reviewerPage.goto("/fr/administration/politiques-contrats");
+  const decision = reviewerPage.locator("form").filter({ has: reviewerPage.locator(`input[name="policyId"][value="${id}"]`) });
+  await decision.getByLabel("Motif de décision").fill("Contre-revue synthétique de recette locale, aucune approbation réelle.");
+  await decision.locator("[name=reviewConfirmed]").check();
+  await decision.getByRole("button", { name: "Approuver cette version" }).click();
+  await waitFor(async () => (await sql`select 1 from public.contract_policy_decisions_v1 where policy_version_id=${id}::uuid and decision='APPROVE'`).length, "template approved on screen");
+  return id;
+}
+
+/**
+ * Background setting: a commission policy, proposed by one administrator and approved by another.
+ * Dates are Casablanca dates.
+ */
+export async function publishCommissionPolicy(input: { author: RpcActor; reviewer: RpcActor; libraryId: string; serviceId: string; validFrom: string; validUntil: string }) {
+  const payload = {
+    kind: "COMMISSION", code: `LOCAL_COMMISSION_${randomUUID().replaceAll("-", "").toUpperCase()}`, version: 1, library_id: input.libraryId, service_id: input.serviceId, country_code: "MA",
+    title_fr: "Politique synthétique de recette uniquement", title_ar: "سياسة اصطناعية للاختبار فقط", valid_from: input.validFrom, valid_until: input.validUntil, approval_reference: "LOCAL-SYNTHETIC-TEST-NOT-LEGAL-APPROVAL",
+    currency: "MAD", basis_points: 750, basis_code: "CONFIRMED_CLIENT_RECEIPT_AMOUNT",
   };
   const proposed = await input.author.client.rpc("create_contract_policy_version_v1", { p_payload: payload, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
-  expect(proposed.error, `${input.kind} proposal`).toBeNull();
+  expect(proposed.error, "commission proposal").toBeNull();
   const id = (proposed.data as { policy_version_id: string }).policy_version_id;
   const decided = await input.reviewer.client.rpc("decide_contract_policy_version_v1", { p_policy_version_id: id, p_approve: true, p_reason: "Contre-revue synthétique de recette locale, aucune approbation réelle.", p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
-  expect(decided.error, `${input.kind} approval`).toBeNull();
+  expect(decided.error, "commission approval").toBeNull();
   return id;
 }
 

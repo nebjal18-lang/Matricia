@@ -2406,3 +2406,37 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Vérifié : types et lint sans erreur ; tests unitaires verts sauf 2 délais dépassés en exécution parallèle (préexistants) ; parcours bilan général en local, FR, et AR à 360 px sans défilement horizontal.
 - Pas fait : la note n'est pas enregistrée avec le prédiagnostic ni reprise dans l'espace client ; pas d'écran administrateur pour les seuils et poids (valeurs par défaut du moteur).
 - Limite du barème v1 : « Aucun projet de ce type » compte comme une réponse saine (100) ; à traiter dans une nouvelle version des règles.
+
+## 2026-12-23 — Levée des restrictions et règle de litige à l’écran
+
+- `/administration/providers` : section « Restrictions à lever » (revue financière, revue qualité). Justificatif, règle appliquée et motif obligatoires ; commande gouvernée `decide_provider_restriction`, sans nouvelle migration.
+- `/administration/politiques-contrats` : un nouveau modèle de contrat exige la version de la règle de litige et ses cinq délais, sans valeur préremplie. La liste signale un modèle sans règle.
+- 360 px, FR et AR : le formulaire des politiques utilise les composants partagés (ses champs étaient invisibles) ; le panneau des prestataires tient dans la largeur de l’écran (il faisait 823 px).
+- Vérifié : `pnpm -r typecheck` sans erreur ; lint sans erreur (7 avertissements) ; tests `modules/admin` 167 fichiers, 1014 tests ; `--franchise-full-cycle` 1 passed (9,6 min) avec les deux écrans à la place des commandes en arrière-plan ; contrôle à 360 px par un test temporaire, supprimé ensuite.
+- Limites : un modèle déjà publié sans règle de litige reste sans règle, il faut publier une nouvelle version ; les contrats déjà créés avec lui ne permettent pas de litige. Aucun écran n’impose une restriction.
+- Constats du 2026-12-22 encore ouverts : répartition en cas E (part Mme Asma à 0 %) sur ACC/COM, prix HT saisi non comparé au contrat, conformité client à refaire pour un sous-traitant devenu client, commission absente du P&L franchise.
+
+## 2026-12-23 — Appel direct de création de mission fermé
+
+- Faille : `create_mission` restait exécutable par un responsable client en double authentification et enregistrait les livrables fournis, sans les comparer au contrat signé (livrable inventé, preuve non exigée). Prouvé en local dans une transaction annulée.
+- Correction : migration `20261223090000_mission_creation_direct_call_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `create_client_prepared_mission_v1`, qui reste ouverte. **À appliquer en production.**
+- Vérifié : pgTAP 0448 7/7, 0165 11/11, 0210 31/31, 0250 26/26 ; 0104 29/29 et 0137 146/146 avec les données de développement en conflit supprimées dans la transaction annulée ; `--franchise-full-cycle` 1 passed (14,7 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Non fait : suite pgTAP complète non rejouée ; état de la production non vérifié.
+- Restent appelables directement : `accept_delivery` (saute le contrôle de version de la livraison) et `open_mission_dispute` (accepte un litige sans document).
+
+## 2026-12-23 — Réception et ouverture de litige : appels directs fermés
+
+- Faille : `accept_delivery` restait appelable directement (sans contrôle de la version de la livraison) et `open_mission_dispute` aussi (litige accepté sans document).
+- Correction : migration `20261223100000_delivery_dispute_direct_calls_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `accept_delivery_version_v1` et `open_client_contract_dispute_v1`, qui restent ouvertes. **À appliquer en production, avec `20261223090000`.**
+- Tests adaptés : 0045 (aussi cassé par la migration précédente, non détecté alors), 0048, 0134, 0137, 0338, 0348, 0351, 0352, 0354, 0355 ; nouveau 0449 ; recette commerciale locale (réception par la commande versionnée).
+- Vérifié sur base vide (`validate-local-migration-replay.mjs --with-sql`, 667 migrations) : 429 fichiers SQL sur 431 ; `--franchise-full-cycle` 1 passed (10,3 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Restent en échec, sans lien avec ces migrations : `0106_client_project_contract_calendar_completeness` (date en dur 2026-12-15 dépassée) et `prediagnostic_rules_v1` (le rôle `anon` du test n’a pas le droit d’exécuter la fonction d’assertion pgTAP).
+- La base de développement garde les données des cycles précédents : la suite SQL y échoue sur des dizaines de fichiers. Utiliser la base vide ci-dessus.
+- Non fait : tests de concurrence non inclus ; état de la production non vérifié.
+
+## 2026-12-23 — Deux tests SQL réparés
+
+- `0106_client_project_contract_calendar_completeness` : les trois échéances en dur (appel d’offres, document, facture) sont remplacées par des dates relatives à la transaction.
+- `prediagnostic_rules_v1` : les rôles `anon` et `authenticated` reçoivent, dans la transaction annulée du test, le droit d’exécuter les fonctions pgTAP.
+- Vérifié sur base vide (667 migrations) : 431 fichiers SQL sur 431, 10246 assertions, statut `passed`. Tests de concurrence non inclus.
+- Sur la base de développement, l’assertion 5 de `prediagnostic_rules_v1` échoue encore : le catalogue y est partiel (204 services) et ne contient pas 140 services cités par les règles version 1.

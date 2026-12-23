@@ -114,13 +114,6 @@ export async function prepareProviderQualification({ sql, provider, serviceId, q
   return { requested, sessionId: started.session_id, answers: answers.length, qualificationId: qualification?.id };
 }
 
-/** Central side: lift the default FINANCIAL and QUALITY review restrictions (governed human decisions). */
-export async function liftProviderOnboardingRestrictions({ reviewer, provider, evidence }) {
-  for (const type of ['FINANCIAL', 'QUALITY']) {
-    await call(reviewer.client, 'decide_provider_restriction', { p_provider_organization_id: provider.organizationId, p_service_id: null, p_restriction_type: type, p_action: 'LIFTED', p_reason: `Levée humaine de la revue ${type} d’entrée pour le test local`, p_evidence_refs: evidence, p_rule_version: 'FFC-LOCAL', p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
-  }
-}
-
 /** VAT reference for the service tax category: four-eyes proposal/decision, reused if it still covers the
  * proposed start date (tomorrow); otherwise a new version starts the day after the active one ends. */
 export async function ensureServiceTaxRule({ sql, author, reviewer, categoryCode }) {

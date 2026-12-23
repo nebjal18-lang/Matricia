@@ -271,7 +271,10 @@ select is((select items from public.mission_checklist_snapshots where mission_id
 set local role authenticated;
 create function pg_temp.dispute338(p_key text,p_doc uuid default'fd411000-0000-0000-0000-000000000001',p_obligation text default'SIGNED_REPORT')returns jsonb language sql as $$select public.open_client_contract_dispute_v1((select(v->>'mission_id')::uuid from accept338 where k='mission'),p_obligation,'Rapport contractuel manquant : constat de recette uniquement.','STANDARD',array[p_doc],'Pièce de test privée à examiner par les parties autorisées.','CLIENT_ONLY',p_key)$$;
 select throws_ok($$select pg_temp.dispute338('accept338-unknown-obligation','fd411000-0000-0000-0000-000000000001','INVENTED')$$,'22023','DISPUTE_OBLIGATION_OUTSIDE_CONTRACT','dispute cannot invent an obligation');
+-- The direct command is closed to clients (0449); its own policy check is exercised as the test owner.
+reset role;
 select throws_ok($$select public.open_mission_dispute((select(v->>'mission_id')::uuid from accept338 where k='mission'),'SIGNED_REPORT','Rapport manquant pour recette uniquement.','STANDARD','{"response_hours":1}','[{"type":"MESSAGE","statement":"Message de recette","visibility":"CLIENT_ONLY"}]','accept338-spoof-policy')$$,'22023','DISPUTE_POLICY_FROM_CONTRACT_REQUIRED','Client cannot supply arbitrary dispute deadlines');
+set local role authenticated;
 select throws_ok($$select pg_temp.dispute338('accept338-foreign-document','fd411000-0000-0000-0000-999999999999')$$,'42501','DISPUTE_DOCUMENT_NOT_REUSABLE','unknown or foreign document cannot become evidence');
 select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}',true);
 select throws_ok($$select pg_temp.dispute338('accept338-aal1')$$,'42501','DISPUTE_OPEN_DENIED','AAL1 cannot open a financial/legal dispute');
