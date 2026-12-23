@@ -1,5 +1,6 @@
 "use client";
 import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
+import { ARABIC_INPUT_PATTERN, arabicInputHint } from "@/modules/shared/lib/i18n/arabic-text";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
 import { editorialFailureMessage } from "./command-errors";
 
@@ -211,7 +212,7 @@ export function FranchiseDuplicateServiceForm({
         <input name="nameFr" required defaultValue={service.nameFr ?? service.title} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
       </label>
       <label className="franchise-field">{c.labelAr}
-        <input name="nameAr" required defaultValue={service.nameAr ?? service.title} dir="rtl" lang="ar" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+        <input name="nameAr" required defaultValue={service.nameAr ?? ""} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
       </label>
       <label className="franchise-field">{locale === "ar" ? "سبب التغيير" : "Motif de la version"}
         <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "استنساخ الخدمة" : "Duplication du service"} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
@@ -336,7 +337,7 @@ function HierarchyFields({
       </div>
       <div>
         <Label htmlFor={`${prefix}-ar`}>{c.labelAr}</Label>
-        <Input id={`${prefix}-ar`} name="nameAr" required minLength={2} maxLength={240} dir="rtl" lang="ar" className="min-h-11" />
+        <Input id={`${prefix}-ar`} name="nameAr" required minLength={2} maxLength={240} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11" />
       </div>
       <div>
         <Label htmlFor={`${prefix}-code`}>{c.technicalKey}</Label>

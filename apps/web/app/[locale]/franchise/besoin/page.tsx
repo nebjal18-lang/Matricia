@@ -5,7 +5,10 @@ import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-pag
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { loadNeedQuestions, loadNeedServices } from "@/modules/franchise/screens/besoin/data";
 import { needCopy } from "@/modules/franchise/screens/besoin/model";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
 import { NeedQuestionForm, NeedQuestionList } from "@/modules/franchise/screens/besoin/panel";
+
+export const generateMetadata = franchiseRouteMetadata("besoin");
 
 export default async function FranchiseNeedQuestionsPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;

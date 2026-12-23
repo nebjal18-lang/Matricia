@@ -65,6 +65,9 @@ function titleFor(locale: Locale, nested: NonNullable<ReturnType<typeof resolveF
   if (nested.kind === "home" && nested.view === "actions") return { title: n.queueTitle, lead: n.queueLead };
   if (nested.kind === "home" && nested.view === "activite") return { title: n.activity, lead: n.homeLead };
   if (nested.kind === "library") return { title: n.libraryTitle, lead: n.libraryLead };
+  // Sub-tools of a service render inside the shell: they need its H1 (the constructor itself carries its own).
+  if (nested.kind === "services" && nested.itemId && (nested.tool === "simulation" || nested.view === "simulation")) return { title: locale === "ar" ? "معاينة الخدمة" : "Aperçu du service", lead: undefined };
+  if (nested.kind === "services" && nested.itemId && (nested.tool === "validation" || nested.view === "validation")) return { title: locale === "ar" ? "مصادقة الخدمة" : "Validation du service", lead: undefined };
   if (nested.kind === "services" && (nested.create || nested.itemId)) return { title: undefined, lead: undefined };
   if (nested.kind === "services") return { title: n.servicesTitle, lead: n.servicesLead };
   if (nested.kind === "questionnaires" && (nested.create || nested.itemId || nested.tool === "apercu" || nested.tool === "simulation" || nested.view === "apercu" || nested.view === "simulation")) {
@@ -118,6 +121,9 @@ export async function FranchiseNestedPage({
   const queueBucket = query.bucket === "waiting" || query.bucket === "corrections" || query.bucket === "done" ? query.bucket : "todo";
   const networkBase: FranchiseNetworkBase = slug[0] === "reseau" ? "reseau" : "fournisseurs";
   const networkListBase = `/${locale}/franchise/${networkBase}`;
+  const serviceBack = nested.kind === "services" && nested.itemId && (nested.tool || nested.view) ? (
+    <Link href={`/${locale}/franchise/services/${nested.itemId}${space.selectedQuery}`} className="franchise-tool">{locale === "ar" ? "العودة إلى الخدمة" : "Retour au service"}</Link>
+  ) : undefined;
   const shellActions = nested.kind === "network" && nested.itemId ? (
     <Link href={`${networkListBase}${space.selectedQuery}`} className="franchise-tool">{franchiseCopy(locale).providerFolderBack}</Link>
   ) : undefined;
@@ -297,7 +303,7 @@ export async function FranchiseNestedPage({
       lead={heading.lead}
       kicker={c.scope}
       mandateName={mandateName}
-      actions={shellActions}
+      actions={shellActions ?? serviceBack}
     >
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/${slug.join("/")}`} />
       {result.status === "error" ? (

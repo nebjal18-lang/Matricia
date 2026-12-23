@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardCheck, FolderKanban, Home, Landmark, Megaphone, MessageSquare, Users } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardCheck, FolderKanban, Home, Landmark, Megaphone, MessageSquare, Users, Wallet } from "lucide-react";
 import type { ComponentType } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -24,7 +24,7 @@ export type FranchiseNavKey =
   | "governance"
   | "finance";
 
-/** Menu sections: the 9 entries of the franchise side menu. */
+/** Menu sections: the 10 entries of the franchise side menu. */
 export type FranchiseSectionKey =
   | "home"
   | "library"
@@ -34,6 +34,7 @@ export type FranchiseSectionKey =
   | "supervision"
   | "marketing"
   | "messages"
+  | "finance"
   | "mandate";
 
 export type FranchiseNavItem = {
@@ -77,7 +78,8 @@ export const FRANCHISE_SECTION_PAGES: Record<FranchiseSectionKey, readonly Franc
   supervision: ["quality", "performance"],
   marketing: ["marketing"],
   messages: ["messages"],
-  mandate: ["perimeter", "governance", "documents", "finance"],
+  finance: ["finance"],
+  mandate: ["perimeter", "governance", "documents"],
 };
 
 const SECTION_ORDER: readonly FranchiseSectionKey[] = [
@@ -89,6 +91,7 @@ const SECTION_ORDER: readonly FranchiseSectionKey[] = [
   "supervision",
   "marketing",
   "messages",
+  "finance",
   "mandate",
 ];
 
@@ -101,6 +104,7 @@ const SECTION_ICONS: Record<FranchiseSectionKey, ComponentType<{ className?: str
   supervision: BarChart3,
   marketing: Megaphone,
   messages: MessageSquare,
+  finance: Wallet,
   mandate: Landmark,
 };
 
@@ -147,6 +151,7 @@ function sectionLabel(locale: Locale, section: FranchiseSectionKey): string {
     supervision: n.navSupervision,
     marketing: n.navMarketing,
     messages: n.navMessages,
+    finance: n.navFinance,
     mandate: n.navMandate,
   };
   return labels[section];

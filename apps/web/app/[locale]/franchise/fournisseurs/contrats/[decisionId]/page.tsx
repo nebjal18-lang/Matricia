@@ -9,6 +9,9 @@ import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { MissingFranchiseReferenceContext } from "@/modules/franchise/screens/missing-reference-context";
 import { requireFranchiseMandate } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("fournisseurs/contrats");
 
 const history=z.object({organizationId:z.string().uuid(),name:z.string(),selectedId:z.string().uuid(),history:z.array(z.object({id:z.string().uuid(),version:z.number().int().positive(),companyStatus:z.string(),status:z.string(),expiresAt:z.string().nullable(),decidedAt:z.string(),ruleVersion:z.string(),reason:z.string()}))});
 

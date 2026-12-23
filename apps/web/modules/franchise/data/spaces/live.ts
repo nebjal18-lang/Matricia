@@ -13,6 +13,8 @@ import { franchiseStageLabel } from "@/modules/franchise/data/spaces/labels";
 import { demoFranchiseSpaces, type FinanceRow, type FranchiseSpaceBoardData, type MessageRow, type PersonRow, type QualityRow, type RequestRow, type SupervisionRow } from "@/modules/franchise/data/spaces/demo";
 import { isDirectoryFixture, isDirectoryOrgFixture, organizationDisplayLabel, personDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { franchiseAlertTypeLabel, franchiseCorrectivePlanTitle, franchiseMandateRoleLabel, franchiseProspectSourceLabel, franchiseRequestCodeLabel } from "@/modules/franchise/data/labels/codes";
+import { formatDateCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 
 
 function evidenceLabels(refs: unknown[]): string[] {
@@ -177,7 +179,7 @@ export function buildFranchiseSpaceBoard(input: {
     dossier,
     services:dossier?.qualifications.map((q)=>q.serviceCode).join(", ")??(locale==="ar"?"خدمات غير موثقة":"Services non renseignés"),
     status: [dossier?networkStateLabel(dossier.status,locale):franchiseStageLabel(item.stage, locale),franchiseInvitationLabel(item.invitation,locale)].filter(Boolean).join(" · "),
-    next: item.nextFollowupAt ? item.nextFollowupAt.slice(0, 10) : franchiseStageLabel(item.stage, locale),
+    next: item.nextFollowupAt ? formatDateCasablanca(item.nextFollowupAt, locale) : franchiseStageLabel(item.stage, locale),
     tone: providerTone(item.stage),
     stage: item.stage,
     email: item.contactEmail ?? undefined,
@@ -215,7 +217,7 @@ export function buildFranchiseSpaceBoard(input: {
       : personDisplayLabel({ displayName: item.displayName, email: item.contactEmail }, locale),
     stage: franchiseStageLabel(item.stage, locale),
     owner: personDisplayLabel({ displayName: item.displayName, email: item.contactEmail }, locale),
-    flag: [item.nextFollowupAt ? item.nextFollowupAt.slice(0, 10) : item.sourceCode,franchiseInvitationLabel(item.invitation,locale)].filter(Boolean).join(" · "),
+    flag: [item.nextFollowupAt ? formatDateCasablanca(item.nextFollowupAt, locale) : franchiseProspectSourceLabel(item.sourceCode, locale),franchiseInvitationLabel(item.invitation,locale)].filter(Boolean).join(" · "),
     tone: providerTone(item.stage),
     stageCode: item.stage,
     email: item.contactEmail ?? undefined,
@@ -229,9 +231,9 @@ export function buildFranchiseSpaceBoard(input: {
   const operationalRequests = (input.operations?.requests ?? []).map((item) => ({
     id: item.id,
     title: item.title,
-    stage: item.status,
+    stage: networkStateLabel(item.status, locale),
     owner: c.reqTitle,
-    flag: item.urgency ?? item.status,
+    flag: item.urgency ? franchiseRequestCodeLabel(item.urgency, locale) : networkStateLabel(item.status, locale),
     tone: "sky" as const,
     stageCode: item.status,
     matching: operationalMatching.filter((row) => row.requestId === item.id).map((row) => ({ id: row.id, name: row.name, status: row.status, href: row.href, tone: row.tone })),
@@ -263,7 +265,7 @@ export function buildFranchiseSpaceBoard(input: {
       .map((item) => ({
       id: item.id,
       title: personDisplayLabel({ displayName: item.displayName }, locale),
-      meta: (item.nextFollowupAt ?? "").slice(0, 10),
+      meta: item.nextFollowupAt ? formatDateCasablanca(item.nextFollowupAt, locale) : "",
       href: `/${locale}/franchise/relances${q}`,
     })),
     ...(input.digest?.jobs ?? []).map((job) => ({
@@ -281,7 +283,7 @@ export function buildFranchiseSpaceBoard(input: {
     }))
     .flatMap((item) => item.pipelineEvents.map((event) => ({
     id: event.id,
-    date: event.occurredAt.slice(0, 10),
+    date: formatDateCasablanca(event.occurredAt, locale),
     event: `${event.from ?? "—"} → ${event.to}`,
     doc: organizationDisplayLabel(item.organizationName, locale) !== (locale === "ar" ? "بدون مؤسسة" : "Sans organisation")
       ? organizationDisplayLabel(item.organizationName, locale)
@@ -290,8 +292,8 @@ export function buildFranchiseSpaceBoard(input: {
   const quality: QualityRow[] = [
     ...alerts.map((item) => ({
       id: item.id,
-      title: locale === "ar" ? item.explanationAr : item.explanationFr,
-      type: item.type,
+      title: humanizeIsoDatesInText(locale === "ar" ? item.explanationAr : item.explanationFr, locale),
+      type: franchiseAlertTypeLabel(item.type, locale),
       severity:item.severity,
       status: item.status,
       evidence:evidenceLabels(item.evidenceRefs),
@@ -314,7 +316,7 @@ export function buildFranchiseSpaceBoard(input: {
     id: item.id,
     title: locale === "ar" ? item.titleAr : item.titleFr,
     status: item.status,
-    next: item.dueOn,
+    next: humanizeIsoDatesInText(item.dueOn, locale),
   }));
   const followups = (followupRows.length ? followupRows : jobs.map((job) => {
     const prospect = input.followups?.prospects.find((item) => item.id === job.prospectId);
@@ -447,37 +449,37 @@ export function buildFranchiseSpaceBoard(input: {
   ];
   const corrective = (input.plans ?? []).map((item) => ({
     id: item.id,
-    title: item.key,
+    title: franchiseCorrectivePlanTitle(item.version, locale),
     status: item.status,
     due: item.dueOn,
   }));
   const quotes: SupervisionRow[] = (input.operations?.quotes ?? []).map((item) => ({
     id: item.id,
-    title: item.status,
+    title: networkStateLabel(item.status, locale),
     status: item.status,
     meta: item.totalMinor && item.currency ? formatMinor(item.totalMinor, item.currency, locale) : item.status,
     href: `/${locale}/franchise/demandes/${item.requestId}${q}`,
   }));
   const missions: SupervisionRow[] = (input.operations?.missions ?? []).map((item) => ({
     id: item.id,
-    title: item.status,
+    title: networkStateLabel(item.status, locale),
     status: item.status,
-    meta: item.startedAt ? item.startedAt.slice(0, 10) : item.status,
+    meta: item.startedAt ? formatDateCasablanca(item.startedAt, locale) : networkStateLabel(item.status, locale),
     href: `/${locale}/franchise/demandes/missions${q}`,
   }));
   const users: SupervisionRow[] = [
     ...(input.operations?.members ?? []).map((item) => ({
       id: item.id,
-      title: item.roles[0] ?? item.status,
+      title: item.roles[0] ? franchiseMandateRoleLabel(item.roles[0], locale) : networkStateLabel(item.status, locale),
       status: item.status,
-      meta: item.roles.join(" · ") || item.status,
+      meta: item.roles.length > 1 ? item.roles.slice(1).map((role) => franchiseMandateRoleLabel(role, locale)).join(" · ") : "",
       href: `/${locale}/franchise/perimetre/utilisateurs${q}`,
     })),
     ...(input.governance?.invitations ?? []).map((item) => ({
       id: item.id,
       title: item.email,
       status: item.status,
-      meta: item.expiresAt.slice(0, 10),
+      meta: locale === "ar" ? `تنتهي في ${formatDateCasablanca(item.expiresAt, locale)}` : `Expire le ${formatDateCasablanca(item.expiresAt, locale)}`,
       href: `/${locale}/franchise/perimetre/utilisateurs${q}`,
     })),
   ];

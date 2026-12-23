@@ -1,6 +1,7 @@
 "use client";
 import { readableValue } from "@/modules/shared/lib/format/readable";
 import { editorialFailureMessage } from "./command-errors";
+import { franchiseAnswerTypeLabel } from "@/modules/franchise/data/labels/codes";
 
 import { useActionState, useId } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
@@ -40,7 +41,7 @@ export function FranchiseQuestionnaireSandbox({
       <input type="hidden" name="questionnaireId" value={selected.id} />
       <input type="hidden" name="questionnaireVersionId" value={selected.questionnaireVersionId} />
       {questions.map((question,index)=><label key={question.id} className="franchise-field" htmlFor={`${prefix}-${index}`}><span>{locale === "ar" ? question.labelAr : question.labelFr}</span>
-        <small>{question.answerType} · {locale === "ar" ? "اتركوه فارغاً لعدم الإجابة. تستخدم الخيارات قيمة JSON المحفوظة." : "Laissez vide pour une réponse absente. Les choix utilisent leur valeur JSON enregistrée."}</small>
+        <small>{franchiseAnswerTypeLabel(question.answerType, locale)} · {locale === "ar" ? "اتركوه فارغاً لاختبار غياب الإجابة." : "Laissez vide pour tester une réponse absente."}</small>
         {question.answerType === "YES_NO" ? <select id={`${prefix}-${index}`} name={`answer:${question.id}`} defaultValue=""><option value="">—</option><option value="true">{locale === "ar"?"نعم":"Oui"}</option><option value="false">{locale === "ar"?"لا":"Non"}</option></select>
         : <input id={`${prefix}-${index}`} name={`answer:${question.id}`} type={question.answerType === "DATE" ? "date" : "text"} maxLength={10000} className="min-h-11 w-full rounded-md border px-3"/>}
       </label>)}

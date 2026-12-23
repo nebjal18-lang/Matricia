@@ -103,7 +103,7 @@ export function FranchiseValidationsWorkbench({
               <span className="sr-only">{c.search}</span>
               <input name="q" defaultValue={filters?.q} placeholder={c.search} />
             </label>
-            <button type="submit" className="franchise-tool">{c.search}</button>
+            <button type="submit" className="franchise-tool">{c.searchAction}</button>
           </form>
           {commandIdentity && (activeBucket === "approuves" || activeBucket === "publications") ? (
             <div id="publish" className="scroll-mt-24 mb-4 space-y-2 rounded-xl border p-4">
@@ -164,7 +164,7 @@ export function FranchiseValidationsWorkbench({
             {selected ? (
               <p>
                 <KindChip kind={selected.kind} locale={locale} />
-                <strong>{selected.title}</strong>
+                <strong>{selected.title}</strong>{" "}
                 <small>{selected.versionLabel ?? "v1.0"} · {selected.subcategory ?? selected.category ?? workspace.mandate.libraryName}</small>
               </p>
             ) : <p>{c.reviewPanelEmpty}</p>}
@@ -176,7 +176,7 @@ export function FranchiseValidationsWorkbench({
           <div className="franchise-comment-box"><strong>{c.lastComment}</strong><p>{selected.reviewEvents?.[0]?.comment??c.noComment}</p></div>
           {["REJECTED","CHANGES_REQUESTED"].includes(selected.status)||selected.reviewEvents?.[0]?.status==="REJECTED"?<FranchiseHowItWorks locale={locale}><ol className="franchise-wizard-next"><li>{locale==="ar"?"اقرؤوا تعليق Matricia أعلاه: يحدد ما يجب تغييره.":"Lisez le commentaire de Matricia ci-dessus : il indique ce qui doit changer."}</li><li>{locale==="ar"?"افتحوا العنصر بزر «تصحيح» وعدِّلوا النقاط المذكورة فقط.":"Ouvrez l'élément avec le bouton de correction et modifiez seulement les points cités."}</li><li>{locale==="ar"?"أعيدوا تقديمه: يعود إلى قائمة المصادقة مع سجل التعليقات.":"Soumettez-le à nouveau : il revient dans la file de validation avec l'historique des commentaires."}</li></ol></FranchiseHowItWorks>:null}
           <div className="franchise-toolbar">
-            <Link href={selected.href} className="franchise-tool franchise-tool-primary"><Pencil className="size-4" aria-hidden /> {selected.status === "PUBLISHED" || selected.status === "APPROVED" ? c.seeApproved : c.fixDraft}</Link>
+            <Link href={selected.href} className="franchise-tool franchise-tool-primary"><Pencil className="size-4" aria-hidden /> {selected.status === "PUBLISHED" || selected.status === "APPROVED" ? c.seeApproved : ["REJECTED", "CHANGES_REQUESTED"].includes(selected.status) || selected.reviewEvents?.[0]?.status === "REJECTED" ? c.fixDraft : c.editDraft}</Link>
           </div>
             </>
           ) : null}

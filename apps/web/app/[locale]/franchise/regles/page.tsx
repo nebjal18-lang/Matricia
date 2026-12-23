@@ -8,6 +8,9 @@ import { FranchiseRulesWorkbench } from "@/modules/franchise/screens/library/lib
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseSecurityPanel } from "@/modules/franchise/screens/library/library-chrome";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("regles");
 
 export default async function FranchiseRulesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string;page?:string;status?:string;category?:string;language?:string;completeness?:string;validation?:string; ruleId?: string; q?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
