@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import postgres, { type Sql } from 'postgres';
 import { canonicalJson, sha256File, sha256Text } from './canonical.ts';
 import { chunks, csvRecords, jsonLines } from './streaming.ts';
+import { assertProductionWriteAllowed } from '../production-write-guard.mjs';
 
 type JsonObject = Record<string, unknown>;
 type StagedRow = { line_number: number; business_key: string; payload: JsonObject };
@@ -100,6 +101,7 @@ async function loadSlice(libraryCode: string) {
 async function configuredDatabase() {
   const env = { ...parseEnv(await readFile(resolve(root, '.env.local'), 'utf8')), ...process.env };
   const metadata = JSON.parse(await readFile(resolve(root, 'supabase', 'project-metadata.json'), 'utf8')) as { environment: string; project_ref: string; region: string };
+  assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
   if (env.APP_ENV !== 'development' || metadata.environment !== 'development') throw new Error('CATALOG_IMPORT_DEVELOPMENT_ONLY');
   const publicEndpoint = env.NEXT_PUBLIC_SUPABASE_URL; const databaseEndpoint = env.SUPABASE_DB_POOLER_URL || env.DIRECT_URL;
   if (!publicEndpoint || !databaseEndpoint) throw new Error('SUPABASE_DEVELOPMENT_CONFIGURATION_REQUIRED');

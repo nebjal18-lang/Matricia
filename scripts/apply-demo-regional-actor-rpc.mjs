@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postgres from "postgres";
+import { assertProductionWriteAllowed } from "./production-write-guard.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const env = Object.fromEntries(
@@ -21,6 +22,10 @@ if (!databaseUrl) {
   console.error("FAIL missing DIRECT_URL");
   process.exit(1);
 }
+assertProductionWriteAllowed(
+  JSON.parse(readFileSync(resolve(root, "supabase", "project-metadata.json"), "utf8")),
+  [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL],
+);
 const sql = postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 20 });
 try {
   const ddl = readFileSync(

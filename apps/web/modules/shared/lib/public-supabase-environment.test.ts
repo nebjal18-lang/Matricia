@@ -47,3 +47,18 @@ describe("public Supabase configuration", () => {
     expect(String(error)).toMatch(/PUBLIC_SUPABASE_/);
   });
 });
+
+describe("variables publiques : cas limites", () => {
+  const url = "https://project.example.invalid";
+  const resolve = (key: string) => () => resolvePublicSupabaseEnvironment({ NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key });
+  const jwt = (payload: unknown) => ["e30", Buffer.from(JSON.stringify(payload)).toString("base64url"), "sig"].join(".");
+  it("nomme seulement la variable manquante", () => {
+    expect(() => resolvePublicSupabaseEnvironment({ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_value" })).toThrow(/MISSING: NEXT_PUBLIC_SUPABASE_URL \(or SUPABASE_URL\)\. /);
+    expect(() => resolvePublicSupabaseEnvironment({ NEXT_PUBLIC_SUPABASE_URL: url })).toThrow(/MISSING: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY /);
+  });
+  it("accepte une clé publique opaque contenant un point", () => { expect(resolve("sb_publishable_part.two")).not.toThrow(); });
+  it.each([null, 42, {}, { role: "service_role" }])("refuse un jeton dont le contenu est %j", (payload) => {
+    expect(resolve(jwt(payload))).toThrow("PUBLIC_SUPABASE_PRIVILEGED_OR_INVALID_JWT_FORBIDDEN");
+  });
+  it("accepte un jeton anonyme", () => { expect(resolve(jwt({ role: "anon" }))).not.toThrow(); });
+});

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 const parseEnv = (source) => Object.fromEntries(source.split(/\r?\n/).flatMap((line) => {
   const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
@@ -23,6 +24,7 @@ async function databaseUrl(env, metadata) {
 const root = resolve(import.meta.dirname, '..');
 const env = { ...parseEnv(await readFile(resolve(root, '.env.local'), 'utf8')), ...process.env };
 const metadata = JSON.parse(await readFile(resolve(root, 'supabase/project-metadata.json'), 'utf8'));
+assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
 if (env.APP_ENV !== 'development' || metadata.environment !== 'development') throw new Error('Hierarchy command concurrency tests are development-only');
 if (!/^[a-z0-9]{20}$/.test(metadata.project_ref ?? '')) throw new Error('Invalid Supabase development project_ref');
 if (!/^[a-z]{2}(?:-[a-z0-9]+)+-[1-9][0-9]*$/.test(metadata.region ?? '')) throw new Error('Invalid Supabase development region');
@@ -73,6 +75,8 @@ async function submit(transaction) {
   return rows[0].response;
 }
 async function decide(transaction) {
+  // La commande de base est fermée aux rôles d'exécution ; les claims de session identifient toujours l'acteur.
+  await transaction.unsafe('reset role');
   const rows = await transaction`select public.decide_catalog_change(${id.change}::uuid,'APPROVE','Validation centrale',1,${key.decide},${correlation.decide}::uuid) response`;
   return rows[0].response;
 }

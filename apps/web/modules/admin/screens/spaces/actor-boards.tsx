@@ -19,13 +19,9 @@ import type { ComplianceEvidenceType, SafeComplianceCase } from "@/modules/admin
 import { getComplianceMessages, type ComplianceMessages } from "@/modules/admin/screens/conformite-clients/messages";
 import { ActorIntentForm } from "@/modules/admin/screens/spaces/actor-forms";
 import { PipelineGlyph } from "./pipeline-step";
+import { filterClientDirectory, matchClientCase } from "@/modules/admin/data/spaces/client-directory-filter";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-
-function matchClientCase(cases: AdminClientCase[], org: { display_name: string; legal_name: string }) {
-  return cases.find((item) => item.organizationName === org.display_name || item.organizationName === org.legal_name)
-    ?? cases.find((item) => actorOrganizationLabel(item.organizationName, "fr") === actorOrganizationLabel(org.display_name, "fr"));
-}
 
 function organizationQuery(query: string, organizationId: string | null) { const params=new URLSearchParams(query);if(organizationId)params.set("organizationId",organizationId);else params.delete("organizationId");const value=params.toString();return value?`?${value}`:""; }
 function accountLabel(locale: Locale, row: ActorUserRow | undefined) { return row ? actorAccountTitle(row, locale) : (locale === "ar" ? "حساب" : "Compte"); }
@@ -531,19 +527,10 @@ export function ClientsBoard({
     if (!status || status === "NONE") return locale === "ar" ? "غير متحقق" : "Non vérifié";
     return complianceMessages.statuses[status as keyof typeof complianceMessages.statuses] ?? status;
   };
-  const showFixtures = includeFixtures || Boolean(search?.trim());
-  const directory = showFixtures ? organizations : organizations.filter((org) => !isAdminOrgDirectoryFixture(org.display_name, org.legal_name));
+  const { directory, filtered, showFixtures } = filterClientDirectory(organizations, cases, { search, status: filters?.status, compliance: filters?.compliance, includeFixtures });
   const hiddenFixtures = organizations.length - directory.length;
   const statuses = [...new Set(directory.map((org) => org.status))].sort();
   const complianceStatuses = [...new Set(cases.map((item) => item.status))].sort();
-  const filtered = directory.filter((org) => {
-    if (filters?.status && filters.status !== "all" && org.status !== filters.status) return false;
-    if (filters?.compliance && filters.compliance !== "all") {
-      const compliance = matchClientCase(cases, org);
-      if ((compliance?.status ?? "NONE") !== filters.compliance) return false;
-    }
-    return !search || `${org.display_name} ${org.legal_name}`.toLowerCase().includes(search.toLowerCase());
-  });
   const actionItems = [
     ...cases.filter((item) => item.status !== "VERIFIED" && !isAdminOrgDirectoryFixture(item.organizationName)).slice(0, 2).map((item) => ({ id: item.id, title: actorOrganizationLabel(item.organizationName, locale), detail: complianceLabel(item.status), href: `/${locale}/administration/conformite-clients/${item.id}${query}`, tone: "peach" as const })),
     ...directory.filter((org) => org.open_disputes > 0 || org.open_requests > 0).slice(0, 3).map((org) => ({ id: org.id, title: actorOrganizationLabel(org.display_name, locale), detail: org.open_disputes > 0 ? c.lastDispute : c.lastOpenRequest, href: `/${locale}/administration/clients/${org.id}${query}`, tone: "sky" as const })),

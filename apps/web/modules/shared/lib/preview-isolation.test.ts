@@ -94,3 +94,12 @@ describe("Production public origin", () => {
     expect(() => assertProductionAppOrigin({ APP_ENV: "production", NEXT_PUBLIC_APP_URL })).toThrow("PRODUCTION_HTTPS_APP_ORIGIN_REQUIRED");
   });
 });
+
+describe("chaque partie interdite d'une adresse est refusée seule", () => {
+  const origin = (value: string) => () => assertProductionAppOrigin({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: value });
+  it.each(["http://app.example.invalid", "https://user@app.example.invalid", "https://:secret@app.example.invalid", "https://app.example.invalid:8443",
+    "https://app.example.invalid/chemin", "https://app.example.invalid?x=1", "https://app.example.invalid#ancre"])("origine de production %s", (value) => {
+    expect(origin(value)).toThrow("PRODUCTION_HTTPS_APP_ORIGIN_REQUIRED");
+  });
+  it("accepte l'origine HTTPS seule", () => { expect(origin("https://app.example.invalid")).not.toThrow(); });
+});

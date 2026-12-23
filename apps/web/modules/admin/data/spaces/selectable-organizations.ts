@@ -1,26 +1,7 @@
 import { isDirectoryOrgFixture } from "@/modules/shared/lib/directory-presentation";
 
-/**
- * Noms d'organisations de recette locale propres à l'administration
- * (lots de recette, CRM de test, scénarios GM, rôles de phase).
- */
-const ADMIN_LAB_ORG_RE = [
-  /^lot\s?\d+\b/iu,
-  /^test\b/iu,
-  /\btest\s+local\b/iu,
-  /^gm\d+\s+local\b/iu,
-  /\brecette\s+locale\b/iu,
-  /\bsynth[eé]tique\b/iu,
-  /^p\d{2}\s+(?:r[oô]les|e2e)\b/iu,
-  /^p\d{2}\s+provider\b/iu,
-] as const;
-
-const HEX_REF_RE = /\b[0-9a-f]{12,32}\b/iu;
-
+/** Règle unique des organisations de recette : voir isTestOrganizationName. */
 export function isAdminLabOrganizationName(name: string, legalName = ""): boolean {
-  const values = [name, legalName].map((value) => value.trim()).filter(Boolean);
-  if (values.some((value) => ADMIN_LAB_ORG_RE.some((re) => re.test(value)))) return true;
-  if (values.some((value) => HEX_REF_RE.test(value) && /\d/u.test(value) && /[a-f]/iu.test(value))) return true;
   return isDirectoryOrgFixture(name, legalName);
 }
 

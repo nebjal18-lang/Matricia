@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postgres from "postgres";
+import { assertProductionWriteAllowed } from "./production-write-guard.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const env = Object.fromEntries(
@@ -23,6 +24,10 @@ if (env.APP_ENV === "production") {
   process.exit(1);
 }
 
+assertProductionWriteAllowed(
+  JSON.parse(readFileSync(resolve(root, "supabase", "project-metadata.json"), "utf8")),
+  [env.NEXT_PUBLIC_SUPABASE_URL, databaseUrl],
+);
 const email = (env.MATRICIA_DEMO_ADMIN_EMAIL || "demo.admin@matricia.test").trim().toLowerCase();
 const sql = postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 20 });
 
