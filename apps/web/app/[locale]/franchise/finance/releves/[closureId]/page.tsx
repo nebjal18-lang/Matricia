@@ -1,3 +1,5 @@
+import { ShortReference } from "@/modules/shared/ui/short-reference";
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -84,9 +86,9 @@ export default async function StatementPage({
                 {parsed.data.contentHash}
               </dd>
               <dt>{ar ? "نسخة القاعدة" : "Version de la règle"}</dt>
-              <dd dir="ltr">{parsed.data.ruleVersionId}</dd>
+              <dd dir="ltr"><ShortReference value={parsed.data.ruleVersionId}/></dd>
               <dt>{ar ? "وقت إقفال الإدخالات" : "Limite des écritures"}</dt>
-              <dd>{parsed.data.cutoffAt}</dd>
+              <dd>{parsed.data.cutoffAt?readableDate(parsed.data.cutoffAt,locale):"—"}</dd>
             </dl>
             <a
               className="franchise-tool franchise-tool-primary"
@@ -98,7 +100,7 @@ export default async function StatementPage({
             <ul>
               {parsed.data.proofs.map((proof, index) => (
                 <li key={index}>
-                  {proof.referenceType} · {proof.referenceId} · <bdi dir="ltr">{proof.proofHash ?? "—"}</bdi>
+                  {proof.referenceType} · {proof.referenceId} · <bdi dir="ltr"><ShortReference value={proof.proofHash}/></bdi>
                 </li>
               ))}
             </ul>

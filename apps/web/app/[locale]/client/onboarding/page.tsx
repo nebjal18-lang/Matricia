@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -209,8 +210,8 @@ function OrganizationOnboarding({ organization, locale, messages }: {
                       <div><dt className="text-muted-foreground">{messages.documentNumber}</dt><dd className="break-words">{document.documentNumber ?? messages.unavailable}</dd></div>
                       <div><dt className="text-muted-foreground">{messages.documentIssuer}</dt><dd className="break-words">{document.issuer ?? messages.unavailable}</dd></div>
                       <div><dt className="text-muted-foreground">{messages.documentFileName}</dt><dd className="break-all">{document.originalFileName}</dd></div>
-                      <div><dt className="text-muted-foreground">{messages.documentIssuedOn}</dt><dd>{document.issuedOn ?? messages.unavailable}</dd></div>
-                      <div><dt className="text-muted-foreground">{messages.documentExpiresOn}</dt><dd>{document.expiresOn ?? messages.unavailable}</dd></div>
+                      <div><dt className="text-muted-foreground">{messages.documentIssuedOn}</dt><dd>{document.issuedOn?readableDate(document.issuedOn,locale):messages.unavailable}</dd></div>
+                      <div><dt className="text-muted-foreground">{messages.documentExpiresOn}</dt><dd>{document.expiresOn?readableDate(document.expiresOn,locale):messages.unavailable}</dd></div>
                     </dl>
                     {document.rejectionReasonPublic ? <p role="status" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-destructive">{document.rejectionReasonPublic}</p> : null}
                   </li>

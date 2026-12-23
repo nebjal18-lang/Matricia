@@ -1,3 +1,4 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
@@ -57,7 +58,7 @@ export default async function ClientComplianceDecisionPage({
         <div className="client-page">
           <Alert variant="destructive">
             <AlertTitle>{result.reason === "FORBIDDEN" ? messages.forbiddenTitle : result.reason === "MFA_REQUIRED" ? messages.mfaTitle : messages.unavailableTitle}</AlertTitle>
-            <AlertDescription>{result.reason}</AlertDescription>
+            <AlertDescription>{errorReasonLabel(result.reason,locale)}</AlertDescription>
           </Alert>
           <Link className="admin-soft-cta" href={listHref}>{messages.backToList}</Link>
         </div>

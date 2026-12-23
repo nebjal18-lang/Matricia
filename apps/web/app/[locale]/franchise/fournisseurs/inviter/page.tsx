@@ -1,3 +1,4 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import { notFound, redirect } from "next/navigation";
@@ -28,7 +29,7 @@ export default async function FranchiseInvitePage({ params, searchParams }: { pa
             <header><h2>{c.inviteTitle}</h2></header>
             {crm.status === "error" ? (
               <Alert variant="destructive">
-                <AlertTitle>{crm.reason}</AlertTitle>
+                <AlertTitle>{errorReasonLabel(crm.reason,locale)}</AlertTitle>
                 <AlertDescription>{c.inviteUnavailable}</AlertDescription>
               </Alert>
             ) : !writable?.territory ? (

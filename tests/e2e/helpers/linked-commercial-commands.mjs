@@ -257,28 +257,32 @@ export async function clearLinkedLocalArtifacts(fixture){
  const remaining=await fixture.resources.admin.storage.getBucket(bucket);assert.ok(remaining.error);
 }
 
-export async function completeLinkedLocalMockSignature(fixture,{chain,provider,signaturePolicy}){
+export async function completeLinkedLocalMockSignature(fixture,{chain,provider,signaturePolicy,prepareViaScreens}){
  isolated(fixture);
  assert.equal(signaturePolicy.environment,'DEVELOPMENT');assert.equal(signaturePolicy.contractualEvidence,false);
  const actor=fixture.resources.localJourneyActors[chain.locale];assert.equal(actor.organizationId,chain.clientOrganizationId);assert.equal(provider.organizationId,chain.providerOrganizationId);
  await requireRealLocalActorMfa(fixture,actor);await requireRealLocalActorMfa(fixture,provider);
  assert.equal(chain.canonicalPdfPairVerified,true);
  const pdf={path:chain.canonicalPdfs[chain.locale].path,sha256:chain.canonicalPdfs[chain.locale].sha256};
- const envelope=await command(fixture,actor.client,'create_signature_envelope',{p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_provider_code:'MATRICIA_DEV_MOCK',p_environment:'DEVELOPMENT',p_requested_level:'SIMPLE',p_document_file_name:'non-contractual-local-recipe.pdf',p_document_storage_path:pdf.path,p_document_sha256:pdf.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
- assert.ok(envelope.envelope_id);
- const [price]=await fixture.resources.database`select price_minor::text as amount,currency from public.contract_versions where id=${chain.contractVersionId}::uuid and contract_id=${chain.contractId}::uuid`;
- assert.ok(price);const signers=[];
- for(const [index,party]of [actor,provider].entries()){
-  const user=await party.client.auth.getUser();assert.equal(user.error,null);assert.equal(user.data.user?.id,party.userId);assert.ok(user.data.user.email_confirmed_at);
-  const role=index===0?'CLIENT_OWNER':'PROVIDER_OWNER';
-  const signer=await command(fixture,actor.client,'add_signature_signer',{p_envelope_id:envelope.envelope_id,p_organization_id:party.organizationId,p_signer_user_id:party.userId,p_signer_role:role,p_email_hash:hash(user.data.user.email.trim().toLowerCase()),p_signing_order:index+1,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
-  const authority=await uploadLinkedLocalArtifact(fixture,[`Synthetic authority for ${role}`,`User: ${party.userId}`,`Organization: ${party.organizationId}`,`Contract hash: ${chain.contractHash}`]);
-  await command(fixture,party.client,'authorize_signature_signer',{p_signer_id:signer.signer_id,p_authority_type:'LEGAL_REPRESENTATIVE',p_authority_scope:['CONTRACT_SIGNATURE'],p_amount_ceiling_minor:price.amount,p_currency:price.currency,p_valid_from:new Date(Date.now()-86400_000).toISOString().slice(0,10),p_valid_until:new Date(Date.now()+86400_000).toISOString().slice(0,10),p_evidence_storage_path:authority.path,p_evidence_sha256:authority.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
-  signers.push(signer.signer_id);
+ async function prepareByCommands(){
+  const envelope=await command(fixture,actor.client,'create_signature_envelope',{p_contract_id:chain.contractId,p_contract_version_id:chain.contractVersionId,p_provider_code:'MATRICIA_DEV_MOCK',p_environment:'DEVELOPMENT',p_requested_level:'SIMPLE',p_document_file_name:'non-contractual-local-recipe.pdf',p_document_storage_path:pdf.path,p_document_sha256:pdf.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+  assert.ok(envelope.envelope_id);
+  const [price]=await fixture.resources.database`select price_minor::text as amount,currency from public.contract_versions where id=${chain.contractVersionId}::uuid and contract_id=${chain.contractId}::uuid`;
+  assert.ok(price);const signers=[];
+  for(const [index,party]of [actor,provider].entries()){
+   const user=await party.client.auth.getUser();assert.equal(user.error,null);assert.equal(user.data.user?.id,party.userId);assert.ok(user.data.user.email_confirmed_at);
+   const role=index===0?'CLIENT_OWNER':'PROVIDER_OWNER';
+   const signer=await command(fixture,actor.client,'add_signature_signer',{p_envelope_id:envelope.envelope_id,p_organization_id:party.organizationId,p_signer_user_id:party.userId,p_signer_role:role,p_email_hash:hash(user.data.user.email.trim().toLowerCase()),p_signing_order:index+1,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+   const authority=await uploadLinkedLocalArtifact(fixture,[`Synthetic authority for ${role}`,`User: ${party.userId}`,`Organization: ${party.organizationId}`,`Contract hash: ${chain.contractHash}`]);
+   await command(fixture,party.client,'authorize_signature_signer',{p_signer_id:signer.signer_id,p_authority_type:'LEGAL_REPRESENTATIVE',p_authority_scope:['CONTRACT_SIGNATURE'],p_amount_ceiling_minor:price.amount,p_currency:price.currency,p_valid_from:new Date(Date.now()-86400_000).toISOString().slice(0,10),p_valid_until:new Date(Date.now()+86400_000).toISOString().slice(0,10),p_evidence_storage_path:authority.path,p_evidence_sha256:authority.sha256,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+   signers.push(signer.signer_id);
+  }
+  const readiness=await command(fixture,actor.client,'get_contract_signature_readiness_v1',{p_contract_id:chain.contractId});assert.equal(readiness.status,'READY_TO_SUBMIT');
+  const current=await one(actor.client,'contracts','row_version',{id:chain.contractId});
+  await command(fixture,actor.client,'submit_contract_for_signature',{p_contract_id:chain.contractId,p_expected_row_version:current.row_version,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+  return{envelope,signers};
  }
- const readiness=await command(fixture,actor.client,'get_contract_signature_readiness_v1',{p_contract_id:chain.contractId});assert.equal(readiness.status,'READY_TO_SUBMIT');
- const current=await one(actor.client,'contracts','row_version',{id:chain.contractId});
- await command(fixture,actor.client,'submit_contract_for_signature',{p_contract_id:chain.contractId,p_expected_row_version:current.row_version,p_idempotency_key:randomUUID(),p_correlation_id:randomUUID()});
+ const {envelope,signers}=prepareViaScreens?await prepareViaScreens():await prepareByCommands();
  for(const [index,step]of [{action:'SENT',signer:null},{action:'SIGNER_SIGNED',signer:signers[0]},{action:'SIGNER_SIGNED',signer:signers[1]}].entries()){
   const queued=await command(fixture,fixture.resources.localJourneyReviewers.fr.client,'request_signature_mock_step_v1',{p_envelope_id:envelope.envelope_id,p_action:step.action,p_signer_id:step.signer,p_idempotency_key:randomUUID()});
   assert.equal(queued.outcome,'SIGNATURE_SIMULATION_QUEUED');

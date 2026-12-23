@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import {ProviderReadState}from"@/modules/provider/ui/provider-read-state";
@@ -62,7 +63,7 @@ function Table({
                   <td>{document.code}</td>
                   <td>{getProviderStatusLabel(locale, document.kind)}</td>
                   <td><span className="client-status-chip" data-tone={tone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span></td>
-                  <td dir="ltr">{document.expiresOn ?? "—"}</td>
+                  <td dir="ltr">{document.expiresOn?readableDate(document.expiresOn,locale):"—"}</td>
                   <td><span dir="ltr">{document.version}</span> · {document.scanStatus==="CLEAN"?<a className="client-text-link" href={`/api/provider/documents/${document.id}`}>{locale==="ar"?"تنزيل":"Télécharger"}</a>:<span>{document.scanStatus==="PENDING"?(locale==="ar"?"الفحص جارٍ":"Analyse en attente"):(locale==="ar"?"في الحجر":"En quarantaine")}</span>}</td>
                 </tr>
               ))}

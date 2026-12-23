@@ -2378,3 +2378,22 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Clavier : `tests/e2e/keyboard-public-paths.spec.ts` couvre l'accueil, la connexion, le diagnostic et les mentions légales en FR et AR, à 360/768/1440 px (Tab, indicateur de focus, absence de piège, débordement, axe). Exécuté le 2026-12-19 sur Docker local : 24/24 (FR/AR × 4 pages × 360/768/1440 px). Il a révélé un contraste insuffisant (4,16:1 et 4,35:1) sur le panneau d'accès démo de `/connexion` (`text-blue-800/70`, `text-blue-900/70`), corrigé en couleur pleine dans `demo-access.tsx`. L'overlay de dev Next.js est ignoré par le test.
 - Deux violations de clé étrangère : non identifiées, non reproductibles dans les journaux locaux actuels.
 - Prochaine étape : pousser et déployer, relire la CI de la PR #61, étendre le clavier aux parcours connectés.
+
+## 2026-12-22 — Cycle complet franchise IT, trois services (E2E local)
+
+- Résultat : `node scripts/run-local-spaces-e2e.mjs --franchise-full-cycle` passe (1 passed, 9,6 min, Docker local, `chromium-desktop`, FR).
+- Parcouru : candidature et activation du franchisé, trois sous-traitants IT et deux clients invités ; client A (prédiagnostic guidé, trois devis comparés, litige) ; client B (demande en texte libre jusqu'à la commission) ; sous-traitant devenu client, comptabilité (prédiagnostic) et communication (texte libre).
+- Fait à l'écran : demande, consultation, devis, comparaison, contrat, préparation de signature, mission, livraison, jalon, réception, notation, paiement direct, répartition de commission, Mode Client, litige (ouverture, réponse, décision).
+- Fait par commandes en arrière-plan : réglages administrateur (TVA, modèle de contrat, règle de commission, correspondance fiscale, liste de contrôle, politique de signature), conformité des clients, questionnaire de qualification et capacité des prestataires, revue de leurs pièces, levée des restrictions d'entrée.
+- Simulé : e-mail (DEMO), paiement (déclaré puis confirmé, aucun flux), prestataire de signature (`MATRICIA_DEV_MOCK`), verdicts antivirus (aucun moteur local).
+- Dépendances non commitées : écrans `/signatures/contrat/{id}` et migration `20261222130000_contract_signature_setup_v1.sql`.
+- Non joué : avoir (il porte sur une facture Matricia au sous-traitant, émise seulement par la clôture périodique) ; parcours arabe et 360 px de ce cycle.
+- Constats à traiter :
+  - une mission hors IT liée à la franchise IT est répartie en cas E (part Mme Asma à 0 %) : règle à confirmer ;
+  - l'écran des modèles de contrat n'a pas de champ pour la règle de litige : un modèle publié à l'écran rend tout litige impossible ;
+  - l'écran de répartition ne compare pas le prix HT saisi au contrat ;
+  - aucun écran ne lève les restrictions FINANCIAL/QUALITY d'un nouveau sous-traitant ;
+  - un sous-traitant devenu client doit repasser la conformité client avec trois pièces ;
+  - la commission répartie n'alimente pas le P&L franchise.
+- Film : le même cycle passe en mode visible dans Google Chrome (`FULL_CYCLE_HEADED=1 FULL_CYCLE_FILM=1 FULL_CYCLE_CHANNEL=chrome`), 54 étapes, 1 passed en 59,7 min, avec les corrections d’affichage non commitées de `apps/web`.
+- Prochaine étape : traiter les constats.

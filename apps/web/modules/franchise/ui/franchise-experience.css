@@ -370,6 +370,11 @@
   }
 }
 
+/* A lone panel takes the page width, not the first rail column. */
+.franchise-workbench:has(> :only-child) {
+  grid-template-columns: minmax(0, 56rem);
+}
+
 .franchise-toolbar {
   display: flex;
   flex-wrap: wrap;

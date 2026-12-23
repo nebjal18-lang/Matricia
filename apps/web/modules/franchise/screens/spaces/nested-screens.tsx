@@ -1,3 +1,4 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -210,7 +211,7 @@ export async function FranchiseNestedPage({
           {followupsResult.status === "error" ? (
             <Alert variant="destructive">
               <AlertTitle>{followupsResult.reason === "FORBIDDEN" ? followupMessages.accessDenied : followupMessages.loadFailed}</AlertTitle>
-              <AlertDescription>{followupsResult.reason}</AlertDescription>
+              <AlertDescription>{errorReasonLabel(followupsResult.reason,locale)}</AlertDescription>
             </Alert>
           ) : (
             <FollowupPanel

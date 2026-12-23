@@ -1,4 +1,6 @@
 "use client";
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 
 import{ProductionReference}from"./production-reference";
 import { useActionState, useMemo, useId, type ReactNode } from "react";
@@ -38,7 +40,7 @@ function Feedback({ state, locale }: { state: AdminActionState; locale: Locale }
   if (state.status === "success") return <p role="status">{locale === "ar" ? "تم تسجيل الطلب للمصادقة." : "Demande enregistrée pour double validation."}</p>;
   if (state.status !== "error") return null;
   if (state.reason === "CONFLICT") return <p role="alert" className="admin-error">{c.conflictLead}</p>;
-  return <p role="alert" className="admin-error">{state.reason}</p>;
+  return <p role="alert" className="admin-error">{errorReasonLabel(state.reason,locale)}</p>;
 }
 
 export function CreateOrganizationForm({ locale, query, resourceId, idempotencyKey }: { locale: Locale; query: string; resourceId?: string; idempotencyKey?:string }) {
@@ -343,7 +345,7 @@ export function ArchiveOrganizationForm({
           <header><h2>{c.auditPreview}</h2></header>
           <dl className="admin-dl">
             <div><dt>{c.event}</dt><dd>{c.eventArchive}</dd></div>
-            <div><dt>{c.ref}</dt><dd dir="ltr">{organizationId}</dd></div>
+            <div><dt>{c.ref}</dt><dd dir="ltr"><ShortReference value={organizationId}/></dd></div>
             <div><dt>{c.actor}</dt><dd>{c.actorYou}</dd></div>
             <div><dt>{c.stamped}</dt><dd>{c.nowStamp}</dd></div>
             <div><dt>{c.details}</dt><dd>{displayName}</dd></div>

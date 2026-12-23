@@ -1,4 +1,5 @@
 "use client";
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 
 import Link from "next/link";
 import { useActionState, useId } from "react";
@@ -229,7 +230,7 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
               {state.status === "success" ? (
                 <p className="admin-banner" data-tone="ok" role="status" data-span>
                   {messages.success}
-                  <code dir="ltr">{state.proofHash}</code>
+                  <code dir="ltr"><ShortReference value={state.proofHash}/></code>
                 </p>
               ) : null}
             </form>

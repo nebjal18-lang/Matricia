@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import type { AssistedAction, DashboardTone, FranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
@@ -134,7 +135,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
                   {model.score.objectives.map((objective) => (
                     <li key={objective.title} data-tone={objective.overdue ? "critical" : undefined}>
                       <strong>{objective.title}</strong>
-                      <small><span dir="ltr">{objective.progress}</span> · {t("échéance", "الأجل")} <span dir="ltr">{objective.dueOn}</span></small>
+                      <small><span dir="ltr">{objective.progress}</span> · {t("échéance", "الأجل")} <span dir="ltr">{objective.dueOn?readableDate(objective.dueOn,locale):"—"}</span></small>
                     </li>
                   ))}
                 </ul>

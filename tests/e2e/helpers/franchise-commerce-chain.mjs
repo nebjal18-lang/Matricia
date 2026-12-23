@@ -24,10 +24,11 @@ export function commerceFixture({ sql, service, config, run, userIds, organizati
 }
 
 /** Client compliance through the public commands; the scanner port records CLEAN only for the known bytes. */
-export async function activateClient({ sql, service, actor, reviewerA, reviewerB, run }) {
+// `identifiers` is given when the organisation already holds verified IF and RC (a sous-traitant that also buys).
+export async function activateClient({ sql, service, actor, reviewerA, reviewerB, run, identifiers }) {
   const token = randomUUID();
-  const fiscal = (BigInt(`0x${sha(`${token}:if`).slice(0, 10)}`) % 100_000_000n).toString().padStart(8, '0');
-  const registration = `FFC${token.replaceAll('-', '').slice(0, 14).toUpperCase()}`;
+  const fiscal = identifiers?.fiscal ?? (BigInt(`0x${sha(`${token}:if`).slice(0, 10)}`) % 100_000_000n).toString().padStart(8, '0');
+  const registration = identifiers?.registration ?? `FFC${token.replaceAll('-', '').slice(0, 14).toUpperCase()}`;
   const profile = { legal_form: 'SARL', incorporation_date: '2020-01-01', activity: 'Client du réseau IT (test local)', sector: 'Services', employee_count: 5, registered_city: 'Casablanca', registered_address: { line1: 'Adresse de test local — non officielle', country_code: 'MA' }, contact: { phone: '+212600000002', email: actor.email }, representative: { first_name: 'Jalil', last_name: 'Client test', title: 'Gérant', email: actor.email, phone: '+212600000002', power: 'Mandat déclaré pour le test local uniquement' }, declarations: { accuracy_confirmed: true, representation_authorized: true }, if_number: fiscal, rc_number: registration };
   const saved = await call(actor.client, 'save_client_profile_draft', { p_organization_id: actor.organizationId, p_profile: profile, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
   const caseId = saved.compliance_case_id;

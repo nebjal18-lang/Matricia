@@ -1,4 +1,5 @@
 "use client";
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
 import{ProductionReference}from"./production-reference";
 import { useActionState, useState, type ReactNode } from "react";
@@ -38,7 +39,7 @@ function Field({ id, label, required, children }: { id: string; label: string; r
 function Feedback({ state, locale }: { state: { status: string; reason?: string }; locale: Locale }) {
   if (state.status === "success") return <p className="admin-banner" data-tone="ok" role="status">{locale === "ar" ? "تم تسجيل الإجراء." : "Action enregistrée."}</p>;
   if (state.status !== "error") return null;
-  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason ?? (locale === "ar" ? "تعذر التنفيذ." : "Exécution refusée.")}</p>;
+  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason?errorReasonLabel(state.reason,locale):(locale === "ar" ? "تعذر التنفيذ." : "Exécution refusée.")}</p>;
 }
 
 export function SpaceMutationForm({

@@ -1,4 +1,5 @@
 "use client";
+import { ShortReference } from "@/modules/shared/ui/short-reference";
 import { useWizard, WizardActions, WizardProgress, WizardStep } from "@/modules/shared/ui/wizard";
 
 import { useActionState, useId } from "react";
@@ -57,7 +58,7 @@ export function QuestionBuilder({ locale, library, service, messages, commandIde
             <div className="space-y-2 lg:col-span-2"><Label htmlFor={`${prefix}-reason`}>{messages.changeReason}</Label><Input id={`${prefix}-reason`} name="changeReason" required minLength={3} maxLength={500} autoComplete="off" className="min-h-11" /></div>
             <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm leading-5 lg:col-span-2"><input className="mt-0.5 size-5 shrink-0 accent-primary" type="checkbox" name="confirmed" value="yes" required /><span>{messages.confirmQuestion}</span></label>
 </WizardStep>
-            <div className="space-y-3 lg:col-span-2"><WizardActions labels={wizardLabels} step={wizard.step} total={4} onGo={wizard.goTo}><Button type="submit" disabled={pending} className="min-h-11 w-full sm:w-auto">{pending ? messages.creatingQuestion : messages.createQuestion}</Button></WizardActions><div id={`${prefix}-status`} role={error ? "alert" : "status"} aria-live="polite" className={error ? "min-h-6 text-sm text-destructive" : "min-h-6 text-sm text-primary"}>{error ?? (state.status === "success" ? <>{messages.questionCreated} <bdi dir="ltr" className="break-all font-mono">{state.questionId}</bdi></> : null)}</div></div>
+            <div className="space-y-3 lg:col-span-2"><WizardActions labels={wizardLabels} step={wizard.step} total={4} onGo={wizard.goTo}><Button type="submit" disabled={pending} className="min-h-11 w-full sm:w-auto">{pending ? messages.creatingQuestion : messages.createQuestion}</Button></WizardActions><div id={`${prefix}-status`} role={error ? "alert" : "status"} aria-live="polite" className={error ? "min-h-6 text-sm text-destructive" : "min-h-6 text-sm text-primary"}>{error ?? (state.status === "success" ? <>{messages.questionCreated} <bdi dir="ltr" className="break-all font-mono"><ShortReference value={state.questionId}/></bdi></> : null)}</div></div>
           </form>
         </CardContent>
       </Card>

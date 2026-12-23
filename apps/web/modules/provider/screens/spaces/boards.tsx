@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import {interventionModeLabel,type InterventionMode} from "@/modules/provider/data/qualification/intervention-modes";
 import { AvailabilitySwitch } from "@/modules/provider/screens/home/availability-switch";
@@ -880,7 +881,7 @@ export function ProviderDocumentsBoard({
                   <tr key={document.id}>
                     <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{document.code} · v{document.version}</Link></td>
                     <td>{getProviderStatusLabel(locale,document.kind)}</td>
-                    <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn}</time> : (locale === "ar" ? "—" : "—")}</td>
+                    <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn?readableDate(document.expiresOn,locale):"—"}</time> : (locale === "ar" ? "—" : "—")}</td>
                     <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span>{document.status === "REJECTED" && document.rejectionReason ? <small className="provider-doc-reason">{locale === "ar" ? "سبب الرفض: " : "Motif : "}{document.rejectionReason}</small> : null}</td>
                     <td>{c.docsPrivate}</td>
                     <td>{document.scanStatus === "CLEAN" ? <a href={`/api/provider/documents/${document.id}`} className="client-ghost-link">{c.open}</a> : <span role="status">{document.scanStatus === "PENDING" ? (locale === "ar" ? "الفحص جارٍ" : "Analyse en attente") : (locale === "ar" ? "في الحجر" : "En quarantaine")}</span>} <Cta href={qualifyHref}>{c.replace}</Cta></td>
@@ -898,7 +899,7 @@ export function ProviderDocumentsBoard({
             {renew.length === 0 ? <p>{c.docsNoneRenew}</p> : (
             <ul className="client-feed">
               {renew.map((item) => (
-                <li key={item.id}><span>{item.code}<small dir="ltr">{item.expiresOn}</small></span><Cta href={qualifyHref} soft>{c.add}</Cta></li>
+                <li key={item.id}><span>{item.code}<small dir="ltr">{item.expiresOn?readableDate(item.expiresOn,locale):"—"}</small></span><Cta href={qualifyHref} soft>{c.add}</Cta></li>
               ))}
             </ul>
             )}

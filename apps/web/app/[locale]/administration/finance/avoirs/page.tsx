@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -95,7 +96,7 @@ export default async function AdminCreditNotesPage({
                   <tbody>
                     {view.rows.map((note) => (
                       <tr key={note.id}>
-                        <td>{note.issuedOn}</td>
+                        <td>{note.issuedOn?readableDate(note.issuedOn,locale):"—"}</td>
                         <td dir="ltr">{note.number}</td>
                         <td dir="ltr">{note.invoiceNumber}</td>
                         <td><Link href={`/${locale}/administration/entreprises/${note.providerOrganizationId}`}>{note.providerName}</Link></td>

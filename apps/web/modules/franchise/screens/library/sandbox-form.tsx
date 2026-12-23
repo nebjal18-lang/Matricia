@@ -1,4 +1,5 @@
 "use client";
+import { readableValue } from "@/modules/shared/lib/format/readable";
 import { editorialFailureMessage } from "./command-errors";
 
 import { useActionState, useId } from "react";
@@ -47,7 +48,7 @@ export function FranchiseQuestionnaireSandbox({
       <p role={error ? "alert" : "status"} aria-live="polite">
         {error ?? (state.status === "success" ? `${c.questionnaireSimulated} (${state.detail})` : c.sandboxHelp)}
       </p>
-      {state.status === "success" && state.evaluation ? <section aria-label={locale === "ar"?"نتائج المحاكاة":"Résultats de simulation"}><dl><dt>{locale === "ar"?"النقاط الأساسية":"Score en points de base"}</dt><dd>{state.evaluation.scoreBasisPoints}</dd><dt>{locale === "ar"?"إصدار المحرك":"Version du moteur"}</dt><dd>{state.evaluation.engineVersion}</dd></dl><ul>{state.evaluation.actions.map((item,index)=><li key={index}><strong>{item.type}</strong>{item.target?` · ${item.target}`:""}<pre className="overflow-auto whitespace-pre-wrap">{JSON.stringify(item,null,2)}</pre></li>)}</ul></section>:null}
+      {state.status === "success" && state.evaluation ? <section aria-label={locale === "ar"?"نتائج المحاكاة":"Résultats de simulation"}><dl><dt>{locale === "ar"?"النقاط الأساسية":"Score en points de base"}</dt><dd>{state.evaluation.scoreBasisPoints}</dd><dt>{locale === "ar"?"إصدار المحرك":"Version du moteur"}</dt><dd>{state.evaluation.engineVersion}</dd></dl><ul>{state.evaluation.actions.map((item,index)=><li key={index}><strong>{item.type}</strong>{item.target?` · ${item.target}`:""}<pre className="font-sans overflow-auto whitespace-pre-wrap">{readableValue(item,locale)}</pre></li>)}</ul></section>:null}
     </form>
   );
 }
