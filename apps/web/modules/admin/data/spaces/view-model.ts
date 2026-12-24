@@ -1,8 +1,9 @@
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
 import type { AdminWorkItem } from "@/modules/admin/data/command-center/model";
 import type { AdminOrganizationFiche, AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "./actor-presentation";
+import { actorOrganizationLabel } from "./actor-presentation";
 import { adminCopy } from "./copy";
 import { inferOrgType, normalizeOrgTypeCodes, ORG_TYPE_NONE, orgTypeFilterCodes } from "./directory";
 
@@ -180,7 +181,7 @@ function normalizeTypeFilter(value: string | undefined) {
   return (value.split("_")[0] ?? value).toUpperCase();
 }
 
-export function mapAdminOrgRows(orgs: AdminSupervisionDashboard["organizations"], locale: Locale): AdminOrgRow[] {
+export function mapAdminOrgRows(orgs: AdminSupervisionDashboard["organizations"], locale: Locale, testAccounts?: TestAccounts): AdminOrgRow[] {
   const c = adminCopy(locale);
   return orgs.map((org) => {
     const typeCodes = normalizeOrgTypeCodes(org.role_codes);
@@ -206,7 +207,7 @@ export function mapAdminOrgRows(orgs: AdminSupervisionDashboard["organizations"]
     complianceTone: complianceCode === "CURRENT" ? "mint" : complianceCode === "REVIEW" ? "sky" : "peach",
     plan: c.unknownPlan,
     lastAction: org.open_disputes > 0 ? c.lastDispute : org.open_requests > 0 ? c.lastOpenRequest : c.lastCreated,
-    fixture: isAdminOrgDirectoryFixture(org.display_name, org.legal_name),
+    fixture: isTestAccount(testAccounts, { id: org.id }),
   });});
 }
 

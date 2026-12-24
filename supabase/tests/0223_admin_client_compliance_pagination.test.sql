@@ -7,6 +7,7 @@ insert into public.platform_user_roles(user_id,role_code)values('a2220000-0000-4
 insert into public.organizations(id,legal_name,display_name,status,created_by)select('b2220000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,'TEST Compliance '||i,'TEST Compliance '||i,'PENDING','a2220000-0000-4000-8000-000000000001'from generate_series(1,55)i;
 insert into public.organizations(id,legal_name,display_name,status,created_by)values
   ('b2220000-0000-4000-8000-000000000099','P05 E2E A b2220000-0000-4000-8000-000000000099','P05 E2E A b2220000-0000-4000-8000-000000000099','PENDING','a2220000-0000-4000-8000-000000000001');
+update public.organizations set is_test_account=true where id='b2220000-0000-4000-8000-000000000099';
 insert into public.client_compliance_cases(id,organization_id,status,created_by,updated_at)select('f2220000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,('b2220000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,case when i%2=0 then'DOCUMENTS_REQUIRED'else'PROFILE_IN_PROGRESS'end,'a2220000-0000-4000-8000-000000000001',now()-make_interval(secs=>i)from generate_series(1,55)i;
 insert into public.client_compliance_cases(id,organization_id,status,created_by,updated_at)values
   ('f2220000-0000-4000-8000-000000000099','b2220000-0000-4000-8000-000000000099','DOCUMENTS_REQUIRED','a2220000-0000-4000-8000-000000000001',now());

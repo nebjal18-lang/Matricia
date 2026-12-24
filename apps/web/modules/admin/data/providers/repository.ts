@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { z } from "zod";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { sumMoneyByCurrency, type AdminProviderDashboard } from "./model";
@@ -236,6 +237,7 @@ export async function loadAdminProviders(): Promise<Result> {
   return {
     status: "success",
     dashboard: {
+      testAccounts: await loadTestAccounts(),
       capabilities: { qualificationDecision: canQualification, financeAction: canFinance, readOnly, reviewSlaEdit: !readOnly && central },
       loadedAt: new Date().toISOString(),
       reviewSla,

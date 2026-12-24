@@ -1,3 +1,4 @@
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { franchiseQualityMeta } from "@/modules/franchise/data/spaces/severity-label";
 import { franchiseMandateCapabilities } from "@/modules/franchise/data/spaces/mandate-capabilities";
 import { networkStateLabel } from "@/modules/franchise/data/network/filters";
@@ -11,7 +12,7 @@ import type { FranchiseCorrectivePlan } from "@/modules/franchise/data/quality/r
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { franchiseStageLabel } from "@/modules/franchise/data/spaces/labels";
 import { demoFranchiseSpaces, type FinanceRow, type FranchiseSpaceBoardData, type MessageRow, type PersonRow, type QualityRow, type RequestRow, type SupervisionRow } from "@/modules/franchise/data/spaces/demo";
-import { isDirectoryFixture, isDirectoryOrgFixture, organizationDisplayLabel, personDisplayLabel } from "@/modules/shared/lib/directory-presentation";
+import { isDirectoryFixture, organizationDisplayLabel, personDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { franchiseAlertTypeLabel, franchiseCorrectivePlanTitle, franchiseMandateRoleLabel, franchiseProspectSourceLabel, franchiseRequestCodeLabel } from "@/modules/franchise/data/labels/codes";
 import { formatDateCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
@@ -131,6 +132,7 @@ export function buildFranchiseSpaceBoard(input: {
   plans?: FranchiseCorrectivePlan[] | null;
   digest?: FranchiseDigestDashboard | null;
   operations?: FranchiseOperationsSnapshot | null;
+  testAccounts?: TestAccounts | undefined;
   volumeServices?: Array<{ id: string; title: string; status: string; href: string }> | undefined;
   catalogRules?: Array<{ id: string; title: string; status: string; href: string; actions?: Array<{ type: string; target?: string }> }> | undefined;
 }): FranchiseSpaceBoardData {
@@ -166,7 +168,7 @@ export function buildFranchiseSpaceBoard(input: {
       email: item.contactEmail,
       displayName: item.displayName,
       organizationName: item.organizationName,
-    }) && !isDirectoryOrgFixture(item.organizationName ?? item.displayName ?? ""))
+    }) && !isTestAccount(input.testAccounts, { id: item.linkedOrganizationId, names: [item.organizationName] }))
     .map((item) => {
     const dossier=providerByOrganization.get(item.linkedOrganizationId??"");
     return ({
@@ -190,7 +192,7 @@ export function buildFranchiseSpaceBoard(input: {
     pipelineEvents: folderEvents(item),
   });});
   for(const dossier of input.operations?.providerDossiers??[]){
-    if(isDirectoryOrgFixture(dossier.name))continue;
+    if(isTestAccount(input.testAccounts,{id:dossier.organizationId}))continue;
     if(people.some(row=>row.linkedOrganizationId===dossier.organizationId))continue;
     people.push({id:dossier.organizationId,linkedOrganizationId:dossier.organizationId,createdAt:dossier.createdAt,dossier,name:organizationDisplayLabel(dossier.name, locale),services:dossier.qualifications.map(q=>q.serviceCode).join(", "),status:networkStateLabel(dossier.status,locale),next:locale==="ar"?"ملف مقدم الخدمة":"Dossier prestataire",tone:dossier.status==="ACTIVE"?"mint":"sky",stage:dossier.status,source:"PROVIDER_PROFILE",activities:[],pipelineEvents:[]});
   }
@@ -209,7 +211,7 @@ export function buildFranchiseSpaceBoard(input: {
       email: item.contactEmail,
       displayName: item.displayName,
       organizationName: item.organizationName,
-    }) && !isDirectoryOrgFixture(item.organizationName ?? item.displayName ?? ""))
+    }) && !isTestAccount(input.testAccounts, { id: item.linkedOrganizationId, names: [item.organizationName] }))
     .map((item) => ({
     id: item.id,
     title: organizationDisplayLabel(item.organizationName, locale) !== (locale === "ar" ? "بدون مؤسسة" : "Sans organisation")
@@ -622,7 +624,7 @@ export function buildFranchiseSpaceBoard(input: {
     metrics:input.operations?.metrics??null,
     unavailableSections:input.unavailableSections??[],
     treat,
-    pipeline:empty.pipeline.map((step,index)=>{const metrics=input.operations?.metrics;const net=metrics?.network;const values=[net?.providers,metrics?.requestCount,metrics?.missionCount,metrics?.qualitySnapshot?`${metrics.qualitySnapshot.scoreBasisPoints/100}%`:null,metrics?.completedMissions];const labels=locale==="ar"?["مزودون مرتبطون بالخدمات","طلبات · كامل التاريخ","مهام · كامل التاريخ","آخر تقييم مؤرخ","مهام مكتملة"]:["Prestataires liés aux services","Demandes · historique complet","Missions · historique complet","Dernière évaluation datée","Missions terminées"];return{...step,title:labels[index]??step.title,detail:values[index]==null?"—":String(values[index]),status:metrics?new Date(metrics.asOf).toLocaleDateString(locale==="ar"?"ar-MA":"fr-MA"):"—"};}),
+    pipeline:empty.pipeline.map((step,index)=>{const metrics=input.operations?.metrics;const net=metrics?.network;const values=[net?.providers,metrics?.requestCount,metrics?.missionCount,metrics?.qualitySnapshot?`${metrics.qualitySnapshot.scoreBasisPoints/100}%`:null,metrics?.completedMissions];const labels=locale==="ar"?["مزودون مرتبطون بالخدمات","طلبات · كامل التاريخ","مهام · كامل التاريخ","آخر تقييم مؤرخ","مهام مكتملة"]:["Prestataires liés aux services","Demandes · historique complet","Missions · historique complet","Dernière évaluation datée","Missions terminées"];return{...step,title:labels[index]??step.title,detail:values[index]==null?"—":String(values[index]),status:metrics?formatDateCasablanca(metrics.asOf, locale):"—"};}),
     attention: [
       ...quality.slice(0, 2).map((item) => ({ id: item.id, title: item.title, href: withItem(`/${locale}/franchise/qualite`, item.id) })),
       ...followups.slice(0, 2).map((item) => ({ id: item.id, title: item.title, href: withItem(`/${locale}/franchise/relances`, item.id) })),

@@ -1,4 +1,5 @@
 "use client";
+import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import { RestrictionCard } from "./restriction-card";
 import { qualificationDecisionStates } from "./qualification-questionnaire-review-model";
@@ -18,7 +19,7 @@ import { Label } from "@/modules/shared/ui/label";
 import { Textarea } from "@/modules/shared/ui/textarea";
 import type { AdminProvider, AdminProviderDashboard, AdminProviderDocument, AdminProviderReviewSla, AdminProviderService } from "@/modules/admin/data/providers/model";
 import { formatMinor } from "@/modules/provider/data/billing/model";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
+import { actorOrganizationLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { advanceAdminCollectionCase, decideAdminPaymentPlan, decideCompany, decideQualification, issueAdminCreditNote, openAdminCollectionCase, reconcileAdminPayment, recordAdminPayment, reviewDocument, type AdminProviderActionState } from "./actions";
 import type { AdminProviderMessages } from "./messages";
@@ -99,14 +100,14 @@ function FinanceActions({ dashboard, locale, messages, keys }: { dashboard: Admi
   </div></div>; }
 
 export function ProvidersPanel({ dashboard, locale, messages, keys }: { dashboard: AdminProviderDashboard; locale: Locale; messages: AdminProviderMessages; keys: Record<string, string> }) {
-  const operationalProviders = dashboard.providers.filter((item) => !isAdminOrgDirectoryFixture(item.organizationName));
+  const operationalProviders = dashboard.providers.filter((item) => !isTestAccount(dashboard.testAccounts, { id: item.organizationId }));
   const now = dashboard.loadedAt ? new Date(dashboard.loadedAt) : null;
   const delayOf = (item: AdminProvider) => (now ? providerReviewDelay({ companyStatus: item.companyStatus, reviewRequestedAt: item.reviewRequestedAt, reviewDueAt: item.reviewDueAt, slaBusinessDays: dashboard.reviewSla?.businessDays, warningRatio: dashboard.reviewSla ? dashboard.reviewSla.warningPercent / 100 : undefined, now }) : null);
   const delayRank = (item: AdminProvider) => { const state = delayOf(item)?.state; return state === "OVERDUE" ? 0 : state === "DUE_SOON" ? 1 : 2; };
   const providersToReview = operationalProviders.filter((item) => item.companyStatus !== "VERIFIED" || item.partnerContractStatus !== "SIGNED").sort((a, b) => delayRank(a) - delayRank(b));
   const reviewSummary = describeProviderReviewSummary(summarizeProviderReviewDelays(operationalProviders.map(delayOf), dashboard.reviewSla?.businessDays ?? null), locale);
-  const servicesToReview = dashboard.services.filter((item) => (!item.eligible || item.qualificationStatus !== "APPROVED") && !isAdminOrgDirectoryFixture(item.providerName));
-  const documentsToReview = dashboard.documents.filter((item) => ["SUBMITTED", "UNDER_REVIEW"].includes(item.status) && !isAdminOrgDirectoryFixture(item.providerName));
+  const servicesToReview = dashboard.services.filter((item) => (!item.eligible || item.qualificationStatus !== "APPROVED") && !isTestAccount(dashboard.testAccounts, { names: [item.providerName] }));
+  const documentsToReview = dashboard.documents.filter((item) => ["SUBMITTED", "UNDER_REVIEW"].includes(item.status) && !isTestAccount(dashboard.testAccounts, { names: [item.providerName] }));
   const restrictedProviders = operationalProviders.filter((item) => restrictedTypes(item).length > 0);
   const overdue = dashboard.invoices.filter((item) => item.paymentStatus === "OVERDUE").length;
   const hiddenFixtures = dashboard.providers.length - operationalProviders.length;

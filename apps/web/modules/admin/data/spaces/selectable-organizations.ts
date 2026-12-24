@@ -1,17 +1,12 @@
-import { isDirectoryOrgFixture } from "@/modules/shared/lib/directory-presentation";
-
-/** Règle unique des organisations de recette : voir isTestOrganizationName. */
-export function isAdminLabOrganizationName(name: string, legalName = ""): boolean {
-  return isDirectoryOrgFixture(name, legalName);
-}
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 
 export function isArchivedOrganizationStatus(status: string | null | undefined): boolean {
   return typeof status === "string" && /^(archived|archivée?|closed|deleted)$/iu.test(status.trim());
 }
 
 export type SelectableOrganizationOptions<T> = {
-  name: (row: T) => string;
-  legalName?: (row: T) => string | null | undefined;
+  /** Comptes cochés « compte de test » (loadTestAccounts). */
+  testAccounts: TestAccounts | undefined;
   status?: (row: T) => string | null | undefined;
   id: (row: T) => string;
   /** L'organisation déjà choisie reste toujours visible, même archivée ou de test. */
@@ -26,7 +21,7 @@ export type SelectableOrganizations<T> = {
   hiddenArchived: number;
 };
 
-/** Filtre unique des sélecteurs et listes admin : archivées et données de test exclues par défaut. */
+/** Filtre unique des sélecteurs et listes admin : archivées et comptes de test exclus par défaut. */
 export function selectAdminOrganizations<T>(rows: readonly T[], options: SelectableOrganizationOptions<T>): SelectableOrganizations<T> {
   const visible: T[] = [];
   let hiddenFixtures = 0;
@@ -40,7 +35,7 @@ export function selectAdminOrganizations<T>(rows: readonly T[], options: Selecta
       hiddenArchived += 1;
       continue;
     }
-    if (!options.includeFixtures && isAdminLabOrganizationName(options.name(row), options.legalName?.(row) ?? "")) {
+    if (!options.includeFixtures && isTestAccount(options.testAccounts, { id: options.id(row) })) {
       hiddenFixtures += 1;
       continue;
     }

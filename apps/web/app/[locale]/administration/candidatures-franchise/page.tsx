@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readPage, readRelatedPages } from "@/modules/shared/lib/data/read-pages";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
@@ -82,10 +83,9 @@ function pipelineIndex(status: string): number {
 function formatCreatedAt(value: string, locale: "fr" | "ar") {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "Africa/Casablanca",
   }).format(date);
 }
 

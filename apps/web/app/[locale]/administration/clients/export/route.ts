@@ -16,6 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   }
   const search = new URL(request.url).searchParams;
   const { filtered } = filterClientDirectory(directory.organizations, directory.cases, {
+    testAccounts: directory.testAccounts,
     search: search.get("q") ?? undefined,
     status: search.get("status") ?? undefined,
     compliance: search.get("compliance") ?? undefined,

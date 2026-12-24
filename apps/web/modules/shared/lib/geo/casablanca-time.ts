@@ -1,13 +1,11 @@
+import { casablancaWallClock } from "@/modules/shared/lib/format/display";
+
 const LOCAL_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/u;
 
+/** Offset from the bundled transitions, never from the host timezone database. */
 function offsetMinutesAt(instant: number): number {
-  const label = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Casablanca", timeZoneName: "longOffset" })
-    .formatToParts(new Date(instant))
-    .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
-  const match = /GMT([+-])(\d{2}):(\d{2})/u.exec(label);
-  if (!match) return 0;
-  const minutes = Number(match[2]) * 60 + Number(match[3]);
-  return match[1] === "-" ? -minutes : minutes;
+  const wall = casablancaWallClock(instant);
+  return wall ? Math.round((wall.getTime() - instant) / 60_000) : 0;
 }
 
 function formatOffset(minutes: number): string {
@@ -20,9 +18,7 @@ function formatOffset(minutes: number): string {
 export function casablancaIsoToLocal(value: string): string | null {
   const instant = Date.parse(value);
   if (!Number.isFinite(instant) || !/(?:Z|[+-]\d{2}:\d{2})$/u.test(value)) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(instant);
-  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+  return casablancaWallClock(instant)?.toISOString().slice(0, 16) ?? null;
 }
 
 /** Converts a `datetime-local` value entered as Moroccan wall-clock time into an ISO timestamp with its offset. */

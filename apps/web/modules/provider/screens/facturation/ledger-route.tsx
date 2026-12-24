@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import{providerContextReadState}from"@/modules/provider/data/spaces/organization-context";
 import{ProviderReadState}from"@/modules/provider/ui/provider-read-state";
 import{connexionHref}from"@/modules/shared/lib/auth/connexion-href";
@@ -61,5 +62,5 @@ export async function renderProviderLedgerPage(
 }
 
 function casablancaToday(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return casablancaDateFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }

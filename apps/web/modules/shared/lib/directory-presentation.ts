@@ -11,38 +11,6 @@ export type DirectoryPersonInput = {
   familyName?: string | null;
 };
 
-/**
- * Seuls des noms qu'aucune entreprise réelle ne porte masquent une organisation :
- * identifiant technique, libellé exact d'un jeu de recette, ou marque de la
- * plateforme accompagnée de « démo / test / recette ». « Demo Conseil SARL » ou
- * « P12 Logistique » restent visibles : une entreprise masquée ne serait jamais validée.
- * La fonction SQL admin_lab_organization_name_v1 applique la même règle.
- */
-const TEST_ORGANIZATION_NAME_RE = [
-  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu,
-  /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{12,32}\b/iu,
-  /^p\d{2}(?:\s+[a-z])?$/iu,
-  /^p\d{2}\s+(?:r[oô]les|e2e)(?!\p{L})/iu,
-  /^p\d{2}(?!\p{L}).*(?:provider\s+cible|cible\s+provider|fixture|seed)/iu,
-  /^(?:client\s+test|عميل\s+اختبار)(?:\s+[a-z0-9])?$/iu,
-  /^test\s+local(?!\p{L})/iu,
-  /(?<!\p{L})recette\s+locale(?!\p{L})/iu,
-  /^demo\s+(?:client|provider)(?!\p{L}).*(?<!\p{L})film(?!\p{L})/iu,
-  /^comparatif\s+d[eé]mo(?!\p{L})/iu,
-  /^prestataire\s*[-–]\s*biblioth/iu,
-  /(?<!\p{L})biblioth[eè]que\s+concurrence(?!\p{L})/iu,
-] as const;
-
-const PLATFORM_BRAND_RE = /(?<!\p{L})matricia(?!\p{L})/iu;
-const TEST_WORD_RE = /(?<!\p{L})(?:d[eé]mo|test|recette|validation)(?!\p{L})/iu;
-
-export function isTestOrganizationName(value: string): boolean {
-  const name = value.trim();
-  if (!name) return false;
-  if (TEST_ORGANIZATION_NAME_RE.some((pattern) => pattern.test(name))) return true;
-  return PLATFORM_BRAND_RE.test(name) && TEST_WORD_RE.test(name);
-}
-
 function phaseLabDisplayLabel(slot: string | undefined, locale: Locale): string {
   if (locale === "ar") return slot ? `عميل اختبار ${slot}` : "عميل اختبار";
   return slot ? `Client test ${slot}` : "Client test";
@@ -52,19 +20,12 @@ function phaseLabDisplayLabel(slot: string | undefined, locale: Locale): string 
 export function isDirectoryFixture(row: DirectoryPersonInput): boolean {
   const email = (row.email ?? "").toLowerCase();
   const local = email.split("@")[0] ?? "";
-  const name = `${row.displayName ?? ""} ${row.givenName ?? ""} ${row.familyName ?? ""}`.toLowerCase();
   const personName = `${row.givenName ?? ""} ${row.familyName ?? ""}`;
   if (email.endsWith("@example.invalid") || email.endsWith("@example.com") || email.includes(".invalid")) return true;
   if (/\be2e\b/u.test(email)) return true;
   if (local.startsWith("demo.") || local.startsWith("demo_") || local.includes(".demo.")) return true;
-  if (DEMO_NAME_RE.test(personName) || /p0\d[\s_-]?e2e/iu.test(name)) return true;
-  // displayName et organizationName peuvent être une raison sociale : règle des organisations.
-  return isTestOrganizationName(row.displayName ?? "") || isTestOrganizationName(row.organizationName ?? "");
-}
-
-/** Lab / E2E organizations whose technical names stay out of default directories. */
-export function isDirectoryOrgFixture(name: string, legalName = ""): boolean {
-  return isTestOrganizationName(name) || isTestOrganizationName(legalName);
+  // Une organisation n’est jamais jugée sur son nom : voir test-accounts (case « compte de test »).
+  return DEMO_NAME_RE.test(personName) || /p0\d[\s_-]?e2e/iu.test(personName);
 }
 
 export function fixturesHiddenLabel(count: number, locale: Locale): string {

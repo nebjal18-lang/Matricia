@@ -1,3 +1,4 @@
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import Link from "next/link";
 import {
   Archive, ArrowRight, Building2, Eye, FileText, FolderKanban, KeyRound, Lock, Mail, MoreHorizontal,
@@ -11,7 +12,7 @@ import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import { type ActorUserRow } from "@/modules/admin/data/spaces/actors-repository";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { groupActorAccounts, matchesActorUser } from "@/modules/admin/data/spaces/actor-user-model";
-import { actorAccountTitle, actorAvatarInitial, actorMembershipOrganizationsLabel, actorMembershipRolesLabel, actorOrganizationLabel, actorRolesLabel, actorScopeLabels, adminFixturesHiddenLabel, isAdminDirectoryFixture, isAdminOrgDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
+import { actorAccountTitle, actorAvatarInitial, actorMembershipOrganizationsLabel, actorMembershipRolesLabel, actorOrganizationLabel, actorRolesLabel, actorScopeLabels, adminFixturesHiddenLabel, isAdminDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import type { AdminOrganizationFiche, AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
@@ -21,7 +22,7 @@ import { ActorIntentForm } from "@/modules/admin/screens/spaces/actor-forms";
 import { PipelineGlyph } from "./pipeline-step";
 import { filterClientDirectory, matchClientCase } from "@/modules/admin/data/spaces/client-directory-filter";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 
 function organizationQuery(query: string, organizationId: string | null) { const params=new URLSearchParams(query);if(organizationId)params.set("organizationId",organizationId);else params.delete("organizationId");const value=params.toString();return value?`?${value}`:""; }
 function accountLabel(locale: Locale, row: ActorUserRow | undefined) { return row ? actorAccountTitle(row, locale) : (locale === "ar" ? "حساب" : "Compte"); }
@@ -32,7 +33,7 @@ function accountStatusLabel(status: string, locale: Locale) {
 }
 function accountLastSignIn(value: string | null | undefined, locale: Locale) {
  if(!value||!Number.isFinite(Date.parse(value)))return locale==="ar"?"غير مسجّل":"Non communiquée";
- return new Intl.DateTimeFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"short",timeStyle:"short",timeZone:"Africa/Casablanca"}).format(new Date(value));
+ return casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"short",timeStyle:"short"}).format(new Date(value));
 }
 
 function Cta({ href, children }: { href: string; children: ReactNode }) {
@@ -82,7 +83,9 @@ export function UsersBoard({
   filters,
   page = 1,
   includeFixtures = false,
+  testAccounts,
 }: {
+  testAccounts?: TestAccounts | undefined;
   locale: Locale;
   query: string;
   users: ActorUserRow[];
@@ -96,8 +99,8 @@ export function UsersBoard({
   const c = adminCopy(locale);
   const inviteMessages = getInvitationMessages(locale);
   const showFixtures = includeFixtures || Boolean(search?.trim());
-  const directory = showFixtures ? users : users.filter((row) => !isAdminDirectoryFixture(row));
-  const hiddenFixtureAccounts = new Set(users.filter((row) => isAdminDirectoryFixture(row)).map((row) => row.userId)).size;
+  const directory = showFixtures ? users : users.filter((row) => !isAdminDirectoryFixture(row, testAccounts));
+  const hiddenFixtureAccounts = new Set(users.filter((row) => isAdminDirectoryFixture(row, testAccounts)).map((row) => row.userId)).size;
   const orgs = [...new Map(directory.flatMap(row=>row.organizationId&&row.organizationName?[[row.organizationId,{id:row.organizationId,name:row.organizationName}] as const]:[])).values()].sort((left,right)=>left.name.localeCompare(right.name));
   const roles = [...new Set(directory.flatMap((row) => [...row.roles,...(row.platformRoles??[])]))].sort();
   const statuses = [...new Set(directory.map((row) => row.accountStatus??row.status))].sort();
@@ -502,6 +505,7 @@ export function UserFicheBoard({
 }
 
 export function ClientsBoard({
+  testAccounts,
   locale,
   query,
   organizations,
@@ -511,6 +515,7 @@ export function ClientsBoard({
   filters,
   includeFixtures = false,
 }: {
+  testAccounts?: TestAccounts | undefined;
   locale: Locale;
   query: string;
   organizations: AdminSupervisionDashboard["organizations"];
@@ -527,12 +532,12 @@ export function ClientsBoard({
     if (!status || status === "NONE") return locale === "ar" ? "غير متحقق" : "Non vérifié";
     return complianceMessages.statuses[status as keyof typeof complianceMessages.statuses] ?? status;
   };
-  const { directory, filtered, showFixtures } = filterClientDirectory(organizations, cases, { search, status: filters?.status, compliance: filters?.compliance, includeFixtures });
+  const { directory, filtered, showFixtures } = filterClientDirectory(organizations, cases, { testAccounts, search, status: filters?.status, compliance: filters?.compliance, includeFixtures });
   const hiddenFixtures = organizations.length - directory.length;
   const statuses = [...new Set(directory.map((org) => org.status))].sort();
   const complianceStatuses = [...new Set(cases.map((item) => item.status))].sort();
   const actionItems = [
-    ...cases.filter((item) => item.status !== "VERIFIED" && !isAdminOrgDirectoryFixture(item.organizationName)).slice(0, 2).map((item) => ({ id: item.id, title: actorOrganizationLabel(item.organizationName, locale), detail: complianceLabel(item.status), href: `/${locale}/administration/conformite-clients/${item.id}${query}`, tone: "peach" as const })),
+    ...cases.filter((item) => item.status !== "VERIFIED" && !isTestAccount(testAccounts, { names: [item.organizationName] })).slice(0, 2).map((item) => ({ id: item.id, title: actorOrganizationLabel(item.organizationName, locale), detail: complianceLabel(item.status), href: `/${locale}/administration/conformite-clients/${item.id}${query}`, tone: "peach" as const })),
     ...directory.filter((org) => org.open_disputes > 0 || org.open_requests > 0).slice(0, 3).map((org) => ({ id: org.id, title: actorOrganizationLabel(org.display_name, locale), detail: org.open_disputes > 0 ? c.lastDispute : c.lastOpenRequest, href: `/${locale}/administration/clients/${org.id}${query}`, tone: "sky" as const })),
   ];
   const journey = [
@@ -804,6 +809,7 @@ export function ClientFicheBoard({
 }
 
 export function ComplianceBoard({
+  testAccounts,
   locale,
   query,
   cases,
@@ -812,6 +818,7 @@ export function ComplianceBoard({
   fixtureCount = 0,
   includeFixtures = false,
 }: {
+  testAccounts?: TestAccounts | undefined;
   locale: Locale;
   query: string;
   cases: SafeComplianceCase[];
@@ -824,7 +831,7 @@ export function ComplianceBoard({
   const c = adminCopy(locale);
   const messages = getComplianceMessages(locale);
   const showFixtures = includeFixtures;
-  const operationalCases = showFixtures ? cases : cases.filter((item) => !isAdminOrgDirectoryFixture(item.organizationName ?? ""));
+  const operationalCases = showFixtures ? cases : cases.filter((item) => !isTestAccount(testAccounts, { names: [item.organizationName] }));
   const hiddenFixtures = Math.max(fixtureCount, cases.length - operationalCases.length);
   const counts = serverCounts ?? {
     all: operationalCases.length,

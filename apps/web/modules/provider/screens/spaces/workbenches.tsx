@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
 import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
@@ -77,9 +78,8 @@ function ScopeNote({ locale, query }: { locale: Locale; query: string }) {
 }
 
 function formatMedium(locale: Locale, value: string, withTime = false) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
-    timeZone: "Africa/Casablanca",
     ...(withTime ? { timeStyle: "short" as const } : {}),
   }).format(new Date(value));
 }

@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { InternalMessageAttachments, MessageAttachments } from "@/modules/shared/ui/internal-message-attachments";
 import type { MessagingFailure } from "@/modules/shared/lib/internal-messaging/repository";
@@ -8,7 +9,7 @@ import type { InboxThread, ThreadConversation, ThreadOption } from "@/modules/sh
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 export type ProviderInboxNotification = {

@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Info, LifeBuoy, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
@@ -10,7 +11,7 @@ import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 
 function formatDate(value: string | null, locale: Locale) {
-  return value ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value)) : "—";
+  return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value)) : "—";
 }
 
 function statusTone(status: DisputeSummary["status"]): "violet" | "mint" | "sky" | "peach" {

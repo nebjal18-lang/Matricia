@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { MISSION_DONE, missionProgress } from "@/modules/provider/data/missions/progress";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
 import type { ProviderQuoteDashboard, ProviderQuoteInvitation } from "@/modules/provider/data/quotes/model";
@@ -21,7 +22,7 @@ export type ProviderListRow = {
 };
 
 function formatDeadline(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(iso));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(iso));
 }
 
 function invitationTone(status: string, quoteStatus: string | null): "peach" | "sky" | "mint" | "violet" {

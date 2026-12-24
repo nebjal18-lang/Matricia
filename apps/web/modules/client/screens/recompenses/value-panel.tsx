@@ -1,4 +1,4 @@
-import { formatMinorAmount, shortReference } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatMinorAmount, shortReference } from "@/modules/shared/lib/format/display";
 import { ReferralStatusPanel } from "./referral-status-panel";
 import { formatExactMoney } from "@/modules/shared/lib/contracts-missions/model";
 import { Badge } from "@/modules/shared/ui/badge";
@@ -23,7 +23,7 @@ const exact = (value: string) => value;
 const refs = (value: unknown[]) => value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join(" · ");
 
 export function ValuePanel({ dashboard: d, locale, m }: { dashboard: RewardsDashboard; locale: Locale; m: ValueMessages }) {
-  const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" });
+  const date = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" });
   const recommendationBaselines = d.baselines.filter((b) => b.subject_type === "RECOMMENDATION");
   return (
     <div className="space-y-8">

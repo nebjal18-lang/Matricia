@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { MissionCommissionDashboard, MissionCommissionRule } from "@/modules/admin/data/mission-commission/model";
@@ -32,7 +33,7 @@ function bpsLabel(bps: number, locale: Locale): string {
 
 function dateLabel(value: string | null, locale: Locale): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca", numberingSystem: "latn" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", numberingSystem: "latn" }).format(new Date(value));
 }
 
 function CasesTable({ rule, locale, caption }: { rule: MissionCommissionRule; locale: Locale; caption: string }) {

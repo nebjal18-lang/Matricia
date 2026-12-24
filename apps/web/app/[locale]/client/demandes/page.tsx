@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -33,7 +34,7 @@ export default async function RequestsPage({ params, searchParams }: { params: P
       id: request.id,
       title: request.description,
       status: messages.statuses[request.status],
-      last: new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(request.createdAt)),
+      last: casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(request.createdAt)),
       next: request.quoteCount > 0 ? c.compareCta : request.status === "DRAFT" || request.status === "INFORMATION_REQUIRED" ? (locale === "fr" ? "Compléter pour recevoir des devis" : "استكمال لاستلام العروض") : c.open,
       href: `/${locale}/client/demandes/${request.id}${space.selectedQuery}`,
       tone: (request.quoteCount > 0 ? "mint" : request.status === "DRAFT" ? "violet" : "sky") as "violet" | "sky" | "mint" | "peach",

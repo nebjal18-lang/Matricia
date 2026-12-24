@@ -1,4 +1,5 @@
 "use client";
+import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import Link from "next/link";
 import { useActionState } from "react";
 import { managePrivacy, type PrivacyState } from "./actions";
@@ -30,11 +31,11 @@ function labelOf(map: Record<string, [string, string]>, code: string, locale: Lo
   return hit ? (locale === "ar" ? hit[1] : hit[0]) : code.replaceAll("_", " ");
 }
 
-export function PrivacyPanel({ locale, requests, policies, organizations, keys, retentionActions }: { locale: Locale; requests: PrivacyRequest[]; policies: RetentionPolicy[]; organizations: { id: string; display_name: string }[]; keys: string[]; retentionActions: Array<{id:string;actionType:string;status:string;requestedAt:string;responsibleRole:string;workItemId:string|null}> }) {
+export function PrivacyPanel({ locale, requests, policies, organizations, keys, retentionActions, testAccounts }: { testAccounts?: TestAccounts | undefined; locale: Locale; requests: PrivacyRequest[]; policies: RetentionPolicy[]; organizations: { id: string; display_name: string }[]; keys: string[]; retentionActions: Array<{id:string;actionType:string;status:string;requestedAt:string;responsibleRole:string;workItemId:string|null}> }) {
  const [state, action, pending] = useActionState(managePrivacy, { status: "idle" } as PrivacyState);
  const t = (fr: string, ar: string) => locale === "ar" ? ar : fr;
  const hidden = (intent: string, key: string) => <><input type="hidden" name="locale" value={locale}/><input type="hidden" name="intent" value={intent}/><input type="hidden" name="idempotencyKey" value={key}/></>;
- const visibleOrganizations = selectAdminOrganizations(organizations, { id: (o) => o.id, name: (o) => o.display_name }).visible;
+ const visibleOrganizations = selectAdminOrganizations(organizations, { id: (o) => o.id, testAccounts }).visible;
  const orgSelect = <label>{t("Organisation", "المؤسسة")}<select name="organizationId" required defaultValue=""><option value="" disabled>{t("Choisir une organisation", "اختر مؤسسة")}</option>{visibleOrganizations.map((o) => <option key={o.id} value={o.id}>{actorOrganizationLabel(o.display_name, locale)}</option>)}</select></label>;
  return <div className="client-stack">
  <p role={state.status === "error" ? "alert" : "status"} aria-live="polite">{state.status === "error" ? t(`Action refusée : ${state.message}. Vérifiez vos droits, la MFA et l’état du dossier.`, `تعذر تنفيذ الإجراء: ${state.message}. تحققوا من الصلاحيات والمصادقة وحالة الملف.`) : state.status === "success" ? state.message === "RETENTION_REQUESTED" ? t("Demande de rétention enregistrée, exécution en attente.", "تم تسجيل طلب الاحتفاظ، التنفيذ معلق.") : state.message === "GATE_CHECKED" ? t("Contrôles du registre satisfaits à cet instant. La validation juridique externe reste nécessaire.", "فحوصات السجل مستوفاة حالياً. تبقى المصادقة القانونية الخارجية ضرورية.") : t("Opération enregistrée.", "تم تسجيل العملية.") : ""}</p>

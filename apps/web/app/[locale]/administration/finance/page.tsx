@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -101,7 +102,7 @@ export default async function AdminFinancePage({
           <summary className="min-h-11 cursor-pointer font-semibold">{ar ? "الخطوة 11 والمؤسسة المرجعية" : "Étape 11 et entreprise de référence"}</summary>
           <div className="mt-4 space-y-4">
             <AdminStep11Gate locale={locale} query={orgQuery} current="finance" />
-            <FinanceAuditOrganizationSelector locale={locale} context={organizationContext} />
+            <FinanceAuditOrganizationSelector testAccounts={await loadTestAccounts()} locale={locale} context={organizationContext} />
           </div>
         </details>
 

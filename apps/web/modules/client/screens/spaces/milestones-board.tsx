@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { CheckCircle2, FileText, Leaf, Shield, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -73,7 +74,7 @@ export function JalonsBoard({
     : (mission?.milestones ?? []).map((item) => ({
         id: item.id,
         title: item.title,
-        due: item.dueAt ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(item.dueAt)) : "—",
+        due: item.dueAt ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(item.dueAt)) : "—",
         status: item.status,
         state: milestoneState(item.status),
       }));
@@ -102,10 +103,10 @@ export function JalonsBoard({
   const pendingReceipts = (scopedDeliverables ?? []).filter((item) => item.status === "SUBMITTED" && !item.retirement);
   const progressPct = files.length === 0 ? 0 : Math.round((submittedCount / files.length) * 100);
   const started = mission?.startedAt
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(mission.startedAt))
+    ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(mission.startedAt))
     : "—";
   const ended = mission?.completedAt
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(mission.completedAt))
+    ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(mission.completedAt))
     : "—";
   const selectedIndex = selected ? jalons.findIndex((item) => item.id === selected.id) + 1 : 0;
   const mastLabel = missionMastLabel(mission?.status, mission?.completedAt, locale, c);

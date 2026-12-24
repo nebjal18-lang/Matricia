@@ -1,5 +1,7 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
+import { GlobalAvailabilityNotice } from "@/modules/provider/screens/home/global-availability-notice";
 import {interventionModeLabel,type InterventionMode} from "@/modules/provider/data/qualification/intervention-modes";
 import { AvailabilitySwitch } from "@/modules/provider/screens/home/availability-switch";
 import {moroccoRegionLabel} from "@/modules/shared/lib/geo/morocco-regions";
@@ -51,9 +53,8 @@ function formatBillingDate(value: string | null | undefined, locale: Locale): st
   if (!value) return "—";
   const ms = Date.parse(value);
   if (!Number.isFinite(ms)) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
-    timeZone: "Africa/Casablanca",
   }).format(new Date(ms));
 }
 
@@ -432,7 +433,7 @@ export function QualificationBoard({ locale, query, dashboard }: { locale: Local
   );
 }
 
-export function ServicesBoard({ locale, query, services, domain,regions,interventionModes }: { locale: Locale; query: string; services?: readonly ProviderService[]; domain?: string | undefined;regions?:readonly string[] | undefined;interventionModes?:readonly InterventionMode[] | undefined }) {
+export function ServicesBoard({ locale, query, services, domain,regions,interventionModes,availabilityBlock }: {availabilityBlock?: "FULL" | "PAUSED" | null | undefined;  locale: Locale; query: string; services?: readonly ProviderService[]; domain?: string | undefined;regions?:readonly string[] | undefined;interventionModes?:readonly InterventionMode[] | undefined }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
   const live = services !== undefined || !canApplyProviderSpaceDemo();
@@ -448,7 +449,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
     : [];
   const visibleGroups = live && domain ? groups.filter((group) => group.domain === domain) : groups;
   const capacityLead = live
-    ? capacityStatusLabel(capacitySummaryStatus(declared), locale, c.capacityUnset)
+    ? capacityStatusLabel(availabilityBlock ?? capacitySummaryStatus(declared), locale, c.capacityUnset)
     : demo.capacity.status;
   const delayLead = live
     ? (declared[0]?.leadTimeDays !== null && declared[0] ? `${declared[0].leadTimeDays} j` : c.capacityUnset)
@@ -469,6 +470,7 @@ export function ServicesBoard({ locale, query, services, domain,regions,interven
       <div className="provider-settings-layout">
         <div className="client-stack">
       <p className="client-safety">{c.svcExamined}</p>
+      {availabilityBlock ? <GlobalAvailabilityNotice locale={locale} block={availabilityBlock} href={`/${locale}/tableau-de-bord${query}`} /> : null}
       <section className="client-board client-board-compare">
         <article className="client-card">
           <header>

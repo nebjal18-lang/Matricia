@@ -1,5 +1,7 @@
 import{z}from"zod";
 import{getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
+import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import type{AdminHistoryPage}from"@/modules/admin/screens/history/model";
 import type{ConversationPage}from"@/modules/admin/screens/conversations/model";
 import { loadAdminGovernanceDashboard } from "@/modules/admin/data/governance-disputes/repository";
@@ -66,6 +68,7 @@ export type SpaceSnapshot = {
   supervision: AdminSupervisionDashboard | null;
   providers: AdminProviderDashboard | null;
   governance: AdminGovernanceDashboard | null;
+  testAccounts?: TestAccounts;
 };
 
 const specialSnapshotSpaces=new Set(["providers","qualification","capacite","franchises","territoires","gouvernance","litiges"]);
@@ -94,6 +97,7 @@ export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId
     const parsed = specialRowsSchema.safeParse(response.data);
     if (!parsed.success) return unavailableSnapshot("INVALID_RESPONSE");
     const snapshot = unavailableSnapshot(null);
+    snapshot.testAccounts = await loadTestAccounts();
     snapshot.rows = parsed.data.rows.map(row => ({ ...row, href: spaceHref(locale, space, query, row.id), tone: statusTone(row.status), treat: /PENDING|SUBMITTED|UNDER_REVIEW|IN_REVIEW|EXPIRED|REJECTED|SUSPENDED/.test(row.status) }));
     snapshot.treat = snapshot.rows.filter(row => row.treat);
     try {
@@ -139,13 +143,15 @@ function sliceId(id: string) {
 }
 
 async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, query: string,consistent=false): Promise<SpaceSnapshot> {
-  const [supervision, providers, governance] = await Promise.all([
+  const [testAccounts, supervision, providers, governance] = await Promise.all([
+    loadTestAccounts(),
     loadAdminSupervisionDashboard(120,consistent),
     ["providers", "qualification", "capacite", "documents"].includes(space) ? loadAdminProviders() : Promise.resolve(null),
     ["franchises", "territoires", "gouvernance", "litiges"].includes(space) ? loadAdminGovernanceDashboard(locale) : Promise.resolve(null),
   ]);
 
   const snapshot: SpaceSnapshot = {
+    testAccounts,
     reason: null,
     rows: [],
     treat: [],
@@ -174,7 +180,7 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
     return overlayDemo(locale, space, query, snapshot);
   }
   if (space === "capacite" && providerDash) {
-    snapshot.rows = providerDash.documents.map((item) => capacityRow(locale, query, item));
+    snapshot.rows = providerDash.documents.map((item) => capacityRow(locale, query, item, providerDash.testAccounts));
     snapshot.treat = snapshot.rows.filter((row) => /SUBMITTED|UNDER_REVIEW|EXPIRED|REJECTED/.test(row.status));
     return overlayDemo(locale, space, query, snapshot);
   }
@@ -269,7 +275,7 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
     return overlayDemo(locale, space, query, snapshot);
   }
   if (space === "documents" && providerDash) {
-    snapshot.rows = providerDash.documents.map((item) => documentRow(locale, query, item));
+    snapshot.rows = providerDash.documents.map((item) => documentRow(locale, query, item, providerDash.testAccounts));
     snapshot.treat = snapshot.rows.filter((row) => row.treat);
     return overlayDemo(locale, space, query, snapshot);
   }
@@ -294,15 +300,15 @@ function finalizeOperationalRows(locale: Locale, snapshot: SpaceSnapshot): Space
   snapshot.rows = snapshot.rows.map((row) => {
     const cleanedTitle = presentOrgName(row.title, locale);
     const cleanedCells = row.cells.map((cell) => {
-      if (isOperationalFixtureName(cell) || /e2e|uuid|[0-9a-f]{8}-[0-9a-f]{4}/iu.test(cell)) {
+      if (isOperationalFixtureName(snapshot.testAccounts, cell) || /e2e|uuid|[0-9a-f]{8}-[0-9a-f]{4}/iu.test(cell)) {
         return presentOrgName(cell, locale);
       }
       return cell;
     });
-    const fixture = row.fixture || isOperationalFixtureName(row.title, ...row.cells);
+    const fixture = row.fixture || isOperationalFixtureName(snapshot.testAccounts, row.title, ...row.cells);
     return {
       ...row,
-      title: cleanedTitle === (locale === "ar" ? "بدون مؤسسة" : "Sans organisation") && row.title.trim() ? row.title : (isOperationalFixtureName(row.title) ? cleanedTitle : row.title),
+      title: cleanedTitle === (locale === "ar" ? "بدون مؤسسة" : "Sans organisation") && row.title.trim() ? row.title : (isOperationalFixtureName(snapshot.testAccounts, row.title) ? cleanedTitle : row.title),
       cells: cleanedCells,
       fixture,
       treat: fixture ? false : row.treat,
@@ -347,7 +353,7 @@ function providerRow(locale: Locale, query: string, item: AdminProvider, dashboa
     ? `${docs.filter((row) => /VERIFIED|APPROVED|VALID/i.test(row.status)).length}/${docs.length}`
     : (locale === "ar" ? "بلا وثائق" : "Sans documents");
   const name = presentOrgName(item.organizationName, locale);
-  const fixture = isOperationalFixtureName(item.organizationName);
+  const fixture = isOperationalFixtureName(dashboard.testAccounts, item.organizationName);
   return {
     id: item.organizationId,
     href: `/${locale}/administration/providers/${item.organizationId}${query}`,
@@ -386,7 +392,7 @@ function localizeTechnicalCode(code: string, locale: Locale) {
 function qualificationRow(locale: Locale, query: string, item: AdminProviderService, dashboard: AdminProviderDashboard): SpaceRow {
   const docs = dashboard.documents.filter((row) => row.providerOrganizationId === item.providerOrganizationId);
   const name = presentOrgName(item.providerName, locale);
-  const fixture = isOperationalFixtureName(item.providerName);
+  const fixture = isOperationalFixtureName(dashboard.testAccounts, item.providerName);
   return {
     id: item.qualificationId ?? item.id,
     href: spaceHref(locale, "qualification", query, item.qualificationId ?? item.id, "decision"),
@@ -408,10 +414,10 @@ function qualificationRow(locale: Locale, query: string, item: AdminProviderServ
   };
 }
 
-function capacityRow(locale: Locale, query: string, item: AdminProviderDocument): SpaceRow {
+function capacityRow(locale: Locale, query: string, item: AdminProviderDocument, testAccounts: TestAccounts | undefined): SpaceRow {
   const name = presentOrgName(item.providerName, locale);
   const kind = localizeTechnicalCode(item.kind, locale);
-  const fixture = isOperationalFixtureName(item.providerName);
+  const fixture = isOperationalFixtureName(testAccounts, item.providerName);
   return {
     id: item.id,
     href: spaceHref(locale, "capacite", query, item.id),
@@ -434,10 +440,10 @@ function capacityRow(locale: Locale, query: string, item: AdminProviderDocument)
   };
 }
 
-function documentRow(locale: Locale, query: string, item: AdminProviderDocument): SpaceRow {
+function documentRow(locale: Locale, query: string, item: AdminProviderDocument, testAccounts: TestAccounts | undefined): SpaceRow {
   const name = presentOrgName(item.providerName, locale);
   const kind = localizeTechnicalCode(item.kind, locale);
-  const fixture = isOperationalFixtureName(item.providerName);
+  const fixture = isOperationalFixtureName(testAccounts, item.providerName);
   return {
     id: item.id,
     href: spaceHref(locale, "documents", query, item.id),

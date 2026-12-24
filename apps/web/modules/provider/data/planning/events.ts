@@ -4,6 +4,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
 import type { ProviderDashboard } from "@/modules/provider/data/qualification/model";
 import type { ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
+import { casablancaDateFormat, casablancaDayKey } from "@/modules/shared/lib/format/display";
 
 export const PLANNING_TIME_ZONE = "Africa/Casablanca";
 
@@ -24,6 +25,7 @@ const kindLabels: Record<Locale, Record<PlanningKind, string>> = {
 };
 
 export function ymdInZone(iso: string, timeZone = PLANNING_TIME_ZONE): string {
+  if (timeZone === PLANNING_TIME_ZONE) return casablancaDayKey(iso);
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
 
@@ -56,12 +58,10 @@ export function isAllDayEvent(dueAt: string): boolean {
 
 export function eventHourLabel(dueAt: string, locale: Locale, timeZone = PLANNING_TIME_ZONE): string | null {
   if (isAllDayEvent(dueAt)) return null;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date(dueAt));
+  const tag = locale === "ar" ? "ar-MA" : "fr-MA";
+  const options = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+  const format = timeZone === PLANNING_TIME_ZONE ? casablancaDateFormat(tag, options) : new Intl.DateTimeFormat(tag, { ...options, timeZone });
+  return format.format(new Date(dueAt));
 }
 
 export function collectPlanningEvents(input: {

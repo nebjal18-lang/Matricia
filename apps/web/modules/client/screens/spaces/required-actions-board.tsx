@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { clientDashboardCopy } from "@/modules/client/data/home/copy";
@@ -67,5 +68,5 @@ function groupRows(rows: ClientPriorityRow[]) {
 function formatDue(value: string, locale: Locale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(date);
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(date);
 }

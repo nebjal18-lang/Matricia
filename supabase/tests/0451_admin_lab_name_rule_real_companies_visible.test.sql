@@ -1,39 +1,39 @@
 begin;
 set local search_path = public, extensions;
-select plan(2);
-select is((select string_agg(n, ', ') from (values
-  ('Demo Conseil SARL'),
-  ('Société Démo Atlas'),
-  ('Client Test Maroc'),
-  ('P12 Logistique'),
-  ('Lot 4 Construction'),
-  ('Test & Mesure SARL'),
-  ('Textile Synthétique SARL'),
-  ('E2E Logistics'),
-  ('Atlas Testing Lab'),
-  ('Cabinet Benali'),
-  ('Matricia Baseline Development'),
-  ('Laboratoire de Validation Rabat'),
-  ('Film Demo Studio'),
-  ('GM Motors Maroc')
-) v(n) where public.admin_lab_organization_name_v1(n)), null, 'aucune raison sociale plausible n''est masquée');
-select is((select string_agg(n, ', ') from (values
-  ('P05 E2E A a2290000-0000-4000-8000-000000000003'),
-  ('Lot2 Provider FB52D68073C2'),
-  ('P05 rôles P24-P26 694d4e9dc9e740eaaaafe02665aaf082'),
-  ('P23 Provider cible'),
-  ('Service de recette locale'),
-  ('P05'),
-  ('P05 A'),
-  ('Client test A'),
-  ('TEST local franchise CRM'),
-  ('GM25 local 0508366b-86b8-4a47-8120-d5980d029a75'),
-  ('Franchisé · Démo Matricia'),
-  ('Candidat Démo Matricia'),
-  ('Demo provider A film COM'),
-  ('Demo client COM film'),
-  ('Comparatif Démo IT'),
-  ('Prestataire - Bibliothèque concurrence')
-) v(n) where not public.admin_lab_organization_name_v1(n)), null, 'les jeux de recette et de démonstration restent écartés');
+select plan(11);
+
+insert into auth.users(id,email) values
+  ('f4510000-0000-4000-8000-000000000001','admin-451@example.invalid'),
+  ('f4510000-0000-4000-8000-000000000002','member-451@example.invalid');
+insert into public.platform_user_roles(user_id,role_code) values ('f4510000-0000-4000-8000-000000000001','MATRICIA_ADMIN');
+insert into public.organizations(id,legal_name,display_name,status,created_by) values
+  ('f4511000-0000-4000-8000-000000000001','Client test A','Client test A','ACTIVE','f4510000-0000-4000-8000-000000000002'),
+  ('f4511000-0000-4000-8000-000000000002','Atlas 451 SARL','Atlas 451','ACTIVE','f4510000-0000-4000-8000-000000000002'),
+  ('f4511000-0000-4000-8000-000000000003','Essai 451','Atlas 451','ACTIVE','f4510000-0000-4000-8000-000000000002');
+
+select is((select is_test_account from public.organizations where id='f4511000-0000-4000-8000-000000000001'), false, 'aucun nom ne désigne un compte de test');
+select ok(to_regprocedure('public.admin_lab_organization_name_v1(text)') is null, 'la règle de nom n''existe plus');
+select ok(not has_function_privilege('anon','public.set_organization_test_account_v1(uuid,boolean,text,text,uuid)','execute'), 'un anonyme ne peut pas cocher la case');
+select ok(not has_column_privilege('authenticated','public.organizations','is_test_account','update'), 'aucune écriture directe de la case');
+
+select set_config('request.jwt.claim.sub','f4510000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"f4510000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select throws_ok(
+  $$select public.set_organization_test_account_v1('f4511000-0000-4000-8000-000000000001',true,'essai non autorisé','test-451-member')$$,
+  '42501', 'TEST_ACCOUNT_ADMIN_REQUIRED', 'un utilisateur ordinaire est refusé');
+select is(public.list_test_accounts_v1(), '{"ids": [], "names": []}'::jsonb, 'un utilisateur ordinaire ne voit aucun compte de test');
+
+select set_config('request.jwt.claim.sub','f4510000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"f4510000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
+select is(public.set_organization_test_account_v1('f4511000-0000-4000-8000-000000000001',true,'compte de recette','test-451-admin'), true, 'un administrateur coche la case');
+select ok(public.list_test_accounts_v1()->'ids' ? 'f4511000-0000-4000-8000-000000000001', 'le compte coché est listé pour le pilotage');
+select public.set_organization_test_account_v1('f4511000-0000-4000-8000-000000000003',true,'compte de recette','test-451-homonyme');
+select ok(public.list_test_accounts_v1()->'names' ? 'Essai 451' and not (public.list_test_accounts_v1()->'names' ? 'Atlas 451'), 'un nom partagé avec une vraie entreprise ne masque rien');
+select public.set_organization_test_account_v1('f4511000-0000-4000-8000-000000000001',true,'compte de recette','test-451-admin');
+select is((select count(*)::int from public.audit_events where organization_id='f4511000-0000-4000-8000-000000000001' and action='organization.test_account.changed'), 1, 'un rejeu n''ajoute pas de trace');
+select throws_ok(
+  $$select public.set_organization_test_account_v1('f4511000-0000-4000-8000-000000000001',false,'autre demande','test-451-admin')$$,
+  '22000', 'IDEMPOTENCY_PAYLOAD_MISMATCH', 'une clé réutilisée pour une autre demande est refusée');
+
 select * from finish();
 rollback;

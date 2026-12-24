@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { CommercialDocuments } from "@/modules/client/screens/finances/commercial-documents";
 import { notFound, redirect } from "next/navigation";
@@ -26,7 +27,7 @@ export default async function ClientFinancesPage({ params, searchParams }: { par
   const parsed = z.array(entrySchema).safeParse(result.data);
   const rows = parsed.success ? parsed.data.slice(0, 20) : [];
   const readFailed = Boolean(result.error || !parsed.success);
-  const date = new Intl.DateTimeFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" });
+  const date = casablancaDateFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium" });
   const pageHref = (value: number) => `?${new URLSearchParams({ organizationId: space.selectedOrganizationId, type: kind, statut: status, page: String(value), billingQuery: query.billingQuery ?? "", billingPage: query.billingPage ?? "1", sourcePage: query.sourcePage ?? "1" })}`;
   const financesPath = `/${locale}/client/finances?${new URLSearchParams({ organizationId: space.selectedOrganizationId, type: kind, statut: status, page: String(page), billingQuery: query.billingQuery ?? "", billingPage: query.billingPage ?? "1", sourcePage: query.sourcePage ?? "1" })}`;
   return <ClientAppShell languagePath={financesPath} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="finance" title={fr ? "Mes finances" : "أموالي"} lead={fr ? "Paiements d’abonnement et règlements de missions confirmés." : "مدفوعات الاشتراك وتسويات المهام المؤكدة."}>

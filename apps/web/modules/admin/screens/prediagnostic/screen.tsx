@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { domainIds, type PrediagnosticRules, type StartDomainId } from "@matricia/prediagnostic-engine";
@@ -13,7 +14,7 @@ type Locale = "fr" | "ar";
 export type SimulatorView = { version: number; rules: PrediagnosticRules; input: SimulationInput; result: SimulationResult } | { version: number; rules: PrediagnosticRules; input: null; result: null };
 
 const field = "min-h-11 rounded-lg border px-2";
-const date = (value: string, locale: Locale) => new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(value));
+const date = (value: string, locale: Locale) => casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
 function serviceName(code: string, locale: Locale) {
   return prediagnosticServiceLabel(code, locale)?.name ?? code;

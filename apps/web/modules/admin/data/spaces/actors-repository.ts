@@ -1,3 +1,5 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
+import { noTestAccounts, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { listInvitations, type InvitationOrganization, type SafeInvitation } from "@/app/[locale]/invitations/actions";
 import { loadAdminClients } from "@/modules/admin/data/clients/repository";
@@ -16,6 +18,7 @@ export type ActorDirectory = {
   invites: SafeInvitation[];
   inviteOrganizations: InvitationOrganization[];
   forbidden: boolean;
+  testAccounts?: TestAccounts;
   reason?: "UNAUTHENTICATED" | "FORBIDDEN" | "UNAVAILABLE" | "INVALID_RESPONSE";
 };
 
@@ -43,6 +46,7 @@ export async function loadAdminActorDirectory(consistent = false): Promise<Actor
     forbidden = false;
   }
   return {
+    testAccounts: await loadTestAccounts(),
     organizations,
     users,
     invites,
@@ -104,6 +108,7 @@ export async function loadAdminClientDirectory(locale: Locale) {
       diagnostics = demoDiagnostics();
     }
     return {
+      testAccounts: await loadTestAccounts(),
       organizations,
       cases,
       diagnostics,
@@ -118,7 +123,7 @@ export async function loadAdminClientDirectory(locale: Locale) {
         : {} as Record<string, string>,
     };
   } catch {
-    return { organizations: [], cases: [], diagnostics: [], dashboard: null, reason: "UNAVAILABLE" as const, keys: {} as Record<string, string> };
+    return { testAccounts: noTestAccounts, organizations: [], cases: [], diagnostics: [], dashboard: null, reason: "UNAVAILABLE" as const, keys: {} as Record<string, string> };
   }
 }
 

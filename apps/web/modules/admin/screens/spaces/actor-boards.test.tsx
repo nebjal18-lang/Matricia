@@ -117,13 +117,14 @@ describe("admin actor boards", () => {
       evidence: [],
     };
     const operational = { ...complianceCase, organizationName: "Atlas Conseil" };
-    const hidden = renderToStaticMarkup(<ComplianceBoard locale="fr" query="" cases={[fixture, operational]} />);
+    const marked = { ids: [], names: [fixture.organizationName] };
+    const hidden = renderToStaticMarkup(<ComplianceBoard locale="fr" query="" cases={[fixture, operational]} testAccounts={marked} />);
     expect(hidden).toContain("Atlas Conseil");
     expect(hidden).toContain("1 élément(s) de test / démo masqué(s).");
     expect(hidden).toContain("fixtures=1");
     expect(hidden).not.toContain("Client test A");
     expect(hidden).not.toContain("P05 A");
-    const shown = renderToStaticMarkup(<ComplianceBoard locale="fr" query="?fixtures=1" cases={[fixture, operational]} includeFixtures />);
+    const shown = renderToStaticMarkup(<ComplianceBoard locale="fr" query="?fixtures=1" cases={[fixture, operational]} includeFixtures testAccounts={marked} />);
     expect(shown).toContain("Client test A");
     expect(shown).toContain("Atlas Conseil");
     expect(shown).not.toContain("P05 E2E");

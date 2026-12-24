@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isDirectoryFixture, isDirectoryOrgFixture, organizationDisplayLabel } from "./directory-presentation";
+import { isDirectoryFixture, organizationDisplayLabel } from "./directory-presentation";
+import { isTestAccount } from "./test-accounts";
 
-// Mêmes listes que supabase/tests/0451 : l'écran et la base appliquent une seule règle.
+// Aucun nom ne masque une organisation : seule la case « compte de test » le fait (supabase/tests/0451).
 const realCompanies = [
   "Demo Conseil SARL",
   "Société Démo Atlas",
@@ -18,7 +19,7 @@ const realCompanies = [
   "Film Demo Studio",
   "GM Motors Maroc"
 ];
-const testOrganizations = [
+const namesThatLookLikeTests = [
   "P05 E2E A a2290000-0000-4000-8000-000000000003",
   "Lot2 Provider FB52D68073C2",
   "P05 rôles P24-P26 694d4e9dc9e740eaaaafe02665aaf082",
@@ -39,11 +40,17 @@ const testOrganizations = [
 
 describe("organisations masquées des files d'administration", () => {
   it.each(realCompanies)("garde visible l'entreprise « %s » et son nom", (name) => {
-    expect(isDirectoryOrgFixture(name)).toBe(false);
     expect(isDirectoryFixture({ email: "contact@societe.ma", displayName: name, organizationName: name })).toBe(false);
     expect(organizationDisplayLabel(name, "fr")).toBe(name);
   });
-  it.each(testOrganizations)("écarte le jeu de recette « %s »", (name) => {
-    expect(isDirectoryOrgFixture(name)).toBe(true);
+  it.each(namesThatLookLikeTests)("ne masque pas « %s » sur son seul nom", (name) => {
+    expect(isDirectoryFixture({ email: "contact@societe.ma", organizationName: name })).toBe(false);
+    expect(isTestAccount({ ids: [], names: [] }, { names: [name] })).toBe(false);
+  });
+  it("un identifiant connu décide seul, même si le nom est celui d'un compte de test", () => {
+    const accounts = { ids: ["marked"], names: ["Atlas Recette"] };
+    expect(isTestAccount(accounts, { id: "other", names: ["Atlas Recette"] })).toBe(false);
+    expect(isTestAccount(accounts, { id: "marked" })).toBe(true);
+    expect(isTestAccount(accounts, { names: ["Atlas Recette "] })).toBe(true);
   });
 });

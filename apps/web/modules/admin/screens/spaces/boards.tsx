@@ -1,3 +1,4 @@
+import { TestAccountForm } from "./test-account-form";
 import { adminFixturesHiddenLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import { filterAdminOrgRows, localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import Link from "next/link";
@@ -211,7 +212,7 @@ export function AdminHubStrip({
   return (
     <nav className="admin-hub-strip" aria-label={group.title} data-tone={group.tone}>
       {group.links.map((link) => (
-        <HashAwareLink key={link.href} href={link.href} title={link.summary}>{link.label}</HashAwareLink>
+        <HashAwareLink key={`${link.href}:${link.label}`} href={link.href} title={link.summary}>{link.label}</HashAwareLink>
       ))}
     </nav>
   );
@@ -421,10 +422,12 @@ export function OrganizationFicheBoard({
   locale,
   query,
   fiche,
+  testAccount,
 }: {
   locale: Locale;
   query: string;
   fiche: AdminOrganizationFiche;
+  testAccount?: { isTestAccount: boolean; idempotencyKey: string } | undefined;
 }) {
   const c = adminCopy(locale);
   const org = fiche.organization;
@@ -484,6 +487,7 @@ export function OrganizationFicheBoard({
       <FichePanels
         overview={(
           <>
+      {testAccount ? <TestAccountForm locale={locale} organizationId={org.id} {...testAccount} /> : null}
       <section className="admin-fiche-grid">
         <details className="client-card p-4" data-tone="violet">
           <summary className="min-h-11 cursor-pointer font-semibold">{c.info}</summary>

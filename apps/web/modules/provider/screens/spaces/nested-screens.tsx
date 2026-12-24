@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { formatExactMinor } from "@/modules/provider/data/missions/model";
 import { invitationsAwaitingQuote, missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
 import { loadProviderContracts } from "@/modules/provider/data/missions/contracts";
@@ -500,7 +501,7 @@ export async function ProviderCompanyPage({
   const dateLabel = (value: string | null) => {
     if (!value) return "—";
     const date = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value) ? `${value}Z` : value);
-    return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return Number.isNaN(date.getTime()) ? "—" : casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
   return (
     <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="company" title={w.companyTitle} lead={w.companyLead}>

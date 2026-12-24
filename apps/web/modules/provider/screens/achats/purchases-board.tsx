@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import {workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
 import Link from "next/link";
 import { formatMinor } from "@/modules/provider/data/billing/model";
@@ -100,7 +101,7 @@ export function ProviderPurchasesBoard({
             <dl className="client-fact-grid">
               <div><small>{m.plan}</small><span>{plan.code} · {locale === "ar" ? `النسخة ${plan.version}` : `version ${plan.version}`}</span></div>
               <div><small>{m.status}</small><span>{workflowStatusLabel(current.status,locale)}</span></div>
-              <div><small>{m.period}</small><span dir="ltr">{current.currentPeriodEnd ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(current.currentPeriodEnd)) : "—"}</span></div>
+              <div><small>{m.period}</small><span dir="ltr">{current.currentPeriodEnd ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(current.currentPeriodEnd)) : "—"}</span></div>
               <div><small>{m.plan}</small><span dir="ltr">{formatMinor(plan.monthlyPriceMinor, plan.currency, locale)}</span></div>
             </dl>
           ) : (

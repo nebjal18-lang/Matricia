@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import { useActionState } from "react";
 import { casablancaIsoToLocal } from "@/modules/shared/lib/geo/casablanca-time";
 import { portfolioCalendarTitle } from "./calendar-title";
@@ -148,7 +149,7 @@ function OrganizationPortfolio({ locale, data, m, keys, organizationId }: Props 
                 <strong>{nameOf(locale, task.titleFr, task.titleAr)}</strong>
                 <Badge variant="outline">{label(m.taskStatuses, task.status)}</Badge>
               </div>
-              <p>{projects.find((item) => item.id === task.projectId)?.code} · {task.type === "MILESTONE" ? (locale==="ar"?"مرحلة":"Jalon") : (locale==="ar"?"مهمة":"Tâche")}{task.dueAt ? ` · ${new Date(task.dueAt).toLocaleString(locale)}` : ""}</p>
+              <p>{projects.find((item) => item.id === task.projectId)?.code} · {task.type === "MILESTONE" ? (locale==="ar"?"مرحلة":"Jalon") : (locale==="ar"?"مهمة":"Tâche")}{task.dueAt ? ` · ${formatDateTimeCasablanca(task.dueAt, locale)}` : ""}</p>
               {canPortfolio ? <details><summary>{locale==="ar"?"تعديل المهمة":"Modifier la tâche"}</summary><TaskForm locale={locale} projects={projects} members={data.members} task={task} m={m} keyValue={keys.task}/></details>:null}
             </div>
           ))}

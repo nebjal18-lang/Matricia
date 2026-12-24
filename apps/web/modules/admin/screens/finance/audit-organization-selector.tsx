@@ -1,5 +1,6 @@
 "use client";
 
+import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useTransition } from "react";
@@ -16,7 +17,9 @@ export function FinanceAuditOrganizationSelector({
   context,
   workshop = "hub",
   preserveParams,
+  testAccounts,
 }: {
+  testAccounts?: TestAccounts | undefined;
   locale: "fr" | "ar";
   context: FinanceAuditOrganizationContext;
   workshop?: FinanceWorkshop;
@@ -28,8 +31,7 @@ export function FinanceAuditOrganizationSelector({
   const [pending, startTransition] = useTransition();
   const { visible } = selectAdminOrganizations(context.organizations, {
     id: (row) => row.id,
-    name: (row) => row.display_name,
-    legalName: (row) => row.legal_name,
+    testAccounts,
     status: (row) => row.status,
     selectedId: context.organizationId,
   });

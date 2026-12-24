@@ -19,7 +19,7 @@ export function shortReference(value: string, keep = 8) {
  * Host ICU timezone databases must not decide the civil date independently.
  */
 /** Casablanca wall clock as a Date whose UTC fields are the civil fields; null when invalid. */
-function casablancaWallClock(value: string | Date): Date | null {
+export function casablancaWallClock(value: string | number | Date): Date | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   let offset = casablancaInitialOffsetSeconds;
@@ -29,6 +29,16 @@ function casablancaWallClock(value: string | Date): Date | null {
   }
   const wall = new Date(date.getTime() + offset * 1000);
   return Number.isNaN(wall.getTime()) ? null : wall;
+}
+
+/**
+ * `Intl.DateTimeFormat` on the Casablanca clock. The civil time comes from the bundled
+ * transitions, so an outdated server or browser timezone database cannot shift it.
+ */
+export function casablancaDateFormat(locales: string, options: Omit<Intl.DateTimeFormatOptions, "timeZone" | "timeZoneName"> = {}) {
+  const format = new Intl.DateTimeFormat(locales, { ...options, timeZone: "UTC" });
+  // An invalid instant stays invalid, so `format` throws exactly like the native formatter.
+  return { format: (value: string | number | Date) => format.format(casablancaWallClock(value) ?? new Date(Number.NaN)) };
 }
 
 /** Civil day in Casablanca (YYYY-MM-DD), identical on server and browser. */

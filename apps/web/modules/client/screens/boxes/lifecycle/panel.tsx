@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import{randomUUID}from"node:crypto";
 import { workspaceSecurityHref } from "@/modules/shared/lib/auth/security-href";
 import Link from"next/link";
@@ -5,7 +6,7 @@ import type{BenefitLifecycle}from"./model";
 import{lifecycleMessages}from"./messages";
 import{LifecycleForm}from"./form";
 export function BenefitLifecyclePanel({data,locale,now}:{data:BenefitLifecycle;locale:"fr"|"ar";now:number}){
- const m=lifecycleMessages(locale),format=new Intl.DateTimeFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium",timeZone:"Africa/Casablanca"});
+ const m=lifecycleMessages(locale),format=casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium"});
  const name=(x:{name_fr:string;name_ar:string})=>locale==="ar"?x.name_ar:x.name_fr;
  const form=(operation:"join"|"confirm"|"cancel"|"execute"|"expire",fields:Record<string,string>,label:string)=><LifecycleForm organizationId={data.organization_id} key={operation}locale={locale}operation={operation}fields={fields}label={label}keyValue={randomUUID()}aal2={data.aal2}m={m}/>;
  const page=(query:Record<string,string>)=>`/${locale}/client/avantages/execution?${new URLSearchParams({organizationId:data.organization_id,...query})}`;

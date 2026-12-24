@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import {workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
 import Link from "next/link";
 import { Check, ShieldCheck } from "lucide-react";
@@ -15,7 +16,7 @@ function lines(value: string): string[] {
 }
 
 function formatDay(locale: Locale, value: string) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value));
 }
 
 export function QuotePreviewWorkbench({

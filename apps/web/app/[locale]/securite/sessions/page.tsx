@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -19,10 +20,9 @@ function dateLabel(value: string | null, locale: Locale, unavailable: string) {
   const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value) ? `${value}Z` : value;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return unavailable;
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
+  return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
     dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+    timeStyle: "short" }).format(date);
 }
 
 function readableUserAgent(userAgent: string | null, unavailable: string): string {

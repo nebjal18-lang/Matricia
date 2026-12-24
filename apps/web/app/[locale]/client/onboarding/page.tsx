@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -29,10 +30,9 @@ function dateLabel(value: string | null, locale: Locale): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
+  return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
     dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+    timeStyle: "short" }).format(date);
 }
 
 function Progress({ organizationId, status, trialStatus, locale, messages }: { organizationId: string; status: ComplianceStatus | null; trialStatus?: "TRIAL_ACTIVE" | "TRIAL_EXPIRED" | null; locale: Locale; messages: ClientOnboardingMessages }) {

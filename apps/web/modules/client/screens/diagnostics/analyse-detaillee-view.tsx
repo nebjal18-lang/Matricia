@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, Lightbulb, Share2, Sparkles, Target } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -160,7 +161,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
                 <span className="diag-conn-badge" data-tone={focused.severity === "CRITICAL" || focused.severity === "HIGH" ? "coral" : "amber"}>
                   {labelDiagnosticSeverity(locale,focused.severity)}{focused.blocking ? ` · ${m.blocking}` : ""}
                 </span>
-                <time dateTime={detail.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium",timeZone:"Africa/Casablanca" }).format(new Date(detail.completedAt))}</time>
+                <time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time>
               </div>
               <h2 style={{ marginTop: 12 }}>{locale === "ar" ? focused.titleAr : focused.titleFr}</h2>
             </section>
@@ -251,7 +252,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
           <p style={{ marginTop: 6, color: "var(--diag-muted)", fontSize: "0.9rem" }}>{t.scoreNote}</p>
           <div className="diag-conn-meta">
             <div><small>{t.scope}</small><strong>{scopeName??(locale==="fr"?"Nom du questionnaire indisponible":"اسم الاستبيان غير متاح")}</strong></div>
-            <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium",timeZone:"Africa/Casablanca" }).format(new Date(detail.completedAt))}</time></strong></div>
+            <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time></strong></div>
             <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)", textDecoration: "underline" }}>{t.understand}</a></strong></div>
           </div>
         </div>

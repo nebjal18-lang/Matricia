@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -87,7 +88,7 @@ export default async function AdminFinanceOffersPage({
       </p>
 
       <section id="offre-contexte" className="admin-offer-context space-y-4 scroll-mt-24">
-        <FinanceAuditOrganizationSelector
+        <FinanceAuditOrganizationSelector testAccounts={await loadTestAccounts()}
           locale={locale}
           context={organizationContext}
           workshop="offres"

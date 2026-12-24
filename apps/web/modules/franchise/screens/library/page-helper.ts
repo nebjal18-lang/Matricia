@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import type{CatalogPageInput}from "@/modules/franchise/data/library/server-page";
 import { scopeFranchiseDashboards } from "@/modules/franchise/data/spaces/scoped-dashboard";
 import { redirect } from "next/navigation";
@@ -149,7 +150,8 @@ export async function loadFranchiseSpaceLive(input: {
   volumeServices?: Array<{ id: string; title: string; status: string; href: string }>;
   catalogRules?: Array<{ id: string; title: string; status: string; href: string; actions?: Array<{ type: string; target?: string }> }>;
 }) {
-  const [crm, followups, governance, plans, digest, operations] = await Promise.all([
+  const [testAccounts, crm, followups, governance, plans, digest, operations] = await Promise.all([
+    loadTestAccounts(),
     readSection(loadFranchiseCrm(input.franchiseId ?? undefined)),
     readSection(loadFranchiseFollowups(input.franchiseId ?? undefined)),
     readSection(loadFranchiseDashboard(input.locale,input.franchiseId?{franchiseId:input.franchiseId,libraryId:input.libraryId ?? undefined,organizationId:input.operatorOrganizationId ?? undefined}:undefined)),
@@ -166,6 +168,7 @@ export async function loadFranchiseSpaceLive(input: {
     plans: plans.status === "success" ? plans.plans : null,
   });
   return buildFranchiseSpaceBoard({
+    testAccounts,
     locale: input.locale,
     query: input.query,
     libraryName: input.libraryName,

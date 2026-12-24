@@ -49,7 +49,7 @@ export default async function AdminUsersPage({
         </>
       }
     >
-      {directory.reason ? <p role="alert">{locale==="ar"?"بيانات المستخدمين غير متاحة. تحققوا من الصلاحيات والمصادقة.":"Annuaire indisponible. Vérifiez les habilitations et la MFA."}</p> : <UsersBoard page={Number(query.page??"1")} locale={locale} query={space.selectedQuery} users={users} invites={directory.invites} search={query.q} includeFixtures={includeFixtures} filters={{ org: query.org, role: query.role, status: query.status }} />}
+      {directory.reason ? <p role="alert">{locale==="ar"?"بيانات المستخدمين غير متاحة. تحققوا من الصلاحيات والمصادقة.":"Annuaire indisponible. Vérifiez les habilitations et la MFA."}</p> : <UsersBoard testAccounts={directory.testAccounts} page={Number(query.page??"1")} locale={locale} query={space.selectedQuery} users={users} invites={directory.invites} search={query.q} includeFixtures={includeFixtures} filters={{ org: query.org, role: query.role, status: query.status }} />}
     </AdminAppShell>
   );
 }

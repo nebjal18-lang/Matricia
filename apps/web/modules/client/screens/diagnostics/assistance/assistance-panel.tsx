@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import { readableValue } from "@/modules/shared/lib/format/readable";
 import { ShortReference } from "@/modules/shared/ui/short-reference";
 
@@ -81,6 +82,6 @@ export function AssistancePanel({ dashboard, locale, messages, keys }: Props) {
       })}</div>}
     </section>
 
-    <section aria-labelledby="history-title"><h2 id="history-title" className="text-xl font-semibold">{messages.histories}</h2>{!dashboard.requests.length ? <p className="mt-3 rounded-xl border bg-card p-5 text-muted-foreground">{messages.noHistory}</p> : <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{dashboard.requests.map((request) => <li key={request.id} className="min-w-0 rounded-xl border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{messages.contexts[request.context]}</strong><span className="text-sm">{messages.statuses[request.status]}</span></div><p className="mt-2 text-sm text-muted-foreground">{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(request.createdAt))}</p><p dir="ltr" className="mt-2 break-all font-mono text-xs"><ShortReference value={request.id}/></p></li>)}</ul>}</section>
+    <section aria-labelledby="history-title"><h2 id="history-title" className="text-xl font-semibold">{messages.histories}</h2>{!dashboard.requests.length ? <p className="mt-3 rounded-xl border bg-card p-5 text-muted-foreground">{messages.noHistory}</p> : <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{dashboard.requests.map((request) => <li key={request.id} className="min-w-0 rounded-xl border bg-card p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{messages.contexts[request.context]}</strong><span className="text-sm">{messages.statuses[request.status]}</span></div><p className="mt-2 text-sm text-muted-foreground">{formatDateTimeCasablanca(request.createdAt, locale)}</p><p dir="ltr" className="mt-2 break-all font-mono text-xs"><ShortReference value={request.id}/></p></li>)}</ul>}</section>
   </div>;
 }
