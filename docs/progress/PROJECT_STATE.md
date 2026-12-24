@@ -4,7 +4,8 @@
 - Comptes de test : case « compte de test » sur la fiche d’organisation (commande auditée, outbox, idempotente). Plus aucun masquage par le nom. Migration `20261223140000` appliquée en local seulement ; les listes d’administration en dépendent, donc l’appliquer en production avant ou avec le déploiement (autorisation requise).
 - Heure du Maroc : retour à GMT depuis le 20/09/2026. Toutes les dates du web passent par `casablancaDateFormat` (tzdb 2026e embarquée) ; un test interdit le fuseau de la machine.
 - Preuves : 684 migrations / 10 487 assertions SQL ; 5 052 tests unitaires ; tests d’outillage, lint et types sans erreur ; 960 captures FR/AR avec axe ; compilation de production locale.
-- Reste : PostgreSQL local calcule encore avec l’ancienne règle (une heure d’avance) ; vérifier la base de production avant toute décision.
+- Heure du Maroc côté base : migration `20261223150000` (`private.at_time_zone_v1`, fonctions et vue réécrites), appliquée en local seulement ; données enregistrées non modifiées. Test `0452` ; base rejouée avec 685 migrations / 10 506 assertions et concurrence.
+- Reste : production non vérifiée (version de PostgreSQL et fuseau) ; appliquer les migrations `20261223140000` puis `20261223150000` sur autorisation. La seconde s’arrête sans rien changer si une définition en production diffère.
 
 ## 2026-12-09 — Reste à développer avant production : vérification et finitions
 
