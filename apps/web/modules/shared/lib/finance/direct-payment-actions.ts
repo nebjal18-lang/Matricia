@@ -103,3 +103,27 @@ export async function allocateCommissionAction(_: DirectPaymentState, form: Form
   // Pas de revalidation : la ligne reste affichée avec son accusé ; la file se met à jour au prochain chargement.
   return { status: "success", code: "MISSION_COMMISSION_ALLOCATED" };
 }
+
+/** La finance trace la commission HT réellement reçue ; les droits et le reste dû sont contrôlés en base. */
+export async function recordCommissionReceiptAction(_: DirectPaymentState, form: FormData): Promise<DirectPaymentState> {
+  const parsed = z.object({
+    locale, allocationId: uuid, idempotencyKey: z.string().min(8).max(200),
+    receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+    method: z.enum(paymentMethods),
+    reference: z.string().min(3).max(200),
+  }).safeParse({ locale: text(form, "locale"), allocationId: text(form, "allocationId"), idempotencyKey: text(form, "idempotencyKey"), receivedOn: text(form, "receivedOn"), method: text(form, "method"), reference: text(form, "reference") });
+  const minor = decimalToMinor(text(form, "amount"));
+  if (!parsed.success || !minor) return failure("VALIDATION");
+  const client = await getSupabaseServerClient();
+  const result = await client.rpc("record_mission_commission_receipt_v1", {
+    p_allocation_id: parsed.data.allocationId,
+    p_amount_minor: minor,
+    p_received_on: parsed.data.receivedOn,
+    p_payment_method: parsed.data.method,
+    p_reference: parsed.data.reference,
+    p_idempotency_key: parsed.data.idempotencyKey,
+    p_correlation_id: randomUUID(),
+  });
+  if (result.error) return failure(errorCode(result.error.message, known));
+  return { status: "success", code: "MISSION_COMMISSION_RECEIPT_RECORDED" };
+}

@@ -44,10 +44,22 @@ export type DirectPaymentRow = {
   recordedByCurrentUser: boolean;
 };
 
+export type CommissionReceivable = {
+  allocationId: string;
+  clientName: string;
+  providerName: string;
+  paymentReference: string;
+  commissionMinor: string;
+  receivedMinor: string;
+  outstandingMinor: string;
+  currency: string;
+  paidAt: string;
+};
+
 const fr = {
   declareTitle: "Déclarer un paiement au sous-traitant",
   declareIntro: "Vous payez le sous-traitant directement : Matricia ne détient jamais cet argent. Votre déclaration doit être confirmée par le sous-traitant avant que la commission soit répartie.",
-  amount: "Montant payé (HT, en dirhams)",
+  amount: "Montant payé (TTC, en dirhams)",
   paidAt: "Date du paiement",
   method: "Mode de paiement",
   reference: "Référence du paiement (virement, chèque…)",
@@ -71,7 +83,24 @@ const fr = {
   allocateNone: "Aucun paiement confirmé en attente de répartition.",
   client: "Client",
   provider: "Sous-traitant",
+  receiptTitle: "Commissions à encaisser",
+  receiptIntro: "Enregistrez ce que Matricia a réellement reçu du sous-traitant, sans la TVA. Chaque encaissement est définitif.",
+  receiptNone: "Aucune commission en attente d’encaissement.",
+  receiptLoadFailed: "Les commissions à encaisser ne peuvent pas être affichées pour le moment. Réessayez.",
+  commissionDue: "Commission due (HT)",
+  commissionReceived: "Déjà encaissé",
+  commissionOutstanding: "Reste à encaisser",
+  clientPaymentReference: "Référence du paiement du client",
+  receiptAmount: "Montant HT reçu (en dirhams)",
+  receivedOn: "Date d’encaissement",
+  recordReceipt: "Enregistrer l’encaissement",
   results: {
+    MISSION_COMMISSION_PRICE_ABOVE_CONTRACT: "Le prix dépasse la part hors taxe du montant payé d’après le devis signé. Saisissez le montant sans la TVA.",
+    MISSION_COMMISSION_RECEIPT_RECORDED: "Encaissement enregistré.",
+    INVALID_MISSION_COMMISSION_RECEIPT: "Encaissement refusé : vérifiez le montant et la date (ni avant le paiement du client, ni dans le futur).",
+    MISSION_COMMISSION_RECEIPT_ABOVE_DUE: "Le montant dépasse ce qui reste à encaisser.",
+    MISSION_COMMISSION_RECEIPT_DUPLICATE: "Cette référence est déjà enregistrée pour cette commission.",
+    MISSION_COMMISSION_RECEIPT_DENIED: "Action réservée à la finance, avec authentification renforcée.",
     DIRECT_PAYMENT_RECORDED: "Paiement déclaré. Le sous-traitant doit maintenant le confirmer.",
     DIRECT_PAYMENT_CONFIRMED: "Réception confirmée.",
     DIRECT_PAYMENT_DISPUTED: "Paiement contesté.",
@@ -93,7 +122,7 @@ const fr = {
 const ar: typeof fr = {
   declareTitle: "التصريح بدفعة للمقاول من الباطن",
   declareIntro: "تدفعون للمقاول من الباطن مباشرة: ماتريسيا لا تحتفظ بهذا المال أبداً. يجب أن يؤكد المقاول تصريحكم قبل توزيع العمولة.",
-  amount: "المبلغ المدفوع (دون ضريبة، بالدرهم)",
+  amount: "المبلغ المدفوع (شاملاً الضريبة، بالدرهم)",
   paidAt: "تاريخ الدفع",
   method: "طريقة الدفع",
   reference: "مرجع الدفع (تحويل، شيك…)",
@@ -117,7 +146,24 @@ const ar: typeof fr = {
   allocateNone: "لا توجد دفعة مؤكدة في انتظار التوزيع.",
   client: "العميل",
   provider: "المقاول من الباطن",
+  receiptTitle: "عمولات في انتظار التحصيل",
+  receiptIntro: "سجلوا ما توصلت به ماتريسيا فعلاً من المقاول من الباطن، دون ضريبة. كل تحصيل نهائي.",
+  receiptNone: "لا توجد عمولة في انتظار التحصيل.",
+  receiptLoadFailed: "تعذر عرض العمولات في انتظار التحصيل حالياً. أعيدوا المحاولة.",
+  commissionDue: "العمولة المستحقة (دون ضريبة)",
+  commissionReceived: "المحصَّل",
+  commissionOutstanding: "الباقي للتحصيل",
+  clientPaymentReference: "مرجع دفعة العميل",
+  receiptAmount: "المبلغ المستلم دون ضريبة (بالدرهم)",
+  receivedOn: "تاريخ التحصيل",
+  recordReceipt: "تسجيل التحصيل",
   results: {
+    MISSION_COMMISSION_PRICE_ABOVE_CONTRACT: "السعر يفوق المبلغ دون ضريبة من الدفعة حسب عرض السعر الموقع. أدخلوا المبلغ دون الضريبة.",
+    MISSION_COMMISSION_RECEIPT_RECORDED: "تم تسجيل التحصيل.",
+    INVALID_MISSION_COMMISSION_RECEIPT: "رُفض التحصيل: تحققوا من المبلغ والتاريخ (ليس قبل دفع العميل ولا في المستقبل).",
+    MISSION_COMMISSION_RECEIPT_ABOVE_DUE: "المبلغ يفوق الباقي للتحصيل.",
+    MISSION_COMMISSION_RECEIPT_DUPLICATE: "هذا المرجع مسجل من قبل لهذه العمولة.",
+    MISSION_COMMISSION_RECEIPT_DENIED: "الإجراء مخصص للمالية مع مصادقة معززة.",
     DIRECT_PAYMENT_RECORDED: "تم التصريح بالدفعة. على المقاول من الباطن تأكيدها الآن.",
     DIRECT_PAYMENT_CONFIRMED: "تم تأكيد الاستلام.",
     DIRECT_PAYMENT_DISPUTED: "تم الاعتراض على الدفعة.",

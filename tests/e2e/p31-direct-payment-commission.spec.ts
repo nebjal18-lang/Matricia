@@ -74,8 +74,11 @@ for (const locale of ["fr", "ar"] as const) {
     try {
       await admin.page.goto(`/${locale}/administration/finance/regle-commission`);
       const allocation = admin.page.locator("[data-testid=direct-payment-allocate-row]").filter({ hasText: reference });
-      await expect(allocation, `paiement à répartir absent : ${(await admin.page.locator("main").innerText()).slice(-300)}`).toBeVisible();
-      await allocation.locator("input[name=price]").fill("100,00");
+      // While the page streams, the loading frame and the page both hold a <main>: read it only once settled.
+      await expect(allocation, "paiement à répartir absent").toBeVisible();
+      await expect(admin.page.locator("main"), "une seule zone principale une fois la page chargée").toHaveCount(1);
+      // The proposed price without VAT comes from the signed quote: it is kept as is.
+      await expect(allocation.locator("input[name=price]")).toHaveValue(/^\d+\.\d{2}$/u);
       await allocation.locator("button[type=submit]").click();
       await expect(allocation.locator("[role=status]"), `répartition : ${(await allocation.innerText()).slice(-300)}`).toBeVisible();
       await expect(allocation.locator("[role=alert]")).toHaveCount(0);

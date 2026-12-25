@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import type { AllocationCandidate } from "@/modules/shared/ui/direct-payment-forms";
-import type { DirectPaymentRow } from "./direct-payment";
+import type { CommissionReceivable, DirectPaymentRow } from "./direct-payment";
 
 type PaymentRecord = {
   id: string; mission_id: string; client_organization_id: string; provider_organization_id: string;
@@ -71,5 +71,19 @@ export async function loadAllocationCandidates(): Promise<AllocationCandidate[]>
     currency: row.currency as string, paidAt: row.paid_at as string, method: row.payment_method as string, reference: row.provider_reference as string,
     decision: "CONFIRMED" as const, decisionReason: null, recordedByCurrentUser: false,
     suggestedFranchiseId: row.suggested_franchise_id ?? null,
+    suggestedPriceMinor: row.suggested_price_ex_tax_minor ?? String(row.declared_paid_minor),
+  }));
+}
+
+/** Commissions réparties et pas encore encaissées ; null si la lecture échoue, pour ne pas annoncer « rien à encaisser ». */
+export async function loadCommissionReceivables(): Promise<CommissionReceivable[] | null> {
+  const client = await getSupabaseServerClient();
+  const result = await client.rpc("list_mission_commission_receivables_v1", { p_limit: 50 });
+  if (result.error || !Array.isArray(result.data)) return null;
+  return (result.data as Array<Record<string, string | null>>).map((row) => ({
+    allocationId: row.allocation_id as string,
+    clientName: row.client_name ?? "", providerName: row.provider_name ?? "", paymentReference: row.payment_reference ?? "",
+    commissionMinor: String(row.commission_minor), receivedMinor: String(row.received_minor), outstandingMinor: String(row.outstanding_minor),
+    currency: row.currency as string, paidAt: row.paid_at as string,
   }));
 }

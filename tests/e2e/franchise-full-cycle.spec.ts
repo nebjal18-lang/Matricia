@@ -476,7 +476,6 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
       from public.contracts c join public.missions m on m.contract_id=c.id where c.id=${chain.contractId}::uuid and m.id=${chain.missionId}::uuid`;
     expect(proof!.signatures).toBe(2);
     test.info().annotations.push({ type: "chaine-commerce", description: JSON.stringify({ service: catalog!.code, ...proof, missionId: chain.missionId }) });
-    recordGap("Le matching exige la disponibilité globale du prestataire (accueil), alors que l'éligibilité se contente de la capacité déclarée par service : un prestataire éligible reste exclu (CAPACITY_UNAVAILABLE) tant que sa disponibilité globale est PAUSED.");
     // Paiement direct (Matricia ne détient jamais le capital) : le client déclare, le sous-traitant confirme, la finance répartit.
     // The client pays the price with VAT; the commission is computed on the price without VAT.
     const priceMajor = (BigInt(proof!.price_minor as string) / 100n).toString();
@@ -514,16 +513,33 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     await financePage.goto(`${env.baseUrl}/fr/administration/finance/regle-commission`);
     const allocate = financePage.locator("[data-testid=direct-payment-allocate-row]").filter({ hasText: paymentReference });
     await expect(allocate, "paiement confirmé à répartir côté finance").toBeVisible();
-    await allocate.locator("input[name=price]").fill(priceExTaxMajor);
+    const price = allocate.locator("input[name=price]");
+    await expect(price, "le prix HT proposé vient du devis, pas du montant payé TTC").toHaveValue(`${priceExTaxMajor}.00`);
+    await price.fill(priceMajor);
+    await allocate.getByRole("button").last().click();
+    await expect(allocate.getByRole("alert"), "le montant TTC saisi comme HT est refusé").toBeVisible();
+    await price.fill(priceExTaxMajor);
     await allocate.getByRole("button").last().click();
     await expect(allocate.getByRole("status"), "commission répartie par la finance").toBeVisible();
+    // Encaissement : la finance enregistre la commission HT reçue du sous-traitant (paiement simulé).
+    await financePage.reload();
+    const receipt = financePage.locator("[data-testid=commission-receipt-row]").filter({ hasText: paymentReference });
+    await expect(receipt, "la commission répartie est à encaisser").toBeVisible();
+    await receipt.locator("select[name=method]").selectOption("BANK_TRANSFER");
+    await receipt.locator("input[name=reference]").fill(`${paymentReference}-COM`);
+    await receipt.getByRole("button").last().click();
+    await expect(receipt.getByRole("status"), "commission encaissée").toBeVisible();
+    await financePage.reload();
+    await expect(financePage.locator("[data-testid=commission-receipt-row]").filter({ hasText: paymentReference }), "la commission encaissée quitte la liste").toHaveCount(0);
     await financePage.close();
+    const [received] = await sql`select a.commission_minor::text due, (select coalesce(sum(c.amount_minor),0)::text from public.mission_commission_receipts_v1 c where c.allocation_id=a.id) received
+      from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
+    expect(received!.received, "commission entièrement encaissée").toBe(received!.due);
     const [allocation] = await sql`select a.case_code, a.net_commission_minor::text net, (select count(*)::int from public.mission_commission_ledger_entries l where l.allocation_id=a.id) ledger_entries
       from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
     expect(allocation, "répartition enregistrée pour le paiement du cycle").toBeTruthy();
     const [base] = await sql`select a.price_ex_tax_minor::text from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
     expect(base!.price_ex_tax_minor, "commission computed on the price without VAT").toBe(proof!.price_ex_tax_minor);
-    recordGap("L'écran de répartition accepte un prix HT saisi à la main sans le comparer au contrat : un montant TTC saisi par erreur gonfle la commission de 20 %.");
     test.info().annotations.push({ type: "commission-mission", description: JSON.stringify(allocation) });
     if (!catalog.code!.startsWith("IT-") && allocation!.case_code === "E") recordGap("Une mission hors IT (comptabilité, communication) liée à la franchise IT est répartie en cas E : part de Mme Asma à 0 %. Règle à confirmer.");
     recordGap("La commission répartie n'alimente pas encore le P&L franchise.");
@@ -722,7 +738,6 @@ test("franchise IT: candidature, activation, network invitations and money terms
     if (realEmail) await expect(form.getByRole("status"), "acknowledgement really sent by Resend").toContainText("vient de vous être envoyée par e-mail");
     const [application] = await sql`select id::text, status, territory_code from public.franchise_applications where reply_email=${candidateEmail}`;
     expect(application).toMatchObject({ status: "REGISTERED", territory_code: territory });
-    recordGap("Candidature (soumission, revue, liaison d'organisation) : seule la table franchise_application_events trace l'action ; aucun audit_events ni event_outbox.");
     if (!realEmail) recordGap("L'accusé de réception de candidature et le code privé de mandat partent par l'adaptateur de notifications (Resend/DEMO), pas par Supabase Auth : ils n'arrivent jamais dans Mailpit en local.");
   });
 
@@ -860,7 +875,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
       expect(rows.every((row) => row.status === "QUEUED")).toBe(true);
       recordGap("Invitations réseau : le consommateur Outbox (invitation-consumer.ts) refuse toute origine non https (FRANCHISE_NETWORK_ORIGIN_INVALID) et l'ouverture exige le statut SENT ; en local http aucune invitation ne part, et aucun invité ne peut l'accepter sur /rejoindre-reseau.");
     }
-    recordGap("Paiements : MISSION_RECEIPT (record_provider_commission_receipt) est réservé au service_role, sans appelant ; aucune passerelle DEMO/sandbox pour payer une facture de commission ; une commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE, seule la consommation de crédits produit un revenu) ; une clôture n'est possible qu'après la fin de la période.");
+    recordGap("Paiements : l'encaissement de la commission est tracé (montant HT) mais aucune facture de commission avec TVA n'est émise pour la répartition ; la commission n'alimente pas le P&L franchise (post_franchise_pnl_entry refuse REVENUE) ; une clôture n'est possible qu'après la fin de la période.");
   });
 
   await step("9. relevé franchise : conditions économiques versionnées en unités mineures", async () => {

@@ -1,3 +1,13 @@
+## 2026-12-24 — Cycle complet jusqu’à l’encaissement de la commission (commité en local, non poussé)
+
+- Répartition de la commission : le prix HT proposé vient du devis signé (part HT du montant payé), et non plus le montant TTC payé ; un prix supérieur au maximum permis par le contrat est refusé en base (`MISSION_COMMISSION_PRICE_ABOVE_CONTRACT`).
+- Encaissement : registre immuable `mission_commission_receipts_v1`, saisi par la finance (double facteur, idempotence, audit, outbox `MissionCommissionReceiptRecordedV1`), écran Finance › Règle de commission. Déclaration client : libellé du montant corrigé en TTC (FR/AR).
+- Migration `20261224120000` appliquée en local seulement.
+- Preuves : cycle complet navigateur réussi (12,6 min), trois commissions encaissées en entier ; 686 migrations / 10 525 assertions SQL avec concurrence sur base neuve ; 5 061 tests web (1 ignoré) et 185 tests worker ; 142 tests d’outillage ; types, lint, frontières de modules sans erreur ; paiement direct FR/AR à 360 et 1280 px, 4 répartitions vérifiées en base ; 748 pages rendues avec axe, les pages à identifiant n’étant pas incluses dans ce passage.
+- Deux défauts de test corrigés : règle de TVA du test expirée selon le jour ; lecture de la page pendant son chargement.
+- Constaté, cause non prouvée : au passage complet, les liens vers les fiches sous-traitant en arabe n’ont pas répondu en 30 s ; la même page relancée seule est passée.
+- Reste : la commission de mission n’est ni facturée avec TVA ni portée au résultat du franchisé (décision de Jalil-NEOXA, de Mme Asma et du comptable). Production non vérifiée ; appliquer `20261223140000`, `20261223150000` puis `20261224120000` sur autorisation.
+
 ## 2026-12-23 — Défauts visibles et heure du Maroc (lot 2 du plan de correction)
 
 - Page « introuvable » de l’espace client lisible ; menu du catalogue sans clé en double ; sous-traitant informé quand sa disponibilité générale est en pause.

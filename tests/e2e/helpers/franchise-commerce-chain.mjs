@@ -115,9 +115,9 @@ export async function prepareProviderQualification({ sql, provider, serviceId, q
 }
 
 /** VAT reference for the service tax category: four-eyes proposal/decision, reused if it still covers the
- * proposed start date (tomorrow); otherwise a new version starts the day after the active one ends. */
+ * proposed start date (in two days, see answerWithQuote); otherwise a new version starts the day after the active one ends. */
 export async function ensureServiceTaxRule({ sql, author, reviewer, categoryCode }) {
-  const [existing] = await sql`select id::text from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and professional_validation_status='VALIDATED' and effective_from<=current_date and (effective_to is null or effective_to>=current_date+1) order by version desc limit 1`;
+  const [existing] = await sql`select id::text from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and professional_validation_status='VALIDATED' and effective_from<=current_date and (effective_to is null or effective_to>=current_date+2) order by version desc limit 1`;
   if (existing) return { taxRuleVersionId: existing.id, reused: true };
   const [window] = await sql`select greatest(current_date, coalesce(max(effective_to)+1, current_date))::text as start_on from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and effective_to is not null and effective_to>=current_date`;
   const today = window.start_on;
