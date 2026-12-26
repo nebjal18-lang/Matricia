@@ -40,7 +40,6 @@ const supervisionNames = z.object({
 type Result = { status: "success"; dashboard: AdminProviderDashboard } | { status: "error"; reason: "UNAUTHENTICATED" | "MFA_REQUIRED" | "FORBIDDEN" | "QUERY_FAILED" | "INVALID_RESPONSE" };
 type QueryResult<T> = { status: "ok"; data: T } | { status: "error"; reason: "QUERY_FAILED" | "INVALID_RESPONSE" };
 
-async function inBatches<T,R>(rows:readonly T[],mapper:(row:T)=>Promise<R>):Promise<R[]>{const results:R[]=[];for(let offset=0;offset<rows.length;offset+=50)results.push(...await Promise.all(rows.slice(offset,offset+50).map(mapper)));return results;}
 
 function uniqueIds(values: readonly string[]): string[] {
   return [...new Set(values)];
@@ -203,13 +202,26 @@ export async function loadAdminProviders(): Promise<Result> {
   const decisionById = new Map(decisions.data.map((item) => [item.id, item.status]));
   const familyById = new Map(families.data.map((item) => [item.id, item]));
 
-  const eligibilityResults = await inBatches(services.data,async(item)=>await client.rpc("explain_provider_service_eligibility", { p_provider_organization_id: item.provider_organization_id, p_service_id: item.service_id }));
+  // One grouped read per hundred rows. A missing or refused entry stays unavailable, row by row.
+  async function grouped(name: string, parameter: string, ids: readonly string[]) {
+    const chunks = Array.from({ length: Math.ceil(ids.length / 100) }, (_, index) => ids.slice(index * 100, index * 100 + 100));
+    const responses = await Promise.all(chunks.map((chunk) => client.rpc(name, { [parameter]: chunk })));
+    return new Map(responses.flatMap((response) => {
+      const parsed = z.record(z.string(), z.unknown()).safeParse(response.data);
+      return response.error || !parsed.success ? [] : Object.entries(parsed.data);
+    }));
+  }
+  const eligibilityByService = await grouped("list_provider_service_eligibilities_v1", "p_provider_service_ids", serviceRowIds);
   const allocatedByPayment = new Map<string, bigint>();
   for (const item of allocations.data) allocatedByPayment.set(item.payment_id, (allocatedByPayment.get(item.payment_id) ?? BigInt(0)) + BigInt(toMinor(item.amount_minor)));
   if (payments.data.some((item) => (allocatedByPayment.get(item.id) ?? BigInt(0)) > BigInt(toMinor(item.amount_minor)))) return { status: "error", reason: "INVALID_RESPONSE" };
 
   const pendingIntentSchema=z.array(z.object({id,reference:z.string(),amount_minor:money,currency:z.string(),scan_status:z.string(),expired:z.boolean(),status:z.string()}));
-  const pendingResults=canFinance?await inBatches(profiles.data,async(profile)=>{const response=await client.rpc("list_my_provider_billing_intents",{p_provider_organization_id:profile.provider_organization_id});const parsed=pendingIntentSchema.safeParse(response.data);return response.error||!parsed.success?null:parsed.data.map((item)=>({id:item.id,providerName:name(profile.provider_organization_id),reference:item.reference,amountMinor:item.amount_minor,currency:item.currency,scanStatus:item.scan_status,expired:item.expired,status:item.status}));}):[];
+  const intentsByProvider = canFinance ? await grouped("list_providers_billing_intents_v1", "p_provider_organization_ids", profiles.data.map((item) => item.provider_organization_id)) : new Map<string, unknown>();
+  const pendingResults = canFinance ? profiles.data.map((profile) => {
+    const parsed = pendingIntentSchema.safeParse(intentsByProvider.get(profile.provider_organization_id));
+    return !parsed.success ? null : parsed.data.map((item) => ({ id: item.id, providerName: name(profile.provider_organization_id), reference: item.reference, amountMinor: item.amount_minor, currency: item.currency, scanStatus: item.scan_status, expired: item.expired, status: item.status }));
+  }) : [];
   const pendingBillingIntents=pendingResults.flatMap((rows)=>rows??[]);
   const billingIntentsUnavailable=pendingResults.some((rows)=>rows===null);
   const mappedInvoices = invoices.data.map((item) => ({ id: item.id, providerOrganizationId: item.provider_organization_id, providerName: name(item.provider_organization_id), statementId: item.statement_id, number: item.invoice_number, currency: item.currency, totalMinor: toMinor(item.total_minor), paidMinor: toMinor(item.paid_minor), outstandingMinor: toMinor(item.outstanding_minor), creditedMinor: toMinor(item.credited_minor ?? "0"), paymentStatus: item.payment_status, dueOn: item.due_on }));
@@ -242,10 +254,10 @@ export async function loadAdminProviders(): Promise<Result> {
       loadedAt: new Date().toISOString(),
       reviewSla,
       providers: profiles.data.map((item) => ({ organizationId: item.provider_organization_id, organizationName: name(item.provider_organization_id), companyStatus: item.company_status, overallStatus: item.overall_status, partnerContractStatus: item.partner_contract_status, rowVersion: item.row_version, reviewRequestedAt: item.review_requested_at ?? item.updated_at ?? null, reviewDueAt: dueByOrganization.get(item.provider_organization_id) ?? null, financialStatus: restrictionByProvider.get(item.provider_organization_id)?.financial_status ?? null, qualityStatus: restrictionByProvider.get(item.provider_organization_id)?.quality_status ?? null })),
-      services: services.data.map((item, index) => {
+      services: services.data.map((item) => {
         const qualificationRow = qualificationByService.get(item.id) ?? null;
         const localStatus = qualificationRow?.current_decision_id ? decisionById.get(qualificationRow.current_decision_id) ?? "NOT_REQUESTED" : "NOT_REQUESTED";
-        const eligibilityRow = eligibilityResults[index]?.error ? eligibilityFrom(null, localStatus) : eligibilityFrom(eligibilityResults[index]?.data, localStatus);
+        const eligibilityRow = eligibilityFrom(eligibilityByService.get(item.id) ?? null, localStatus);
         return {
           id: item.id,
           providerOrganizationId: item.provider_organization_id,

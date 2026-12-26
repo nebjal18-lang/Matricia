@@ -51,7 +51,10 @@ describe("loadAdminProviders", () => {
       if (name === "list_admin_provider_organization_names_v1") {
         return { data: { organizations: [{ id: orgId, display_name: "Atelier Atlas" }] }, error: null };
       }
-      return { data: { eligible: false, reasons: ["CAPACITY_NOT_DECLARED"], qualification_status: "APPROVED" }, error: null };
+      if (name === "list_provider_service_eligibilities_v1") {
+        return { data: { [providerServiceId]: { eligible: false, reasons: ["CAPACITY_NOT_DECLARED"], qualification_status: "APPROVED" } }, error: null };
+      }
+      return { data: {}, error: null };
     });
     mocks.from.mockReset().mockImplementation((table: string) => {
       if (table === "platform_user_roles") return thenable({ data: [{ role_code: "MATRICIA_ADMIN" }], error: null });
@@ -106,7 +109,7 @@ describe("loadAdminProviders", () => {
     });
     mocks.rpc.mockImplementation(async (name: string) => {
       if (name === "get_my_account_security_requirement") return { data: [{ requirement_satisfied: true, matched_role_codes: ["MATRICIA_ADMIN"] }], error: null };
-      if (name === "explain_provider_service_eligibility") return { data: null, error: { code: "42501" } };
+      if (name === "list_provider_service_eligibilities_v1") return { data: null, error: { code: "42501" } };
       return { data: { organizations: [] }, error: null };
     });
     const result = await loadAdminProviders();
@@ -115,6 +118,38 @@ describe("loadAdminProviders", () => {
     expect(result.dashboard.services[0]?.serviceCode).toBe("SERVICE");
     expect(result.dashboard.services[0]?.eligibilityReasons).toEqual(["ELIGIBILITY_UNAVAILABLE"]);
     expect(result.dashboard.providers[0]?.organizationName).toBe("Organisation");
+  });
+  it("reads eligibility and billing intents in grouped calls of one hundred, never one per row", async () => {
+    const serviceRows = Array.from({ length: 150 }, (_, index) => ({ id: `44444444-4444-4444-8444-${String(index).padStart(12, "0")}`, provider_organization_id: orgId, service_id: serviceId, request_status: "SUBMITTED" }));
+    mocks.from.mockImplementation((table: string) => {
+      if (table === "platform_user_roles") return thenable({ data: [{ role_code: "MATRICIA_ADMIN" }], error: null });
+      if (table === "provider_profiles") return thenable({ data: [{ provider_organization_id: orgId, company_status: "VERIFIED", overall_status: "ACTIVE", partner_contract_status: "SIGNED", row_version: 1 }], error: null });
+      if (table === "provider_services") return thenable({ data: serviceRows, error: null });
+      return empty();
+    });
+    mocks.rpc.mockImplementation(async (name: string, args?: { p_provider_service_ids?: string[] }) => {
+      if (name === "get_my_account_security_requirement") return { data: [{ requirement_satisfied: true, matched_role_codes: ["MATRICIA_ADMIN"] }], error: null };
+      if (name === "list_provider_service_eligibilities_v1") return { data: Object.fromEntries((args?.p_provider_service_ids ?? []).map((id) => [id, { eligible: true, reasons: [], qualification_status: "APPROVED" }])), error: null };
+      if (name === "list_providers_billing_intents_v1") return { data: { [orgId]: [{ id: paymentId, reference: "VIR-2", amount_minor: "1000", currency: "MAD", scan_status: "CLEAN", expired: false, status: "PENDING" }] }, error: null };
+      return { data: { organizations: [] }, error: null };
+    });
+    const result = await loadAdminProviders();
+    expect(result.status).toBe("success");
+    if (result.status !== "success") return;
+    const calls = (name: string) => mocks.rpc.mock.calls.filter((call) => call[0] === name);
+    expect(calls("list_provider_service_eligibilities_v1").map((call) => (call[1] as { p_provider_service_ids: string[] }).p_provider_service_ids.length)).toEqual([100, 50]);
+    expect(calls("list_providers_billing_intents_v1")).toHaveLength(1);
+    expect(calls("explain_provider_service_eligibility")).toHaveLength(0);
+    expect(result.dashboard.services.filter((item) => item.eligible)).toHaveLength(150);
+    expect(result.dashboard.pendingBillingIntents).toEqual([expect.objectContaining({ reference: "VIR-2", amountMinor: "1000" })]);
+    expect(result.dashboard.billingIntentsUnavailable).toBe(false);
+  });
+  it("says billing intents are unavailable when the grouped read gives no list", async () => {
+    const result = await loadAdminProviders();
+    expect(result.status).toBe("success");
+    if (result.status !== "success") return;
+    expect(result.dashboard.pendingBillingIntents).toEqual([]);
+    expect(result.dashboard.billingIntentsUnavailable).toBe(true);
   });
   it("exposes the review start date, falls back to updated_at, and stamps the load time", async () => {
     const profileRows = [

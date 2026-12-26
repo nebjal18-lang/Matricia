@@ -11,7 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ locale:
   if (!isLocale(locale)) return new Response(null, { status: 404 });
   const access = await loadMyPlatformAccess();
   if (access.status === "error") return new Response(null, { status: access.reason === "UNAUTHENTICATED" ? 401 : 403 });
-  if (!hasPlatformRole(access.roles, exportRoles)) return new Response(null, { status: 403 });
+  if (!access.requirementSatisfied || !hasPlatformRole(access.roles, exportRoles)) return new Response(null, { status: 403 });
   const result = await loadAdminSupervisionDashboard(500,true);
   if (result.status !== "success") return new Response(null, { status: result.reason === "FORBIDDEN" ? 403 : 503 });
   const header = ["id", "display_name", "legal_name", "status", "created_at", "member_count", "open_requests", "open_disputes"];

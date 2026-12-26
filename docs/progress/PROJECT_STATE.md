@@ -1,3 +1,31 @@
+## 2026-12-26 — Écran de la caisse 50/50 (local, non commité)
+
+- Nouvelle page Finance › Caisse 50/50 (`/administration/finance/caisse-partenaires`, FR/AR, depuis la section « Livres et clôture » de la page Finance) : ouvrir la caisse, ajouter les abonnements et droits d’entrée payés, saisir les dépenses, clôturer, noter puis confirmer les versements aux deux associés (deux personnes différentes).
+- Base : migration `20261226100000_core_pot_admin_screen_v1.sql` (lecture unique réservée aux rôles plateforme, dépense et versement en écritures équilibrées, confirmation limitée aux versements notés depuis la page), test `0459` (37 contrôles). Partage, clôture et confirmation existants inchangés.
+- Preuves : 692 migrations, 453 fichiers et 10 608 assertions SQL avec concurrence sur base neuve ; tests unitaires web et worker passés (deux tests web ont dépassé leur délai machine chargée, puis passé relancés seuls) ; typage, lint, frontières, spec, traçabilité, actions serveur ; parcours navigateur `core-pot-screen.spec.ts` avec deux comptes finance, accessibilité et largeur 360 px en arabe. Le cycle complet franchise n’a pas été rejoué (étapes non touchées).
+- Reste : validation du comptable (comptes utilisés) ; il faut une deuxième personne de la finance pour payer les associés.
+- Mise en production (non faite) : migrations `20261225160000` puis `20261226100000` avant de déployer ce code.
+
+## 2026-12-25 — Espace franchisé en une seule lecture, caisse 50/50 sur plusieurs clients (local, non commité)
+
+- Espace franchisé : toutes les listes de la bibliothèque mandatée viennent d’une seule lecture en base (`franchise_operations_snapshot_v1`, migration `20261225150000`), droits vérifiés une fois. Plus de plafond de 5 000 lignes sur les demandes, candidats, devis, diagnostics. Page Finances : 30 s au départ, 15 s après le premier correctif, 1,8 s maintenant. Comparaison avec les anciennes lectures sur la base locale : 39 comparaisons, 0 écart ; test `0457` (isolation entre franchisés, 6 000 demandes).
+- Caisse 50/50 : un produit prouvé par sa source (abonnement, droit d’entrée) est accepté depuis les comptes de l’organisation qui a payé ; une charge reste dans les comptes de la caisse ; une annulation dans les comptes de l’écriture annulée (migration `20261225160000`, test `0458` : deux clients, une charge, partage 50/50, remboursement). Répartition inchangée. **Validation du comptable requise avant la production.** Il n’existe toujours aucun écran pour la caisse.
+- Preuves : 691 migrations, 452 fichiers et 10 571 assertions SQL avec concurrence sur base neuve ; 5 141 tests web (1 ignoré) et 185 worker ; typage, lint (0 erreur), frontières, spec, traçabilité, actions serveur ; cycle complet navigateur réussi (8,6 min).
+- Reste : les historiques du CRM franchisé (activités, étapes) sont encore plafonnés à 5 000 lignes ; lecture des candidats côté client lente à grand volume.
+- Mise en production (non faite) : appliquer les migrations `20261225120000` et `20261225150000` AVANT de déployer ce code.
+
+## 2026-12-25 — Lenteurs, alertes, restauration et tests des actions d'argent (local, non commité)
+
+- Droits de lecture évalués une fois par requête au lieu d'une fois par ligne (migrations `20261225130000` et `140000`). Comparaison avant et après sur 213 tables et 9 comptes : mêmes lignes visibles. Lecture des analyses de documents : 260 ms à 2,5 ms.
+- Liste admin des sous-traitants : lectures groupées (migration `20261225120000`, à appliquer en production AVANT de déployer ce code).
+- Espace franchisé : candidats de mise en relation lus par groupes de 8 ; page Finances de 30 s à 15 s sur 1 091 candidats. Encore trop lent ; au-delà de 5 000 lignes liées, les pages de la franchise refusent de se charger (A-035, A-036).
+- Alerte par courriel sur erreur serveur, inactive sans `MATRICIA_ERROR_ALERT_EMAIL`, sans donnée personnelle.
+- Essai de restauration local réussi (`scripts/backup-restore-rehearsal.mjs`) : 900 tables, 180 707 lignes identiques.
+- Corrections : trois saisies de date décalées d'une heure ; mot de passe 12 caractères en local ; export des entreprises refusé sans double facteur.
+- Preuves : cycle complet navigateur réussi (9 min) ; 689 migrations / 10 548 assertions SQL avec concurrence sur base neuve ; 5 142 tests web (1 ignoré) et 185 worker ; typage, lint (0 erreur), frontières, spec, traçabilité, actions serveur.
+- Bloqué : le pot plateforme 50/50 n'accepte que les écritures d'une seule organisation, il ne peut pas cumuler les abonnements de plusieurs clients (A-005). Décision comptable avant tout écran.
+- Ouvert : commission, deux barèmes (20 % et 10 % dans l'application ; 12 %, 8 %, 5 % et 150 DH minimum décidés le 12/12), aucun validé par écrit par Mme Asma ; textes juridiques ; production non touchée.
+
 ## 2026-12-24 — Cycle complet jusqu’à l’encaissement de la commission (commité en local, non poussé)
 
 - Répartition de la commission : le prix HT proposé vient du devis signé (part HT du montant payé), et non plus le montant TTC payé ; un prix supérieur au maximum permis par le contrat est refusé en base (`MISSION_COMMISSION_PRICE_ABOVE_CONTRACT`).

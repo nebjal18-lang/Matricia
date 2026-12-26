@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { decimalToMinor, directPaymentCopy, errorCode, paymentMethods, type DirectPaymentState } from "./direct-payment";
+import { casablancaLocalToIso } from "@/modules/shared/lib/geo/casablanca-time";
 
 const uuid = z.string().uuid();
 const locale = z.enum(["fr", "ar"]);
@@ -37,7 +38,7 @@ export async function declareDirectPaymentAction(_: DirectPaymentState, form: Fo
     p_contractual_amount_minor: String(version.data.price_minor),
     p_declared_paid_minor: minor,
     p_currency: version.data.currency,
-    p_paid_at: `${parsed.data.paidAt}T12:00:00+01:00`,
+    p_paid_at: casablancaLocalToIso(`${parsed.data.paidAt}T12:00`),
     p_payment_method: parsed.data.method,
     p_provider_reference: parsed.data.reference,
     p_proof_hash: null,
