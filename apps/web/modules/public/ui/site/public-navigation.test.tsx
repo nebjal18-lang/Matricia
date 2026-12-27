@@ -21,7 +21,7 @@ describe("PublicNavigation", () => {
     expect(html).toContain("Franchise");
     expect(html).toContain("À propos");
     expect(html).toContain("Créer un compte");
-    expect(html).toContain("Des bonnes rencontres pour de vrais progrès");
+    expect(html).toContain("De bonnes rencontres pour de vrais progrès");
     expect(html).toContain('href="/fr/inscription"');
     expect(html).toContain("Se connecter");
     expect(html).toMatch(/aria-current="page"[^>]+href="\/fr\/fournisseur"/u);
