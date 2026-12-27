@@ -14,6 +14,7 @@ import {
 import type { ComponentType } from "react";
 import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { isLaunchFeatureOpen, type LaunchFeature } from "@/modules/shared/lib/launch-features";
 
 export type ClientNavKey =
   | "home"
@@ -76,6 +77,18 @@ const SECTION_TABS: Partial<Record<ClientNavKey, readonly ClientNavKey[]>> = {
   finance: ["finance", "subscription", "credits", "volume"],
 };
 
+/** Entrées gelées au lancement (MATRICIA_OPEN_FEATURES) : absentes du menu, des onglets et du changement de langue. */
+const NAV_FEATURE: Partial<Record<ClientNavKey, LaunchFeature>> = {
+  credits: "CREDITS",
+  memberBoxes: "CREDITS",
+  rewards: "REWARDS",
+  favorites: "FAVORITES",
+};
+type FeatureEnv = Record<string, string | undefined>;
+export function isClientNavKeyOpen(key: ClientNavKey, env: FeatureEnv = process.env): boolean {
+  const feature = NAV_FEATURE[key];
+  return feature === undefined || isLaunchFeatureOpen(feature, env);
+}
 export function clientNavEntryFor(active: ClientNavKey | undefined): ClientNavKey | undefined {
   if (!active) return undefined;
   return PARENT_ENTRY[active] ?? active;
@@ -150,6 +163,7 @@ export function buildClientPrimaryNav(input: {
   locale: Locale;
   selectedQuery: string;
   messagesUnread?: boolean;
+  env?: FeatureEnv;
 }): ClientNavItem[] {
   return CLIENT_PRIMARY_NAV_KEYS.map((key) =>
     item(input.locale, input.selectedQuery, key, "primary", key === "messages" ? input.messagesUnread : undefined),
@@ -157,14 +171,16 @@ export function buildClientPrimaryNav(input: {
 }
 
 /** "Plus": secondary pages that are not part of a daily workflow. */
-export function buildClientUtilityNav(input: { locale: Locale; selectedQuery: string }): ClientNavItem[] {
-  return (["rewards", "favorites"] as const).map((key) => item(input.locale, input.selectedQuery, key, "utility"));
+export function buildClientUtilityNav(input: { locale: Locale; selectedQuery: string; env?: FeatureEnv }): ClientNavItem[] {
+  return (["rewards", "favorites"] as const)
+    .filter((key) => isClientNavKeyOpen(key, input.env))
+    .map((key) => item(input.locale, input.selectedQuery, key, "utility"));
 }
 
 /** Tabs shown under the page header when the active page belongs to a merged section. */
-export function buildClientSectionTabs(input: { locale: Locale; selectedQuery: string; active?: ClientNavKey }): ClientSectionTab[] {
+export function buildClientSectionTabs(input: { locale: Locale; selectedQuery: string; active?: ClientNavKey; env?: FeatureEnv }): ClientSectionTab[] {
   const entry = clientNavEntryFor(input.active);
-  const keys = entry ? SECTION_TABS[entry] : undefined;
+  const keys = (entry ? SECTION_TABS[entry] : undefined)?.filter((key) => isClientNavKeyOpen(key, input.env));
   if (!keys) return [];
   const c = clientDashboardCopy[input.locale];
   const tabLabel = (key: ClientNavKey) => key === "finance" ? c.navInvoices : key === "missions" ? c.navMissionsTab : labels(input.locale)[key];
@@ -181,11 +197,12 @@ export function buildClientNav(input: {
   locale: Locale;
   selectedQuery: string;
   messagesUnread?: boolean;
+  env?: FeatureEnv;
 }): ClientNavItem[] {
   const listed = [...buildClientPrimaryNav(input), ...buildClientUtilityNav(input)];
   const listedKeys = new Set(listed.map((entry) => entry.key));
   const sections = (Object.keys(paths(input.locale)) as ClientNavKey[])
-    .filter((key) => !listedKeys.has(key) && key !== "actions")
+    .filter((key) => !listedKeys.has(key) && key !== "actions" && isClientNavKeyOpen(key, input.env))
     .map((key) => item(input.locale, input.selectedQuery, key, "section"));
   return [...listed, ...sections];
 }

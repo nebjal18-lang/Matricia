@@ -34,7 +34,7 @@ const fr = {
       aboutTitle: "Vous êtes entre de bonnes mains",
       aboutItems: ["Sans inscription pour commencer", "Réponses sauvegardées sur cet appareil", "Résultat indicatif et modifiable"],
       autoSave: "Vos réponses sont automatiquement enregistrées sur cet appareil.",
-      footerBrand: "Matricia | Des bonnes rencontres pour de vrais progrès",
+      footerBrand: "Matricia | De bonnes rencontres pour de vrais progrès",
       back: "Retour",
       next: "Continuer",
       loginNote: "Ce résultat est un premier éclairage. Après authentification, il sera recalculé et enrichi avec nos référentiels pour vous proposer un plan d’action personnalisé. Un compte Client est requis pour le diagnostic versionné : questionnaire, score global, anomalies, recommandations et opportunités convertibles en devis.",
