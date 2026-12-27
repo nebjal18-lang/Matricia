@@ -3774,3 +3774,53 @@ button.client-cta {
   color: var(--client-muted);
   font-size: 0.9rem;
 }
+
+.client-project-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-project-stages > li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--client-line, #e2e8f0);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--client-muted, #475569);
+  background: #fff;
+}
+
+.client-project-stages > li[data-state="done"] {
+  color: var(--client-ink, #0f172a);
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.client-project-stages > li[data-state="current"] {
+  color: var(--client-ink, #0f172a);
+  font-weight: 600;
+  border-color: var(--mat-violet, #6d28d9);
+  box-shadow: inset 0 0 0 1px var(--mat-violet, #6d28d9);
+}
+
+.client-project-stage-index {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.client-project-next {
+  margin: 0 0 0.75rem;
+}
