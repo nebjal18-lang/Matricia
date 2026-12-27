@@ -15,6 +15,8 @@ import { ClientDocumentUploadForm } from "@/modules/client/screens/onboarding/do
 import { SubmitComplianceForm } from "@/modules/client/screens/onboarding/submit-form";
 import { ClientQuestionResponseForm } from "@/modules/client/screens/onboarding/question-response-form";
 import { onboardingProgressIndex } from "@/modules/client/screens/onboarding/progress";
+import { complianceSteps } from "@/modules/client/screens/onboarding/checklist";
+import { ComplianceChecklist } from "@/modules/client/screens/onboarding/checklist-view";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
@@ -118,9 +120,21 @@ function OrganizationOnboarding({ organization, locale, messages }: {
             )}
           </section>
 
-          <section aria-labelledby={`questions-${organization.id}`} className="space-y-4">
+          <ComplianceChecklist
+            organizationId={organization.id}
+            steps={complianceSteps({ status: complianceCase?.status ?? null, profileVersion: complianceCase?.currentProfileVersion ?? null, evidence: organization.evidence })}
+            messages={messages}
+            locale={locale}
+            hrefs={{
+              profile: `#profile-${organization.id}`,
+              documents: `#evidence-${organization.id}`,
+              submit: canSubmit ? `#submit-${organization.id}` : `#profile-${organization.id}`,
+              ...(organization.questions.length > 0 || organization.anomalies.length > 0 ? { decision: `#questions-${organization.id}` } : {}),
+            }}
+          />
+
+          {organization.anomalies.length > 0 || organization.questions.length > 0 ? <section aria-labelledby={`questions-${organization.id}`} className="space-y-4">
             <div><h2 id={`questions-${organization.id}`} className="text-lg font-semibold">{messages.questionsTitle}</h2><p className="mt-1 text-sm text-muted-foreground">{messages.questionsDescription}</p></div>
-            {organization.anomalies.length === 0 && organization.questions.length === 0 ? <p className="text-sm text-muted-foreground">{messages.questionsEmpty}</p> : null}
             {organization.anomalies.length > 0 ? (
               <ul className="grid gap-3">
                 {organization.anomalies.map((anomaly, index) => (
@@ -142,26 +156,12 @@ function OrganizationOnboarding({ organization, locale, messages }: {
                 {question.status === "OPEN" || question.status === "ANSWERED" ? <ClientQuestionResponseForm questionId={question.id} locale={locale} idempotencyKey={randomUUID()} messages={messages} /> : null}
               </article>
             ))}
-          </section>
+          </section> : null}
 
-          <Progress organizationId={organization.id} status={complianceCase?.status ?? null} trialStatus={organization.trial?.status ?? null} locale={locale} messages={messages} />
-
-          <section aria-labelledby={`case-${organization.id}`} className="space-y-3 rounded-xl border bg-muted/20 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id={`case-${organization.id}`} className="text-lg font-semibold">{messages.caseTitle}</h2>
-              {complianceCase ? <Badge>{messages.statuses[complianceCase.status]}</Badge> : null}
-            </div>
-            {complianceCase ? (
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="text-muted-foreground">{messages.caseStatus}</dt><dd className="mt-1 font-medium">{messages.statuses[complianceCase.status]}</dd></div>
-                <div><dt className="text-muted-foreground">{messages.version}</dt><dd className="mt-1 font-medium">{complianceCase.currentProfileVersion ?? messages.unavailable}</dd></div>
-                <div><dt className="text-muted-foreground">{messages.updated}</dt><dd className="mt-1 font-medium"><time dateTime={complianceCase.updatedAt}>{dateLabel(complianceCase.updatedAt, locale) ?? messages.unavailable}</time></dd></div>
-                {complianceCase.submittedAt ? <div><dt className="text-muted-foreground">{messages.submitted}</dt><dd className="mt-1 font-medium"><time dateTime={complianceCase.submittedAt}>{dateLabel(complianceCase.submittedAt, locale) ?? messages.unavailable}</time></dd></div> : null}
-              </dl>
-            ) : <p className="text-sm text-muted-foreground">{messages.noCase}</p>}
-            {complianceCase?.decisionReasonPublic ? <p role="status" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span className="font-semibold">{messages.reason} : </span>{complianceCase.decisionReasonPublic}</p> : null}
-            {complianceCase?.status === "VERIFIED" ? <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">{messages.validationResultOk}</p> : null}
-            {complianceCase?.status === "REJECTED" ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">{messages.validationResultRejected}</p> : null}
+          <section aria-labelledby={`profile-${organization.id}`} className="space-y-4">
+            <div><h2 id={`profile-${organization.id}`} className="text-lg font-semibold">{messages.profileTitle}</h2><p className="mt-1 text-sm text-muted-foreground">{messages.profileDescription}</p></div>
+            {editable ? <ClientProfileForm organizationId={organization.id} locale={locale} idempotencyKey={randomUUID()} profile={organization.latestProfile?.data ?? null} messages={messages} />
+              : <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">{messages.lockedProfile}</p>}
           </section>
 
           <section aria-labelledby={`evidence-${organization.id}`} className="space-y-3">
@@ -205,18 +205,37 @@ function OrganizationOnboarding({ organization, locale, messages }: {
             ) : null}
           </section>
 
-          <section aria-labelledby={`profile-${organization.id}`} className="space-y-4">
-            <div><h2 id={`profile-${organization.id}`} className="text-lg font-semibold">{messages.profileTitle}</h2><p className="mt-1 text-sm text-muted-foreground">{messages.profileDescription}</p></div>
-            {editable ? <ClientProfileForm organizationId={organization.id} locale={locale} idempotencyKey={randomUUID()} profile={organization.latestProfile?.data ?? null} messages={messages} />
-              : <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">{messages.lockedProfile}</p>}
-          </section>
-
           {canSubmit && complianceCase ? (
             <section aria-labelledby={`submit-${organization.id}`} className="space-y-4 border-t pt-6">
               <div><h2 id={`submit-${organization.id}`} className="text-lg font-semibold">{messages.submitTitle}</h2><p className="mt-1 text-sm text-muted-foreground">{messages.submitDescription}</p></div>
               <SubmitComplianceForm complianceCaseId={complianceCase.id} locale={locale} idempotencyKey={randomUUID()} messages={messages} />
             </section>
           ) : null}
+
+          <details className="rounded-xl border bg-muted/10 p-4">
+            <summary className="min-h-11 cursor-pointer font-semibold">{messages.caseHistory}</summary>
+            <div className="mt-4 space-y-6">
+          <Progress organizationId={organization.id} status={complianceCase?.status ?? null} trialStatus={organization.trial?.status ?? null} locale={locale} messages={messages} />
+
+          <section aria-labelledby={`case-${organization.id}`} className="space-y-3 rounded-xl border bg-muted/20 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id={`case-${organization.id}`} className="text-lg font-semibold">{messages.caseTitle}</h2>
+              {complianceCase ? <Badge>{messages.statuses[complianceCase.status]}</Badge> : null}
+            </div>
+            {complianceCase ? (
+              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                <div><dt className="text-muted-foreground">{messages.caseStatus}</dt><dd className="mt-1 font-medium">{messages.statuses[complianceCase.status]}</dd></div>
+                <div><dt className="text-muted-foreground">{messages.version}</dt><dd className="mt-1 font-medium">{complianceCase.currentProfileVersion ?? messages.unavailable}</dd></div>
+                <div><dt className="text-muted-foreground">{messages.updated}</dt><dd className="mt-1 font-medium"><time dateTime={complianceCase.updatedAt}>{dateLabel(complianceCase.updatedAt, locale) ?? messages.unavailable}</time></dd></div>
+                {complianceCase.submittedAt ? <div><dt className="text-muted-foreground">{messages.submitted}</dt><dd className="mt-1 font-medium"><time dateTime={complianceCase.submittedAt}>{dateLabel(complianceCase.submittedAt, locale) ?? messages.unavailable}</time></dd></div> : null}
+              </dl>
+            ) : <p className="text-sm text-muted-foreground">{messages.noCase}</p>}
+            {complianceCase?.decisionReasonPublic ? <p role="status" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><span className="font-semibold">{messages.reason} : </span>{complianceCase.decisionReasonPublic}</p> : null}
+            {complianceCase?.status === "VERIFIED" ? <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">{messages.validationResultOk}</p> : null}
+            {complianceCase?.status === "REJECTED" ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">{messages.validationResultRejected}</p> : null}
+          </section>
+            </div>
+          </details>
 
           <section aria-labelledby={`trial-${organization.id}`} className="space-y-3 border-t pt-6">
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={`trial-${organization.id}`} className="text-lg font-semibold">{messages.trialTitle}</h2>{organization.trial ? <Badge>{messages.trialStatuses[organization.trial.status]}</Badge> : null}</div>
