@@ -25,6 +25,7 @@ describe("public demo access", () => {
   it("s'active seul sur le serveur local de développement, jamais en production ni en preview", () => {
     expect(isPublicDemoAccessEnabled({ NODE_ENV: "development" })).toBe(true);
     expect(isDemoPersonaAllowed("admin", { NODE_ENV: "development" })).toBe(true);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", VERCEL_ENV: "development" })).toBe(true);
     expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", MATRICIA_DEMO_ACCESS_ENABLED: "false" })).toBe(false);
     expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", APP_ENV: "production" })).toBe(false);
     expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", VERCEL_ENV: "production" })).toBe(false);

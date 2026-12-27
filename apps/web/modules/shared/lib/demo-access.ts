@@ -15,7 +15,7 @@ const nonProductionEnvironments = new Set(["development", "staging", "test"]);
  */
 export function isDemoAccessEnabled(env: DemoAccessEnvironment = process.env): boolean {
   const production = env.APP_ENV === "production" || env.VERCEL_ENV === "production";
-  if (env.NODE_ENV === "development" && !production && !env.VERCEL_ENV && env.MATRICIA_DEMO_ACCESS_ENABLED !== "false") return true;
+  if (env.NODE_ENV === "development" && !production && (!env.VERCEL_ENV || env.VERCEL_ENV === "development") && env.MATRICIA_DEMO_ACCESS_ENABLED !== "false") return true;
   if (env.MATRICIA_DEMO_ACCESS_ENABLED !== "true") return false;
   if (env.APP_ENV === "production" || env.VERCEL_ENV === "production") {
     return env.MATRICIA_DEMO_PRODUCTION_ACCESS_ENABLED === "true";
