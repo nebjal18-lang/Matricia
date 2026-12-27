@@ -53,12 +53,12 @@ describe("Selected quote identity reconfirmation entry",()=>{
   it("offers the actual selected-version path without loading all history in the list",()=>{
     const selected={...dashboard,invitations:[{...dashboard.invitations[0]!,quote:{...dashboard.invitations[0]!.quote!,status:"SELECTED",selectedVersionId:id(12)}}]};
     const html=renderToStaticMarkup(<QuotePanel dashboard={selected} locale="fr" m={getProviderQuoteMessages("fr")} identities={identities}/>);
-    expect(html).toContain("Examiner et reconfirmer les identités du devis retenu");expect(html).not.toContain('name="registeredAddress"');
+    expect(html).toContain("Vérifier les coordonnées de l’offre retenue");expect(html).not.toContain('name="registeredAddress"');
   });
   it("refuses to substitute currentVersionId when selected-version metadata is unavailable",()=>{
     const selected={...dashboard,invitations:[{...dashboard.invitations[0]!,quote:{...dashboard.invitations[0]!.quote!,status:"SELECTED",selectedVersionId:null}}]};
     const html=renderToStaticMarkup(<QuotePanel dashboard={selected} locale="fr" m={getProviderQuoteMessages("fr")} identities={identities}/>);
-    expect(html).toContain("La version retenue n’est pas disponible");expect(html).not.toContain("Examiner et reconfirmer");
+    expect(html).toContain("La version retenue n’est pas disponible");expect(html).not.toContain("Vérifier les coordonnées");
   });
 });
 

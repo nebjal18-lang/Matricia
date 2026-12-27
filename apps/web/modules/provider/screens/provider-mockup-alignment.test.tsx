@@ -53,9 +53,10 @@ describe("provider dashboard mockups", () => {
     expect(css).toContain("provider-mast-tip");
   });
 
-  it("aligne buildProviderNav sur le menu à 9 entrées", () => {
+  it("aligne buildProviderNav sur le menu à 7 entrées", () => {
     const nav = buildProviderNav("fr", "");
-    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Facturation", "Messages", "Mon entreprise"]);
+    expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Facturation", "Messages", "Mon entreprise", "Développer mon activité"]);
+    expect(nav.find((item) => item.key === "growth")?.href).toContain("/sous-traitant/marketing");
     expect(nav.find((item) => item.key === "opportunities")?.href).toContain("/sous-traitant/consultations");
     expect(nav.find((item) => item.key === "missions")?.href).toContain("/sous-traitant/missions");
     expect(nav.find((item) => item.key === "company")?.href).toContain("/sous-traitant/qualification");
