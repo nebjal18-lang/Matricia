@@ -166,8 +166,8 @@ describe("client space boards", () => {
         hasSubmittedAssessment
       />,
     );
-    expect(html).toContain('href="/fr/client/diagnostics?organizationId=own#analyse">Calculer la santé globale');
-    expect(html).not.toContain('href="/fr/client/diagnostics/evolution?organizationId=own">Calculer la santé globale');
+    expect(html).toContain('href="/fr/client/diagnostics?organizationId=own#analyse">Voir mes priorités');
+    expect(html).not.toContain('href="/fr/client/diagnostics/evolution?organizationId=own">Voir mes priorités');
   });
 
   it("tonifie les priorités diagnostic selon la maquette 01", () => {

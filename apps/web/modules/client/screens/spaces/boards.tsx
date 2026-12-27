@@ -152,7 +152,7 @@ export function DiagnosticsBoard({
           ) : null}
           {priorities.length === 0 ? (
             <div className="client-offer-actions">
-              <p role="status">{hasSubmittedAssessment ? (locale === "ar" ? "لا يوجد تشخيص كامل على هذه الصفحة بعد. احسبوا الصحة العامة أو راجعوا بياناً مسجلاً." : "Aucun diagnostic complet sur cette page. Calculez la santé globale ou consultez un bilan enregistré.") : c.diagEmptyLead}</p>
+              <p role="status">{hasSubmittedAssessment ? (locale === "ar" ? "إجاباتكم محفوظة: اعرضوا أولوياتكم أو راجعوا بياناً مسجلاً." : "Vos réponses sont enregistrées : affichez vos priorités ou consultez un bilan enregistré.") : c.diagEmptyLead}</p>
               <Cta href={questionnaireHref} soft>
                 {hasSubmittedAssessment ? c.continue : c.startQuestionnaire}
               </Cta>
