@@ -10,7 +10,8 @@ const ownerRoles = ["CLIENT_OWNER", "PROVIDER_OWNER", "FRANCHISE_OWNER"] as cons
 const organizationRequestSchema = z.object({
   legalName: z.string().trim().min(2).max(200),
   displayName: z.string().trim().min(2).max(200),
-  ice: z.string().trim().transform((value) => value.toUpperCase().replace(/[^A-Z0-9]/g, "")).pipe(z.string().min(8).max(32).regex(/^[A-Z0-9]+$/)),
+  // Optional at creation: the ICE is required later, in the compliance file, before any contract.
+  ice: z.union([z.null(), z.string()]).transform((value) => (value ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "")).pipe(z.union([z.literal(""), z.string().min(8).max(32).regex(/^[A-Z0-9]+$/)])),
   ownerRole: z.enum(ownerRoles),
   idempotencyKey: z.string().uuid(),
 });

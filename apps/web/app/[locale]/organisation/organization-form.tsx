@@ -76,7 +76,7 @@ export function OrganizationForm({ locale, idempotencyKey, defaultRole = "CLIENT
       </div>
       <div className="space-y-2">
         <Label htmlFor="ice">{messages.iceLabel}</Label>
-        <Input id="ice" name="ice" minLength={8} maxLength={40} autoCapitalize="characters" spellCheck={false} required dir="ltr" className="text-start" aria-invalid={Boolean(fieldErrors.ice)} aria-describedby={describedBy("ice", "ice-hint")} aria-errormessage={fieldErrors.ice ? "ice-error" : undefined} />
+        <Input id="ice" name="ice" minLength={8} maxLength={40} autoCapitalize="characters" spellCheck={false} dir="ltr" className="text-start" aria-invalid={Boolean(fieldErrors.ice)} aria-describedby={describedBy("ice", "ice-hint")} aria-errormessage={fieldErrors.ice ? "ice-error" : undefined} />
         <p id="ice-hint" className="text-xs text-muted-foreground">{messages.iceHint}</p>
         {fieldErrors.ice ? <p id="ice-error" className="text-sm text-destructive">{messages.errors.ice}</p> : null}
       </div>

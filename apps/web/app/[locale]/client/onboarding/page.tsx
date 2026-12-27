@@ -160,7 +160,7 @@ function OrganizationOnboarding({ organization, locale, messages }: {
 
           <section aria-labelledby={`profile-${organization.id}`} className="space-y-4">
             <div><h2 id={`profile-${organization.id}`} className="text-lg font-semibold">{messages.profileTitle}</h2><p className="mt-1 text-sm text-muted-foreground">{messages.profileDescription}</p></div>
-            {editable ? <ClientProfileForm organizationId={organization.id} locale={locale} idempotencyKey={randomUUID()} profile={organization.latestProfile?.data ?? null} messages={messages} />
+            {editable ? <ClientProfileForm organizationId={organization.id} locale={locale} idempotencyKey={randomUUID()} profile={organization.latestProfile?.data ?? null} messages={messages} iceMissing={!organization.ice} />
               : <p className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">{messages.lockedProfile}</p>}
           </section>
 

@@ -53,8 +53,8 @@ const dictionaries = {
       legalNameHint: "Nom légal figurant sur les documents officiels.",
       displayNameLabel: "Nom affiché",
       displayNameHint: "Nom utilisé dans les espaces Matricia.",
-      iceLabel: "ICE",
-      iceHint: "8 à 32 caractères alphanumériques après normalisation.",
+      iceLabel: "ICE (facultatif pour commencer)",
+      iceHint: "Si votre entreprise a déjà un compte, l’ICE vous y rattache. Sinon, vous pourrez l’ajouter dans votre dossier : il sera demandé avant votre premier contrat.",
       ownerRoleLabel: "Espace demandé",
       roles: {
         CLIENT_OWNER: "Responsable Client",
@@ -172,8 +172,8 @@ const dictionaries = {
       legalNameHint: "الاسم القانوني الوارد في الوثائق الرسمية.",
       displayNameLabel: "الاسم المعروض",
       displayNameHint: "الاسم المستخدم في فضاءات ماتريسيا.",
-      iceLabel: "ICE",
-      iceHint: "من 8 إلى 32 حرفاً أو رقماً بعد التطبيع.",
+      iceLabel: "المعرف الموحد للمقاولة ICE (اختياري للبدء)",
+      iceHint: "إذا كان لمؤسستكم حساب، يربطكم ICE به. وإلا يمكنكم إضافته في ملفكم: سيُطلب قبل أول عقد.",
       ownerRoleLabel: "الفضاء المطلوب",
       roles: {
         CLIENT_OWNER: "مسؤول العميل",
