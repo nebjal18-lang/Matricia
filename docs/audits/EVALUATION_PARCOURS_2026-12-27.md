@@ -17,20 +17,20 @@
 | Parcours | Note | Principal frein |
 |---|---|---|
 | Découverte publique (accueil, services, entreprises) | 3/5 | Une même intention sous 5 libellés et 3 pages d'aiguillage |
-| Prédiagnostic public | 4/5 | Le bilan n'est pas repris tel quel dans l'espace connecté |
+| Prédiagnostic public | 4/5 | Repris dans l'espace connecté comme bilan indicatif, mais son analyse attend un bouton peu clair (« Lancer le diagnostic ») |
 | Décrire un besoin (public) | 4/5 | L'étape 4, « Compléments et documents », ne permet de rien déposer |
 | Inscription | 2,5/5 | Le champ courriel n'apparaît qu'après la case des conditions ; le profil est demandé deux fois |
 | Connexion | 3/5 | Raccourcis de démonstration visibles sur l'adresse de production |
 | Création de l'entreprise | 2,5/5 | ICE obligatoire dès le premier écran ; page différente selon le profil |
 | Conformité client | 2/5 | Environ 25 champs, vocabulaire de versions, « Rechargez la page pour vérifier » |
 | Bilan connecté | 3/5 | Second moteur de diagnostic, calcul lancé à la main (« Calculer la santé globale ») |
-| Recevoir et comparer les devis | 3,5/5 | 6 critères de pondération à régler |
+| Recevoir et comparer les devis | 4/5 | Comparaison claire ; le classement porte sur le prix seul |
 | Contrat, mission, jalons, paiement | 3/5 | Étapes réparties entre Demandes, Projets, Contrats et Finances, sans fil conducteur |
 | Inscription et qualification sous-traitant | 3,5/5 | Liste claire en 6 étapes, mais longue et sans ordre imposé |
 | Répondre à une consultation (devis) | 2,5/5 | Une vingtaine de champs, enregistrement et envoi séparés, « reconfirmation d'identité » |
 | Facturation sous-traitant | 2,5/5 | 5 écrans pour une seule question : « qu'est-ce qu'on me doit, qu'est-ce que je dois ? » |
 | Espace franchisé | 4/5 | Corrigé par les lots 1 à 6 ; à vérifier visuellement après fusion |
-| Administration | 3/5 | 78 pages ; aucune file unique « à traiter aujourd'hui » |
+| Administration | 3,5/5 | 78 pages ; la file « Aujourd'hui » existe, mais Pilotage mélange croissance et sécurité |
 
 **Constat d'ensemble** : les règles métier sont solides et bien protégées. Le parcours pèche surtout par sa forme :
 - trop de portes d'entrée ;
@@ -107,12 +107,13 @@
   - ✅ C'est nettement mieux que les 18 entrées du 4 décembre.
 - **Bilan connecté** :
   - c'est un deuxième diagnostic, distinct du prédiagnostic public : « Commencer le questionnaire », puis « Calculer la santé globale » ;
-  - ⚠️ le résultat public n'y est pas repris comme premier bilan ;
+  - ✅ le résultat public y est repris comme bilan indicatif, mais ⚠️ son analyse attend un bouton « Lancer le diagnostic » ;
   - ⚠️ le calcul est un bouton au lieu d'être automatique ;
   - ⚠️ « Comparer Essentielle / Standard / Avancée » ajoute un troisième niveau de choix.
 - **Comparer les devis** :
   - ✅ offres A/B/C côte à côte, avec un message clair quand une condition manque (« Non renseignées dans le devis — demander une clarification ») ;
-  - ⚠️ 6 curseurs de pondération (prix 30, délai 20, périmètre 20, garantie 10, maintenance 10, paiement 10), un réglage d'expert ouvert à tous.
+  - ✅ les critères (prix, délai, périmètre, garantie, maintenance, paiement) sont listés comme repères, sans réglage à faire ; le classement affiché porte sur le prix seul, et le texte le dit.
+  - *Correctif du 2026-12-27* : la première version de ce rapport parlait de 6 curseurs à régler ; c'était une erreur de lecture du code.
 - **Après le choix**, chaque étape est dans une rubrique différente :
 
   | Étape | Rubrique |
@@ -168,7 +169,8 @@ Note : 4/5, à confirmer par une vérification visuelle après fusion (aucun ape
 - **Menu** : 7 entrées (Accueil, Acteurs, Parcours, Catalogue, Finance, Pilotage, Configuration), 78 pages au total.
   - Finance compte 9 sous-pages : Finance du jour, Offres Box, Abonnements, Packs crédits, Facturation clients, Facturation prestataires, Approbations, Incitations, Achats groupés.
   - Pilotage mélange marketing, analyses, contrôle des abus, confidentialité, sessions et opérations.
-- ⚠️ Aucune file unique « ce qui attend une décision aujourd'hui ». Les validations (dossiers sous-traitants, conformité clients, approbations finance, litiges, candidatures franchise) sont dispersées dans leurs rubriques.
+- ✅ L'accueil admin (centre de pilotage) a déjà une file « Aujourd'hui », triée par priorité et par retard, avec une action par dossier. *Correctif du 2026-12-27* : la première version de ce rapport affirmait le contraire.
+- ⚠️ Pilotage mélange marketing, analyses, contrôle des abus, confidentialité, sessions et opérations.
 
 ## 3. Problèmes de structure et de logique, transverses
 
@@ -242,11 +244,7 @@ Le rôle choisi est transmis à la création de l'entreprise et n'est plus redem
 - Menu client proposé (7 entrées) : Accueil, Bilan, Mes projets (demandes, devis, contrats, missions), Documents, Messages, Finances, Mon entreprise. « Aide & litiges » passe dans le menu du compte et dans chaque projet (« Signaler un problème »).
 
 **H. Comparer les devis**
-- Proposer 3 profils prêts à l'emploi :
-  - « Le moins cher » ;
-  - « Le plus rapide » ;
-  - « Équilibré » (actuel 30/20/20/10/10/10).
-- Plier les 6 curseurs sous « Ajuster les critères ».
+- Rien à changer dans la structure : l'écran est déjà clair (voir 2.6). On peut ajouter plus tard un tri « le plus rapide » à côté du tri par prix.
 
 **I. Devis sous-traitant en 3 étapes**
 1. **Solution** : description et livrables.
@@ -272,8 +270,8 @@ Le rôle choisi est transmis à la création de l'entreprise et n'est plus redem
 - Une adresse `/messagerie` pour tous les espaces ; l'espace actif filtre les fils.
 - « À traiter » reste le bloc de l'accueil. `/actions` y redirige.
 
-**M. Administration : une file de décisions**
-- Un écran « À décider aujourd'hui » en tête de l'accueil admin : dossiers sous-traitants, conformité clients, approbations finance, litiges, candidatures franchise, règles de commission en attente. Chaque ligne a une échéance et un bouton d'action.
+**M. Administration**
+- La file « Aujourd'hui » existe déjà en tête du centre de pilotage ; la garder comme point d'entrée unique.
 - Pilotage est scindé en « Croissance » (marketing, analyses) et « Sécurité » (abus, confidentialité, sessions, opérations).
 
 **N. Démonstration**
