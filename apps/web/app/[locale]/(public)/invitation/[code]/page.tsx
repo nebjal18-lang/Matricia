@@ -9,7 +9,7 @@ import {connexionHref} from "@/modules/shared/lib/auth/connexion-href";
 import {readAllPages} from "@/modules/shared/lib/data/read-pages";
 import {ReferralClaimForm} from "./claim-form";
 import {claimMessages} from "./messages";
-export const metadata:Metadata={robots:{index:false,follow:false}};
+export const metadata:Metadata={title:"Invitation | Matricia",robots:{index:false,follow:false}};
 export default async function ReferralClaimPage({params}:{params:Promise<{locale:string;code:string}>}){
  const {locale,code:rawCode}=await params;
  const code=rawCode.toUpperCase();

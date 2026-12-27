@@ -33,7 +33,7 @@ const copy = {
       ["Coût des prestations", "Les prestations des professionnels font l’objet de devis distincts que vous examinez et acceptez. Un abonnement ou une demande de contact ne vaut ni commande de prestation ni paiement. Tout achat de crédits supplémentaires doit présenter son propre prix et ses conditions avant confirmation."],
     ],
     tariff: "Tarif communiqué avant souscription",
-    action: "Sur demande",
+    action: "Demander cette offre",
     manage: "Déjà client ? Gérer mon abonnement",
     contact: "Nous contacter",
     discover: "Découvrir le parcours",
@@ -68,7 +68,7 @@ const copy = {
       ["تكلفة الخدمات", "تخضع خدمات المهنيين لعروض أسعار منفصلة تراجعونها وتوافقون عليها. لا يُعد الاشتراك أو طلب التواصل طلباً لخدمة أو دفعاً لها. ويجب عرض سعر أي شراء إضافي للأرصدة وشروطه قبل التأكيد."],
     ],
     tariff: "يُبلَّغ السعر قبل الاشتراك",
-    action: "عند الطلب",
+    action: "اطلبوا هذا العرض",
     manage: "لديكم حساب؟ إدارة الاشتراك",
     contact: "اتصلوا بنا",
     discover: "اكتشاف المسار",
@@ -128,7 +128,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
       </section>
       <p className="public-wrap mt-8 text-sm leading-6 text-slate-700">{messages.funds}</p>
       {plans.length ? (
-        <section className="public-wrap min-w-0" aria-labelledby="published-offers-title">
+        <section className="public-wrap public-compare min-w-0" aria-labelledby="published-offers-title">
         <h2 id="published-offers-title" className="public-h2">{messages.compare}</h2>
         <div role="region" aria-labelledby="published-offers-title" tabIndex={0} className="mt-4 min-w-0 max-w-full overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full min-w-[36rem] text-start text-sm">
@@ -137,7 +137,8 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.monthly}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{publishedPrice(plan) ? formatMinor(plan.monthlyPriceMinor, plan.currency, locale) : messages.tariff}</bdi></td>)}</tr>
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.annual}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{BigInt(plan.annualPriceMinor) > BigInt(0) ? formatMinor(plan.annualPriceMinor, plan.currency, locale) : messages.tariff}</bdi></td>)}</tr>
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.credits}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{creditCount(plan.monthlyCreditGrant, locale)}</bdi></td>)}</tr>
-              <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.limits}</th>{plans.map(plan => <td key={plan.id} className="p-4">{messages.limitsUnpublished}</td>)}</tr>
+              <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.limits}</th><td colSpan={plans.length} className="p-4">{messages.limitsUnpublished}</td></tr>
+              <tr className="border-t"><td className="p-4" />{plans.map(plan => <td key={plan.id} className="p-4"><Link href={`/${locale}/contact?motif=CLIENT&plan=${encodeURIComponent(plan.code)}`} className="journey-secondary w-full">{messages.action}</Link></td>)}</tr>
             </tbody>
           </table>
         </div>
@@ -217,7 +218,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
           ))}
         </div>
       </section>
-      <Link href={`/${locale}/client/abonnement`} className="public-wrap mt-4 inline-flex min-h-11 items-center font-semibold text-[var(--mat-violet)] underline underline-offset-4">{messages.manage}</Link>
+      <p className="public-wrap mt-4"><Link href={`/${locale}/client/abonnement`} className="inline-flex min-h-11 items-center font-semibold text-[var(--mat-violet)] underline underline-offset-4">{messages.manage}</Link></p>
     </main>
   );
 }

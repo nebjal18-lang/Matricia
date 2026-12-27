@@ -58,7 +58,7 @@ export function createLegalPage(documentId: LegalDocumentId) {
           </nav>
           <article className="min-w-0">
             <p className="journey-eyebrow">{locale === "ar" ? "ثقة وشفافية" : "Confiance et transparence"}</p>
-            <h1 className="mt-3">{doc.title}</h1>
+            <h1 className="mt-3 text-3xl font-bold">{doc.title}</h1>
             <p className="mt-4 text-sm text-slate-500">{locale === "ar" ? `آخر تحديث: ${doc.updated}` : `Date de mise à jour : ${doc.updated}`}</p>
             <p className="mt-6 text-lg leading-8 text-slate-600">{doc.description}</p>
             {!publication.ready ? <section role="status" aria-labelledby="publication-status" className="mt-6 rounded-lg border p-4">

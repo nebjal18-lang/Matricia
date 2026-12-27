@@ -77,12 +77,12 @@ describe("alignement maquettes pages publiques", () => {
     expect(html).toContain("public-contact-photo");
   });
 
-  it("404 : illustration chemin, trois situations et reprise", () => {
+  it("404 : illustration chemin et reprise, sans fausses situations", () => {
     const html = renderToStaticMarkup(<NotFoundScreen locale="fr" />);
     expect(html).toContain("Cette page n’est pas disponible");
-    expect(html).toContain("Page introuvable");
-    expect(html).toContain("Accès non autorisé");
-    expect(html).toContain("Service temporairement indisponible");
+    expect(html).not.toContain("Exemples illustratifs");
+    expect(html).not.toContain("Accès non autorisé");
+    expect(html).toContain("Reprendre mon parcours");
     expect(html).toContain("is-coral");
     expect(html).toContain("public-path-art");
     expect(html).toContain("OPPORTUNITÉS");

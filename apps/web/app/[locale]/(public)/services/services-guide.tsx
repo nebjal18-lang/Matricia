@@ -26,7 +26,7 @@ export function ServicesGuide({ locale, libraries, initialQuery, initialLibrary 
   const customHref = `/${locale}/besoin${customParameters.size ? `?${customParameters.toString()}` : ""}`;
 
   return <div className="min-w-0 max-w-full" dir={locale === "ar" ? "rtl" : "ltr"}>
-    <label htmlFor="services-refine" className="mt-7 block text-sm font-semibold text-slate-700">{copy.domains}</label>
+    <label htmlFor="services-refine" className="mt-7 block text-sm font-semibold text-slate-700">{locale === "ar" ? "تصفية الخدمات" : "Filtrer les services"}</label>
     <div className="relative mt-2"><Search aria-hidden="true" className="pointer-events-none absolute start-3 top-3.5 size-4 text-slate-500"/><input id="services-refine" type="search" value={query} onChange={(event) => setQuery(event.target.value.slice(0, 120))} placeholder={copy.searchHint} maxLength={120} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white ps-10 pe-3"/></div>
 
     <fieldset className="mt-6 min-w-0 max-w-full"><legend className="text-sm font-semibold text-slate-700">{copy.domains}</legend><div className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-2">{libraries.map((library) => <button key={library.code} type="button" aria-pressed={library.code === libraryCode} onClick={() => { setLibraryCode(library.code); setQuery(""); }} className="min-h-11 shrink-0 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white">{library.name}</button>)}</div></fieldset>

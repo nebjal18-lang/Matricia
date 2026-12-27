@@ -5,6 +5,11 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { PublicPhoto } from "@/modules/public/ui/site/public-photo";
 import { ServiceNeedComposer } from "../service-need-composer";
 
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return services.map((service) => ({ code: service.code }));
+}
+
 export default async function ServiceIntentGuide({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale, code } = await params;
   if (!isLocale(locale)) notFound();
