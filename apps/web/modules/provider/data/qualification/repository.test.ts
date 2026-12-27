@@ -59,7 +59,7 @@ function providerReadClient(qualification: unknown = fixtureProjection.services[
     provider_work_scope_versions:{data:null,error:null},
     provider_intervention_mode_versions: { data: null, error: null },
     catalog_services: { data: fixtureProjection.catalog, error: null },
-    catalog_libraries: { data: [{ id: organizationId, current_published_version_id: versionId }], error: null },
+    catalog_libraries: { data: [{ id: organizationId, code: "IT", current_published_version_id: versionId }], error: null },
     catalog_subcategories: { data: [{ id: providerServiceId, current_published_version_id: versionId }], error: null },
     catalog_service_versions: { data: [{ id: versionId, name_fr: "Service autorisé", name_ar: "خدمة مخولة" }], error: null },
     catalog_library_versions: { data: [{ id: versionId, name_fr: "Domaine", name_ar: "مجال" }], error: null },
@@ -135,5 +135,38 @@ describe("provider dashboard read contract", () => {
     const { from } = providerReadClient();
     expect(await loadProviderDashboard(serviceId)).toEqual({ status: "error", reason: "NO_PROVIDER_ORGANIZATION" });
     expect(from).not.toHaveBeenCalledWith("provider_profiles");
+  });
+});
+
+describe("bibliothèques ouvertes au lancement dans le choix de services", () => {
+  it("propose les services d’une bibliothèque ouverte et garde ceux déjà demandés", async () => {
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "");
+    try {
+      providerReadClient();
+      const result = await loadProviderDashboard(organizationId);
+      expect(result.status === "success" && result.dashboard.catalogServices.map((item) => item.id)).toEqual([serviceId]);
+    } finally { vi.unstubAllEnvs(); }
+  });
+  it("ne propose plus les services d’une bibliothèque fermée, sans retirer ceux déjà demandés", async () => {
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "");
+    try {
+      const { responses } = providerReadClient();
+      responses.catalog_libraries = { data: [{ id: organizationId, code: "LEGAL", current_published_version_id: versionId }], error: null };
+      const result = await loadProviderDashboard(organizationId);
+      expect(result.status).toBe("success");
+      if (result.status === "success") {
+        expect(result.dashboard.catalogServices).toEqual([]);
+        expect(result.dashboard.services.map((item) => item.serviceId)).toEqual([serviceId]);
+      }
+    } finally { vi.unstubAllEnvs(); }
+  });
+  it("propose tout quand MATRICIA_PUBLIC_LIBRARIES vaut ALL", async () => {
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL");
+    try {
+      const { responses } = providerReadClient();
+      responses.catalog_libraries = { data: [{ id: organizationId, code: "LEGAL", current_published_version_id: versionId }], error: null };
+      const result = await loadProviderDashboard(organizationId);
+      expect(result.status === "success" && result.dashboard.catalogServices.map((item) => item.id)).toEqual([serviceId]);
+    } finally { vi.unstubAllEnvs(); }
   });
 });

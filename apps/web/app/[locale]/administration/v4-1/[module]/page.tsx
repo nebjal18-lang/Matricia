@@ -27,7 +27,7 @@ export default async function AdminV41Page({ params }: { params: Promise<{ local
     <AdminModulePage locale={locale} active="settings" path={`v4-1/${selected}`} title={m.title} lead={m.intro}>
       <AdminOffFilmGate
         locale={locale}
-        role={locale === "ar" ? "وحدات V4.1 الخارجية والمراجعات" : "Modules V4.1 et validations externes"}
+        role={locale === "ar" ? "الوحدات الخارجية والمراجعات" : "Modules et validations externes"}
       />
       {result.status === "error" ? (
         <Alert variant="destructive">
