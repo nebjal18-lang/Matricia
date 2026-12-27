@@ -208,6 +208,30 @@ describe("billing documents at issuance", () => {
     const response = await POST(request({ ...envelope, eventType: "ProviderBillingDocumentsReadyV1", payload: { artifact_id: envelope.aggregateId } }));
     expect(response.status).toBe(202); expect(mocks.rpc).toHaveBeenCalledWith("enqueue_provider_billing_pdf_notification", { p_artifact_id: envelope.aggregateId, p_correlation_id: envelope.correlationId });
   });
+  it("notifies the provider of an automatic financial restriction and of its release", async () => {
+    const hold = "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11";
+    for (const eventType of ["ProviderFinancialHoldAppliedV1", "ProviderFinancialHoldReleasedV1"]) {
+      mocks.rpc.mockReset();
+      mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_ENQUEUED" }, error: null });
+      const response = await POST(request({ ...envelope, eventType, payload: { provider_organization_id: envelope.aggregateId, hold_id: hold, human_financial_restriction_kept: false } }));
+      expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("PROVIDER_FINANCIAL_HOLD_NOTIFICATION");
+      expect(mocks.rpc).toHaveBeenCalledWith("enqueue_provider_financial_hold_notifications_v1", { p_hold_id: hold, p_event_type: eventType, p_human_restriction_kept: false, p_correlation_id: envelope.correlationId });
+    }
+  });
+  it("passes on that a human restriction stays in force, and still acknowledges the event", async () => {
+    const hold = "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11";
+    mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_SKIPPED_HUMAN_RESTRICTION_KEPT" }, error: null });
+    const response = await POST(request({ ...envelope, eventType: "ProviderFinancialHoldReleasedV1", payload: { hold_id: hold, human_financial_restriction_kept: true } }));
+    expect(response.status).toBe(202); expect(await response.json()).toEqual({ outcome: "NOTIFICATION_SKIPPED_HUMAN_RESTRICTION_KEPT" });
+    expect(mocks.rpc).toHaveBeenCalledWith("enqueue_provider_financial_hold_notifications_v1", expect.objectContaining({ p_human_restriction_kept: true }));
+  });
+  it("does not acknowledge a restriction notice that could not be queued or that has no valid hold", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "PROVIDER_FINANCIAL_HOLD_NOT_FOUND" } });
+    expect((await POST(request({ ...envelope, eventType: "ProviderFinancialHoldAppliedV1", payload: { hold_id: "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11" } }))).status).toBe(503);
+    mocks.rpc.mockReset();
+    const invalid = await POST(request({ ...envelope, eventType: "ProviderFinancialHoldAppliedV1", payload: { hold_id: "not-a-uuid" } }));
+    expect(invalid.status).toBe(400); expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("observes a later archive download without causing a new email", async () => {
     const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     try { const response = await POST(request({ ...envelope, eventType: "ProviderBillingPdfArchivedV1", payload: { artifact_id: envelope.aggregateId } })); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("TERMINAL_OBSERVABILITY"); expect(mocks.rpc).not.toHaveBeenCalled(); expect(mocks.issued).not.toHaveBeenCalled(); } finally { write.mockRestore(); }

@@ -10,6 +10,7 @@ import { loadRewardsDashboard } from "@/modules/shared/lib/rewards-referrals-roi
 import { getValueMessages } from "@/modules/client/screens/recompenses/messages";
 import { ValuePanel } from "@/modules/client/screens/recompenses/value-panel";
 import { RewardsBoard } from "@/modules/client/screens/spaces/rewards-board";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 
 export default async function RewardsPage({
   params,
@@ -21,6 +22,8 @@ export default async function RewardsPage({
   const { locale } = await params;
   const { organizationId } = await searchParams;
   if (!isLocale(locale)) notFound();
+  if (!isLaunchFeatureOpen("REWARDS")) notFound();
+  
 
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/recompenses` }));
