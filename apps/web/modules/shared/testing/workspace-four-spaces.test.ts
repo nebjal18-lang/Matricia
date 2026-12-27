@@ -90,8 +90,9 @@ describe("quatre espaces connectés — documentation et nav", () => {
 
   it("aligne client et prestataire sur buildClientNav / buildProviderNav", () => {
     expect(buildClientPrimaryNav({ locale: "fr", selectedQuery: "" })).toHaveLength(9);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "" })).toHaveLength(17);
-    expect(buildClientNav({ locale: "fr", selectedQuery: "?organizationId=test" }).find((item) => item.key === "memberBoxes")?.href).toBe("/fr/client/boxes/mon-enveloppe?organizationId=test");
+    expect(buildClientNav({ locale: "fr", selectedQuery: "", env: { MATRICIA_OPEN_FEATURES: "ALL" } })).toHaveLength(17);
+    expect(buildClientNav({ locale: "fr", selectedQuery: "", env: {} })).toHaveLength(13);
+    expect(buildClientNav({ locale: "fr", selectedQuery: "?organizationId=test", env: { MATRICIA_OPEN_FEATURES: "ALL" } }).find((item) => item.key === "memberBoxes")?.href).toBe("/fr/client/boxes/mon-enveloppe?organizationId=test");
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(false);
     expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمهام");

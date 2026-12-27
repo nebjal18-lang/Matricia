@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ enabled: vi.fn(), listUsers: vi.fn(), signOut: vi.fn(), authorize: vi.fn(), generate: vi.fn(), verify: vi.fn(), destination: vi.fn(), listFactors: vi.fn(), enroll: vi.fn(), challenge: vi.fn(), level: vi.fn(), deleteFactor: vi.fn(), redirect: vi.fn((path: string): never => { throw new Error(`REDIRECT:${path}`); }) }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("./demo-policy", () => ({ isPublicDemoAccessEnabled: mocks.enabled, demoPersonaEmail: () => "demo@example.invalid" }));
+vi.mock("./demo-policy", () => ({ isPublicDemoAccessEnabled: mocks.enabled, isDemoPersonaAllowed: () => mocks.enabled(), demoPersonaEmail: () => "demo@example.invalid" }));
 vi.mock("./actions", () => ({ postLoginDestination: mocks.destination }));
 vi.mock("./demo-authorization", () => ({ ensureDemoPersonaAuthorization: mocks.authorize }));
 vi.mock("./demo-franchise-ensure", () => ({

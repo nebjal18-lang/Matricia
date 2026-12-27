@@ -110,7 +110,8 @@ describe("ClientDashboardHome", () => {
     expect(html).not.toContain("Comparer ce qui compte");
     expect(html).not.toContain("Le Maroc avance avec ses entreprises");
     expect(html).not.toContain("/fr/client/actions");
-    for (const path of ["/fr/client/diagnostics", "/fr/client/demandes", "/fr/client/missions", "/fr/client/finances", "/fr/organisation", "/fr/client/litiges", "/fr/client/favoris", "/fr/client/recherche", "/fr/client/credits"]) expect(html).toContain(path);
+    for (const path of ["/fr/client/diagnostics", "/fr/client/demandes", "/fr/client/missions", "/fr/client/finances", "/fr/organisation", "/fr/client/litiges", "/fr/client/recherche"]) expect(html).toContain(path);
+    for (const path of ["/fr/client/favoris", "/fr/client/credits", "/fr/client/recompenses"]) expect(html).not.toContain(path);
   });
 
   it("shows a single 3-step welcome when everything is empty", () => {

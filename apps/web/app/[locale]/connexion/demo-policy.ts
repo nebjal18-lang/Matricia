@@ -14,6 +14,19 @@ export function isPublicDemoAccessEnabled(env: DemoAccessEnv = process.env): boo
   return isDemoAccessEnabled(env);
 }
 
+/**
+ * La connexion démo « Admin » établit une session administrateur élevée sans mot de passe.
+ * Elle n'existe donc jamais en production, même si les deux indicateurs de démonstration sont actifs.
+ */
+export function isDemoPersonaAvailable(persona: DemoPersona, env: DemoAccessEnv = process.env): boolean {
+  if (persona !== "admin") return true;
+  return env.APP_ENV !== "production" && env.VERCEL_ENV !== "production";
+}
+
+export function isDemoPersonaAllowed(persona: DemoPersona, env: DemoAccessEnv = process.env): boolean {
+  return isDemoAccessEnabled(env) && isDemoPersonaAvailable(persona, env);
+}
+
 const defaultEmails = {
   client: "demo.client@matricia.test",
   provider: "demo.prestataire@matricia.test",

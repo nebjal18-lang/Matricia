@@ -8,8 +8,11 @@ import{resolveClientSpace}from"@/modules/client/data/spaces/context";
 import{ClientAppShell}from"@/modules/client/ui/client-app-shell";
 import{loadBenefitFulfillment}from"@/modules/shared/lib/benefit-fulfillment/data";
 import{BenefitFulfillmentCard}from"@/modules/shared/lib/benefit-fulfillment/panel";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 export default async function BenefitReceipts({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;organizationId?:string}>}){
  const{locale}=await params,q=await searchParams;if(!isLocale(locale))notFound();
+  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  
  const parsed=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),organizationId:z.string().uuid().optional()}).safeParse(q);if(!parsed.success)notFound();
  const space=await resolveClientSpace({locale,organizationId:parsed.data.organizationId});if(space.status==="unauthenticated")redirect(connexionHref(locale,{next:`/${locale}/client/avantages/livraisons`}));
  const org=space.selectedOrganizationId,ar=locale==="ar",result=org?await loadBenefitFulfillment(locale,org,parsed.data.page):null;
