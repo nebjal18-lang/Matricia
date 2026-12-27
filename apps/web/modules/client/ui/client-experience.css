@@ -2283,7 +2283,7 @@ button.client-cta {
 .client-ambition-script {
   max-width: 11rem;
   color: var(--client-ink);
-  font-family: "Segoe Script", "Apple Chancery", "Brush Script MT", cursive;
+  font-family: inherit;
   font-size: 0.95rem;
   font-style: italic;
   font-weight: 600;
@@ -2314,7 +2314,7 @@ button.client-cta {
   display: block;
   margin-top: 0.35rem;
   color: var(--client-ink);
-  font-family: "Segoe Script", "Apple Chancery", "Brush Script MT", cursive;
+  font-family: inherit;
   font-size: 0.92rem;
   font-style: italic;
 }
