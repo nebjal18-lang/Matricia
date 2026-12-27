@@ -6,7 +6,7 @@ import { projectTimeline, type RequestStatus } from "./project-timeline";
 export function ProjectTimelineCard({ status, locale, hrefs }: {
   status: RequestStatus;
   locale: Locale;
-  hrefs: { complete: string; compare: string | null; contracts: string; missions: string };
+  hrefs: { complete: string; compare: string | null; contracts: string; missions: string; help: string };
 }) {
   const timeline = projectTimeline(status, locale);
   const fr = locale === "fr";
@@ -27,7 +27,10 @@ export function ProjectTimelineCard({ status, locale, hrefs }: {
       <p className="client-project-next" role="status">
         <strong>{fr ? "Prochaine étape : " : "الخطوة التالية: "}</strong>{timeline.next.text}
       </p>
-      {href && timeline.next.label ? <Link href={href} className="client-cta inline-flex">{timeline.next.label}</Link> : null}
+      <div className="client-offer-actions">
+        {href && timeline.next.label ? <Link href={href} className="client-cta inline-flex">{timeline.next.label}</Link> : null}
+        <Link href={hrefs.help} className="client-text-link min-h-11">{fr ? "Signaler un problème" : "الإبلاغ عن مشكلة"}</Link>
+      </div>
     </section>
   );
 }

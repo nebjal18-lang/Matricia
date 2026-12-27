@@ -53,6 +53,7 @@ const copy = {
       expired: "Contrat partenaire à renouveler pour recevoir de nouvelles consultations.",
     } satisfies Record<ProviderPartnerContractState, string>,
     contractAction: "Voir le contrat partenaire",
+    contractLater: "Le contrat partenaire vous sera proposé une fois vos services, vos pièces, le questionnaire et votre capacité renseignés.",
     services: {
       declared: null,
       none: null,
@@ -105,6 +106,7 @@ const copy = {
       expired: "يجب تجديد عقد الشراكة لتلقي استشارات جديدة.",
     } satisfies Record<ProviderPartnerContractState, string>,
     contractAction: "عرض عقد الشراكة",
+    contractLater: "سيُقترح عليكم عقد الشراكة بعد إدخال خدماتكم ووثائقكم والاستبيان وقدرتكم.",
     services: {
       declared: null,
       none: null,
@@ -152,6 +154,8 @@ export function QualificationOverview({
 }) {
   const c = copy[locale];
   const servicesNote = c.services[progress.services];
+  // The partner contract is the last step: offered once the earlier steps are done (missions already running keep the link).
+  const contractLater = progress.partnerContract === "to_sign" && progress.nextStep !== "contract";
   return (
     <section className="client-card provider-qual-overview" aria-labelledby="provider-qual-overview-title">
       <header className="provider-qual-overview-head">
@@ -172,24 +176,33 @@ export function QualificationOverview({
         <p id="provider-qual-progress-label">{c.progress(progress.completed, progress.total, progress.percent)}</p>
         <progress className="provider-qual-bar" aria-labelledby="provider-qual-progress-label" max={100} value={progress.percent} />
         <ol className="provider-qual-steps">
-          {progress.steps.map((step) => (
-            <li key={step.id} data-done={step.done ? "true" : "false"}>
-              <Link href={providerQualificationStepHref(locale, query, step.id)}>
+          {progress.steps.map((step) => {
+            const body = (
+              <>
                 {step.done ? <CheckCircle2 className="size-4" aria-hidden /> : <Circle className="size-4" aria-hidden />}
                 <span>{c.steps[step.id]}</span>
                 <small>{step.done ? c.done : c.todo}</small>
-              </Link>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={step.id} data-done={step.done ? "true" : "false"}>
+                {step.id === "contract" && contractLater ? <span className="provider-qual-step-locked">{body}</span> : <Link href={providerQualificationStepHref(locale, query, step.id)}>{body}</Link>}
+              </li>
+            );
+          })}
         </ol>
       </div>
       {progress.partnerContract !== "signed" || servicesNote || identityReviewPending ? (
         <ul className="provider-qual-notes">
           {progress.partnerContract !== "signed" ? (
-            <li>
-              <span>{c.contract[progress.partnerContract]}</span>
-              <Link className="client-text-link" href={`/${locale}/sous-traitant/entreprise/contrat${query}`}>{c.contractAction}</Link>
-            </li>
+            contractLater ? (
+              <li><span>{c.contractLater}</span></li>
+            ) : (
+              <li>
+                <span>{c.contract[progress.partnerContract]}</span>
+                <Link className="client-text-link" href={`/${locale}/sous-traitant/entreprise/contrat${query}`}>{c.contractAction}</Link>
+              </li>
+            )
           ) : null}
           {identityReviewPending ? (
             <li>
@@ -208,7 +221,7 @@ export function QualificationOverview({
       <nav className="provider-qual-links" aria-label={locale === "ar" ? "عناصر أخرى من ملفي" : "Autres éléments de mon dossier"}>
         <Link className="client-text-link" href={`/${locale}/sous-traitant/identite${query}`}>{locale === "ar" ? "الهوية القانونية" : "Identité juridique"}</Link>
         <Link className="client-text-link" href={`/${locale}/sous-traitant/qualification/certifications${query}`}>{locale === "ar" ? "الشهادات" : "Certifications"}</Link>
-        <Link className="client-text-link" href={`/${locale}/sous-traitant/entreprise/contrat${query}`}>{locale === "ar" ? "عقد الشراكة" : "Contrat partenaire"}</Link>
+        {contractLater ? null : <Link className="client-text-link" href={`/${locale}/sous-traitant/entreprise/contrat${query}`}>{locale === "ar" ? "عقد الشراكة" : "Contrat partenaire"}</Link>}
       </nav>
     </section>
   );

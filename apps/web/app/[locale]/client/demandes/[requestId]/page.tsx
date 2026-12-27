@@ -64,6 +64,7 @@ export default async function RequestDetailPage({
             compare: q.rfqId ? compareHref : null,
             contracts: `/${locale}/client/contrats${space.selectedQuery}`,
             missions: `/${locale}/client/missions${space.selectedQuery}`,
+            help: `/${locale}/client/litiges${space.selectedQuery}`,
           }}
         />
         <article className="client-card">

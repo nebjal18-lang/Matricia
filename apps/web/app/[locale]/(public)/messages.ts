@@ -51,10 +51,10 @@ const publicMessages = {
     },
     services: {
       eyebrow: "Catalogue métier",
-      title: "Des services organisés par domaine, ouverts progressivement.",
+      title: "200 services organisés dans 10 bibliothèques actives.",
       description: "La base initiale couvre les fonctions essentielles d’une organisation. Chaque service est relié à un cadrage, des critères de qualification et un suivi adapté.",
-      librariesTitle: "Les domaines ouverts",
-      librariesDescription: "Les domaines s’ouvrent progressivement, par publication versionnée, à mesure que des prestataires qualifiés les couvrent.",
+      librariesTitle: "Les dix domaines de départ",
+      librariesDescription: "Cette configuration initiale peut évoluer par publication versionnée, sans limiter la plateforme à ces seuls domaines.",
       serviceCountLabel: (count: number) => `${count} services`,
       libraries: [
         { code: "IT", name: "Informatique, cybersécurité et data" },
@@ -187,10 +187,10 @@ const publicMessages = {
     },
     services: {
       eyebrow: "الدليل المهني",
-      title: "خدمات منظمة حسب المجال، تُفتح تدريجيا.",
+      title: "200 خدمة منظمة ضمن 10 مكتبات نشطة.",
       description: "تغطي القاعدة الأولية الوظائف الأساسية للمؤسسة. وترتبط كل خدمة بتأطير ومعايير تأهيل وتتبع مناسب.",
-      librariesTitle: "المجالات المفتوحة",
-      librariesDescription: "تُفتح المجالات تدريجيا عبر نشر نسخ جديدة كلما غطّاها مهنيون مؤهلون.",
+      librariesTitle: "مجالات الانطلاق العشرة",
+      librariesDescription: "يمكن تطوير هذه التهيئة الأولية عبر نشر نسخ جديدة، دون حصر المنصة في هذه المجالات.",
       serviceCountLabel: (count: number) => `${count} خدمة`,
       libraries: [
         { code: "IT", name: "المعلوماتية والأمن السيبراني والبيانات" },

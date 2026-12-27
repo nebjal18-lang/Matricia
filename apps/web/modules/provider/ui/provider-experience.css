@@ -1306,7 +1306,8 @@
   list-style: none;
 }
 
-.provider-qual-steps a {
+.provider-qual-steps a,
+.provider-qual-step-locked {
   display: grid;
   grid-template-columns: auto 1fr;
   min-height: 44px;
@@ -1319,9 +1320,15 @@
   text-decoration: none;
 }
 
-.provider-qual-steps a small {
+.provider-qual-steps a small,
+.provider-qual-step-locked small {
   grid-column: 2;
   color: var(--client-muted);
+}
+
+.provider-qual-step-locked {
+  color: var(--client-muted);
+  border-style: dashed;
 }
 
 .provider-qual-steps li[data-done="true"] a {
