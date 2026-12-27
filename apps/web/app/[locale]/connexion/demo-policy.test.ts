@@ -22,6 +22,16 @@ describe("public demo access", () => {
     expect(isPublicDemoAccessEnabled({})).toBe(false);
   });
 
+  it("s'active seul sur le serveur local de développement, jamais en production ni en preview", () => {
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development" })).toBe(true);
+    expect(isDemoPersonaAllowed("admin", { NODE_ENV: "development" })).toBe(true);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", MATRICIA_DEMO_ACCESS_ENABLED: "false" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", APP_ENV: "production" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", VERCEL_ENV: "production" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", VERCEL_ENV: "preview" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "production" })).toBe(false);
+  });
+
   it("n'ouvre jamais la session admin sans mot de passe en production", () => {
     const productionOptIn = { VERCEL_ENV: "production", APP_ENV: "production", MATRICIA_DEMO_ACCESS_ENABLED: "true", MATRICIA_DEMO_PRODUCTION_ACCESS_ENABLED: "true" };
     expect(isDemoPersonaAllowed("admin", productionOptIn)).toBe(false);
