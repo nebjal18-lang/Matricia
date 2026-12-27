@@ -48,6 +48,8 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI && process.env.E2E_LOCAL_ISOLATED !== "1" && process.env.E2E_CONTROL_MATRIX !== "1",
         timeout: 120_000,
         env: {
+          // Les parcours E2E couvrent les fonctions gelées au lancement (crédits, Box, récompenses, favoris) : le code reste testé.
+          MATRICIA_OPEN_FEATURES: process.env.MATRICIA_OPEN_FEATURES ?? "ALL",
           ...(process.env.E2E_LOCAL_ISOLATED === "1" ? {
             APP_ENV: "development",
             PAYMENT_PROVIDER: "DEMO",
