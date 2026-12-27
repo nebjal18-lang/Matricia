@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NeedComposer, NeedFlow, NeedResult, needComposerSection, needProgressPercent, parseNeedDraft } from "./need-flow";
 import { canonicalizePublicNeedClassification } from "@/modules/public/data/need-intent/model";
 import { getNeedStages } from "@/modules/public/data/journey/need-stages";
 
+beforeAll(() => vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL"));
+afterAll(() => vi.unstubAllEnvs());
 describe("NeedFlow continuity", () => {
   it("renders an accessible loading heading in both directions", () => {
     expect(renderToStaticMarkup(<NeedFlow locale="fr" />)).toContain("<h1>Décrivez votre besoin</h1>");

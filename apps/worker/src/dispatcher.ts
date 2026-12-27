@@ -30,6 +30,7 @@ function expectedConsumer(eventType: string): string {
   if (eventType === "SubscriptionRefundAuthorizedV1") return "SUBSCRIPTION_REFUND";
   if (eventType === "ProviderInvoiceIssuedV1" || eventType === "ProviderStatementIssuedV1" || eventType === "ProviderCreditNoteIssuedV1") return "PROVIDER_BILLING_DOCUMENTS";
   if (eventType === "ProviderBillingDocumentsReadyV1") return "PROVIDER_BILLING_NOTIFICATION";
+  if (eventType === "ProviderFinancialHoldAppliedV1" || eventType === "ProviderFinancialHoldReleasedV1") return "PROVIDER_FINANCIAL_HOLD_NOTIFICATION";
   if (["SignatureEnvelopeReadyV1","ContractSignatureRequestedV1","ContractAmendmentSignatureRequestedV1"].includes(eventType)) return "SIGNATURE_PROVIDER";
   if (eventType === "PrivacyRetentionActionRequestedV1") return "PRIVACY_WORK_ITEM_TRACKED";
   if (eventType.startsWith("Privacy") && eventType.endsWith("RequestedV1")) return "PRIVACY_DISPOSITION";
