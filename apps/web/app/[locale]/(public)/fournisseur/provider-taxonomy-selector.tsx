@@ -189,7 +189,7 @@ export function ProviderTaxonomySelector({
                   className="provider-domain-card"
                 >
                   <span className="provider-domain-icon" aria-hidden="true"><Icon size={18} /></span>
-                  <span className="min-w-0 truncate font-semibold">{library.name}</span>
+                  <span className="min-w-0 break-words font-semibold leading-snug">{library.name}</span>
                 </button>
               );
             })}
@@ -306,19 +306,19 @@ export function ProviderTaxonomySelector({
           {!storageAvailable ? <p role="alert" className="mt-3 text-sm text-amber-800">{copy.storageUnavailable}</p> : null}
           {!hasIntent ? <p className="mt-4 text-sm text-slate-600">{copy.empty}</p> : null}
 
-          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Link className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 font-semibold text-slate-800" href={existingAccount}>{copy.existing}</Link>
-            <Link
-              aria-disabled={!hasIntent}
-              tabIndex={hasIntent ? undefined : -1}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--jp-blue)] px-5 font-semibold text-white aria-disabled:pointer-events-none aria-disabled:opacity-50"
-              href={registration}
-            >
-              {copy.continue}
-              <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
-            </Link>
-          </div>
         </div>
+      </div>
+      <div className="provider-guided-actions">
+        <Link className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 font-semibold text-slate-800" href={existingAccount}>{copy.existing}</Link>
+        <Link
+          aria-disabled={!hasIntent}
+          tabIndex={hasIntent ? undefined : -1}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--jp-blue)] px-5 font-semibold text-white aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          href={registration}
+        >
+          {copy.continue}
+          <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
+        </Link>
       </div>
     </section>
   );

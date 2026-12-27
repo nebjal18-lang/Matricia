@@ -119,7 +119,7 @@
   justify-self: end;
   max-width: 13.5rem;
   color: var(--ink);
-  font-family: "Segoe Script", "Apple Chancery", "Brush Script MT", cursive;
+  font-family: inherit;
   font-size: clamp(1.05rem, 1.4vw, 1.28rem);
   font-weight: 600;
   line-height: 1.25;
