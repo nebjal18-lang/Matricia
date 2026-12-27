@@ -10,6 +10,8 @@ import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { loadAdminOrganizationFiche } from "@/modules/admin/data/supervision/repository";
 import { EditOrganizationForm } from "@/modules/admin/screens/spaces/org-forms";
 import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
+import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function AdminEnterpriseEditPage({
@@ -31,6 +33,8 @@ export default async function AdminEnterpriseEditPage({
   const org = result.status === "success" ? result.value.organization : null;
   const identityResponse=org?await(await getSupabaseServerClient()).rpc("get_admin_organization_identity_edit_context_v1",{p_organization_id:org.id}):null;
   const identityContext=organizationIdentityContextSchema.safeParse(identityResponse?.data);
+  // P0002: the database has no such company, so an example row has nothing to edit.
+  if (identityResponse?.error?.code === "P0002" && isDemoOnlyRecordId(organizationId)) return <DemoRecordNotice locale={locale} active="actors" path={`entreprises/${organizationId}/modifier`} backPath="entreprises" />;
 
   return (
     <AdminAppShell

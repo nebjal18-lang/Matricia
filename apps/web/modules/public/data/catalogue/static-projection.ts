@@ -16,7 +16,7 @@ const libraries = [
 
 export const PUBLIC_CATALOGUE_TOTALS = Object.freeze({ libraryCount: 10, serviceCount: 200 });
 
-export function getStaticPublicCatalogue(locale: Locale, env: Record<string, string | undefined> = process.env) {
+export function getStaticPublicCatalogue(locale: Locale, env?: Record<string, string | undefined>) {
   const open = libraries.filter(library => isPublicLibraryOpen(library.code, env));
   return {
     libraryCount: open.length,

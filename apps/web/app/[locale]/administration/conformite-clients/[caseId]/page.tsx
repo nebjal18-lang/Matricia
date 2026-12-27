@@ -17,6 +17,8 @@ import {
 import { getComplianceMessages } from "@/modules/admin/screens/conformite-clients/messages";
 import { ComplianceDecisionBoard } from "@/modules/admin/screens/spaces/actor-boards";
 import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
+import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function ClientComplianceDecisionPage({
@@ -28,6 +30,8 @@ export default async function ClientComplianceDecisionPage({
 }) {
   const [{ locale, caseId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale) || !z.string().uuid().safeParse(caseId).success) notFound();
+  // Example compliance files have no record in the database.
+  if (isDemoOnlyRecordId(caseId)) return <DemoRecordNotice locale={locale} active="actors" path={`conformite-clients/${caseId}`} backPath="conformite-clients" />;
   const space = await resolveAdminSpace({ locale, organizationId: query.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/administration/conformite-clients/${caseId}` }));
   const result = await listClientComplianceReviews({caseId});

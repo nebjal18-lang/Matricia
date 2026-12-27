@@ -8,6 +8,8 @@ import { ClientIdentityPanel } from "@/modules/admin/screens/client-identity/pan
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
 import { AdminStep5Gate } from "@/modules/admin/ui/admin-step5-gate";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
+import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
+import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -18,6 +20,8 @@ export default async function ClientIdentityPage({
 }) {
   const { locale, caseId } = await params;
   if (!isLocale(locale) || !z.string().uuid().safeParse(caseId).success) notFound();
+  // Example compliance files have no record in the database.
+  if (isDemoOnlyRecordId(caseId)) return <DemoRecordNotice locale={locale} active="actors" path={`conformite-clients/${caseId}/identite`} backPath="conformite-clients" />;
 
   const messages = getClientIdentityMessages(locale);
   const client = await getSupabaseServerClient();

@@ -7,6 +7,8 @@ import { loadAdminActorUser } from "@/modules/admin/data/spaces/actors-repositor
 import { UserFicheBoard } from "@/modules/admin/screens/spaces/actor-boards";
 import { AdminActorLoadError } from "@/modules/admin/screens/spaces/actor-load-error";
 import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
+import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function AdminUserFichePage({
@@ -23,7 +25,10 @@ export default async function AdminUserFichePage({
   const result = await loadAdminActorUser(userId,query.organizationId);
   if (result.status === "error") {
     if (result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/administration/utilisateurs/${userId}${space.selectedQuery}` }));
-    if (result.reason === "NOT_FOUND") notFound();
+    if (result.reason === "NOT_FOUND") {
+      if (isDemoOnlyRecordId(userId)) return <DemoRecordNotice locale={locale} active="actors" path={`utilisateurs/${userId}`} backPath="utilisateurs" />;
+      notFound();
+    }
     return <AdminActorLoadError locale={locale} userId={userId} reason={result.reason} space={space} />;
   }
   if (result.rows.length === 0) return <AdminActorLoadError locale={locale} userId={userId} reason="ORG_SCOPE_MISS" space={space} />;

@@ -1,3 +1,59 @@
+## 2026-12-27 — Défauts 1 à 12 de la campagne corrigés (local, non poussé)
+
+- Base : migration `20261227110000_broken_commands_restored_v1.sql` répare les huit fonctions, chacune par remplacement d’un fragment (droits inchangés, arrêt si le fragment manque). Test `0461` (24 contrôles) : chaque action est exécutée jusqu’au bout ; écrit avant la correction, il échouait sur les huit.
+- Trouvé pendant la correction : une seconde erreur dans les deux fonctions de calendrier (`scheduled_at` ambigu), corrigée. Précision sur le défaut 3 : il ne se produisait que si l’entreprise a une règle d’approbation interne active.
+- Garde-fou ajouté, **à confirmer par le fondateur** : la validation groupée d’un calendrier marketing approuve des campagnes sans passer par l’approbation interne. Devenue exécutable, elle est refusée (`APPROVED_BUSINESS_REQUEST_REQUIRED`) quand une telle règle est active.
+- Écrans : les offres d’exemple sont décidées par le serveur ; la cloche est retirée de l’administration (une notification appartient toujours à une organisation) ; `MATRICIA_PUBLIC_LIBRARIES` est recopié dans le navigateur par `next.config.ts` (figé à la construction : le changer demande un nouveau déploiement) ; titre ajouté à la fiche service indisponible.
+- Preuves (local) : 694 migrations, 455 fichiers et 10 637 assertions SQL avec concurrence sur base neuve ; 185 tests worker et 5 168 tests web passés (1 ignoré ; 1 a dépassé son délai machine chargée, puis passé seul) ; intégration 3/3 ; outillage 142/142 ; lint (0 erreur), typage, build, spec, traçabilité, structure de version ; vérification des écrans corrigés dans le navigateur ; cycle complet franchise 1 passed (14,2 min). Lint, typage et build repassés ensuite sur le dossier contenant aussi les corrections des pages publiques d’une autre session.
+- Mise en production (non faite) : migrations `20261227100000` puis `20261227110000` avant de déployer ce code.
+- Reste : défauts 13 et 14 ; les cinq fonctions reliées à aucun écran ; `local-workflows` et les matrices visuelles n’ont pas été rejoués après ces corrections.
+
+## 2026-12-27 — Campagne de test complète en local
+
+### Corrigé dans cette campagne
+
+- Cinq lectures qui échouaient en silence (revues et publications du catalogue, revues des questionnaires, validation des règles, accueil client, offres commerciales des entreprises) et les liens morts des fiches d’exemple en mode démo. Migration `20261227100000_read_paths_restored_v1.sql`, test `0460`. À appliquer en production avant le code, sur autorisation.
+
+### Preuves (local uniquement)
+
+- Lint, typage, tests unitaires, intégration, outillage, build, 693 migrations, 454 fichiers et 10 613 assertions SQL avec concurrence : passés.
+- Parcours navigateur : cycle complet franchise (français seulement), prédiagnostic (saisie) et caisse passés. `local-workflows` : 116 sur 132 ; les 16 échecs viennent des tests (titre « Relances » renommé, crédits et récompenses fermés au lancement). `prediagnostic-rules-admin` échoue (voir défaut 14).
+- Pages : matrice FR/AR en 360 et 1280 avec accessibilité, matrice des pages à identifiant, puis ouverture de toutes les pages par rôle avec les fonctions fermées ouvertes en local.
+- Base : contrôle statique `plpgsql_check` de toutes les fonctions (dans une transaction annulée), puis reproduction des erreurs. Les signalements sur les déclencheurs ont été écartés (lignes présentes dans les tables concernées).
+
+### Défauts trouvés (1 à 12 corrigés ensuite, voir la section précédente ; 13 et 14 ouverts)
+
+Fonctions qui échouent à chaque fois sur le chemin concerné :
+
+1. `load_organization_invitation_email_v1` lit `organizations.name`, qui n’existe pas : l’e-mail d’invitation d’un membre ne part jamais.
+2. `ingest_platform_core_pot_sources_v1` (`b.id` ambigu) : impossible d’ajouter un droit d’entrée à la caisse 50/50. Le test de l’écran de la caisse ne couvrait pas ce cas.
+3. `approve_marketing_campaign` (`payload_hash` ambigu) : approbation d’une campagne impossible.
+4. `approve_assisted_marketing_calendar_v1` et `generate_due_marketing_calendars_v1` (intervalle `1 month-1 day` invalide) : validation et génération des calendriers impossibles.
+5. `authorize_client_assistance_document` (`d.id` ambigu) : ouverture d’un document joint à une demande d’assistance impossible.
+6. `client_approval_command_source_v1` (`contract_policy_versions_v1.status` n’existe pas) : préparation d’un contrat soumise à approbation interne impossible.
+7. `list_admin_v41_overview` (`result` ambigu) : `/administration/v4-1/[module]` affiche toujours « La supervision est indisponible ».
+8. `open_franchise_application_invite_v1` (`application_id` ambigu) : ré-inviter un candidat franchisé avec la même adresse échoue.
+
+Défauts d’affichage :
+
+9. `comparison-panel.tsx` lit un réglage serveur dans le navigateur : en mode démo, les trois offres d’exemple disparaissent après chargement (erreur d’hydratation).
+10. La cloche de l’administration ouvre `/notifications`, qui exige une organisation : l’administrateur voit « Organisation à sélectionner ».
+11. `MATRICIA_PUBLIC_LIBRARIES` est lu dans le navigateur : avec `ALL`, la candidature franchise envoie 10 domaines puis n’en montre que 3. Sans effet avec le réglage de lancement actuel.
+12. La fiche d’un service indisponible n’a pas de titre.
+
+Données et contenu avant lancement :
+
+13. Catégorie fiscale absente pour 19/20 services ACC, 19/20 COM et 7/20 IT : ces devis ne peuvent pas être soumis (validation du comptable).
+14. Les règles de prédiagnostic citent 140 services absents du catalogue local : toute nouvelle proposition de règles est refusée. Production non vérifiée.
+
+Cassées en base mais reliées à aucun écran : `confirm_goods_service_receipt`, `register_supplier_invoice_payable`, `record_contract_authority_v41`, `record_contract_lifecycle_bundle_v41`, `create_platform_core_pot_rule`.
+
+### Non couvert
+
+- Environ 70 fichiers de parcours navigateur ne sont lancés par aucune commande ; plusieurs lanceurs spécialisés et les parcours publics n’ont pas été rejoués.
+- `plpgsql_check` ne contrôle ni les fonctions en SQL simple ni le SQL construit à l’exécution. Paiement et e-mail restent simulés. Production non touchée.
+- Une erreur 500 « Unexpected end of JSON input » apparaît parfois à la première compilation d’une page en mode développement ; elle n’a pas été revue au second chargement.
+
 ## 2026-12-26 — Écran de la caisse 50/50 (local, non commité)
 
 - Nouvelle page Finance › Caisse 50/50 (`/administration/finance/caisse-partenaires`, FR/AR, depuis la section « Livres et clôture » de la page Finance) : ouvrir la caisse, ajouter les abonnements et droits d’entrée payés, saisir les dépenses, clôturer, noter puis confirmer les versements aux deux associés (deux personnes différentes).
