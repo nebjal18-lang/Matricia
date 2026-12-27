@@ -40,15 +40,15 @@ export default async function ServicesTransition({ params, searchParams }: { par
       </section>
       <section className="public-wrap mb-8 mt-8 grid gap-4 md:grid-cols-3">
         <Link href={`/${locale}/diagnostic`} className="public-card block no-underline">
-          <h2>{locale === "ar" ? "أريد فهم صعوبة" : "Je veux comprendre une difficulté"}</h2>
+          <h2>{locale === "ar" ? "تحليل مؤسستي" : "Analyser mon entreprise"}</h2>
           <p className="public-muted mt-2">{locale === "ar" ? "أصف وضعي وأحصل على توجيه خطوة بخطوة." : "Je décris ma situation et j’obtiens un guidage pas à pas."}</p>
         </Link>
         <Link href={`/${locale}/besoin`} className="public-card block no-underline">
-          <h2>{locale === "ar" ? "لدي احتياج محدد" : "J’ai un besoin précis"}</h2>
+          <h2>{locale === "ar" ? "وصف احتياج محدد" : "Décrire un besoin précis"}</h2>
           <p className="public-muted mt-2">{locale === "ar" ? "أعرف ما أبحث عنه وأتقدم بأسئلة قليلة." : "Je sais ce que je cherche et je réponds à quelques questions."}</p>
         </Link>
         <Link href={`/${locale}/fournisseur`} className="public-card block no-underline">
-          <h2>{locale === "ar" ? "أريد اقتراح خبرتي" : "Je cherche à proposer mon expertise"}</h2>
+          <h2>{locale === "ar" ? "تقديم خدماتي" : "Proposer mes services"}</h2>
           <p className="public-muted mt-2">{locale === "ar" ? "أنا مهني وأرغب في فهم فرص ماتريسيا." : "Je suis un professionnel et je souhaite comprendre les opportunités."}</p>
         </Link>
       </section>
@@ -106,7 +106,7 @@ export default async function ServicesTransition({ params, searchParams }: { par
           <h2>{locale === "ar" ? "مقاربة موجّهة، ليست كتالوجاً" : "Une approche guidée, pas un catalogue"}</h2>
           <p>{locale === "ar" ? "تساعد المجالات على فهم السياق والتوجه نحو الحلول المناسبة، دون فرض شراء." : "Nos domaines sont organisés selon une taxonomie interne. Ils vous permettent de mieux comprendre votre contexte et de vous orienter, qu’il s’agisse d’un accompagnement, d’un outil ou d’un expert."}</p>
         </div>
-        <Link href={`/${locale}/diagnostic`} className="journey-primary">{locale === "ar" ? "بدء مساري" : "Commencer mon parcours"}<ArrowRight className="rtl-mirror" size={16} /></Link>
+        <Link href={`/${locale}/diagnostic`} className="journey-primary">{locale === "ar" ? "تحليل مؤسستي" : "Analyser mon entreprise"}<ArrowRight className="rtl-mirror" size={16} /></Link>
       </section>
     </main>
   );

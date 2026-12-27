@@ -608,35 +608,29 @@ export function NeedComposer({
               <label htmlFor="need-timing">{copy.timing}<input id="need-timing" value={draft.timing} maxLength={1200} onChange={(event) => patch({ timing: event.target.value.slice(0, 1200) })} /></label>
               <label htmlFor="need-constraints">{copy.constraints}<textarea id="need-constraints" value={draft.constraints} rows={3} maxLength={1200} onChange={(event) => patch({ constraints: event.target.value.slice(0, 1200) })} /></label>
           </div>
-          </>
-          ) : null}
-
-          {section === "complete" ? (
-          <>
-          <h3>{locale === "ar" ? "عناصر تكميلية (اختياري)" : "Sélectionnez des éléments complémentaires (optionnel)"}</h3>
-          <div className="journey-need-tags">
-            {tags.map((tag) => (
-              <button key={tag} type="button" className={draft.tags.includes(tag) ? "is-selected" : undefined} aria-pressed={draft.tags.includes(tag)} onClick={() => toggleTag(tag)}>
-                {tag} <Plus size={14} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-          <div className="journey-need-add">
-            <label htmlFor="need-custom-tag">{locale === "ar" ? "إضافة عنصر" : "Ajouter un élément"}</label>
-            <input id="need-custom-tag" value={customTag} maxLength={80} onChange={(event) => setCustomTag(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCustomTag(); } }} />
-            <button type="button" onClick={addCustomTag}>{locale === "ar" ? "إضافة" : "Ajouter"}</button>
-          </div>
-          <h3>{copy.docsStepTitle}</h3>
-          <p className="journey-intro">{copy.docsStepLead}</p>
-          {authenticated ? <Link className="client-text-link" href={`/${locale}/client/documents`}>{locale === "fr" ? "Ouvrir Documents" : "فتح الوثائق"}</Link> : null}
+          <details className="journey-need-extras">
+            <summary>{locale === "ar" ? "عناصر تكميلية (اختياري)" : "Éléments complémentaires (facultatif)"}</summary>
+            <div className="journey-need-tags">
+              {tags.map((tag) => (
+                <button key={tag} type="button" className={draft.tags.includes(tag) ? "is-selected" : undefined} aria-pressed={draft.tags.includes(tag)} onClick={() => toggleTag(tag)}>
+                  {tag} <Plus size={14} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <div className="journey-need-add">
+              <label htmlFor="need-custom-tag">{locale === "ar" ? "إضافة عنصر" : "Ajouter un élément"}</label>
+              <input id="need-custom-tag" value={customTag} maxLength={80} onChange={(event) => setCustomTag(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addCustomTag(); } }} />
+              <button type="button" onClick={addCustomTag}>{locale === "ar" ? "إضافة" : "Ajouter"}</button>
+            </div>
+          </details>
           <p className="journey-login-note">
             {storageAvailable
               ? locale === "fr" ? "Brouillon enregistré automatiquement · il y a quelques secondes" : "تُحفظ المسودة تلقائياً · منذ لحظات"
               : locale === "fr" ? "Ce brouillon n’est pas sauvegardé sur cet appareil." : "هذه المسودة غير محفوظة على هذا الجهاز."}
           </p>
-          <p className="journey-field-help">{copy.humanConfirm}</p>
           </>
           ) : null}
+
           <div className="journey-actions">
             {section === "describe" ? (
               <Link className="journey-secondary" href={authenticated ? `/${locale}/client/demandes` : `/${locale}`}>{copy.back}</Link>
@@ -804,6 +798,8 @@ export function NeedResult({
         <h2>{needRecapStep + 1}. {stages[needRecapStep]!.title}</h2>
         <p className="journey-intro">{copy.readyText}</p>
         <p className="journey-field-help">{labels.understood}</p>
+        <p className="journey-field-help">{copy.docsStepLead}</p>
+        <p className="journey-field-help">{copy.humanConfirm}</p>
         {locale === "ar" ? <p className="journey-field-help" role="note">{publicCatalogueTranslationNotice.ar}</p> : null}
         <div className="grid gap-3 rounded-xl border bg-blue-50 p-4">
           <label className="grid gap-2">

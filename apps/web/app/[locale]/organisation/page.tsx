@@ -53,7 +53,7 @@ export default async function OrganizationPage({ params, searchParams }: { param
               <CardTitle className="text-2xl sm:text-3xl">{messages.title}</CardTitle>
               <CardDescription className="leading-6">{messages.description}</CardDescription>
             </CardHeader>
-            <CardContent><p className="mb-4"><Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/organisation/rattachements`}>{locale==="fr"?"Rejoindre une entreprise existante":"الانضمام إلى مؤسسة موجودة"}</Link></p><OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} /></CardContent>
+            <CardContent><p className="mb-4"><Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/organisation/rattachements`}>{locale==="fr"?"Rejoindre une entreprise existante":"الانضمام إلى مؤسسة موجودة"}</Link></p><OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} fixedRole /></CardContent>
           </Card>
         </div>
       </main>

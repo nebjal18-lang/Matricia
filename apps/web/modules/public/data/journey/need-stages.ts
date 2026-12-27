@@ -1,7 +1,7 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getPublicJourneyCopy } from "./copy";
 
-export const needStageIds = ["describe", "understand", "questions", "complete", "recap"] as const;
+export const needStageIds = ["describe", "understand", "questions", "recap"] as const;
 export const needRecapStep = needStageIds.indexOf("recap");
 
 export function needStageForStep(step: number) {
