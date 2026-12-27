@@ -6,6 +6,7 @@ vi.mock("@/modules/provider/data/missions/repository",()=>({loadProviderMissions
 vi.mock("@/modules/provider/data/billing/repository",()=>({loadProviderBilling:mocks.billing}));
 vi.mock("@/modules/provider/data/billing/client-receivables",async(original)=>({...(await original<typeof import("@/modules/provider/data/billing/client-receivables")>()),loadProviderClientReceivables:async()=>({status:"success",rows:[]})}));
 vi.mock("@/modules/provider/data/availability/repository",()=>({loadProviderGlobalAvailability:async()=>null}));
+vi.mock("./review-sla",()=>({loadProviderReviewSlaBusinessDays:async()=>2}));
 vi.mock("@/modules/provider/data/reputation/repository",()=>({loadProviderReputation:mocks.reputation}));
 vi.mock("@/modules/provider/data/qualification/questionnaire",async(original)=>({...(await original<typeof import("@/modules/provider/data/qualification/questionnaire")>()),loadProviderQualificationQuestionnaire:mocks.questionnaire}));
 import{loadProviderHomeSnapshot}from"./repository";

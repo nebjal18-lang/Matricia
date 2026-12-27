@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { demoPersonaEmail, isPublicDemoAccessEnabled } from "./demo-policy";
+import { demoPersonaEmail, isDemoPersonaAllowed, isDemoPersonaAvailable, isPublicDemoAccessEnabled } from "./demo-policy";
 
 describe("public demo access", () => {
   it("exige deux indicateurs explicites pour la production", () => {
@@ -20,6 +20,22 @@ describe("public demo access", () => {
     expect(isPublicDemoAccessEnabled({ MATRICIA_DEMO_ACCESS_ENABLED: "true", APP_ENV: "development" })).toBe(true);
     expect(isPublicDemoAccessEnabled({ MATRICIA_DEMO_ACCESS_ENABLED: "true", APP_ENV: "test" })).toBe(true);
     expect(isPublicDemoAccessEnabled({})).toBe(false);
+  });
+
+  it("n'ouvre jamais la session admin sans mot de passe en production", () => {
+    const productionOptIn = { VERCEL_ENV: "production", APP_ENV: "production", MATRICIA_DEMO_ACCESS_ENABLED: "true", MATRICIA_DEMO_PRODUCTION_ACCESS_ENABLED: "true" };
+    expect(isDemoPersonaAllowed("admin", productionOptIn)).toBe(false);
+    expect(isDemoPersonaAllowed("admin", { ...productionOptIn, APP_ENV: "development" })).toBe(false);
+    expect(isDemoPersonaAllowed("admin", { ...productionOptIn, VERCEL_ENV: "preview", APP_ENV: "production" })).toBe(false);
+    expect(isDemoPersonaAvailable("admin", productionOptIn)).toBe(false);
+    for (const persona of ["client", "provider", "franchise"] as const) expect(isDemoPersonaAllowed(persona, productionOptIn)).toBe(true);
+  });
+
+  it("garde le persona admin hors production quand la démonstration est activée", () => {
+    const staging = { MATRICIA_DEMO_ACCESS_ENABLED: "true", APP_ENV: "staging" };
+    expect(isDemoPersonaAllowed("admin", staging)).toBe(true);
+    expect(isDemoPersonaAllowed("admin", { APP_ENV: "staging" })).toBe(false);
+    expect(isDemoPersonaAvailable("admin", {})).toBe(true);
   });
 
   it("utilise le courriel de démonstration prévu pour chaque rôle", () => {
