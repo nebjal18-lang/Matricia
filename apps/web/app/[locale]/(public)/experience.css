@@ -234,8 +234,12 @@
 .journey-understood h2{margin:8px 0 10px;font-size:1.2rem;color:var(--jp-navy)}
 .journey-understood dl{margin:16px 0 0}
 .journey-understood dd{margin:4px 0 12px;color:var(--jp-muted)}
-.journey-provider-board{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.2fr);gap:16px;align-items:start;margin-top:16px}
-.provider-guided{margin-top:4px}
+.journey-provider-board{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.provider-guided{margin-top:4px;container-type:inline-size}
+@container (min-width:56rem){.journey-provider-board{grid-template-columns:minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.2fr)}}
+.public-contact-board.is-stacked{grid-template-columns:minmax(0,1fr)}
+.provider-guided-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:16px}
+@media(max-width:640px){.provider-guided-actions{flex-direction:column-reverse}.provider-guided-actions>a{width:100%}}
 .provider-step{min-width:0;overflow:hidden;padding:14px;border:1px solid var(--jp-border);border-radius:20px;background:#fff}
 .provider-step-label{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--jp-navy);font-size:.86rem;font-weight:750}
 .provider-step-label>span{display:grid;width:28px;height:28px;place-items:center;border-radius:999px;color:#fff;font-size:.78rem;font-weight:800}
@@ -354,11 +358,6 @@
 .premium-nav--on-home .premium-nav-link,.public-root:has(.home-premium-page) .premium-nav-link{color:rgb(255 255 255 / .92)}
 .premium-nav--on-home .premium-nav-link:hover,.public-root:has(.home-premium-page) .premium-nav-link:hover{background:rgb(255 255 255 / .14);color:#fff}
 .premium-nav--on-home .premium-nav-link[aria-current=page],.public-root:has(.home-premium-page) .premium-nav-link[aria-current=page]{box-shadow:inset 0 -2px 0 #f3c7b4;color:#fff}
-.premium-nav--on-home .premium-nav-action,.public-root:has(.home-premium-page) .premium-nav-action{
-  background:var(--mat-coral-ink);
-  box-shadow:0 12px 26px rgb(184 55 62 / .28);
-}
-.premium-nav--on-home .premium-nav-action:hover,.public-root:has(.home-premium-page) .premium-nav-action:hover{background:var(--mat-coral);color:#fff;transform:translateY(-1px)}
 .premium-nav--on-home .premium-nav-login,.public-root:has(.home-premium-page) .premium-nav-login{border-color:rgb(255 255 255 / .45);background:rgb(255 255 255 / .14);color:#fff}
 .premium-nav--on-home .premium-lang,.public-root:has(.home-premium-page) .premium-lang{
   gap:8px;border:1px solid rgb(255 255 255 / .32);border-radius:999px;background:rgb(255 255 255 / .14);padding:0 12px;color:#fff
@@ -371,11 +370,6 @@
 .public-root:has(.diagnostic-premium-page) .premium-nav{border-bottom-color:transparent;background:transparent;backdrop-filter:none}
 .public-root:has(.diagnostic-premium-page) .premium-nav-inner{width:min(100% - 48px,1180px)}
 .public-root:has(.diagnostic-premium-page) .premium-nav-tagline{display:none}
-.public-root:has(.diagnostic-premium-page) .premium-nav-action{
-  background:var(--mat-gradient);
-  box-shadow:0 12px 26px rgb(190 32 140 / .28);
-}
-.public-root:has(.diagnostic-premium-page) .premium-nav-action:hover{background:linear-gradient(97deg,#f7784d 0%,var(--mat-rose) 52%,var(--mat-violet) 100%);transform:translateY(-1px)}
 .public-root:has(.diagnostic-premium-page) .premium-nav-login{border-color:rgb(20 28 80 / .14);background:rgb(255 255 255 / .92);color:var(--mat-navy)}
 .public-root:has(.diagnostic-premium-page) .premium-lang{
   gap:8px;border:0;border-radius:0;background:transparent;padding:0 8px
@@ -425,12 +419,6 @@
 .public-root:has(.home-premium-page) .premium-nav-link:hover{background:rgb(255 255 255 / .14);color:#fff}
 .premium-nav.premium-nav--on-home .premium-nav-link[aria-current=page],
 .public-root:has(.home-premium-page) .premium-nav-link[aria-current=page]{box-shadow:inset 0 -2px 0 #f3c7b4;color:#fff}
-.premium-nav.premium-nav--on-home .premium-nav-action,
-.public-root:has(.home-premium-page) .premium-nav-action{
-  background:var(--mat-coral-ink);
-  color:#fff;
-  box-shadow:0 12px 26px rgb(184 55 62 / .28);
-}
 .premium-nav.premium-nav--on-home .premium-nav-login,
 .public-root:has(.home-premium-page) .premium-nav-login{border-color:rgb(255 255 255 / .45);background:rgb(255 255 255 / .14)}
 .premium-nav.premium-nav--on-home .premium-lang,
