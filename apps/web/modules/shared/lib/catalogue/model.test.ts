@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/modules/shared/lib/supabase/server", () => ({
@@ -84,5 +84,41 @@ describe("audience-strict catalog RPC repository", () => {
     mocks.rpc.mockResolvedValueOnce({ data: { locale: "ar", release_id: releaseId, library, category_count: 4, service_count: 20, service: { ...service, slug: "audit-si" }, category: searchItem.category, subcategory: searchItem.subcategory }, error: null });
     await expect(getPublishedCatalogService({ locale: "ar", releaseId, librarySlug: "it", serviceSlug: "audit-si" })).resolves.toMatchObject({ status: "success", detail: { library: { releaseId }, service: { slug: "audit-si" } } });
     expect(mocks.rpc).toHaveBeenCalledWith("get_client_catalog_service", { p_release_id: releaseId, p_locale: "ar", p_service_slug: "audit-si" });
+  });
+});
+
+const closedReleaseId = "77777777-7777-4777-8777-777777777777";
+const closedLibrary = { ...library, id: "66666666-6666-4666-8666-666666666666", code: "LEGAL", slug: "juridique", name: "Juridique" };
+
+describe("bibliothèques ouvertes au lancement dans l’espace connecté", () => {
+  beforeEach(() => vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", ""));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const bothLibraries = { locale: "fr", items: [
+    { release_id: releaseId, library, category_count: 4, service_count: 20 },
+    { release_id: closedReleaseId, library: closedLibrary, category_count: 4, service_count: 20 },
+  ] };
+
+  it("ne liste que les bibliothèques ouvertes, ACC, COM et IT par défaut", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: bothLibraries, error: null });
+    const result = await listPublishedLibraries("fr");
+    expect(result.status === "success" && result.libraries.map((item) => item.code)).toEqual(["IT"]);
+  });
+
+  it("liste tout quand MATRICIA_PUBLIC_LIBRARIES vaut ALL", async () => {
+    vi.stubEnv("MATRICIA_PUBLIC_LIBRARIES", "ALL");
+    mocks.rpc.mockResolvedValueOnce({ data: bothLibraries, error: null });
+    const result = await listPublishedLibraries("fr");
+    expect(result.status === "success" && result.libraries.map((item) => item.code)).toEqual(["IT", "LEGAL"]);
+  });
+
+  it("répond comme une bibliothèque introuvable quand l’adresse vise une bibliothèque fermée", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { locale: "fr", release_id: closedReleaseId, page_size: 12, total: 1, has_more: false, next_cursor: null, library: closedLibrary, category_count: 4, service_count: 20, services: [searchItem] }, error: null });
+    await expect(searchPublishedCatalog({ locale: "fr", releaseId: closedReleaseId, search: "", cursor: null })).resolves.toEqual({ status: "success", page: null });
+  });
+
+  it("n’ouvre pas la fiche d’un service d’une bibliothèque fermée", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { locale: "fr", release_id: closedReleaseId, library: closedLibrary, category_count: 4, service_count: 20, service: { ...service, code: "LEGAL-CONTRAT", slug: "audit-si" }, category: searchItem.category, subcategory: searchItem.subcategory }, error: null });
+    await expect(getPublishedCatalogService({ locale: "fr", releaseId: closedReleaseId, librarySlug: "juridique", serviceSlug: "audit-si" })).resolves.toEqual({ status: "success", detail: null });
   });
 });
