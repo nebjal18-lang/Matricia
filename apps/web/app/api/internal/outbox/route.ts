@@ -244,6 +244,14 @@ export async function POST(request: Request): Promise<Response> {
     if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_DEDUPLICATED", "BILLING_ORIGINAL_RETAINED_BY_CORRECTION"].includes(String(outcome))) return Response.json({ code: "BILLING_PDF_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
     return Response.json({ outcome: outcome === "BILLING_ORIGINAL_RETAINED_BY_CORRECTION" ? outcome : "BILLING_PDF_NOTIFICATION_ENQUEUED" }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "PROVIDER_BILLING_NOTIFICATION" } });
   }
+  if (parsed.data.eventType === "ProviderFinancialHoldAppliedV1" || parsed.data.eventType === "ProviderFinancialHoldReleasedV1") {
+    const id = z.string().uuid().safeParse(parsed.data.payload.hold_id);
+    if (!id.success) return Response.json({ code: "PROVIDER_FINANCIAL_HOLD_PAYLOAD_INVALID" }, { status: 400, headers });
+    const result = await getSupabaseAdminClient().rpc("enqueue_provider_financial_hold_notifications_v1", { p_hold_id: id.data, p_event_type: parsed.data.eventType, p_human_restriction_kept: parsed.data.payload.human_financial_restriction_kept === true, p_correlation_id: parsed.data.correlationId });
+    const outcome = (result.data as { outcome?: unknown } | null)?.outcome;
+    if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_NO_RECIPIENT", "NOTIFICATION_SKIPPED_HUMAN_RESTRICTION_KEPT"].includes(String(outcome))) return Response.json({ code: "PROVIDER_FINANCIAL_HOLD_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
+    return Response.json({ outcome }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "PROVIDER_FINANCIAL_HOLD_NOTIFICATION" } });
+  }
   if (parsed.data.eventType === "SubscriptionRefundReconciliationAuthorizedV1") {
     const id = z.string().uuid().safeParse(parsed.data.payload.reconciliation_request_id);
     if (!id.success) return Response.json({ code: "REFUND_RECONCILIATION_PAYLOAD_INVALID" }, { status: 400, headers });

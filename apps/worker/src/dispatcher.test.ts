@@ -29,6 +29,16 @@ it("requires the provider client invitation acknowledgement", async () => {
   await expect(dispatcher.dispatch(event)).resolves.toBeUndefined();
 });
 
+it("requires the financial restriction notification acknowledgement for both hold events", async () => {
+  const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 202, headers: { "x-matricia-outbox-consumer": "TERMINAL_OBSERVABILITY" } }));
+  const dispatcher = createWorkerDispatcher({ documentScanConsumer: { consume: vi.fn().mockResolvedValue(null) }, dispatchUrl: new URL("https://internal.example.test/events"), webhookSecret: "local-test-secret", fetcher });
+  for (const eventType of ["ProviderFinancialHoldAppliedV1", "ProviderFinancialHoldReleasedV1"]) {
+    fetcher.mockResolvedValue(new Response(null, { status: 202, headers: { "x-matricia-outbox-consumer": "TERMINAL_OBSERVABILITY" } }));
+    await expect(dispatcher.dispatch({ ...envelope, eventType })).rejects.toThrow();
+    fetcher.mockResolvedValue(new Response(null, { status: 202, headers: { "x-matricia-outbox-consumer": "PROVIDER_FINANCIAL_HOLD_NOTIFICATION" } }));
+    await expect(dispatcher.dispatch({ ...envelope, eventType })).resolves.toBeUndefined();
+  }
+});
 describe("worker dispatcher", () => {
   it("handles document uploads locally without exposing them to the webhook", async () => {
     const consume = vi.fn().mockResolvedValue({ outcome: "DOCUMENT_SCAN_RECORDED" });
