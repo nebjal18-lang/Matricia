@@ -1,4 +1,5 @@
-﻿@import "../../shared/ui/design-system/matricia-ds.css";
+@import "../../shared/ui/design-system/matricia-ds.css";
+@import "./client-home-overview.css";
 
 .client-workspace {
   --ad-forest: var(--mat-navy);
@@ -6,33 +7,33 @@
   --client-cream: var(--mat-canvas);
   --client-ink: var(--mat-navy);
   --client-muted: var(--mat-slate);
-  --client-line: rgb(17 26 54 / 11%);
-  /* Action principale = corail (Design Authority A) ; violet = accent de marque / sélection */
-  --client-cta: var(--mat-coral-ink, #b8373e);
+  --client-line: rgb(26 20 70 / 11%);
+  /* Une seule action principale, en corail ; liens, sélection et action secondaire en violet. */
+  --client-cta: var(--mat-coral-ink, #cf2f45);
   --client-cta-ink: #fff;
-  --client-soft: var(--mat-coral-soft, #feeeef);
+  --client-soft: var(--mat-violet-soft);
   --client-brand-accent: var(--mat-violet);
   --home-coral: var(--mat-coral);
   --home-magenta: var(--mat-purple);
-  --home-action: var(--mat-gradient);
-  --primary: var(--mat-coral-ink, #b8373e);
+  --home-action: var(--client-cta);
+  --primary: var(--mat-coral-ink, #cf2f45);
   --primary-foreground: #ffffff;
-  --ring: var(--mat-coral-ink, #b8373e);
+  --ring: var(--mat-coral-ink, #cf2f45);
   --background: var(--mat-canvas);
   --foreground: var(--mat-navy);
   --card: #ffffff;
   --card-foreground: var(--mat-navy);
   --muted-foreground: var(--mat-slate);
-  --border: rgb(17 26 54 / 11%);
-  --color-primary: var(--mat-coral-ink, #b8373e);
+  --border: rgb(26 20 70 / 11%);
+  --color-primary: var(--mat-coral-ink, #cf2f45);
   --color-primary-foreground: #ffffff;
-  --color-ring: var(--mat-coral-ink, #b8373e);
+  --color-ring: var(--mat-coral-ink, #cf2f45);
   --color-background: var(--mat-canvas);
   --color-foreground: var(--mat-navy);
   --color-card: #ffffff;
   --color-card-foreground: var(--mat-navy);
   --color-muted-foreground: var(--mat-slate);
-  --color-border: rgb(17 26 54 / 11%);
+  --color-border: rgb(26 20 70 / 11%);
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -57,13 +58,12 @@
   padding: 1.4rem 1.1rem 1.6rem;
   border-inline-end: 1px solid var(--client-line);
   background:
-    url("/scene/pattern-tl.png") left top / 6.8rem auto no-repeat,
-    url("/scene/pattern-bl.png") left bottom / 9.5rem auto no-repeat,
+    url("/scene/medina.svg") center bottom / 100% auto no-repeat,
     #fff;
 }
 
 [dir="rtl"] .client-side {
-  background-position: right top, right bottom;
+  background-position: center bottom;
 }
 
 @media (min-width: 960px) {
@@ -143,8 +143,8 @@
 }
 
 .client-side-nav a[data-active="true"] {
-  background: var(--client-soft);
-  color: var(--client-cta);
+  background: var(--mat-violet-soft);
+  color: var(--mat-violet-strong);
   font-weight: 650;
 }
 
@@ -223,11 +223,12 @@
   top: 0;
   width: min(14rem, 26vw);
   height: min(16rem, 30vh);
-  background-image: url("/scene/pattern-tl.png");
+  background-image: url("/scene/palms.svg");
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 82%);
+  mask-image: linear-gradient(#000 45%, transparent 82%);
   background-size: contain;
   background-position: right top;
-  transform: scaleX(-1);
-  opacity: 0.22;
+  opacity: 0.9;
 }
 
 .client-scene-pattern {
@@ -353,7 +354,7 @@
   height: 1.85rem;
   border-radius: 999px;
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-size: 0.68rem;
   font-weight: 800;
 }
@@ -412,7 +413,7 @@
 .client-mast h1,
 .client-hello h1 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--mat-font-display);
   font-size: clamp(1.85rem, 3.6vw, 2.7rem);
   line-height: 1.05;
   letter-spacing: -0.04em;
@@ -732,7 +733,7 @@ button.client-cta {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--mat-font-display);
   font-size: 1.2rem;
   letter-spacing: -0.03em;
 }
@@ -808,7 +809,7 @@ button.client-cta {
 
 .client-cta-chip[data-tone="violet"] {
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-cta-chip[data-tone="mint"] {
@@ -875,12 +876,12 @@ button.client-cta {
   border: 0;
   border-radius: 999px;
   background: var(--mat-violet-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-journey li[data-state="done"] span,
 .client-journey li[data-state="current"] span {
-  border-color: var(--client-cta);
+  border-color: var(--mat-violet);
   background: var(--client-cta);
   color: #fff;
   box-shadow: 0 0 0 4px var(--mat-violet-soft);
@@ -923,7 +924,7 @@ button.client-cta {
   border-radius: 999px;
   background: #fff;
   padding: 0.22rem 0.7rem;
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-size: 0.78rem;
   font-style: normal;
   font-weight: 650;
@@ -1012,7 +1013,7 @@ button.client-cta {
   height: 2.15rem;
   border-radius: 999px;
   background: var(--mat-violet-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-action-icon[data-tone="violet"] {
@@ -1179,7 +1180,7 @@ button.client-cta {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1274,7 +1275,7 @@ button.client-cta {
 .workspace-mobile-nav-body .client-side-nav a[data-active="true"],
 .workspace-mobile-nav-body a[data-active="true"] {
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .workspace-mobile-nav-body .client-side-nav-label {
@@ -1329,7 +1330,7 @@ button.client-cta {
   border-radius: 999px;
   background: var(--client-soft);
   padding: 0.12rem 0.7rem;
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-size: 0.85rem;
   font-style: normal;
   font-weight: 650;
@@ -1379,7 +1380,7 @@ button.client-cta {
 .client-soft-link {
   background: var(--client-soft);
   border-color: transparent;
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-offer-cover {
@@ -1858,7 +1859,7 @@ button.client-cta {
 
 .client-tabs a[aria-current="page"] {
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-weight: 650;
 }
 
@@ -1901,7 +1902,7 @@ button.client-cta {
 
 .client-lang-switch a[aria-current="page"] {
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-weight: 650;
 }
 
@@ -2163,7 +2164,7 @@ button.client-cta {
   height: 1.85rem;
   border-radius: 999px;
   background: var(--mat-violet-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-size: 0.72rem;
   font-weight: 750;
 }
@@ -2342,7 +2343,7 @@ button.client-cta {
   z-index: 1;
   margin: 0;
   padding: 0.9rem 1rem;
-  background: linear-gradient(180deg, transparent, rgb(17 26 54 / 78%));
+  background: linear-gradient(180deg, transparent, rgb(26 20 70 / 78%));
   font-size: 0.82rem;
   line-height: 1.4;
 }
@@ -2454,12 +2455,12 @@ button.client-cta {
 }
 
 .client-home-pipeline li[data-state="current"] > span:first-child {
-  border-color: var(--client-cta);
+  border-color: var(--mat-violet);
   box-shadow: 0 0 0 4px rgb(91 75 219 / 18%);
 }
 
 .client-home-pipeline li[data-state="current"] {
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-weight: 650;
 }
 
@@ -2519,7 +2520,7 @@ button.client-cta {
   background: #fff;
   font-size: 1.45rem;
   font-weight: 700;
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-home-analytics .client-board-compare {
@@ -2554,7 +2555,7 @@ button.client-cta {
 
 .client-home-progress a:hover strong,
 .client-home-progress a:focus-visible strong {
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-home-next-action {
@@ -2771,7 +2772,7 @@ button.client-cta {
 .client-weight-list input[type="range"] {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: var(--client-cta);
+  accent-color: var(--mat-violet);
 }
 
 .client-weight-note {
@@ -2903,7 +2904,7 @@ button.client-cta {
 }
 
 .client-jalon-rail-link:focus-visible {
-  outline: 2px solid var(--client-cta);
+  outline: 2px solid var(--mat-violet);
   outline-offset: 2px;
 }
 
@@ -2927,7 +2928,7 @@ button.client-cta {
   height: 1.7rem;
   border-radius: 999px;
   background: var(--mat-violet-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -3249,11 +3250,11 @@ button.client-cta {
 }
 
 .client-wizard-steps li[data-state="current"] {
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .client-wizard-steps li[data-state="current"] span {
-  border-color: var(--client-cta);
+  border-color: var(--mat-violet);
   background: var(--client-cta);
   color: #fff;
 }
@@ -3533,7 +3534,7 @@ button.client-cta {
   border: 1px solid var(--client-line);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 12px 28px rgb(17 26 54 / 0.05);
+  box-shadow: 0 12px 28px rgb(26 20 70 / 0.05);
 }
 .diag-hub-card-top {
   display: flex;
@@ -3743,7 +3744,7 @@ button.client-cta {
 :is(.client-workspace, .admin-shell) :where(button[class~="border"]:not([class*="client-"], [class*="admin-"], [class*="franchise-"], [class*="provider-"], [class*="mat-"])):hover:not(:disabled),
 .client-filter-submit:hover {
   background: var(--client-soft);
-  border-color: var(--client-cta);
+  border-color: var(--mat-violet);
 }
 
 :is(.client-workspace, .admin-shell) :where(button):disabled {

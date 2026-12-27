@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { seedLocalDemoJourney } from "./seed-local-demo-journey.mjs";
 
 const requireFromRoot = createRequire(resolve(import.meta.dirname, "..", "package.json"));
 const requireFromWeb = createRequire(resolve(import.meta.dirname, "..", "apps", "web", "package.json"));
@@ -41,6 +42,9 @@ async function prepareLocalDatabase(databaseUrl, ownerId) {
       await sql`insert into public.catalog_libraries(code, slug, status, steward_organization_id, created_by)
         values ('COM', 'com', 'DRAFT', ${stewardId}::uuid, ${ownerId}::uuid)`;
     }
+    // Demo activity is a convenience: without it the buttons still work, on empty spaces.
+    await seedLocalDemoJourney(sql, { clientEmail: personas[0].email, providerEmail: personas[1].email })
+      .catch((error) => console.warn(`Données de démonstration non ajoutées : ${error.message}`));
   } finally {
     await sql.end({ timeout: 5 });
   }

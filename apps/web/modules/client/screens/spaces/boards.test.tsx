@@ -201,7 +201,7 @@ describe("client space boards", () => {
   it("le chrome client utilise le décor Figma et des CTA violets", async () => {
     const css = await readFile(new URL("../../ui/client-experience.css", import.meta.url), "utf8");
     expect(css).toContain("/scene/pattern-bl.png");
-    expect(css).toContain("/scene/pattern-tl.png");
+    expect(css).toContain("/scene/medina.svg");
     expect(css).toContain("/scene/pattern-br.png");
     expect(css).toContain(".client-shell-topbar");
     expect(css).toContain(".client-lang-pair");

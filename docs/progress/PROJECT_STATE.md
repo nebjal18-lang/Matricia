@@ -16,6 +16,14 @@
 - Le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
 - Reste ouvert : H1 des pages sous-traitant à onglets (décision UX).
 
+## 27 décembre 2026 — palette des maquettes et accueil client
+
+- Palette violet et corail dans les jetons partagés, titres en DM Serif Display, logo papillon et décors marocains. Décision et écart avec le Gold Master §9.1 : `docs/design/DECISION_PALETTE_2026-12-27.md`.
+- Accueil client refait d’après `docs/design/client-dashboard-mockups/00-accueil-client.png` : projet en cours, actions à traiter, points à examiner, avancement sur six mois et comparaison des offres. Toutes les valeurs viennent de la base.
+- Jeu de démonstration local complété par `scripts/seed-local-demo-journey.mjs`.
+- Contrôles : types sans erreur, 4 960 tests unitaires réussis et 1 ignoré ; accueil vérifié dans le navigateur en FR et AR à 1440 px et 360 px, sans débordement. Les suites SQL/RLS et E2E n’ont pas été relancées ; aucune migration modifiée.
+- Prochaine étape : rapprocher des maquettes les autres pages, en commençant par Demandes & devis et Projets.
+
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 
 - Base locale (lecture seule) : RLS active sur les 693 tables `public` ; 123 tables sans politique, donc fermées hors fonctions serveur ; aucun droit INSERT/UPDATE/DELETE pour `anon`. 1867 fonctions `SECURITY DEFINER` en `public`/`private`, toutes avec `search_path` fixé ; 3 exécutables par `anon`, toutes publiques par conception (`get_prediagnostic_rules_v1`, `get_public_subscription_plans`, `prepare_current_auth_request_v1`).

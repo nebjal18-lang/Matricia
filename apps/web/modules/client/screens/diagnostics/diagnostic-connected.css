@@ -3,7 +3,7 @@
 .diag-conn {
   --diag-ink: var(--mat-navy);
   --diag-muted: var(--mat-slate);
-  --diag-line: rgb(17 26 54 / 10%);
+  --diag-line: rgb(26 20 70 / 10%);
   --diag-violet: var(--mat-violet);
   --diag-mint: var(--mat-mint-soft);
   --diag-mint-ink: var(--mat-mint-ink);
@@ -81,7 +81,7 @@
   border: 1px solid var(--diag-line);
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 12px 28px rgb(17 26 54 / 0.05);
+  box-shadow: 0 12px 28px rgb(26 20 70 / 0.05);
 }
 
 .diag-conn-donut {
@@ -262,7 +262,7 @@
   border: 1px solid var(--diag-line);
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 8px 20px rgb(17 26 54 / 0.04);
+  box-shadow: 0 8px 20px rgb(26 20 70 / 0.04);
 }
 
 .diag-conn-item h3 { font-size: 0.95rem; font-weight: 740; line-height: 1.3; }
@@ -340,7 +340,7 @@
   border: 1px solid var(--diag-line);
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 10px 24px rgb(17 26 54 / 0.045);
+  box-shadow: 0 10px 24px rgb(26 20 70 / 0.045);
 }
 
 .diag-conn-card + .diag-conn-card { margin-top: 12px; }

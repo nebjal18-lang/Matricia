@@ -85,3 +85,67 @@ export function isEmptyHome(input: {
   if (values.some((value) => value === null)) return false;
   return values.every((value) => value === 0) && input.actionCount === 0 && input.health.status === "none" && !input.hasFeaturedProject;
 }
+
+/** Cumulative activity at the end of each of the last six months, from real creation dates. */
+export type HomeProgress =
+  | { status: "unavailable" }
+  | { status: "ready"; months: string[]; requests: number[]; offers: number[]; missions: number[] };
+
+const MONTHS_SHOWN = 6;
+
+export function toHomeProgress(input: { now: string; requests: readonly string[]; offers: readonly string[]; missions: readonly string[] }): HomeProgress {
+  const now = new Date(input.now);
+  const starts = Array.from({ length: MONTHS_SHOWN }, (_, index) => Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS_SHOWN - 1 - index), 1));
+  const nextMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+  const cumulate = (dates: readonly string[]) => {
+    const times = dates.map((value) => Date.parse(value));
+    return starts.map((_, index) => times.filter((time) => time < (starts[index + 1] ?? nextMonth)).length);
+  };
+  return {
+    status: "ready",
+    months: starts.map((start) => new Date(start).toISOString()),
+    requests: cumulate(input.requests),
+    offers: cumulate(input.offers),
+    missions: cumulate(input.missions),
+  };
+}
+
+export type HomeComparisonOffer = {
+  quoteId: string;
+  totalMinor: string;
+  currency: string;
+  durationDays: number;
+  deliverablesCount: number;
+  /** Bar lengths in percent of the highest offer: a comparison aid, never a score. */
+  bars: { price: number; duration: number; deliverables: number };
+};
+
+export type HomeComparison =
+  | { status: "unavailable" }
+  | { status: "none" }
+  | { status: "ready"; offers: HomeComparisonOffer[] };
+
+/** The cheapest offers first, in the order of the stored comparison. Exact amounts stay strings. */
+export function toHomeComparison(rows: ReadonlyArray<{ quoteId: string; totalMinor: string; currency: string; durationDays: number; deliverablesCount: number; priceRank: number }>, limit = 3): HomeComparison {
+  if (!rows.length) return { status: "none" };
+  const offers = [...rows].sort((left, right) => left.priceRank - right.priceRank).slice(0, limit);
+  const highestPrice = offers.reduce((max, row) => (BigInt(row.totalMinor) > max ? BigInt(row.totalMinor) : max), BigInt(0));
+  const longest = Math.max(...offers.map((row) => row.durationDays));
+  const most = Math.max(...offers.map((row) => row.deliverablesCount));
+  const share = (value: number, max: number) => (max > 0 ? Math.round((value / max) * 100) : 0);
+  return {
+    status: "ready",
+    offers: offers.map((row) => ({
+      quoteId: row.quoteId,
+      totalMinor: row.totalMinor,
+      currency: row.currency,
+      durationDays: row.durationDays,
+      deliverablesCount: row.deliverablesCount,
+      bars: {
+        price: highestPrice > BigInt(0) ? Number((BigInt(row.totalMinor) * BigInt(100)) / highestPrice) : 0,
+        duration: share(row.durationDays, longest),
+        deliverables: share(row.deliverablesCount, most),
+      },
+    })),
+  };
+}

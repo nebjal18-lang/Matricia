@@ -13,12 +13,12 @@
   --ad-muted: var(--mat-slate);
   --ad-border: var(--mat-border);
   --ad-radius: 14px;
-  --ad-shadow: 0 18px 48px rgb(18 29 88 / 10%);
-  --ad-shadow-soft: 0 8px 24px rgb(18 29 88 / 7%);
+  --ad-shadow: 0 18px 48px rgb(26 20 70 / 10%);
+  --ad-shadow-soft: 0 8px 24px rgb(26 20 70 / 7%);
   color: var(--ad-ink);
   background:
     radial-gradient(circle at 12% -8%, rgb(232 213 181 / 28%) 0%, transparent 42%),
-    radial-gradient(circle at 88% 0%, rgb(18 29 88 / 8%) 0%, transparent 38%),
+    radial-gradient(circle at 88% 0%, rgb(26 20 70 / 8%) 0%, transparent 38%),
     var(--ad-canvas);
 }
 
@@ -173,7 +173,7 @@
 }
 
 .admin-btn-outline:hover {
-  border-color: rgb(18 29 88 / 35%);
+  border-color: rgb(26 20 70 / 35%);
   background: var(--ad-canvas);
 }
 
@@ -248,7 +248,7 @@
   height: 2rem;
   place-items: center;
   border-radius: 9px;
-  background: rgb(18 29 88 / 8%);
+  background: rgb(26 20 70 / 8%);
   color: var(--ad-forest);
 }
 
@@ -341,10 +341,10 @@
 }
 
 .admin-link:hover {
-  border-color: rgb(18 29 88 / 35%);
+  border-color: rgb(26 20 70 / 35%);
   background: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgb(18 29 88 / 8%);
+  box-shadow: 0 8px 18px rgb(26 20 70 / 8%);
 }
 
 .admin-link strong {
@@ -552,7 +552,7 @@
   gap: 1rem 1.25rem;
   margin: 0;
   padding: 1.1rem 1.25rem;
-  border: 1px solid rgb(17 26 54 / 12%);
+  border: 1px solid rgb(26 20 70 / 12%);
   border-radius: 1rem;
   background: color-mix(in srgb, var(--mat-violet, #5b4bff) 6%, #fff);
 }
@@ -887,7 +887,7 @@
   display: inline-block;
   max-width: 100%;
   border-radius: 0.35rem;
-  background: rgb(18 29 88 / 6%);
+  background: rgb(26 20 70 / 6%);
   padding: 0.1rem 0.35rem;
   color: var(--ad-forest);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1015,7 +1015,7 @@
 }
 
 .admin-action-card {
-  border-color: rgb(18 29 88 / 16%);
+  border-color: rgb(26 20 70 / 16%);
   background: linear-gradient(180deg, #fff 0%, rgb(248 249 252) 100%);
 }
 
@@ -1076,7 +1076,7 @@
 }
 
 .admin-badge[data-tone="default"] {
-  background: rgb(18 29 88 / 8%);
+  background: rgb(26 20 70 / 8%);
   color: var(--ad-forest);
 }
 
@@ -1314,14 +1314,14 @@
 }
 
 .admin-process-steps li[data-state="current"] {
-  border-color: rgb(18 29 88 / 35%);
+  border-color: rgb(26 20 70 / 35%);
   background: var(--mat-mint-soft);
-  box-shadow: inset 0 0 0 1px rgb(18 29 88 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(26 20 70 / 12%);
 }
 
 .admin-process-steps li[data-state="current"] .admin-process-dot {
   background: var(--ad-forest);
-  box-shadow: 0 0 0 4px rgb(18 29 88 / 12%);
+  box-shadow: 0 0 0 4px rgb(26 20 70 / 12%);
 }
 
 .admin-process-steps li[data-state="blocked"] {
@@ -1469,7 +1469,7 @@
 a.cockpit-metric:hover {
   transform: translateY(-3px);
   box-shadow: var(--ad-shadow);
-  border-color: rgb(18 29 88 / 28%);
+  border-color: rgb(26 20 70 / 28%);
 }
 
 .cockpit-metric[aria-disabled="true"] {
@@ -1750,7 +1750,7 @@ a.cockpit-metric:hover {
 }
 
 .admin-franchise-applications__pills a:hover {
-  background: rgb(18 29 88 / 6%);
+  background: rgb(26 20 70 / 6%);
   color: var(--ad-ink);
 }
 
@@ -1758,7 +1758,7 @@ a.cockpit-metric:hover {
   border-color: color-mix(in srgb, #121d58 18%, transparent);
   background: #121d58;
   color: #fff;
-  box-shadow: 0 6px 14px rgb(18 29 88 / 18%);
+  box-shadow: 0 6px 14px rgb(26 20 70 / 18%);
 }
 
 .admin-franchise-applications__list {
@@ -1780,8 +1780,8 @@ a.cockpit-metric:hover {
   background:
     linear-gradient(165deg, color-mix(in srgb, var(--ad-surface) 86%, #eef2fa) 0%, var(--ad-surface) 42%, var(--ad-surface) 100%);
   box-shadow:
-    0 1px 0 rgb(18 29 88 / 4%),
-    0 12px 28px rgb(18 29 88 / 7%);
+    0 1px 0 rgb(26 20 70 / 4%),
+    0 12px 28px rgb(26 20 70 / 7%);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
@@ -1796,15 +1796,15 @@ a.cockpit-metric:hover {
 .admin-franchise-card:hover {
   transform: translateY(-1px);
   box-shadow:
-    0 1px 0 rgb(18 29 88 / 5%),
-    0 16px 34px rgb(18 29 88 / 10%);
+    0 1px 0 rgb(26 20 70 / 5%),
+    0 16px 34px rgb(26 20 70 / 10%);
 }
 
 .admin-franchise-card[data-treat="true"] {
   border-color: color-mix(in srgb, #b7791f 40%, var(--ad-border));
   box-shadow:
     0 0 0 1px rgb(183 121 31 / 12%),
-    0 14px 32px rgb(18 29 88 / 9%);
+    0 14px 32px rgb(26 20 70 / 9%);
 }
 
 .admin-franchise-card__accent {
@@ -1847,8 +1847,8 @@ a.cockpit-metric:hover {
   width: 2.7rem;
   height: 2.7rem;
   border-radius: 13px;
-  border: 1px solid rgb(18 29 88 / 8%);
-  background: rgb(18 29 88 / 8%);
+  border: 1px solid rgb(26 20 70 / 8%);
+  background: rgb(26 20 70 / 8%);
   color: var(--ad-forest);
   font-size: 1.05rem;
   font-weight: 800;
@@ -1900,7 +1900,7 @@ a.cockpit-metric:hover {
   padding: 0.3rem 0.7rem;
   font-size: 0.7rem;
   letter-spacing: 0.01em;
-  box-shadow: inset 0 0 0 1px rgb(18 29 88 / 5%);
+  box-shadow: inset 0 0 0 1px rgb(26 20 70 / 5%);
 }
 
 .admin-franchise-card__pipeline {
@@ -1964,7 +1964,7 @@ a.cockpit-metric:hover {
 .admin-franchise-card__pipeline > li[data-state="current"] .admin-franchise-card__pipeline-dot {
   border-color: #121d58;
   background: #121d58;
-  box-shadow: 0 0 0 3px rgb(18 29 88 / 12%);
+  box-shadow: 0 0 0 3px rgb(26 20 70 / 12%);
 }
 
 .admin-franchise-card__pipeline > li[data-state="done"] {
@@ -2173,7 +2173,7 @@ a.cockpit-metric:hover {
 .admin-franchise-action__body input:focus,
 .admin-franchise-action__body select:focus,
 .admin-franchise-action__body textarea:focus {
-  outline: 2px solid rgb(18 29 88 / 22%);
+  outline: 2px solid rgb(26 20 70 / 22%);
   outline-offset: 1px;
 }
 
@@ -2190,7 +2190,7 @@ a.cockpit-metric:hover {
   border-radius: 12px;
   background: white;
   padding: 0.45rem 0.85rem 0.85rem;
-  box-shadow: 0 1px 0 rgb(18 29 88 / 3%);
+  box-shadow: 0 1px 0 rgb(26 20 70 / 3%);
 }
 
 .admin-franchise-action > summary {

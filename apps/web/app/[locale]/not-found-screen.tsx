@@ -30,7 +30,7 @@ export function NotFoundScreen({ locale }: { locale: Locale }) {
         </section>
         <section className="public-wrap public-error-cases">
           <div>
-            <h2 className="public-h2" style={{ fontSize: "1.5rem" }}>{fr ? "Exemples illustratifs" : "أمثلة توضيحية"}</h2>
+            <h2 className="public-h2" style={{ fontSize: "1.5rem" }}>{fr ? "Que s’est-il passé ?" : "ماذا حدث؟"}</h2>
             <p className="public-muted mt-2">{fr ? "Voici quelques situations courantes et la meilleure action à entreprendre." : "إليكم بعض الحالات الشائعة وأفضل إجراء يمكن اتخاذه."}</p>
           </div>
           <article className="public-card">
