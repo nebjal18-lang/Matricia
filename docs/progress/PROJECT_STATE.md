@@ -1,3 +1,15 @@
+## 2026-12-28 — Parcours navigateur rejoués, défaut 14, quatre commandes sans écran (local, non poussé)
+
+- Base : migration `20261227120000_unwired_commands_restored_v1.sql` répare quatre des cinq fonctions reliées à aucun écran (`confirm_goods_service_receipt`, `register_supplier_invoice_payable`, `create_platform_core_pot_rule`, `record_contract_authority_v41`). Test `0462` (17 contrôles) : chaque commande est exécutée jusqu’au bout ; lancé avant la réparation, il échouait.
+- **Décision attendue du fondateur** : `record_contract_lifecycle_bundle_v41` reste cassée volontairement. Réparée, un administrateur client pourrait fixer seul, et définitivement, des obligations qui engagent le sous-traitant.
+- Défaut 14 : pas un défaut du code. La règle de pré-diagnostic version 1 cite 140 services de sept bibliothèques absentes de la base locale (BTP, HR, INS, LEGAL, LOG, QHSE, SALES). Elles sont importées en brouillon, en local seulement (`import-baseline.ts --local`). Production non vérifiée : sans ces bibliothèques, la proposition d’une nouvelle version y serait refusée de la même façon.
+- Tests navigateur corrigés : le serveur de test local ouvre les fonctions gelées comme `playwright.config.ts` ; titre « Relances » ; l’essai « formulaires vides » envoie au plus trois formulaires identiques (129 formulaires accumulés par les essais sur Finance › Règle de commission dépassaient le délai) ; la page de signature d’un contrat est ajoutée à la matrice des pages à identifiant.
+- Preuves (local) : `local-workflows` 132 sur 132 ; cycle complet franchise 1 passed (13,7 min) ; `prediagnostic-rules-admin` 4 passed ; matrice FR/AR 360 et 1280 avec accessibilité, liens et actions : 23 sur 24, la combinaison restante rejouée seule sans signalement (liens sans réponse en 30 s au premier passage) ; matrice des pages à identifiant : 5 sur 6, l’espace commun rejoué avec la page de signature sans signalement ; 695 migrations, 456 fichiers et 10 654 assertions SQL avec concurrence sur base neuve ; typage et outillage (142/142) passés.
+- Observé une fois, non reproduit sur les passages suivants : une réponse serveur 500 pendant l’envoi à vide sur Administration › Confidentialité › Restrictions (arabe, ordinateur).
+- En développement uniquement : des pages de redirection peuvent signaler « cannot have a negative time stamp » (mesure de performance de React, absente de la version construite).
+- Mise en production (non faite) : migrations `20261227100000`, `20261227110000` puis `20261227120000` avant de déployer le code.
+- Reste : défaut 13 (catégorie fiscale des services, avis du comptable) ; décision sur les conditions de contrat ; confirmation du garde-fou des calendriers marketing.
+
 ## 2026-12-27 — Défauts 1 à 12 de la campagne corrigés (local, non poussé)
 
 - Base : migration `20261227110000_broken_commands_restored_v1.sql` répare les huit fonctions, chacune par remplacement d’un fragment (droits inchangés, arrêt si le fragment manque). Test `0461` (24 contrôles) : chaque action est exécutée jusqu’au bout ; écrit avant la correction, il échouait sur les huit.

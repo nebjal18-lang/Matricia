@@ -15,7 +15,7 @@ const clientSurfaces: Surface[] = [
 ];
 
 const franchiseSurfaces: Surface[] = [
-  { route: "franchise/relances", heading: { fr: "Relances et pipeline", ar: "المتابعات والمسار" }, evidence: { fr: "Ce moteur ne change jamais le pipeline", ar: "لا يغيّر هذا المحرك مسار التحويل" } },
+  { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" }, evidence: { fr: "Ce moteur ne change jamais le pipeline", ar: "لا يغيّر هذا المحرك مسار التحويل" } },
   { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" }, evidence: { fr: "Ce résumé n’affiche aucun nom", ar: "لا يعرض هذا الملخص أي اسم" } },
 ];
 

@@ -26,7 +26,9 @@ export function ownedLocalHttpServer(root,config,options={}){
  return{
   async start(){
    assert.equal(await listening(host),false,'LOCAL_HTTP_PORT_ALREADY_IN_USE');
-   const env={...buildChildEnvironment(process.env,{}),APP_ENV:'development',PAYMENT_PROVIDER:'DEMO',PAYMENT_PROVIDER_ALLOWLIST:'DEMO',PAYMENT_LIVE_ENABLED:'false',EMAIL_DELIVERY_MODE:'DEMO',EMAIL_LIVE_DELIVERY_ENABLED:'false',MARKETING_PUBLISH_MODE:'sandbox',MARKETING_LIVE_PUBLISHING_ENABLED:'false',MARKETING_CONTENT_PROVIDER_URL:'',MARKETING_CONTENT_PROVIDER_API_KEY:'',MARKETING_CONTENT_PROVIDER_ENDPOINT_ALLOWLIST:'',NEXT_TELEMETRY_DISABLED:'1'};
+   const env={...buildChildEnvironment(process.env,{}),APP_ENV:'development',PAYMENT_PROVIDER:'DEMO',PAYMENT_PROVIDER_ALLOWLIST:'DEMO',PAYMENT_LIVE_ENABLED:'false',EMAIL_DELIVERY_MODE:'DEMO',EMAIL_LIVE_DELIVERY_ENABLED:'false',MARKETING_PUBLISH_MODE:'sandbox',MARKETING_LIVE_PUBLISHING_ENABLED:'false',MARKETING_CONTENT_PROVIDER_URL:'',MARKETING_CONTENT_PROVIDER_API_KEY:'',MARKETING_CONTENT_PROVIDER_ENDPOINT_ALLOWLIST:'',NEXT_TELEMETRY_DISABLED:'1',
+   // Comme playwright.config.ts : les parcours couvrent les fonctions gelées au lancement (crédits, récompenses, favoris).
+   MATRICIA_OPEN_FEATURES:process.env.MATRICIA_OPEN_FEATURES??'ALL'};
    Object.assign(env, { NEXT_PUBLIC_SUPABASE_URL: config.supabaseUrl, SUPABASE_URL: config.supabaseUrl, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: config.publishableKey, SUPABASE_SERVICE_ROLE_KEY: config.serviceRoleKey, DIRECT_URL: config.databaseUrl, SUPABASE_DB_POOLER_URL: '', NEXT_PUBLIC_APP_URL: config.baseUrl });
    env.DELIVERY_PROOF_SCANNER_MODE='SANDBOX';
    if(options.applicationEncryptionKey) {

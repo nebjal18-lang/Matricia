@@ -30,7 +30,7 @@ const surfaces: Record<Role, readonly Surface[]> = {
   ],
   franchise: [
     { route: "franchise/performance", heading: { fr: "Performance de votre bibliothèque", ar: "أداء مكتبتكم" } },
-    { route: "franchise/relances", heading: { fr: "Relances et pipeline", ar: "المتابعات والمسار" } },
+    { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" } },
     { route: "franchise/questionnaires", heading: { fr: "Questions et questionnaires", ar: "الأسئلة والاستبيانات" } },
     { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" } },
     { route: "franchise/marketing", heading: { fr: "Marketing", ar: "التسويق" } },

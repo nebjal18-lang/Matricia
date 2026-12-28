@@ -128,8 +128,17 @@ async function submitEveryFormEmpty(page: Page, locale: Locale, route: string) {
   page.on("response", (response) => { if (response.status() >= 500) failures.push(`${response.status()} ${new URL(response.url()).pathname}`); });
   const url = workspaceUrl(locale, route);
   await page.goto(url);
-  const count = await page.locator("main form:has(button[type=submit]:not([disabled]))").count();
-  for (let index = 0; index < count; index += 1) {
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  // A list renders one identical form per record: submitting a few of each shape covers the same code,
+  // and records left behind by earlier local runs no longer stretch the test without end.
+  const shapes = await page.locator("main form:has(button[type=submit]:not([disabled]))").evaluateAll((forms) => forms.map((form) =>
+    Array.from(form.querySelectorAll("input, select, textarea, button"))
+      .filter((field) => !(field.getAttribute("name") ?? "").startsWith("$ACTION"))
+      .map((field) => `${field.tagName}:${field.getAttribute("name") ?? ""}:${field.getAttribute("value") && field.tagName === "BUTTON" ? field.getAttribute("value") : ""}:${field.tagName === "BUTTON" ? field.textContent?.trim() ?? "" : ""}`)
+      .join("|")));
+  const count = shapes.length;
+  const picked = shapes.flatMap((shape, index) => shapes.slice(0, index).filter((other) => other === shape).length < 3 ? [index] : []);
+  for (const index of picked) {
     try {
     await page.goto(url);
     // Hydration can disable a submit button right after load: wait for the page to settle before picking a form.
@@ -153,7 +162,7 @@ async function submitEveryFormEmpty(page: Page, locale: Locale, route: string) {
       throw new Error(`${route} form #${index}/${count}: ${(error as Error).message.split("\n")[0]}`);
     }
   }
-  expect(failures, `${route} server errors after empty submit`).toEqual([]);
+  expect(failures, `${route} server errors after empty submit: ${failures.join(", ")}`).toEqual([]);
 }
 
 for (const locale of ["fr", "ar"] as const) {

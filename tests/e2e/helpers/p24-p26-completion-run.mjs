@@ -661,7 +661,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     const visual = roleFixture.visualBusiness;
     return {
       public: ["invitation/E2EVISUAL01", ...(serviceCode ? [`services/${encodeURIComponent(serviceCode)}`] : [])],
-      shared: catalog ? [`catalogue/e2e-local-${catalog.library.replaceAll("-", "").slice(0, 16)}/local-service?release=${catalog.release}`, ...(visual ? [`signatures/${visual.signatureEnvelope}/preparation`] : [])] : [],
+      shared: catalog ? [`catalogue/e2e-local-${catalog.library.replaceAll("-", "").slice(0, 16)}/local-service?release=${catalog.release}`, ...(visual ? [`signatures/${visual.signatureEnvelope}/preparation`, `signatures/contrat/${roleFixture.workflows[0].contractId}`] : [])] : [],
       client: visual ? [
         `client/abonnement/cycles/${visual.subscriptionCycle}?organizationId=${clientOrganizationId}`,
         `client/demandes/${visual.request}`,
