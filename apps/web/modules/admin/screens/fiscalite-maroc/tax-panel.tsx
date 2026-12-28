@@ -356,6 +356,8 @@ function DecisionForm({
   );
 }
 
+/** The exemption rule carries a turnover ceiling this form cannot enter. */
+const RULES_WITH_CONDITIONS = ["PROVIDER_SMALL_BUSINESS_EXEMPTION"];
 function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoTaxDashboard; locale: "fr" | "ar"; m: MoroccoTaxMessages; commandKey: string }) {
   const prefix = useId();
   const [state, action, pending] = useActionState(proposeTaxRule, initial);
@@ -366,7 +368,7 @@ function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoT
       <input type="hidden" name="idempotencyKey" value={commandKey} />
       <Field id={`${prefix}-category`} label={m.category}>
         <select id={`${prefix}-category`} name="categoryCode" className={control} required>
-          {dashboard.categories.map((value) => (
+          {dashboard.categories.filter((value) => !RULES_WITH_CONDITIONS.includes(value.code)).map((value) => (
             <option key={value.code} value={value.code}>
               {locale === "ar" ? value.nameAr : value.nameFr}
             </option>

@@ -1,4 +1,4 @@
-## 2026-12-28 — Accord à deux sur les obligations et TVA des services (local, non commité)
+## 2026-12-28 — Accord à deux sur les obligations et TVA des services (local, non poussé)
 
 - Conditions et obligations d’un contrat : `record_contract_lifecycle_bundle_v41` enregistre désormais une **proposition** ; rien n’existe tant que l’autre partie n’a pas accepté exactement ce contenu (`decide_contract_lifecycle_bundle_v41` : accepter, refuser, retirer). Base : DOC, art. 19 (accord des parties). Suivi d’une obligation réservé au bon côté (le débiteur prouve, le bénéficiaire accepte ou refuse). Migration `20261228110000`, test `0463` (37 contrôles). **Aucun écran n’appelle encore ces commandes.**
 - TVA : CGI 2026 art. 87-1°, 89-I-12° et 99-A, taux normal 20 % pour ACC, COM et IT. Trois catégories de service et trois règles en **BROUILLON** (migration `20261228100000`) : aucune n’est utilisée sans validation saisie avec la référence de l’expert-comptable.
@@ -2564,3 +2564,11 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - `prediagnostic_rules_v1` : les rôles `anon` et `authenticated` reçoivent, dans la transaction annulée du test, le droit d’exécuter les fonctions pgTAP.
 - Vérifié sur base vide (667 migrations) : 431 fichiers SQL sur 431, 10246 assertions, statut `passed`. Tests de concurrence non inclus.
 - Sur la base de développement, l’assertion 5 de `prediagnostic_rules_v1` échoue encore : le catalogue y est partiel (204 services) et ne contient pas 140 services cités par les règles version 1.
+
+## 2026-12-28 — Statut TVA du sous-traitant (CGI art. 91-II-3°), local, non poussé
+
+- Migration `20261228130000_provider_vat_status_v1.sql` : déclaration avec justificatif, validation finance datée et versionnée, règle d’exonération versionnée en brouillon, application aux devis à la date de début proposée. Un brouillon préparé sous un ancien régime ne peut plus être envoyé ; les devis émis ne changent pas.
+- Écrans français et arabe : `/sous-traitant/statut-tva` et `/administration/statuts-tva`.
+- Vérifié en local : base neuve 699 migrations, 459 fichiers SQL, 10 752 contrôles sans les tests de concurrence (dont 45 dans `0465`) ; tests web 3 738 réussis, 1 ignoré ; types, lint, frontières, validateurs des migrations et des actions serveur. Écran sous-traitant vu en français et en arabe à 360 px, page finance vue en français.
+- Non vérifié : parcours navigateur complet déclaration, validation puis devis exonéré.
+- Reste : validation de l’expert-comptable (`docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`), retenue à la source de l’art. 117 non codée, production non touchée.

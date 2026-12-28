@@ -28,6 +28,19 @@ describe("provider quote actions",()=>{
     const taxQuery=mocks.from.mock.results.find((_,index)=>mocks.from.mock.calls[index]?.[0]==="tax_rule_versions")!.value;
     expect(taxQuery.eq).toHaveBeenCalledWith("category_code","APPROVED_SERVICE");
   });
+  it("requires the exemption rule when the provider is validated exempt on the start date",async()=>{
+    const provider_vat={exemption_category_code:"PROVIDER_SMALL_BUSINESS_EXEMPTION",periods:[{starts_on:"2026-01-01",ends_on:null,regime:"EXEMPT"}]};
+    mocks.rpc.mockImplementation(async(name:string)=>({data:name==="list_provider_quote_service_tax_policies_v1"?[{invitation_id:ids.invitation,category_code:"APPROVED_SERVICE",blocked_reason:null,provider_vat}]:{outcome:"QUOTE_REVISION_CREATED",quote_id:ids.quote,quote_version_id:ids.quoteVersion,version_number:1},error:null}));
+    expect(await saveQuoteRevision(idle,validForm())).toEqual({status:"success",outcome:"QUOTE_REVISION_CREATED"});
+    const taxQuery=mocks.from.mock.results.find((_,index)=>mocks.from.mock.calls[index]?.[0]==="tax_rule_versions")!.value;
+    expect(taxQuery.eq).toHaveBeenCalledWith("category_code","PROVIDER_SMALL_BUSINESS_EXEMPTION");
+  });
+  it("blocks the quote before mutation when the validated exemption has expired",async()=>{
+    const provider_vat={exemption_category_code:"PROVIDER_SMALL_BUSINESS_EXEMPTION",periods:[{starts_on:"2026-01-01",ends_on:null,regime:"EXPIRED"}]};
+    mocks.rpc.mockResolvedValue({data:[{invitation_id:ids.invitation,category_code:"APPROVED_SERVICE",blocked_reason:null,provider_vat}],error:null});
+    expect(await saveQuoteRevision(idle,validForm())).toEqual({status:"error",reason:"VAT_STATUS_BLOCKED"});
+    expect(mocks.rpc).not.toHaveBeenCalledWith("create_quote_revision",expect.anything());
+  });
   it.each([null,[],[{invitation_id:ids.invitation,category_code:null,blocked_reason:"SERVICE_TAX_MAPPING_REQUIRED"}],[{invitation_id:ids.quote,category_code:"APPROVED_SERVICE",blocked_reason:null}]])("refuses absent, blocked or mismatched approved policy %j",async(policy)=>{
     mocks.rpc.mockResolvedValue({data:policy,error:null});expect(await saveQuoteRevision(idle,validForm())).toEqual({status:"error",reason:"VALIDATION"});expect(mocks.rpc).not.toHaveBeenCalledWith("create_quote_revision",expect.anything());
   });

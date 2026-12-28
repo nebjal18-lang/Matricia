@@ -16,6 +16,7 @@ import { organizationDisplayName } from "@/modules/provider/data/spaces/organiza
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
 
@@ -107,6 +108,9 @@ export default async function ProviderIdentityPage({
             </div>
             <Link href={`${qualification}#documents`} className="client-text-link min-h-11">
               {m.documents}
+            </Link>
+            <Link href={`/${locale}/sous-traitant/statut-tva${queryString}`} className="client-text-link min-h-11">
+              {providerVatMessages(locale).title}
             </Link>
           </header>
 

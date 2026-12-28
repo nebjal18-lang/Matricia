@@ -4,6 +4,7 @@ import { selectProviderMembership } from "@/modules/provider/data/spaces/organiz
 import { z } from "zod";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
+import { providerVatPeriodsSchema } from "@/modules/shared/lib/provider-vat/model";
 import { consultationPackFromQuoteData, formatDeclaredBytes, type ConsultationPackDocument, type ProviderQuoteDashboard } from "./model";
 
 const id = z.string().uuid();
@@ -124,9 +125,10 @@ export async function loadProviderQuotes(requestedOrganizationId?: string, optio
   if (!invites.success || !taxes.success) return { status: "error", reason: "INVALID_RESPONSE" };
 
   const policyResult = await client.rpc("list_provider_quote_service_tax_policies_v1", {p_provider_organization_id:organizationId,p_rfq_provider_ids:invites.data.map(item=>item.id)});
-  const policies=z.array(z.object({invitation_id:id,category_code:z.string().regex(/^[A-Z][A-Z0-9_]{2,79}$/u).nullable(),blocked_reason:z.string().nullable()})).max(100).safeParse(policyResult.data);
+  const policies=z.array(z.object({invitation_id:id,category_code:z.string().regex(/^[A-Z][A-Z0-9_]{2,79}$/u).nullable(),blocked_reason:z.string().nullable(),provider_vat:providerVatPeriodsSchema.optional()})).max(100).safeParse(policyResult.data);
   if(policyResult.error||!policies.success||policies.data.length!==invites.data.length)return{status:"error",reason:"QUERY_FAILED"};
   const policyByInvitation=new Map(policies.data.map(policy=>[policy.invitation_id,policy]));
+  const vat=policies.data[0]?.provider_vat;
   const versionIds = [...new Set(invites.data.map((item) => item.rfqs.request_version_id))];
   const versionsResult = versionIds.length ? await client.from("service_request_versions").select("id,description,currency_code,required_quote_data").in("id", versionIds).limit(100) : { data: [], error: null };
   const versions = z.array(version).max(100).safeParse(versionsResult.data);
@@ -164,7 +166,7 @@ export async function loadProviderQuotes(requestedOrganizationId?: string, optio
   });
   if (invitationRows.some((item) => item === null)) return { status: "error", reason: "INVALID_RESPONSE" };
   const applicableTaxes = unambiguousTaxRules(taxes.data);
-  return { status: "success", dashboard: { identityReview:{publicationAllowed:identity.data.publication_allowed??identity.data.verified,publicationBlockReason:identity.data.publication_block_reason??null,canonicalRegisteredAddress:identity.data.canonical_registered_address??null,verified:identity.data.verified,identityHash:identity.data.identity_hash,reviewId:identity.data.identity_review_id,legalName:identity.data.identity_snapshot.legal_name,ice:identity.data.identity_snapshot.identifiers.ICE??null},organizations: availableOrganizations, organizationId, organizationName: selected.organizations.display_name, canManage, taxRules: applicableTaxes.map((item) => ({ id: item.id, category: item.category_code, rateBasisPoints: item.rate_basis_points, effectiveFrom:item.effective_from, effectiveTo:item.effective_to })), counts:parsedPage?.success?{consultationsDue:parsedPage.data.counts.consultations_due,quotesInProgress:parsedPage.data.counts.quotes_in_progress}:undefined, pagination: {page:requestedInvitationId?1:page,pageSize,total:parsedPage?.success?parsedPage.data.total:invites.data.length}, invitations: invitationRows.filter((item): item is NonNullable<typeof item> => item !== null) } };
+  return { status: "success", dashboard: { identityReview:{publicationAllowed:identity.data.publication_allowed??identity.data.verified,publicationBlockReason:identity.data.publication_block_reason??null,canonicalRegisteredAddress:identity.data.canonical_registered_address??null,verified:identity.data.verified,identityHash:identity.data.identity_hash,reviewId:identity.data.identity_review_id,legalName:identity.data.identity_snapshot.legal_name,ice:identity.data.identity_snapshot.identifiers.ICE??null},organizations: availableOrganizations, organizationId, organizationName: selected.organizations.display_name, canManage, vat, taxRules: applicableTaxes.map((item) => ({ id: item.id, category: item.category_code, rateBasisPoints: item.rate_basis_points, effectiveFrom:item.effective_from, effectiveTo:item.effective_to })), counts:parsedPage?.success?{consultationsDue:parsedPage.data.counts.consultations_due,quotesInProgress:parsedPage.data.counts.quotes_in_progress}:undefined, pagination: {page:requestedInvitationId?1:page,pageSize,total:parsedPage?.success?parsedPage.data.total:invites.data.length}, invitations: invitationRows.filter((item): item is NonNullable<typeof item> => item !== null) } };
 }
 
 export type ProviderQuoteRevision = { id:string; version:number; createdAt:string; changeReason:string; contentHash:string; authorId:string; snapshot?:import("@/modules/provider/screens/devis/prefill").QuotePrefill };
