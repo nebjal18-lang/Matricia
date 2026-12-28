@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CompanyBoard, CompanySetup, DiagnosticsBoard, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
+import { CompanySetup, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
 import type { DocumentBoardRow } from "@/modules/client/data/spaces/documents-view";
 import { DisputesBoard } from "./disputes-board";
 import { FollowBoard } from "./follow-board";
@@ -92,20 +92,12 @@ describe("client space boards", () => {
     vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "true");
     vi.stubEnv("APP_ENV", "test");
     const html = [
-      renderToStaticMarkup(<DiagnosticsBoard locale="fr" questionnaireHref="/fr/client/questionnaires" evolutionHref="/fr/client/diagnostics/evolution" analyseHref="/fr/client/diagnostics#analyse" score={null} ratingLabel={null} libraryScores={[]} findings={[]} opportunities={[]} runs={[]} hasSubmittedAssessment={false} />),
       renderToStaticMarkup(<RequestsBoard locale="fr" query="" compareHref="/fr/client/demandes" rows={[{ id: "x", title: "Demande persistée", status: "Brouillon", last: "Hier", next: "Ouvrir", href: "/fr/client/demandes", tone: "violet" }]} organizationName="Client · Communication" />),
       renderToStaticMarkup(<MissionsBoard locale="fr" query="" />),
       renderToStaticMarkup(<DocumentsBoard locale="fr" query="" />),
       renderToStaticMarkup(<FinancesBoard locale="fr" query="" />),
-      renderToStaticMarkup(<CompanyBoard locale="fr" query="" organizationName="Client · Communication" />),
       renderToStaticMarkup(<MessagesBoard locale="fr" query="" threads={[]}><p>conversation réelle</p></MessagesBoard>),
     ].join("\n");
-    expect(html).toContain("Vos priorités du moment");
-    expect(html).toContain("Ce que Matricia a compris");
-    expect(html).toContain("Reprendre le bilan");
-    expect(html).toContain("Mes bilans");
-    expect(html).not.toContain("Avancez à votre rythme");
-    expect(html).not.toContain("Structurer votre organisation");
     expect(html).toContain("Toutes vos demandes");
     expect(html).not.toContain("Demande de démonstration à ignorer");
     expect(html).not.toContain("Conseil stratégique");
@@ -118,10 +110,6 @@ describe("client space boards", () => {
     expect(html).toContain("Factures Matricia");
     expect(html).toContain("client-kpi-cta");
     expect(html).toContain("Voir mes factures");
-    expect(html).toContain("Invitations");
-    expect(html).toContain("Profil entreprise");
-    expect(html).toContain("Personnes et rôles");
-    expect(html).toContain("Client · Communication");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toContain("Contrat de prestation");
     expect(renderToStaticMarkup(<SpaceActions href="/fr/besoin" label="Créer un besoin" />)).toContain("client-cta");
@@ -139,64 +127,6 @@ describe("client space boards", () => {
     expect(html).toContain(locale === "fr" ? "Rejoindre une entreprise existante" : "الانضمام إلى مؤسسة موجودة");
     expect(html).toContain("Formulaire de création");
     expect(html).not.toContain("Raison sociale</small><span>—");
-  });
-
-  it("affiche des actions réelles pour une entreprise sélectionnée sans simuler une modification", () => {
-    const html = renderToStaticMarkup(<CompanyBoard locale="fr" query="?organizationId=org-1" organizationName="Atlas" profileHref="/fr/client/onboarding?organizationId=org-1" />);
-    expect(html).toContain("Atlas");
-    expect(html).toContain("Nom affiché");
-    expect(html).toContain("/fr/client/onboarding?organizationId=org-1");
-    expect(html).toContain("/fr/organisation/roles?organizationId=org-1");
-    expect(html).not.toContain("Modifier les informations");
-    expect(html).not.toContain("Aucun membre visible");
-    expect(html).not.toContain("Sites et centres de coût");
-  });
-
-  it("pointe le calcul de santé globale vers #analyse et non l’évolution", () => {
-    const html = renderToStaticMarkup(
-      <DiagnosticsBoard
-        locale="fr"
-        questionnaireHref="/fr/client/questionnaires?organizationId=own"
-        evolutionHref="/fr/client/diagnostics/evolution?organizationId=own"
-        score={null}
-        ratingLabel={null}
-        libraryScores={[]}
-        findings={[]}
-        opportunities={[]}
-        runs={[]}
-        hasSubmittedAssessment
-      />,
-    );
-    expect(html).toContain('href="/fr/client/diagnostics?organizationId=own#analyse">Voir mes priorités');
-    expect(html).not.toContain('href="/fr/client/diagnostics/evolution?organizationId=own">Voir mes priorités');
-  });
-
-  it("tonifie les priorités diagnostic selon la maquette 01", () => {
-    const html = renderToStaticMarkup(
-      <DiagnosticsBoard
-        locale="fr"
-        questionnaireHref="/fr/client/questionnaires"
-        evolutionHref="/fr/client/diagnostics/evolution"
-        score="72.00"
-        ratingLabel="À surveiller"
-        libraryScores={[]}
-        findings={[
-          { id: "a1", title: "Sauvegardes non testées", severity: "HIGH", blocking: true, action: "Plan de reprise", why: "Règle versionnée", href: "/fr/client/diagnostics/run-1", cta: "plan" },
-          { id: "a2", title: "Démarches à sécuriser", severity: "MEDIUM", blocking: false, action: "Cadrer le besoin", why: "Pièces incomplètes", href: "/fr/besoin", cta: "need" },
-          { id: "a3", title: "Opportunités à activer", severity: "LOW", blocking: false, action: "Voir le plan", why: "Potentiel dormant", href: "/fr/client/diagnostics/run-1", cta: "plan" },
-        ]}
-        opportunities={[]}
-        runs={[{ id: "run-1", title: "12 sept. 2026 · 72.00/100", href: "/fr/client/diagnostics/run-1" }]}
-        hasSubmittedAssessment
-      />,
-    );
-    expect(html).toContain('data-tone="peach"');
-    expect(html).toContain('data-tone="violet"');
-    expect(html).toContain('data-tone="sky"');
-    expect(html).toContain("Sauvegardes non testées");
-    expect(html).toContain("Décrire mon besoin");
-    expect(html).toContain("client-resume-card");
-    expect(html).not.toMatch(/exemple illustratif/i);
   });
 
   it("le chrome client utilise le décor Figma et des CTA violets", async () => {
@@ -219,64 +149,6 @@ describe("client space boards", () => {
     expect(css).toContain(".client-home-spark");
     expect(css).toContain(".client-insight-kpi");
     expect(css).toContain(".client-assistance-cue");
-  });
-
-  it("affiche les constats réels d’un diagnostic, jamais un exemple", () => {
-    const html = renderToStaticMarkup(
-      <DiagnosticsBoard
-        locale="fr"
-        questionnaireHref="/fr/client/questionnaires"
-        evolutionHref="/fr/client/diagnostics/evolution"
-        score="72.00"
-        ratingLabel="À surveiller"
-        libraryScores={[{ key: "IT", score: "68.00" }]}
-        findings={[{ id: "a1", title: "Sauvegardes non testées", severity: "HIGH", blocking: true, action: "Plan de reprise", why: "Règle de diagnostic versionnée", href: "/fr/client/diagnostics/run-1" }]}
-        opportunities={[{ id: "o1", title: "Audit du SI", status: "Détectée", href: "/fr/client/diagnostics/run-1" }]}
-        runs={[{ id: "run-1", title: "12 sept. 2026 · 72.00/100", href: "/fr/client/diagnostics/run-1" }]}
-        hasSubmittedAssessment
-      />,
-    );
-    expect(html).toContain("72.00/100");
-    expect(html).toContain("IT");
-    expect(html).toContain("68.00/100");
-    expect(html).toContain("Sauvegardes non testées");
-    expect(html).toContain("Audit du SI");
-    expect(html).toContain("Plan de reprise");
-    expect(html).toContain("Évolution des diagnostics");
-    expect(html).not.toContain("Structurer votre organisation");
-  });
-
-  it("affiche la continuité du bilan : évolution, revalidation et assistance", () => {
-    const html = renderToStaticMarkup(
-      <DiagnosticsBoard
-        locale="fr"
-        questionnaireHref="/fr/client/questionnaires"
-        evolutionHref="/fr/client/diagnostics/evolution"
-        score="72.00"
-        ratingLabel="À surveiller"
-        libraryScores={[{ key: "IT", score: "68.00" }]}
-        findings={[{ id: "a1", title: "Sauvegardes non testées", severity: "HIGH", blocking: true, action: "Plan de reprise", why: "Règle de diagnostic versionnée", href: "/fr/client/diagnostics/run-1" }]}
-        opportunities={[{ id: "o1", title: "Audit du SI", status: "Prête pour devis", href: "/fr/client/demandes/nouvelle?opportunityId=o1" }]}
-        runs={[{ id: "run-1", title: "12 sept. 2026 · 72.00/100", href: "/fr/client/diagnostics/run-1" }]}
-        hasSubmittedAssessment
-        continuity={{
-          evolution: [{ libraryCode: "IT", score: "72.00", delta: "+2.00", href: "/fr/client/diagnostics/run-1" }],
-          expiredAnswerCount: 3,
-          expiringAnswerCount: 1,
-          questionnaireHref: "/fr/client/questionnaires?session=s1",
-          proposedCount: 2,
-          reassessmentCount: 1,
-          assistanceHref: "/fr/client/diagnostics/assistance",
-          solutionsHref: "/fr/client/diagnostics/solutions",
-        }}
-      />,
-    );
-    expect(html).toContain("Continuité du bilan");
-    expect(html).toContain("+2.00");
-    expect(html).toContain("Revalider les réponses expirées");
-    expect(html).toContain("Comparer Essentielle / Standard / Avancée");
-    expect(html).toContain("Examiner l’assistance");
-    expect(html).toContain("/fr/client/demandes/nouvelle?opportunityId=o1");
   });
 
   it("aligne suivi, jalons, abonnement, récompenses et sécurité sur les maquettes", () => {

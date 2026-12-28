@@ -58,3 +58,11 @@ export function opportunityRequestHref(locale: Locale, opportunityId: string, se
 
 export function labelDiagnosticSeverity(locale:Locale,severity:string){const labels:Record<string,readonly[string,string]>={INFO:["Information","معلومة"],LOW:["Faible","منخفضة"],WARNING:["À surveiller","تتطلب المتابعة"],HIGH:["Élevée","عالية"],CRITICAL:["Critique","حرجة"]};return labels[severity]?.[locale==="fr"?0:1]??(locale==="fr"?"Gravité non renseignée":"الخطورة غير محددة");}
 export function labelDiagnosticPriority(locale:Locale,priority:number|null){return priority===null?(locale==="fr"?"Priorité non renseignée":"الأولوية غير محددة"):`${new Intl.NumberFormat(locale==="fr"?"fr-MA":"ar-MA",{maximumFractionDigits:2}).format(priority)}/100`;}
+
+/** Text written for the client in the published rule; empty when the rule carries none. */
+export function publishedFindingText(finding: { explanation: Record<string, unknown> }, locale: Locale): string {
+  const metadata = finding.explanation.metadata;
+  const text = metadata && typeof metadata === "object" && !Array.isArray(metadata) ? (metadata as Record<string, unknown>)[locale === "fr" ? "client_text_fr" : "client_text_ar"] : null;
+  if (typeof text === "string") return text;
+  return typeof finding.explanation.summary === "string" ? finding.explanation.summary : "";
+}

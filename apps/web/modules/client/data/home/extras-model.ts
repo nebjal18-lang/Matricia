@@ -29,7 +29,8 @@ export function toHomeHealth(input: {
   locale: "fr" | "ar";
 }): HomeHealth {
   if (!input.run) return { status: "none" };
-  const priorities = [...input.subscores]
+  // OVERALL repeats the global score already shown: it is not a priority.
+  const priorities = input.subscores.filter((item) => item.key !== "OVERALL")
     .sort((left, right) => Number(left.score) - Number(right.score))
     .slice(0, 3)
     .map((item) => ({ key: item.key, score: item.score }));

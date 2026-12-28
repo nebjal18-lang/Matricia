@@ -39,7 +39,14 @@
 - Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; envoi d’un message vérifié en base locale. SQL/RLS inchangés, non relancés.
 - Écarts avec les maquettes : pas d’onglet « Non lus » (aucun suivi de lecture en base), pas d’émojis, dépôt de fichier sur la page de dossier de l’organisation.
 - Démo locale : `scripts/seed-local-demo-records.mjs` ajoute cinq documents (deux téléchargeables), trois règlements de mission et une intention d’abonnement simulée. Pas d’abonnement actif, dont les quotas limiteraient la démo ; la partie factures d’abonnement reste donc vide.
-- Prochaine étape : Bilan & priorités et Mon entreprise.
+
+### 28 décembre 2026 — Bilan & priorités, Mon entreprise
+
+- Deux pages refaites d’après `01-priorites-diagnostic.png` et `09-mon-entreprise.png`. Règles d’affichage dans `diagnostics-view.ts` et `company-view.ts`, avec leurs tests. Anciens composants (`mes-diagnostics-hub`, `diagnostic-tools`) supprimés ; filtres, pagination, prédiagnostics en ligne et relance d’analyse conservés.
+- Mon entreprise montre la vraie fiche (raison sociale, adresse, activité, coordonnées, ICE), réservée au propriétaire et aux administrateurs, et les personnes avec leurs rôles. Seconde rangée d’onglets retirée. Accueil : la clé technique « OVERALL » n’est plus présentée comme une priorité.
+- Démo locale : `scripts/seed-local-demo-diagnostics.mjs` ajoute une fiche d’entreprise et deux bilans fictifs.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; liens des deux pages ouverts. E2E authentifiés adaptés aux nouveaux titres, non exécutés. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’objectifs déclarés ni de bouton « Valider » (aucune donnée ni action réelle derrière), noms des autres membres non affichés (non lisibles), préférences de communication ouvertes dans la page Notifications.
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 

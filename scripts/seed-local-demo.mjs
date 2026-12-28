@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { seedLocalDemoJourney } from "./seed-local-demo-journey.mjs";
 import { seedLocalDemoRecords } from "./seed-local-demo-records.mjs";
+import { seedLocalDemoDiagnostics } from "./seed-local-demo-diagnostics.mjs";
 
 const requireFromRoot = createRequire(resolve(import.meta.dirname, "..", "package.json"));
 const requireFromWeb = createRequire(resolve(import.meta.dirname, "..", "apps", "web", "package.json"));
@@ -46,6 +47,7 @@ async function prepareLocalDatabase(databaseUrl, ownerId, upload) {
     // Demo activity is a convenience: without it the buttons still work, on empty spaces.
     await seedLocalDemoJourney(sql, { clientEmail: personas[0].email, providerEmail: personas[1].email })
       .then(() => seedLocalDemoRecords(sql, { clientEmail: personas[0].email, upload }))
+      .then(() => seedLocalDemoDiagnostics(sql, { clientEmail: personas[0].email }))
       .catch((error) => console.warn(`Données de démonstration non ajoutées : ${error.message}`));
   } finally {
     await sql.end({ timeout: 5 });
