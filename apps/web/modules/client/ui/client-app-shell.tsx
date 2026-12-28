@@ -174,7 +174,7 @@ export function ClientAppShell({
         ) : title ? (
           <header className="client-mast">
             <div>
-              <p className="client-space-label">{sectionLabel}</p>
+              {sectionLabel === title ? null : <p className="client-space-label">{sectionLabel}</p>}
               <h1>{title}</h1>
               {lead ? <p>{lead}</p> : null}
             </div>

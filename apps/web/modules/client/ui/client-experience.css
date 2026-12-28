@@ -3771,9 +3771,13 @@ button.client-cta {
 
 .client-result-count {
   margin: 0;
-  padding-inline: 0.25rem;
+  padding-inline: 1rem;
   color: var(--client-muted);
   font-size: 0.9rem;
+}
+
+@media (min-width: 860px) {
+  .client-result-count { padding-inline: 1.6rem; }
 }
 
 .client-project-stages {

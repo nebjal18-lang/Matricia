@@ -22,7 +22,15 @@
 - Accueil client refait d’après `docs/design/client-dashboard-mockups/00-accueil-client.png` : projet en cours, actions à traiter, points à examiner, avancement sur six mois et comparaison des offres. Toutes les valeurs viennent de la base.
 - Jeu de démonstration local complété par `scripts/seed-local-demo-journey.mjs`.
 - Contrôles : types sans erreur, 4 960 tests unitaires réussis et 1 ignoré ; accueil vérifié dans le navigateur en FR et AR à 1440 px et 360 px, sans débordement. Les suites SQL/RLS et E2E n’ont pas été relancées ; aucune migration modifiée.
-- Prochaine étape : rapprocher des maquettes les autres pages, en commençant par Demandes & devis et Projets.
+
+### 28 décembre 2026 — Demandes & devis, Projets & missions
+
+- Deux pages refaites d’après `02-demandes-devis.png` et `04-projets-missions.png`. Les règles d’affichage sont dans `requests-view.ts` et `missions-view.ts`, testées à part.
+- Corrigé : comparaison ouverte sur la première demande qui a vraiment des offres ; décision reliée à la page des jalons ; une seule validation par livrable remis ; choix du projet suivi ; liste des demandes en cartes sur téléphone.
+- Corrigé : la comparaison des offres annonçait « Hors taxes (TVA en sus) » à côté d’un total TVA comprise.
+- Connexion démo : seconde lecture quand l’API refuse une session toute neuve, et panne signalée comme une panne.
+- Contrôles : types, tests unitaires des espaces client, partagé et application ; axe WCAG 2.2 AA sans violation sur l’accueil et ces deux pages, FR/AR, 1440 et 360 px. SQL/RLS inchangés.
+- Prochaine étape : Documents, Messages et Finances.
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 

@@ -1,15 +1,14 @@
-import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
-import { clientRequestStatusFilterGroups } from "@/modules/client/data/rfq/status-groups";
-import { FilterSelect } from "@/modules/shared/ui/filter-select";
 import Link from "next/link";
-import { ArrowRight, Briefcase, Cloud, FileText, Folder, Goal, MessageSquare, Scale, Search, Target } from "lucide-react";
+import { ArrowRight, Briefcase, Cloud, FileText, Folder, Goal, MessageSquare, Search, Target } from "lucide-react";
 import type { ReactNode } from "react";
 import { HashAwareCta, HashAwareFilterLink } from "@/modules/shared/ui/hash-aware-actions";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { OrganizationTabs } from "./organization-tabs";
-import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
+
+export { RequestsBoard } from "./requests-board";
+export { MissionsBoard } from "./missions-board";
 
 function Cta({
   href,
@@ -36,12 +35,6 @@ const PRIORITY_TONES = ["peach", "violet", "sky"] as const;
 function FileGlyph({ kind }: { kind: "pdf" | "docx" | "xlsx" | "file" | "message" | "folder" }) {
   const label = kind === "pdf" ? "PDF" : kind === "docx" ? "W" : kind === "xlsx" ? "X" : kind === "message" ? "M" : kind === "folder" ? "D" : "F";
   return <span className="client-file-glyph" data-kind={kind} aria-hidden>{label}</span>;
-}
-
-function stepStateLabel(state: "done" | "current" | "todo" | "upcoming", locale: Locale) {
-  if (state === "done") return locale === "ar" ? "منجز" : "Terminé";
-  if (state === "current") return locale === "ar" ? "قيد الانتظار" : "En attente";
-  return locale === "ar" ? "للمعالجة" : "À traiter";
 }
 
 export type DiagnosticFinding = {
@@ -336,202 +329,6 @@ export function DiagnosticsBoard({
   );
 }
 
-
-export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, statusFilter }: { locale: Locale; query: string; compareHref: string; searchQuery?: string; statusFilter?: string; rows: Array<{ id: string; title: string; status: string; last: string; next: string; href: string; tone: "violet" | "sky" | "mint" | "peach" }>; organizationName?: string | null }) {
-  const c = spaceCopy(locale);
-  const list = rows;
-  const offersCount = rows.filter((row) => row.tone === "mint").length;
-  const kpis = [
-        { id: "k1", title: c.toComplete, detail: rows.filter((row) => row.tone === "violet" || row.tone === "peach").length ? String(rows.filter((row) => row.tone === "violet" || row.tone === "peach").length) : "0", href: `/${locale}/client/documents${query}`, tone: "peach" as const },
-        { id: "k2", title: c.offersToCompare, detail: rows.filter((row) => row.tone === "mint").length ? String(rows.filter((row) => row.tone === "mint").length) : "0", href: compareHref, tone: "violet" as const },
-        { id: "k3", title: c.questions, detail: locale === "ar" ? "فتح الرسائل" : "Ouvrir la messagerie", href: `/${locale}/messagerie${query}`, tone: "mint" as const },
-      ];
-  return (
-    <main className="client-page">
-      <section className="client-space-kpis">
-        {kpis.map((kpi) => (
-          <Link key={kpi.id} href={kpi.href} className="client-card client-insight">
-            <span className="client-feed-icon" data-tone={kpi.tone}><FileText className="size-4" aria-hidden /></span>
-            <div><h3>{kpi.title}{kpi.id !== "k3" && (searchQuery || statusFilter) ? <small className="block">{locale === "fr" ? "Résultat filtré" : "نتيجة مُصفّاة"}</small> : null}</h3><p>{kpi.detail}</p></div>
-            <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-          </Link>
-        ))}
-      </section>
-      <section className="client-board client-board-compare">
-        <article className="client-card" id="filtres">
-          <header>
-            <h2>{c.allRequests}</h2>
-            <form method="get" className="client-table-tools">
-              {new URLSearchParams(query).get("organizationId")?<input type="hidden" name="organizationId" value={new URLSearchParams(query).get("organizationId")!}/>:null}
-              <label className="client-top-search">
-                <Search className="size-4" aria-hidden />
-                <span className="sr-only">{c.searchRequest}</span>
-                <input name="q" defaultValue={searchQuery} maxLength={200} placeholder={c.searchRequest} />
-              </label>
-              <FilterSelect
-                className="client-status-filter"
-                label={c.status}
-                name="statut"
-                placeholder={c.allStatuses}
-                defaultValue={statusFilter??""}
-                groups={clientRequestStatusFilterGroups(locale).map((group)=>({ id: group.id, label: group.label, options: group.statuses.map((code)=>({ value: code, label: getClientRfqMessages(locale).statuses[code as keyof ReturnType<typeof getClientRfqMessages>["statuses"]] ?? code })) }))}
-              />
-              <button type="submit" className="client-ghost-link">{locale==='fr'?'Rechercher':'بحث'}</button>
-            </form>
-          </header>
-          {list.length === 0 ? (
-            <div className="client-empty-state">
-              <p>{locale === "ar" ? "لا توجد طلبات بعد. صفوا احتياجكم لتتلقوا عروض موردين موثوقين." : "Vous n’avez pas encore de demande. Décrivez votre besoin pour recevoir des offres de prestataires vérifiés."}</p>
-              <Link href={`/${locale}/client/demandes/nouvelle${query}`} className="client-cta">{locale === "ar" ? "وصف احتياج" : "Décrire un besoin"}</Link>
-            </div>
-          ) : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.allRequests}>
-              <table className="client-space-table">
-                <thead><tr><th>{c.need}</th><th>{c.status}</th><th>{c.lastAction}</th><th>{c.nextStep}</th><th /></tr></thead>
-                <tbody>
-                  {list.map((row) => (
-                    <tr key={row.id}>
-                      <td><span className="client-doc-cell"><FileGlyph kind="file" />{row.title}</span></td>
-                      <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
-                      <td>{row.last}</td>
-                      <td>{row.next}</td>
-                      <td><Cta href={row.href}>{c.open}</Cta></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </article>
-        <article className="client-card client-compare-aside">
-          <header><h2><Scale className="size-4" aria-hidden />{c.compareOffers}</h2></header>
-          <p>{c.compareLead}</p>
-          {offersCount > 0 ? <Cta href={compareHref} soft>{c.compareCta}</Cta> : (
-            <>
-              <button type="button" className="client-ghost-link" disabled aria-disabled="true">{c.compareCta}</button>
-              <p>{locale === "ar" ? "لا توجد عروض للمقارنة بعد." : "Aucune offre à comparer pour le moment."}</p>
-            </>
-          )}
-          <div className="client-quote-art" aria-hidden />
-        </article>
-      </section>
-      <article className="client-card client-priority-head">
-        <div>
-          <h2>{c.fromDiag}</h2>
-          <p>{c.fromDiagLead}</p>
-        </div>
-        <Cta href={`/${locale}/client/diagnostics${query}`} soft>{c.usePriority}</Cta>
-      </article>
-    </main>
-  );
-}
-
-export type MissionBoardView = {
-  validations: Array<{ id: string; title: string; detail: string; href: string }>;
-  steps: Array<{ id: string; title: string; detail: string; state: "done" | "current" | "todo" | "upcoming" }>;
-  decision: { title: string; context: string; impact: string; href: string } | null;
-  files: Array<{ id: string; title: string; href: string; kind: "pdf" | "docx" | "xlsx" | "file" | "message" | "folder" }>;
-};
-
-export function MissionsBoard({ locale, query, view }: { locale: Locale; query: string; organizationName?: string | null; view?: MissionBoardView }) {
-  const c = spaceCopy(locale);
-  const data = {
-    validations: view?.validations ?? [],
-    steps: view?.steps ?? [],
-    decision: view?.decision ?? null,
-    files: view?.files ?? [],
-  };
-  const entirelyEmpty = data.validations.length === 0 && data.steps.length === 0 && !data.decision && data.files.length === 0;
-  if (entirelyEmpty) {
-    return (
-      <main className="client-page">
-        <article className="client-card">
-          <header><h2>{c.misTitle}</h2></header>
-          <p>{locale === "ar" ? "لا توجد مهمة جارية. أكملوا طلبكم للحصول على عروض، ثم اختيار مقدم الخدمة والعقد يفتحان المهمة." : "Aucune mission en cours. Complétez votre demande pour recevoir des devis ; le choix du prestataire et le contrat ouvriront la mission."}</p>
-          <div className="client-offer-actions">
-            <Cta href={`/${locale}/client/demandes${query}`}>{c.allRequests}</Cta>
-            <Cta href={`/${locale}/besoin${query}`} soft>{c.newNeed}</Cta>
-          </div>
-        </article>
-      </main>
-    );
-  }
-  return (
-    <main className="client-page">
-      <article className="client-card">
-        <header><h2>{c.nextValidations}</h2></header>
-        <p>{c.nextValidationsLead}</p>
-        {data.validations.length === 0 ? <p>{c.emptyBoard}</p> : (
-          <div className="client-validation-grid">
-            {data.validations.map((item) => (
-              <div key={item.id} className="client-validation-card">
-                <span className="client-feed-icon" data-tone="peach"><FileText className="size-4" aria-hidden /></span>
-                <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-                <Cta href={item.href}>{c.open}</Cta>
-              </div>
-            ))}
-          </div>
-        )}
-      </article>
-      <section className="client-board client-board-compare">
-        <article className="client-card">
-          <header><h2>{c.follow}</h2></header>
-          <p>{c.followLead}</p>
-          {data.steps.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <>
-              <ol className="client-journey">
-                {data.steps.map((step, index) => (
-                  <li key={step.id} data-state={step.state}><span><JourneyGlyph index={index} /></span><small>{step.title}</small></li>
-                ))}
-              </ol>
-              <ul className="client-feed">
-                {data.steps.map((step) => (
-                  <li key={`${step.id}-row`}>
-                    <span className="client-feed-icon" data-tone={step.state === "done" ? "mint" : step.state === "current" ? "violet" : "peach"} />
-                    <span><strong>{step.title}</strong><small>{step.detail}</small></span>
-                    <em data-tone={step.state === "done" ? "mint" : step.state === "current" ? "violet" : "peach"}>{stepStateLabel(step.state, locale)}</em>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </article>
-        <div className="client-stack">
-          <article className="client-card">
-            <header><h2>{c.decisions}</h2></header>
-            <p>{c.decisionsLead}</p>
-            {data.decision ? (
-              <>
-                <h3>{data.decision.title}</h3>
-                <p><strong>{c.contextLabel}.</strong> {data.decision.context}</p>
-                <p><strong>{c.impactLabel}.</strong> {data.decision.impact}</p>
-                <p className="client-decision-note">{c.decisionNote}</p>
-                <Cta href={data.decision.href}>{c.open}</Cta>
-              </>
-            ) : <p>{c.emptyBoard}</p>}
-          </article>
-          <article className="client-card">
-            <header>
-              <h2>{c.docsExchanges}</h2>
-            </header>
-            <nav className="client-tabs" aria-label={c.docsExchanges}>
-              <HashAwareLink href="#dossier-docs" aria-current="page">{c.all}</HashAwareLink>
-              <Link href={`/${locale}/client/documents${query}`}>{c.docsTab}</Link>
-              <Link href={`/${locale}/messagerie${query}`}>{c.messagesTab}</Link>
-            </nav>
-            {data.files.length === 0 ? <p>{c.emptyBoard}</p> : (
-              <ul className="client-feed" id="dossier-docs">
-                {data.files.map((file) => (
-                  <li key={file.id}><Link href={file.href}><FileGlyph kind={file.kind} /><span>{file.title}</span><em>{c.open}</em></Link></li>
-                ))}
-              </ul>
-            )}
-          </article>
-        </div>
-      </section>
-    </main>
-  );
-}
 
 export type DocumentBoardRow = {
   id: string;
