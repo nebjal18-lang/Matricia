@@ -2570,5 +2570,5 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Migration `20261228130000_provider_vat_status_v1.sql` : déclaration avec justificatif, validation finance datée et versionnée, règle d’exonération versionnée en brouillon, application aux devis à la date de début proposée. Un brouillon préparé sous un ancien régime ne peut plus être envoyé ; les devis émis ne changent pas.
 - Écrans français et arabe : `/sous-traitant/statut-tva` et `/administration/statuts-tva`.
 - Vérifié en local : base neuve 699 migrations, 459 fichiers SQL, 10 752 contrôles sans les tests de concurrence (dont 45 dans `0465`) ; tests web 3 738 réussis, 1 ignoré ; types, lint, frontières, validateurs des migrations et des actions serveur. Écran sous-traitant vu en français et en arabe à 360 px, page finance vue en français.
-- Non vérifié : parcours navigateur complet déclaration, validation puis devis exonéré.
+- Parcours navigateur local réussi (`tests/e2e/provider-vat-status.spec.ts`) : déclaration, validation finance, statut en arabe à 360 px, devis enregistré à 0 %. L’envoi du devis au client reste couvert par le test SQL seulement.
 - Reste : validation de l’expert-comptable (`docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`), retenue à la source de l’art. 117 non codée, production non touchée.

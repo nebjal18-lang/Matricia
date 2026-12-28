@@ -2,6 +2,7 @@
 import { useActionState, useId, useState } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
+import { Button } from "@/modules/shared/ui/button";
 import type { ProviderVatStatus, VatStatusActionState } from "@/modules/shared/lib/provider-vat/model";
 import { declareProviderVatStatus } from "./actions";
 
@@ -78,9 +79,9 @@ export function VatDeclarationForm({
         <input type="checkbox" name="accuracy" value="yes" required />
         <span>{m.accuracy}</span>
       </label>
-      <button className="client-primary-btn min-h-11" disabled={pending || evidence.length === 0}>
+      <Button type="submit" className="min-h-11 w-full sm:w-fit" disabled={pending || evidence.length === 0}>
         {pending ? m.pending : m.submit}
-      </button>
+      </Button>
       {state.status === "idle" ? null : (
         <p role={state.status === "error" ? "alert" : "status"}>{state.status === "error" ? m.errors[state.reason] : m.sent}</p>
       )}

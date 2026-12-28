@@ -2,6 +2,7 @@
 import { useActionState, useId } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
+import { Button } from "@/modules/shared/ui/button";
 import type { VatStatusActionState } from "@/modules/shared/lib/provider-vat/model";
 import { decideProviderVatStatus } from "./actions";
 
@@ -46,12 +47,12 @@ export function VatDecisionForm({
         <textarea id={`${id}-reason`} name="reason" required minLength={10} maxLength={1000} className={field} />
       </label>
       <div className="flex flex-wrap gap-3">
-        <button className="client-primary-btn min-h-11" name="decision" value="VALIDATED" disabled={pending}>
+        <Button type="submit" className="min-h-11" name="decision" value="VALIDATED" disabled={pending}>
           {m.validate}
-        </button>
-        <button className="min-h-11 rounded border px-4" name="decision" value="REJECTED" disabled={pending}>
+        </Button>
+        <Button type="submit" variant="outline" className="min-h-11" name="decision" value="REJECTED" disabled={pending}>
           {m.reject}
-        </button>
+        </Button>
       </div>
       {state.status === "idle" ? null : (
         <p role={state.status === "error" ? "alert" : "status"}>{state.status === "error" ? m.errors[state.reason] : m.decided}</p>
