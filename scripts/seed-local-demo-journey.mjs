@@ -3,12 +3,12 @@
 // An organization that already has a request is left untouched. Called by seed-local-demo.mjs.
 import { createHash } from "node:crypto";
 
-const digest = (value) => createHash("sha256").update(value).digest("hex");
-function uuid(seed) {
+export const digest = (value) => createHash("sha256").update(value).digest("hex");
+export function demoUuid(seed) {
   const hex = digest(`LOCAL_DEMO_JOURNEY_V1:${seed}`);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
-const daysFromNow = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+export const daysFromNow = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 async function resolveService(tx, createdBy) {
   const [known] = await tx`select s.id, s.library_id, v.id as version_id from public.catalog_services s
@@ -17,7 +17,7 @@ async function resolveService(tx, createdBy) {
   if (known) return known;
   const [library] = await tx`select id from public.catalog_libraries where status not in ('RETIRED','ARCHIVED') order by code limit 1`;
   if (!library) throw new Error("bibliothèque de démonstration absente");
-  const category = uuid("category"), subcategory = uuid("subcategory"), service = uuid("service"), version = uuid("service-version");
+  const category = demoUuid("category"), subcategory = demoUuid("subcategory"), service = demoUuid("service"), version = demoUuid("service-version");
   await tx`insert into public.catalog_categories(id,library_id,code,slug,created_by)
     values(${category}::uuid,${library.id}::uuid,'COM-DEMO','com-demo',${createdBy}::uuid) on conflict do nothing`;
   await tx`insert into public.catalog_subcategories(id,library_id,category_id,code,slug,created_by)
@@ -30,7 +30,7 @@ async function resolveService(tx, createdBy) {
 }
 
 /** Runs the callback without triggers: demo offers have no qualified provider behind them. Local superuser only. */
-async function withoutGuards(tx, run) {
+export async function withoutGuards(tx, run) {
   await tx`set local session_replication_role = replica`;
   await run();
   await tx`set local session_replication_role = origin`;
@@ -59,7 +59,7 @@ export async function seedLocalDemoJourney(sql, { clientEmail, providerEmail }) 
 
 async function seedClient(tx, { client, provider, service }) {
   const org = client.organization_id;
-  const key = (name) => uuid(`${org}:${name}`);
+  const key = (name) => demoUuid(`${org}:${name}`);
 
   const rivals = [];
   for (const [index, name] of ["Atelier Atlas · Démo", "Studio Médina · Démo"].entries()) {

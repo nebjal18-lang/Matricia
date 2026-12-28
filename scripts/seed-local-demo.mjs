@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { seedLocalDemoJourney } from "./seed-local-demo-journey.mjs";
+import { seedLocalDemoRecords } from "./seed-local-demo-records.mjs";
 
 const requireFromRoot = createRequire(resolve(import.meta.dirname, "..", "package.json"));
 const requireFromWeb = createRequire(resolve(import.meta.dirname, "..", "apps", "web", "package.json"));
@@ -24,7 +25,7 @@ function uuid(seed) {
 const isLocal = (value) => Boolean(value) && ["127.0.0.1", "localhost", "[::1]"].includes(new URL(value).hostname);
 
 // Two things a freshly migrated local database lacks for the admin and franchise buttons.
-async function prepareLocalDatabase(databaseUrl, ownerId) {
+async function prepareLocalDatabase(databaseUrl, ownerId, upload) {
   const sql = requireFromRoot("postgres")(databaseUrl, { max: 1, onnotice: () => {} });
   try {
     // Same binding as scripts/start-local-supabase.sh: only when still unconfigured.
@@ -44,6 +45,7 @@ async function prepareLocalDatabase(databaseUrl, ownerId) {
     }
     // Demo activity is a convenience: without it the buttons still work, on empty spaces.
     await seedLocalDemoJourney(sql, { clientEmail: personas[0].email, providerEmail: personas[1].email })
+      .then(() => seedLocalDemoRecords(sql, { clientEmail: personas[0].email, upload }))
       .catch((error) => console.warn(`Données de démonstration non ajoutées : ${error.message}`));
   } finally {
     await sql.end({ timeout: 5 });
@@ -99,5 +101,8 @@ export async function seedLocalDemoAccounts({ url, serviceRoleKey, databaseUrl }
       if (error) fail("rattachement à l'organisation", persona);
     }
   }
-  await prepareLocalDatabase(databaseUrl, adminUserId);
+  await prepareLocalDatabase(databaseUrl, adminUserId, async (path, bytes, contentType) => {
+    const { error } = await admin.storage.from("client-compliance").upload(path, bytes, { contentType, upsert: true });
+    if (error) throw new Error(`dépôt d'un fichier de démonstration : ${error.message}`);
+  });
 }

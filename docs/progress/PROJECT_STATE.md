@@ -38,6 +38,7 @@
 - Sur téléphone, Messages montre la liste ou la conversation, avec un lien de retour.
 - Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; envoi d’un message vérifié en base locale. SQL/RLS inchangés, non relancés.
 - Écarts avec les maquettes : pas d’onglet « Non lus » (aucun suivi de lecture en base), pas d’émojis, dépôt de fichier sur la page de dossier de l’organisation.
+- Démo locale : `scripts/seed-local-demo-records.mjs` ajoute cinq documents (deux téléchargeables), trois règlements de mission et une intention d’abonnement simulée. Pas d’abonnement actif, dont les quotas limiteraient la démo ; la partie factures d’abonnement reste donc vide.
 - Prochaine étape : Bilan & priorités et Mon entreprise.
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
