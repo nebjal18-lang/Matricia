@@ -192,6 +192,9 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                     <p className="text-xl font-semibold tabular-nums">
                       <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
                     </p>
+                    <p className="text-sm">
+                      <bdi>{rule.legalReference}</bdi>
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {m.from} {formatDate(rule.effectiveFrom, locale)} · <Badge variant="secondary">{label(m.codes.statuses, rule.status, m.codes.unknown)}</Badge>
                     </p>
@@ -326,11 +329,17 @@ function DecisionForm({
         </Field>
       )}
       <Field id={`${prefix}-validation`} label={m.validation}>
-        <select id={`${prefix}-validation`} name="professionalValidationStatus" className={control} defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : "DEMO"}>
+        <select id={`${prefix}-validation`} name="professionalValidationStatus" className={control} required aria-describedby={mode === "draft" ? `${prefix}-activation` : undefined} defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : ""}>
+          <option value="" disabled>{m.chooseValidation}</option>
           <option value="DEMO">{m.codes.validations.DEMO}</option>
           <option value="VALIDATED">{m.codes.validations.VALIDATED}</option>
         </select>
       </Field>
+      {mode === "draft" && (
+        <p id={`${prefix}-activation`} className="text-sm text-muted-foreground sm:col-span-2">
+          {m.activationRule}
+        </p>
+      )}
       <Field id={`${prefix}-reference`} label={m.validationReference}>
         <Input id={`${prefix}-reference`} name="validationReference" minLength={3} defaultValue="REVUE-ADMIN" required />
       </Field>

@@ -44,7 +44,7 @@ for (const locale of ["fr", "ar"] as const) {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/${locale}/${route}`);
 
-      await expect(page).toHaveURL(new RegExp(`/${locale}/connexion/?$`));
+      await expect(page).toHaveURL(new RegExp(`/${locale}/connexion/?(\\?next=[^&]+)?$`));
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
       await expect(page.getByRole("heading", { level: 1, name: login[locale].title })).toBeVisible();

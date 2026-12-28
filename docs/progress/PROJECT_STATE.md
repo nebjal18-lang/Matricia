@@ -1,3 +1,12 @@
+## 2026-12-28 — Accord à deux sur les obligations et TVA des services (local, non commité)
+
+- Conditions et obligations d’un contrat : `record_contract_lifecycle_bundle_v41` enregistre désormais une **proposition** ; rien n’existe tant que l’autre partie n’a pas accepté exactement ce contenu (`decide_contract_lifecycle_bundle_v41` : accepter, refuser, retirer). Base : DOC, art. 19 (accord des parties). Suivi d’une obligation réservé au bon côté (le débiteur prouve, le bénéficiaire accepte ou refuse). Migration `20261228110000`, test `0463` (37 contrôles). **Aucun écran n’appelle encore ces commandes.**
+- TVA : CGI 2026 art. 87-1°, 89-I-12° et 99-A, taux normal 20 % pour ACC, COM et IT. Trois catégories de service et trois règles en **BROUILLON** (migration `20261228100000`) : aucune n’est utilisée sans validation saisie avec la référence de l’expert-comptable.
+- Classement : une bibliothèque entière se propose en un envoi et s’approuve par une autre personne (migration `20261228120000`, test `0464`, 16 contrôles, section « Classer toute une bibliothèque »). Écran « Fiscalité Maroc » : le niveau de validation n’a plus de valeur par défaut (« Démo » faisait toujours échouer l’activation) et la référence légale du brouillon est affichée.
+- Non traité : exonération des prestataires personnes physiques (CA ≤ 500 000 DH, art. 91-II-3°) : la TVA ne dépend aujourd’hui que du service.
+- Vérifié en local : base neuve 698 migrations, 458 fichiers SQL, 10 707 contrôles avec concurrence ; typecheck ; outillage 142/142 ; `verify:phase00` ; `release:structure` ; parcours navigateur `p18` et `p30` (ancien contrôle de redirection de `p18` mis à jour : `?next=`). Section de classement groupé cliquée en navigateur (proposer puis approuver, 360 px et bureau) avec réponses simulées, contrôle ponctuel non conservé.
+- Reste : validation de l’expert-comptable, deux personnes finance, application en production (base avant code, avec autorisation).
+
 ## 2026-12-28 — Parcours navigateur rejoués, défaut 14, quatre commandes sans écran (local, non poussé)
 
 - Base : migration `20261227120000_unwired_commands_restored_v1.sql` répare quatre des cinq fonctions reliées à aucun écran (`confirm_goods_service_receipt`, `register_supplier_invoice_payable`, `create_platform_core_pot_rule`, `record_contract_authority_v41`). Test `0462` (17 contrôles) : chaque commande est exécutée jusqu’au bout ; lancé avant la réparation, il échouait.
