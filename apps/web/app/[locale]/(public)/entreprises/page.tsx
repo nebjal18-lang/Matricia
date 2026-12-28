@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { localizedRouteMetadata } from "@/modules/shared/lib/seo/metadata";
+import { PublicPhoto } from "@/modules/public/ui/site/public-photo";
 
 const copy = {
   fr: {
@@ -18,6 +19,10 @@ const copy = {
       ["Comparer et choisir", "Vous lisez des devis structurés, sans classement opaque unique."],
       ["Suivre engagements et livrables", "Contrats, jalons et validations restent dans votre espace sécurisé."],
     ],
+    how: "Un parcours en cinq étapes",
+    start: "Lancer le diagnostic",
+    need: "Décrire mon besoin",
+    caption: "Vos priorités, clarifiées pas à pas.",
     where: "Où en êtes-vous ?",
     options: [
       ["Je ne sais pas par quoi commencer", "diagnostic", "Lancer le diagnostic"],
@@ -38,6 +43,10 @@ const copy = {
       ["المقارنة والاختيار", "تقرأون عروضاً منظمة دون ترتيب غامض وحيد."],
       ["متابعة الالتزامات والتسليمات", "تبقى العقود والمعالم والمصادقات في مساحتكم الآمنة."],
     ],
+    how: "مسار من خمس خطوات",
+    start: "بدء التقييم",
+    need: "وصف احتياجي",
+    caption: "أولوياتكم واضحة خطوة بخطوة.",
     where: "أين أنتم الآن؟",
     options: [
       ["لا أعرف من أين أبدأ", "diagnostic", "بدء التقييم"],
@@ -62,14 +71,20 @@ export default async function PublicEntreprisesPage({ params }: { params: Promis
 
   return (
     <main id="contenu-principal" className="journey-home" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <section className="journey-home-hero">
-        <div className="journey-hero-copy">
+      <section className="public-hero-split">
+        <div>
           <p className="journey-eyebrow">{c.eyebrow}</p>
           <h1>{c.title}</h1>
           <p className="journey-lead">{c.lead}</p>
+          <div className="journey-actions">
+            <Link className="journey-primary" href={`/${locale}/diagnostic`}>{c.start}</Link>
+            <Link className="journey-secondary" href={`/${locale}/besoin`}>{c.need}</Link>
+          </div>
         </div>
+        <PublicPhoto scene="window" caption={c.caption} />
       </section>
       <section className="journey-home-section">
+        <h2 className="public-h2">{c.how}</h2>
         <ol className="journey-steps" data-count={c.steps.length}>
           {c.steps.map(([title, text], index) => (
             <li key={title}>
@@ -81,7 +96,7 @@ export default async function PublicEntreprisesPage({ params }: { params: Promis
         </ol>
       </section>
       <section className="journey-home-section journey-value">
-        <p className="journey-eyebrow">{c.where}</p>
+        <h2 className="journey-eyebrow">{c.where}</h2>
         <div className="journey-value-grid">
           {c.options.map(([label, path, action]) => (
             <article key={path}>

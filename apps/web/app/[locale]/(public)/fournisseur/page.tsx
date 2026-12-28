@@ -4,6 +4,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getPublicJourneyCopy } from "@/modules/public/data/journey/copy";
 import { getPublicProviderTaxonomy } from "@/modules/public/data/provider-intent/model";
 import { localizedRouteMetadata } from "@/modules/shared/lib/seo/metadata";
+import { PublicPhoto } from "@/modules/public/ui/site/public-photo";
 import { ProviderTaxonomySelector } from "./provider-taxonomy-selector";
 import Link from "next/link";
 
@@ -13,7 +14,7 @@ const qualifyIcons = [ClipboardList, ListChecks, UserRound, FolderCheck, ShieldC
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const copy = getPublicJourneyCopy(locale).provider;
-  return localizedRouteMetadata(locale, "/fournisseur", copy.title, copy.intro);
+  return localizedRouteMetadata(locale, "/fournisseur", locale === "ar" ? "مهام للمهنيين" : "Missions pour les professionnels", copy.intro);
 }
 
 export default async function ProviderEntry({ params }: { params: Promise<{ locale: Locale }> }) {
@@ -43,9 +44,7 @@ export default async function ProviderEntry({ params }: { params: Promise<{ loca
             ))}
           </ul>
         </div>
-        <ul className="provider-profile-mosaic" aria-label={locale === "ar" ? "مجالات المهنيين" : "Domaines des professionnels"}>
-          {taxonomy.libraries.map((library) => <li key={library.code}>{library.name}</li>)}
-        </ul>
+        <PublicPhoto scene="craftsman" caption={locale === "ar" ? "خبرتكم في خدمة المؤسسات" : "Votre savoir-faire au service des entreprises."} />
       </section>
 
       <section id="inscription-guidee" className="public-wrap">

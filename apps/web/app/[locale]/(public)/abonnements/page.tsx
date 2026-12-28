@@ -128,7 +128,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
       </section>
       <p className="public-wrap mt-8 text-sm leading-6 text-slate-700">{messages.funds}</p>
       {plans.length ? (
-        <section className="public-wrap public-compare min-w-0" aria-labelledby="published-offers-title">
+        <section className="public-wrap public-compare min-w-0">
         <h2 id="published-offers-title" className="public-h2">{messages.compare}</h2>
         <div role="region" aria-labelledby="published-offers-title" tabIndex={0} className="mt-4 min-w-0 max-w-full overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full min-w-[36rem] text-start text-sm">

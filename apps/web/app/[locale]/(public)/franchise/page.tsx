@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const copy = getPublicMessages(locale).franchise;
-  return localizedRouteMetadata(locale, "/franchise", copy.title, copy.description);
+  return localizedRouteMetadata(locale, "/franchise", locale === "ar" ? "كونوا أصحاب امتياز" : "Devenir franchisé", copy.description);
 }
 
 export default async function PublicFranchisePage({ params }: { params: Promise<{ locale: string }> }) {
