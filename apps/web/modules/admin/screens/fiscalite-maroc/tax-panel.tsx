@@ -3,6 +3,7 @@
 import { useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
 import { Badge } from "@/modules/shared/ui/badge";
+import Link from "next/link";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Label } from "@/modules/shared/ui/label";
@@ -152,9 +153,15 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
-                      {changeFor === rule.id ? m.cancelChange : m.change}
-                    </Button>
+                    {RULES_WITH_CONDITIONS.includes(rule.categoryCode) ? (
+                      <Link className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium" href={`/${locale}/administration/statuts-tva`}>
+                        {m.change}
+                      </Link>
+                    ) : (
+                      <Button type="button" variant="outline" onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
+                        {changeFor === rule.id ? m.cancelChange : m.change}
+                      </Button>
+                    )}
                   </div>
                 </div>
                 {changeFor === rule.id ? (
@@ -356,7 +363,7 @@ function DecisionForm({
   );
 }
 
-/** The exemption rule carries a turnover ceiling this form cannot enter. */
+/** The exemption rule carries a turnover ceiling and durations: it is versioned on the VAT status screen. */
 const RULES_WITH_CONDITIONS = ["PROVIDER_SMALL_BUSINESS_EXEMPTION"];
 function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoTaxDashboard; locale: "fr" | "ar"; m: MoroccoTaxMessages; commandKey: string }) {
   const prefix = useId();

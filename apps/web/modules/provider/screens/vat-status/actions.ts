@@ -15,6 +15,7 @@ export async function declareProviderVatStatus(_: VatStatusActionState, form: Fo
     key: form.get("idempotencyKey"),
     situation: form.get("situation"),
     effectiveFrom: form.get("effectiveFrom"),
+    optionFiledOn: String(form.get("optionFiledOn") ?? ""),
     evidenceId: form.get("evidenceId"),
   });
   if (!input.success || form.get("accuracy") !== "yes") return invalid;
@@ -39,6 +40,7 @@ export async function declareProviderVatStatus(_: VatStatusActionState, form: Fo
         person_kind: situation === "LEGAL_ENTITY" ? "LEGAL_ENTITY" : "NATURAL_PERSON",
         liability_basis: exempt ? "" : situation,
         effective_from: input.data.effectiveFrom,
+        option_filed_on: situation === "OPTION" ? input.data.optionFiledOn : "",
         previously_liable: form.get("previouslyLiable") === "yes",
         turnover_history: turnover,
         evidence_document_version_id: input.data.evidenceId,

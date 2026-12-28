@@ -6,7 +6,8 @@
 --                   le chiffre d'affaires annuel est au plus égal au seuil sont exonérées sans droit à
 --                   déduction. Une fois assujettis, ils ne le remettent en cause qu'après trois années
 --                   consécutives au plus égales à ce seuil.
---   art. 90-2°    : ces personnes peuvent opter pour l'assujettissement, pour trois années au moins.
+--   art. 90-2°    : ces personnes peuvent opter pour l'assujettissement, pour trois années au moins ;
+--                   l'option prend effet trente jours après le dépôt de la demande.
 --
 -- Le seuil et les durées sont des conditions d'une règle fiscale versionnée, créée en BROUILLON
 -- (validation de l'expert-comptable en attente) : tant qu'elle n'est pas validée, aucune exonération
@@ -29,6 +30,7 @@ begin
     or coalesce(new.conditions->>'annual_turnover_ceiling_minor','')!~'^[1-9][0-9]{0,15}$'
     or coalesce(new.conditions->>'reversion_consecutive_years','')!~'^[1-5]$'
     or coalesce(new.conditions->>'option_minimum_years','')!~'^[1-5]$'
+    or coalesce(new.conditions->>'option_effect_delay_days','')!~'^[0-9]{1,3}$'
   ) then
     raise exception 'VAT_EXEMPTION_CONDITIONS_REQUIRED' using errcode='22023';
   end if;
@@ -44,7 +46,7 @@ select 'MA','PROVIDER_SMALL_BUSINESS_EXEMPTION',1,0,date '2026-01-01',null,'DRAF
   private.canonical_request_hash(jsonb_build_object('jurisdiction','MA','category','PROVIDER_SMALL_BUSINESS_EXEMPTION','version',1,'rate_bps',0,'rule_type','EXEMPT','conditions',x.conditions,'legal_reference',x.legal_reference)),
   'Proposition de l’exonération des personnes physiques, en attente de validation de l’expert-comptable'
 from (select
-  jsonb_build_object('requires_accountant_validation',true,'annual_turnover_ceiling_minor',50000000,'reversion_consecutive_years',3,'option_minimum_years',3) as conditions,
+  jsonb_build_object('requires_accountant_validation',true,'annual_turnover_ceiling_minor',50000000,'reversion_consecutive_years',3,'option_minimum_years',3,'option_effect_delay_days',30) as conditions,
   'CGI 2026, art. 91-II-3° (personnes physiques, chiffre d’affaires annuel au plus égal à 500 000 DH) et art. 90-2° (option).' as legal_reference
 ) x;
 
@@ -57,6 +59,8 @@ create table public.provider_vat_status_declarations(
   person_kind text not null check(person_kind in('NATURAL_PERSON','LEGAL_ENTITY')),
   liability_basis text check(liability_basis in('LEGAL_ENTITY','TURNOVER_ABOVE_CEILING','OPTION')),
   effective_from date not null check(effective_from between date '2000-01-01' and date '2200-12-31'),
+  -- Date de dépôt de la demande d'option au service des impôts ; l'option prend effet après le délai de la règle.
+  option_filed_on date check(option_filed_on between date '2000-01-01' and date '2200-12-31'),
   previously_liable boolean not null,
   turnover_history jsonb not null check(jsonb_typeof(turnover_history)='array' and jsonb_array_length(turnover_history)<=5),
   evidence_document_version_id uuid not null references public.provider_document_versions(id) on delete restrict,
@@ -67,7 +71,8 @@ create table public.provider_vat_status_declarations(
   declared_at timestamptz not null default clock_timestamp(),
   unique(provider_organization_id,version),
   check((status='EXEMPT' and person_kind='NATURAL_PERSON' and liability_basis is null) or (status='LIABLE' and liability_basis is not null)),
-  check((person_kind='LEGAL_ENTITY')=(liability_basis is not distinct from 'LEGAL_ENTITY'))
+  check((person_kind='LEGAL_ENTITY')=(liability_basis is not distinct from 'LEGAL_ENTITY')),
+  check((liability_basis is not distinct from 'OPTION')=(option_filed_on is not null))
 );
 create table public.provider_vat_status_decisions(
   declaration_id uuid primary key references public.provider_vat_status_declarations(id) on delete restrict,
@@ -82,6 +87,23 @@ create table public.provider_vat_status_decisions(
   decided_at timestamptz not null default clock_timestamp(),
   check(decision='VALIDATED' or (valid_until is null and exemption_rule_version_id is null))
 );
+-- Clôture d'une exonération par la finance (seuil dépassé, justificatif caduc) : jamais rétroactive.
+create table public.provider_vat_status_endings(
+  declaration_id uuid primary key references public.provider_vat_status_declarations(id) on delete restrict,
+  ends_on date not null,
+  validation_reference text not null check(length(btrim(validation_reference)) between 3 and 500),
+  reason text not null check(length(btrim(reason)) between 10 and 1000),
+  declaration_content_hash text not null check(declaration_content_hash~'^[0-9a-f]{64}$'),
+  decided_by uuid not null references auth.users(id),
+  correlation_id uuid not null,
+  decided_at timestamptz not null default clock_timestamp()
+);
+create index provider_vat_status_endings_author_idx on public.provider_vat_status_endings(decided_by);
+create trigger provider_vat_status_endings_immutable before update or delete on public.provider_vat_status_endings
+  for each row execute function private.prevent_update_delete();
+alter table public.provider_vat_status_endings enable row level security;
+revoke all on public.provider_vat_status_endings from public,anon,authenticated,service_role;
+
 create index provider_vat_status_declarations_evidence_idx on public.provider_vat_status_declarations(evidence_document_version_id);
 create index provider_vat_status_declarations_author_idx on public.provider_vat_status_declarations(declared_by);
 create index provider_vat_status_decisions_rule_idx on public.provider_vat_status_decisions(exemption_rule_version_id);
@@ -99,9 +121,10 @@ create function private.resolve_provider_vat_regime_v1(p_provider_organization_i
 language plpgsql stable security definer set search_path=pg_catalog,public,private as $$
 declare d record; rule public.tax_rule_versions%rowtype; result jsonb;
 begin
-  select x.id,x.version,x.status,x.effective_from,x.content_hash,y.valid_until into d
+  select x.id,x.version,x.status,x.effective_from,x.content_hash,least(y.valid_until,e.ends_on) as valid_until into d
   from public.provider_vat_status_declarations x
   join public.provider_vat_status_decisions y on y.declaration_id=x.id and y.decision='VALIDATED'
+  left join public.provider_vat_status_endings e on e.declaration_id=x.id
   where x.provider_organization_id=p_provider_organization_id and x.effective_from<=p_on
   order by x.version desc limit 1;
   if not found then return null; end if;
@@ -189,6 +212,7 @@ language plpgsql security definer set search_path=pg_catalog,public,private,exte
 declare
   actor uuid:=auth.uid(); today date:=private.at_time_zone_v1(clock_timestamp(),'Africa/Casablanca')::date;
   v_status text; v_person text; v_basis text; v_from date; v_previous boolean; v_evidence uuid; v_history jsonb;
+  v_filed date; delay_days integer;
   evidence record; next_version integer; declaration_id uuid; hash text; replay jsonb; response jsonb;
 begin
   if actor is null or not private.has_org_role(p_provider_organization_id,array['PROVIDER_OWNER','PROVIDER_MANAGER','PROVIDER_ACCOUNTING'],actor)
@@ -203,6 +227,7 @@ begin
     v_status:=p_declaration->>'status'; v_person:=p_declaration->>'person_kind';
     v_basis:=nullif(p_declaration->>'liability_basis','');
     v_from:=(p_declaration->>'effective_from')::date;
+    v_filed:=nullif(p_declaration->>'option_filed_on','')::date;
     v_previous:=(p_declaration->>'previously_liable')::boolean;
     v_evidence:=(p_declaration->>'evidence_document_version_id')::uuid;
     if exists(select 1 from jsonb_array_elements(p_declaration->'turnover_history') e
@@ -223,13 +248,23 @@ begin
      or (v_status='EXEMPT' and (v_person<>'NATURAL_PERSON' or v_basis is not null))
      or (v_status='LIABLE' and (v_basis is null or (v_person='LEGAL_ENTITY')<>(v_basis='LEGAL_ENTITY') or v_basis not in('LEGAL_ENTITY','TURNOVER_ABOVE_CEILING','OPTION')))
      or v_from not between date '2000-01-01' and date '2200-12-31'
+     or ((v_basis is not distinct from 'OPTION')<>(v_filed is not null))
+     or (v_filed is not null and (v_filed<date '2000-01-01' or v_filed>today))
      or length(coalesce(p_idempotency_key,'')) not between 8 and 200 then
     raise exception 'VAT_STATUS_DECLARATION_INVALID' using errcode='22023';
+  end if;
+  if v_filed is not null then
+    -- Le délai est celui de la règle en vigueur, à défaut de la proposition la plus récente.
+    select (conditions->>'option_effect_delay_days')::integer into delay_days from public.tax_rule_versions
+    where jurisdiction_code='MA' and category_code='PROVIDER_SMALL_BUSINESS_EXEMPTION' and status<>'RETIRED'
+    order by (status='ACTIVE') desc,version desc limit 1;
+    if delay_days is null then raise exception 'VAT_EXEMPTION_RULE_UNAVAILABLE' using errcode='55000'; end if;
+    if v_from<v_filed+delay_days then raise exception 'VAT_OPTION_EFFECT_DELAY' using errcode='22023'; end if;
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('provider.vat_status:'||p_provider_organization_id::text,0));
   hash:=private.canonical_request_hash(jsonb_build_object('provider',p_provider_organization_id,'status',v_status,'person_kind',v_person,
-    'liability_basis',v_basis,'effective_from',v_from,'previously_liable',v_previous,'turnover_history',v_history,'evidence',v_evidence));
+    'liability_basis',v_basis,'effective_from',v_from,'option_filed_on',v_filed,'previously_liable',v_previous,'turnover_history',v_history,'evidence',v_evidence));
   replay:=private.begin_contract_command(p_provider_organization_id,'provider.vat_status.declare',p_idempotency_key,hash,actor);
   if replay is not null then return replay; end if;
 
@@ -251,8 +286,8 @@ begin
     raise exception 'VAT_STATUS_BACKDATED' using errcode='22023';
   end if;
   select coalesce(max(version),0)+1 into next_version from public.provider_vat_status_declarations where provider_organization_id=p_provider_organization_id;
-  insert into public.provider_vat_status_declarations(provider_organization_id,version,status,person_kind,liability_basis,effective_from,previously_liable,turnover_history,evidence_document_version_id,evidence_content_hash,content_hash,declared_by,correlation_id)
-  values(p_provider_organization_id,next_version,v_status,v_person,v_basis,v_from,v_previous,v_history,evidence.id,evidence.content_hash,hash,actor,p_correlation_id)
+  insert into public.provider_vat_status_declarations(provider_organization_id,version,status,person_kind,liability_basis,effective_from,option_filed_on,previously_liable,turnover_history,evidence_document_version_id,evidence_content_hash,content_hash,declared_by,correlation_id)
+  values(p_provider_organization_id,next_version,v_status,v_person,v_basis,v_from,v_filed,v_previous,v_history,evidence.id,evidence.content_hash,hash,actor,p_correlation_id)
   returning id into declaration_id;
   response:=jsonb_build_object('outcome','PROVIDER_VAT_STATUS_DECLARED','declaration_id',declaration_id,'version',next_version,'content_hash',hash);
   insert into public.audit_events(organization_id,actor_user_id,actor_type,action,resource_type,resource_id,correlation_id,metadata,event_hash)
@@ -346,6 +381,51 @@ begin
 end$$;
 
 -- Lecture du sous-traitant : versions, décisions, justificatifs utilisables et régime du jour.
+create function public.end_provider_vat_exemption_v1(p_declaration_id uuid,p_ends_on date,p_validation_reference text,p_reason text,p_expected_content_hash text,p_idempotency_key text,p_correlation_id uuid default extensions.gen_random_uuid()) returns jsonb
+language plpgsql security definer set search_path=pg_catalog,public,private,extensions as $$
+declare
+  actor uuid:=auth.uid(); today date:=private.at_time_zone_v1(clock_timestamp(),'Africa/Casablanca')::date;
+  x public.provider_vat_status_declarations%rowtype; y public.provider_vat_status_decisions%rowtype;
+  hash text; scope text; replay jsonb; response jsonb;
+begin
+  if not private.morocco_tax_admin(actor) then raise exception 'VAT_STATUS_FINANCE_AAL2_REQUIRED' using errcode='42501'; end if;
+  select * into x from public.provider_vat_status_declarations where id=p_declaration_id;
+  if x.id is null or actor=x.declared_by or private.is_active_org_member(x.provider_organization_id,actor) then
+    raise exception 'VAT_STATUS_DECISION_DENIED' using errcode='42501';
+  end if;
+  if p_ends_on is null or p_ends_on<today or p_ends_on<x.effective_from or length(btrim(coalesce(p_validation_reference,''))) not between 3 and 500
+     or length(btrim(coalesce(p_reason,''))) not between 10 and 1000 or length(coalesce(p_idempotency_key,'')) not between 8 and 200 then
+    raise exception 'VAT_STATUS_END_INVALID' using errcode='22023';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('provider.vat_status:'||x.provider_organization_id::text,0));
+  scope:='provider.vat_status.end.'||x.id::text;
+  hash:=private.canonical_request_hash(jsonb_build_object('declaration',x.id,'ends_on',p_ends_on,
+    'validation_reference',btrim(p_validation_reference),'reason',btrim(p_reason),'content_hash',p_expected_content_hash));
+  replay:=private.begin_contract_command(x.provider_organization_id,scope,p_idempotency_key,hash,actor);
+  if replay is not null then return replay; end if;
+  select * into y from public.provider_vat_status_decisions where declaration_id=x.id;
+  if x.status<>'EXEMPT' or y.decision is distinct from 'VALIDATED' or exists(
+       select 1 from public.provider_vat_status_declarations d join public.provider_vat_status_decisions z on z.declaration_id=d.id and z.decision='VALIDATED'
+       where d.provider_organization_id=x.provider_organization_id and d.version>x.version) then
+    raise exception 'VAT_STATUS_END_NOT_APPLICABLE' using errcode='55000';
+  end if;
+  if exists(select 1 from public.provider_vat_status_endings where declaration_id=x.id) then
+    raise exception 'VAT_STATUS_ALREADY_ENDED' using errcode='55000';
+  end if;
+  if p_ends_on>=y.valid_until then raise exception 'VAT_STATUS_END_INVALID' using errcode='22023'; end if;
+  if x.content_hash is distinct from p_expected_content_hash then raise exception 'VAT_STATUS_STALE' using errcode='PT409'; end if;
+  insert into public.provider_vat_status_endings(declaration_id,ends_on,validation_reference,reason,declaration_content_hash,decided_by,correlation_id)
+  values(x.id,p_ends_on,btrim(p_validation_reference),btrim(p_reason),x.content_hash,actor,p_correlation_id);
+  response:=jsonb_build_object('outcome','PROVIDER_VAT_EXEMPTION_ENDED','declaration_id',x.id,'ends_on',p_ends_on);
+  insert into public.audit_events(organization_id,actor_user_id,actor_type,action,resource_type,resource_id,correlation_id,metadata,event_hash)
+  values(x.provider_organization_id,actor,'USER','provider.vat_status.ended','provider_vat_status',x.id::text,p_correlation_id,
+    jsonb_build_object('ends_on',p_ends_on,'validation_reference',btrim(p_validation_reference),'content_hash',x.content_hash),repeat('0',64));
+  insert into public.event_outbox(organization_id,aggregate_type,aggregate_id,event_type,correlation_id,payload,idempotency_key)
+  values(x.provider_organization_id,'provider_vat_status',x.id::text,'ProviderVatExemptionEndedV1',p_correlation_id,response,p_idempotency_key);
+  perform private.finish_contract_command(x.provider_organization_id,scope,p_idempotency_key,response);
+  return response;
+end$$;
+
 create function public.get_provider_vat_status_v1(p_provider_organization_id uuid) returns jsonb
 language plpgsql stable security definer set search_path=pg_catalog,public,private as $$
 declare actor uuid:=auth.uid(); today date:=private.at_time_zone_v1(clock_timestamp(),'Africa/Casablanca')::date; regime jsonb; blocked text;
@@ -364,10 +444,11 @@ begin
       where jurisdiction_code='MA' and category_code='PROVIDER_SMALL_BUSINESS_EXEMPTION' and status<>'RETIRED'
       order by (status='ACTIVE') desc,version desc limit 1),
     'declarations',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'version',x.version,'status',x.status,'person_kind',x.person_kind,
-        'liability_basis',x.liability_basis,'effective_from',x.effective_from,'previously_liable',x.previously_liable,
+        'liability_basis',x.liability_basis,'effective_from',x.effective_from,'option_filed_on',x.option_filed_on,'previously_liable',x.previously_liable,
         'turnover_history',x.turnover_history,'evidence_document_version_id',x.evidence_document_version_id,'declared_at',x.declared_at,
-        'decision',y.decision,'valid_until',y.valid_until,'reason',y.reason,'decided_at',y.decided_at) order by x.version desc)
+        'decision',y.decision,'valid_until',least(y.valid_until,e.ends_on),'reason',y.reason,'ending_reason',e.reason,'decided_at',y.decided_at) order by x.version desc)
       from public.provider_vat_status_declarations x left join public.provider_vat_status_decisions y on y.declaration_id=x.id
+      left join public.provider_vat_status_endings e on e.declaration_id=x.id
       where x.provider_organization_id=p_provider_organization_id),'[]'),
     'evidence_options',coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'code',f.code,'version_number',d.version_number,'created_at',d.created_at) order by d.created_at desc)
       from public.provider_document_versions d join public.provider_document_families f on f.id=d.family_id
@@ -380,9 +461,10 @@ end$$;
 create function private.provider_vat_regime_periods_v1(p_provider_organization_id uuid) returns jsonb
 language sql stable security definer set search_path=pg_catalog,public as $$
   with v as (
-      select x.status,x.effective_from,y.valid_until,lead(x.effective_from) over(order by x.version) as next_from
+      select x.status,x.effective_from,least(y.valid_until,e.ends_on) as valid_until,lead(x.effective_from) over(order by x.version) as next_from
       from public.provider_vat_status_declarations x
       join public.provider_vat_status_decisions y on y.declaration_id=x.id and y.decision='VALIDATED'
+      left join public.provider_vat_status_endings e on e.declaration_id=x.id
       where x.provider_organization_id=p_provider_organization_id
     ), periods as (
       select effective_from as starts_on,
@@ -404,18 +486,25 @@ begin
   if not private.morocco_tax_admin(auth.uid()) then raise exception 'VAT_STATUS_FINANCE_AAL2_REQUIRED' using errcode='42501'; end if;
   return jsonb_build_object(
     'exemption_rule',(select jsonb_build_object('id',id,'version',version,'status',status,'effective_from',effective_from,
-        'ceiling_minor',conditions->>'annual_turnover_ceiling_minor','reversion_years',conditions->>'reversion_consecutive_years')
+        'ceiling_minor',conditions->>'annual_turnover_ceiling_minor','reversion_years',conditions->>'reversion_consecutive_years',
+        'option_years',conditions->>'option_minimum_years','option_delay_days',conditions->>'option_effect_delay_days')
       from public.tax_rule_versions where jurisdiction_code='MA' and category_code='PROVIDER_SMALL_BUSINESS_EXEMPTION' and status<>'RETIRED'
       order by (status='ACTIVE') desc,version desc limit 1),
     'pending_count',(select count(*) from public.provider_vat_status_declarations x
       where not exists(select 1 from public.provider_vat_status_decisions y where y.declaration_id=x.id)),
     'items',coalesce((select jsonb_agg(to_jsonb(q) order by q.decision is not null,q.declared_at desc,q.id) from (
       select x.id,x.provider_organization_id,o.display_name as provider_name,x.version,x.status,x.person_kind,x.liability_basis,x.effective_from,
-        x.previously_liable,x.turnover_history,x.evidence_document_version_id,x.content_hash,x.declared_at,x.declared_by=auth.uid() as declared_by_me,
-        y.decision,y.valid_until,y.validation_reference,y.reason,y.decided_at
+        x.option_filed_on,x.previously_liable,x.turnover_history,x.evidence_document_version_id,x.content_hash,x.declared_at,x.declared_by=auth.uid() as declared_by_me,
+        y.decision,least(y.valid_until,e.ends_on) as valid_until,y.validation_reference,y.reason,e.reason as ending_reason,y.decided_at,
+        coalesce(x.status='EXEMPT' and y.decision='VALIDATED' and e.declaration_id is null
+          and (y.valid_until is null or y.valid_until>private.at_time_zone_v1(clock_timestamp(),'Africa/Casablanca')::date)
+          and not private.is_active_org_member(x.provider_organization_id,auth.uid()) and x.declared_by<>auth.uid()
+          and not exists(select 1 from public.provider_vat_status_declarations d join public.provider_vat_status_decisions z on z.declaration_id=d.id and z.decision='VALIDATED'
+            where d.provider_organization_id=x.provider_organization_id and d.version>x.version),false) as can_end
       from public.provider_vat_status_declarations x
       join public.organizations o on o.id=x.provider_organization_id
       left join public.provider_vat_status_decisions y on y.declaration_id=x.id
+      left join public.provider_vat_status_endings e on e.declaration_id=x.id
       order by y.decision is not null,x.declared_at desc,x.id limit 100
     ) q),'[]'));
 end$$;
@@ -423,10 +512,12 @@ end$$;
 revoke all on function public.declare_provider_vat_status_v1(uuid,jsonb,text,uuid),
   public.decide_provider_vat_status_v1(uuid,text,date,text,text,text,text,uuid),
   public.get_provider_vat_status_v1(uuid),public.list_provider_vat_status_reviews_v1(),
+  public.end_provider_vat_exemption_v1(uuid,date,text,text,text,text,uuid),
   private.provider_vat_regime_periods_v1(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.declare_provider_vat_status_v1(uuid,jsonb,text,uuid),
   public.decide_provider_vat_status_v1(uuid,text,date,text,text,text,text,uuid),
-  public.get_provider_vat_status_v1(uuid),public.list_provider_vat_status_reviews_v1() to authenticated;
+  public.get_provider_vat_status_v1(uuid),public.list_provider_vat_status_reviews_v1(),
+  public.end_provider_vat_exemption_v1(uuid,date,text,text,text,text,uuid) to authenticated;
 
 do $patch$
 declare definition text; marker constant text:='return result;';

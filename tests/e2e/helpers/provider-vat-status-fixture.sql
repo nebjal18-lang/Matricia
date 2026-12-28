@@ -1,4 +1,4 @@
--- Consultation ouverte à un sous-traitant personne physique, avec un justificatif fiscal analysé.
+-- Consultation ouverte à un sous-traitant personne physique, avec un justificatif fiscal analysé et une identité vérifiée.
 -- Local Docker seulement ; chargé par tests/e2e/provider-vat-status.spec.ts, qui remplace les jetons {{...}}.
 insert into public.tax_categories(code,name_fr,name_ar,description_fr,description_ar,category_kind,status)
 values('VAT_E2E_{{RUN}}','Devis E2E TVA','اختبار الضريبة','Catégorie fiscale de test','فئة اختبار','SERVICE','ACTIVE');
@@ -50,3 +50,27 @@ with result as (
   where document_version_id='{{ns}}-0009-4000-8000-000000000002' returning id,upload_id
 )
 update public.provider_document_scan_jobs j set scan_status='CLEAN',scanned_at=now(),current_scan_result_id=result.id from result where j.id=result.upload_id;
+
+-- Identité du sous-traitant vérifiée par les commandes réelles : sans elle, un devis ne peut pas être envoyé.
+insert into public.provider_match_profiles(provider_organization_id) values('{{ns}}-0002-4000-8000-000000000002') on conflict do nothing;
+insert into public.provider_company_decisions(provider_organization_id,decision_version,company_status,partner_contract_status,reason,rule_version,decided_by,correlation_id)
+values('{{ns}}-0002-4000-8000-000000000002',1,'VERIFIED','SIGNED','Revue de test de l’entreprise','TEST-VAT-E2E','{{super}}',extensions.gen_random_uuid());
+insert into public.organization_identifiers(organization_id,identifier_type,normalized_value) values
+('{{ns}}-0002-4000-8000-000000000002','ICE','{{ice}}'),('{{ns}}-0002-4000-8000-000000000002','IF','{{taxId}}'),('{{ns}}-0002-4000-8000-000000000002','RC','TEST-{{ns}}');
+do $$declare kind text;u jsonb;d jsonb;job uuid;context jsonb;actor uuid:='{{super}}';org uuid:='{{ns}}-0002-4000-8000-000000000002';claims text;begin
+ claims:=jsonb_build_object('sub',actor,'role','authenticated','aal','aal2')::text;
+ foreach kind in array array['LEGAL','FISCAL','INSURANCE'] loop
+  perform set_config('request.jwt.claims',claims,true);
+  u:=public.begin_provider_document_upload(org,'application/pdf',20);
+  insert into storage.objects(bucket_id,name,owner_id,metadata) values('provider-qualification',u->>'storage_object_path',actor::text,'{"mimetype":"application/pdf","size":20}');
+  d:=public.record_provider_document_version(org,kind,'IDENTITY_'||kind,jsonb_build_object('issued_on',current_date::text,'expires_on',(current_date+365)::text,'storage_object_path',u->>'storage_object_path','content_hash',repeat('d',64),'metadata',jsonb_build_object('declared_mime_type','application/pdf','declared_size_bytes',20)),array[]::uuid[],'Justificatif d’identité de test','vat-doc-'||kind||'-{{run}}');
+  select id into job from public.provider_document_scan_jobs where document_version_id=(d->>'document_version_id')::uuid;
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform public.record_provider_document_scan_result(job,'CLEAN','SQL_TEST_SCANNER','test-only',repeat('d',64),'vat-scan-'||kind||'-{{run}}');
+  perform set_config('request.jwt.claims',claims,true);
+  perform public.review_provider_document((d->>'document_version_id')::uuid,'VERIFIED','Revue de test','TEST-VAT-E2E','vat-review-'||kind||'-{{run}}');
+ end loop;
+ context:=public.get_provider_identity_review_context_v1(org);
+ perform public.revalidate_provider_identity_v1(org,(context->>'organization_row_version')::integer,(context->>'profile_row_version')::integer,context->>'identity_hash',(context->>'company_decision_id')::uuid,'Revue d’identité de test avant envoi du devis',extensions.gen_random_uuid());
+ perform set_config('request.jwt.claims','',true);
+end$$;

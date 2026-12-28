@@ -46,6 +46,12 @@ export function VatDeclarationForm({
         {m.effectiveFrom}
         <input id={`${id}-from`} name="effectiveFrom" type="date" required className={field} />
       </label>
+      {situation === "OPTION" ? (
+        <label htmlFor={`${id}-filed`}>
+          {m.optionFiledOn}
+          <input id={`${id}-filed`} name="optionFiledOn" type="date" required max={today} className={field} />
+        </label>
+      ) : null}
       {situation === "EXEMPT" ? (
         <>
           <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2">

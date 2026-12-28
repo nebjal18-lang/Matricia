@@ -2565,6 +2565,12 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Vérifié sur base vide (667 migrations) : 431 fichiers SQL sur 431, 10246 assertions, statut `passed`. Tests de concurrence non inclus.
 - Sur la base de développement, l’assertion 5 de `prediagnostic_rules_v1` échoue encore : le catalogue y est partiel (204 services) et ne contient pas 140 services cités par les règles version 1.
 
+## 2026-12-28 — Statut TVA : délai de l'option, clôture par la finance, version du seuil (local)
+
+- Migration `20261228130000` complétée avant toute mise en production : date de dépôt de l'option et délai porté par la règle, table et commande de clôture d'une exonération, lecture de la fin effective partout.
+- Écran finance : clôture d'une exonération et proposition d'une nouvelle version de la règle ; Fiscalité Maroc renvoie vers cet écran pour cette règle. Bouton sans style de l'identité sous-traitant corrigé.
+- Vérifications : test SQL `0465` (54 assertions), parcours navigateur `provider-vat-status` (déclaration, validation, devis à 0 % envoyé au client, arabe à 360 px, clôture, nouvelle version), vitest web (850 fichiers, 2 dépassements de délai verts au rejeu), types et lint.
+
 ## 2026-12-28 — Statut TVA du sous-traitant (CGI art. 91-II-3°), local, non poussé
 
 - Migration `20261228130000_provider_vat_status_v1.sql` : déclaration avec justificatif, validation finance datée et versionnée, règle d’exonération versionnée en brouillon, application aux devis à la date de début proposée. Un brouillon préparé sous un ancien régime ne peut plus être envoyé ; les devis émis ne changent pas.

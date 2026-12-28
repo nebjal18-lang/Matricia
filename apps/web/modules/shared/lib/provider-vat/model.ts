@@ -25,6 +25,13 @@ export const vatStatusRefusals = [
   "VAT_EXEMPTION_TURNOVER_HISTORY_INCOMPLETE",
   "VAT_EXEMPTION_TURNOVER_ABOVE_CEILING",
   "VAT_OPTION_MINIMUM_PERIOD",
+  "VAT_OPTION_EFFECT_DELAY",
+  "VAT_STATUS_END_INVALID",
+  "VAT_STATUS_ALREADY_ENDED",
+  "VAT_STATUS_END_NOT_APPLICABLE",
+  "INVALID_MOROCCO_TAX_RULE",
+  "VAT_EXEMPTION_CONDITIONS_REQUIRED",
+  "MOROCCO_TAX_PROPOSAL_DENIED",
 ] as const;
 export type VatStatusRefusal = (typeof vatStatusRefusals)[number] | "FAILED";
 export type VatStatusActionState =
@@ -45,6 +52,7 @@ const declaration = z.object({
   person_kind: z.enum(vatPersonKinds),
   liability_basis: z.enum(vatLiabilityBases).nullable(),
   effective_from: isoDate,
+  option_filed_on: isoDate.nullable(),
   previously_liable: z.boolean(),
   turnover_history: turnover,
   evidence_document_version_id: uuid,
@@ -52,6 +60,7 @@ const declaration = z.object({
   decision: z.enum(["VALIDATED", "REJECTED"]).nullable(),
   valid_until: isoDate.nullable(),
   reason: z.string().nullable(),
+  ending_reason: z.string().nullable(),
 });
 
 export const providerVatStatusSchema = z.object({
@@ -67,7 +76,16 @@ export type ProviderVatStatus = z.infer<typeof providerVatStatusSchema>;
 
 export const providerVatReviewsSchema = z.object({
   exemption_rule: z
-    .object({ id: uuid, version: z.number(), status: z.string(), effective_from: isoDate, ceiling_minor: minor, reversion_years: z.string() })
+    .object({
+      id: uuid,
+      version: z.number(),
+      status: z.string(),
+      effective_from: isoDate,
+      ceiling_minor: minor,
+      reversion_years: z.string(),
+      option_years: z.string(),
+      option_delay_days: z.string(),
+    })
     .nullable(),
   pending_count: z.number().int().nonnegative(),
   items: z.array(
@@ -77,6 +95,7 @@ export const providerVatReviewsSchema = z.object({
       content_hash: z.string().regex(/^[0-9a-f]{64}$/u),
       declared_by_me: z.boolean(),
       validation_reference: z.string().nullable(),
+      can_end: z.boolean(),
     }),
   ),
 });
@@ -106,7 +125,30 @@ export const vatDeclarationInput = z.object({
   key: uuid,
   situation: z.enum(["EXEMPT", "LEGAL_ENTITY", "TURNOVER_ABOVE_CEILING", "OPTION"]),
   effectiveFrom: isoDate,
+  optionFiledOn: z.union([isoDate, z.literal("")]),
   evidenceId: uuid,
+});
+
+export const vatEndingInput = z.object({
+  locale: z.enum(["fr", "ar"]),
+  declarationId: uuid,
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/u),
+  key: uuid,
+  endsOn: isoDate,
+  reference: z.string().trim().min(3).max(500),
+  reason: z.string().trim().min(10).max(1000),
+});
+
+export const vatRuleProposalInput = z.object({
+  locale: z.enum(["fr", "ar"]),
+  key: uuid,
+  ceiling: z.string().trim().min(1),
+  reversionYears: z.string().regex(/^[1-5]$/u),
+  optionYears: z.string().regex(/^[1-5]$/u),
+  delayDays: z.string().regex(/^\d{1,3}$/u),
+  effectiveFrom: isoDate,
+  legalReference: z.string().trim().min(10).max(1000),
+  changeReason: z.string().trim().min(10).max(1000),
 });
 
 export const vatDecisionInput = z

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ProviderVatReviewPanel } from "@/modules/admin/screens/vat-status/panel";
 import { adminReadFailure, sensitivePageContext } from "@/modules/admin/ui/sensitive-page-context";
+import { casablancaDayKey } from "@/modules/shared/lib/format/display";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
 import { providerVatReviewsSchema } from "@/modules/shared/lib/provider-vat/model";
@@ -32,7 +33,7 @@ export default async function ProviderVatReviewPage({ params }: { params: Promis
       {result.error || !parsed.success ? (
         <WorkspaceFailure locale={locale} reason={adminReadFailure(result.error)} returnPath={context.selfPath} />
       ) : (
-        <ProviderVatReviewPanel locale={locale} data={parsed.data} />
+        <ProviderVatReviewPanel locale={locale} data={parsed.data} today={casablancaDayKey(new Date())} />
       )}
     </div>,
   );

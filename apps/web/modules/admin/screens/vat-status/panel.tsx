@@ -4,8 +4,10 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
 import type { ProviderVatReviews } from "@/modules/shared/lib/provider-vat/model";
 import { VatDecisionForm } from "./decision-form";
+import { VatEndingForm } from "./ending-form";
+import { VatRuleForm } from "./rule-form";
 
-export function ProviderVatReviewPanel({ locale, data }: { locale: Locale; data: ProviderVatReviews }) {
+export function ProviderVatReviewPanel({ locale, data, today }: { locale: Locale; data: ProviderVatReviews; today: string }) {
   const m = providerVatMessages(locale);
   return (
     <div className="client-stack">
@@ -13,11 +15,21 @@ export function ProviderVatReviewPanel({ locale, data }: { locale: Locale; data:
         <section className="client-card" data-tone={data.exemption_rule.status === "ACTIVE" ? "mint" : "peach"}>
           <p role="status">{m.ruleStatus(data.exemption_rule.status)}</p>
           <p>
-            {m.ceiling} : <bdi>{formatMinorAmount(data.exemption_rule.ceiling_minor, "MAD", locale)}</bdi>
+            {m.ceiling} : <bdi>{formatMinorAmount(data.exemption_rule.ceiling_minor, "MAD", locale)}</bdi> · {m.version(data.exemption_rule.version)}
+          </p>
+          <p>
+            {m.reversionYears} : <bdi>{data.exemption_rule.reversion_years}</bdi>
+          </p>
+          <p>
+            {m.optionYears} : <bdi>{data.exemption_rule.option_years}</bdi> · {m.delayDays} : <bdi>{data.exemption_rule.option_delay_days}</bdi>
           </p>
           <a className="client-text-link min-h-11" href={`/${locale}/administration/fiscalite-maroc`}>
             {locale === "ar" ? "الضرائب المغربية" : "Fiscalité Maroc"}
           </a>
+          <details>
+            <summary className="min-h-11 cursor-pointer font-semibold">{m.newRule}</summary>
+            <VatRuleForm locale={locale} rule={data.exemption_rule} requestKey={randomUUID()} />
+          </details>
         </section>
       ) : null}
       {data.items.length === 0 ? (
@@ -40,6 +52,22 @@ export function ProviderVatReviewPanel({ locale, data }: { locale: Locale; data:
               {item.valid_until ? ` ${m.until} ${formatCivilDay(item.valid_until, locale)}` : ""}
             </p>
             {item.previously_liable ? <p>{m.previouslyLiableYes}</p> : null}
+            {item.option_filed_on ? (
+              <p>
+                {m.optionFiled} {formatCivilDay(item.option_filed_on, locale)}
+              </p>
+            ) : null}
+            {item.ending_reason ? (
+              <p>
+                {m.endedBecause} : <bdi>{item.ending_reason}</bdi>
+              </p>
+            ) : null}
+            {item.can_end ? (
+              <details>
+                <summary className="min-h-11 cursor-pointer font-semibold">{m.endExemption}</summary>
+                <VatEndingForm locale={locale} declarationId={item.id} contentHash={item.content_hash} requestKey={randomUUID()} today={today} />
+              </details>
+            ) : null}
             {item.turnover_history.length > 0 ? (
               <ul>
                 {item.turnover_history.map((entry) => (

@@ -13,9 +13,13 @@ La règle d'exonération reste **en brouillon** tant que l'expert-comptable ne l
    - exonération échue : aucun devis tant qu'un nouveau statut n'est pas validé.
 4. Un devis brouillon préparé sous un ancien régime ne peut plus être envoyé. Les devis déjà émis ne changent pas.
 
-Seuil (500 000 DH), années consécutives (3) et durée minimale de l'option (3 ans) sont portés par la règle versionnée, jamais écrits dans le code.
+Seuil (500 000 DH), années consécutives (3), durée minimale de l'option (3 ans) et délai de prise d'effet de l'option (30 jours) sont portés par la règle versionnée, jamais écrits dans le code.
 
-Écrans : `/sous-traitant/statut-tva` (déclaration) et `/administration/statuts-tva` (validation), en français et en arabe.
+5. Pour une option, le sous-traitant indique la date de dépôt de sa demande au service des impôts : la prise d'effet ne peut pas précéder ce dépôt plus le délai de la règle.
+6. La finance peut clore la dernière exonération validée (dernier jour exonéré, référence du contrôle, motif). La clôture n'est jamais rétroactive et ne se fait qu'une fois ; après elle, un nouveau statut doit être validé avant tout devis.
+7. La finance propose une nouvelle version de la règle (seuil, durées, délai) depuis l'écran de validation. La version naît en brouillon.
+
+Écrans : `/sous-traitant/statut-tva` (déclaration) et `/administration/statuts-tva` (validation, clôture, nouvelle version de la règle), en français et en arabe.
 
 ## Ouverture en service
 
@@ -23,12 +27,15 @@ Seuil (500 000 DH), années consécutives (3) et durée minimale de l'option (3 
 2. La finance valide la règle `PROVIDER_SMALL_BUSINESS_EXEMPTION` dans Fiscalité Maroc.
 3. Les sous-traitants concernés déclarent leur statut, la finance le valide.
 
+Pour remplacer la règle en vigueur : proposer la nouvelle version sur l'écran Statuts TVA, puis, dans Fiscalité Maroc, retirer l'ancienne et approuver la nouvelle. La base interdit deux règles actives sur la même période ; entre le retrait et l'approbation, aucune nouvelle exonération ne peut être acceptée ni chiffrée.
+
 ## Limites connues
 
 - Sans statut validé, le taux de la catégorie s'applique : la déclaration n'est pas obligatoire pour faire un devis.
-- La finance ne peut pas retirer seule une exonération : elle la borne par une date de fin à la validation, ou le sous-traitant déclare son assujettissement.
-- Le délai de 30 jours de l'option n'est pas imposé par le système : la finance contrôle la date d'effet.
-- Pas d'écran pour proposer une nouvelle version de seuil (la commande serveur `propose_morocco_tax_rule` le permet).
+- La date de dépôt de l'option est déclarée par le sous-traitant : la finance la contrôle sur le justificatif.
+- Une clôture ne se corrige pas : le sous-traitant déclare un nouveau statut.
+- Une clôture ne marque pas à elle seule le sous-traitant comme ancien assujetti. Après une clôture pour seuil dépassé, la finance doit attendre une déclaration d'assujettissement et refuser une nouvelle exonération : le contrôle automatique des trois années ne s'active qu'après un assujettissement déclaré et validé.
+- Aucune notification n'est envoyée au sous-traitant à la validation, au refus ou à la clôture : il la voit sur son écran Statut TVA.
 - La TVA sur la commission et les abonnements Matricia n'est pas touchée.
 
 ## À faire confirmer par l'expert-comptable

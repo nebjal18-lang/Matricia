@@ -2,7 +2,7 @@
 begin;
 set local search_path=public,extensions;
 update private.admin_execution_environment_v1 set environment='DEVELOPMENT' where singleton;
-select plan(45);
+select plan(54);
 grant usage on schema extensions to authenticated;
 grant execute on all functions in schema extensions to authenticated;
 
@@ -150,6 +150,21 @@ set local role authenticated;select set_config('request.jwt.claims','{"sub":"fa0
 select ok(public.list_provider_quote_service_tax_policies_v1('fa012000-0000-4000-8000-000000000002',array['fa018000-0000-4000-8000-000000000001'::uuid])->0->'provider_vat'->'periods' @> '[{"regime":"EXPIRED","starts_on":"2027-04-01"}]','the expired period is announced to the quote screen');
 select throws_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000002','{"status":"EXEMPT","person_kind":"NATURAL_PERSON","liability_basis":"","effective_from":"2026-06-01","previously_liable":false,"turnover_history":[{"year":2025,"turnover_minor":"30000000"}],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000012"}','vat465-decl-backdated')$$,'22023','VAT_STATUS_BACKDATED','a new version cannot rewrite the validated timeline');
 
+-- Clôture par la finance : jamais rétroactive, réservée à la finance, une seule fois.
+reset role;
+select set_config('vat.id',(select id from public.provider_vat_status_declarations where provider_organization_id='fa012000-0000-4000-8000-000000000002' and version=2)::text,true),set_config('vat.hash',(select content_hash from public.provider_vat_status_declarations where provider_organization_id='fa012000-0000-4000-8000-000000000002' and version=2),true);
+set local role authenticated;select set_config('request.jwt.claims','{"sub":"fa010000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.end_provider_vat_exemption_v1(current_setting('vat.id')::uuid,'2027-02-15','TEST/VAT/vat465-end-self','Clôture tentée par le sous-traitant',current_setting('vat.hash'),'vat465-end-self')$$,'42501','VAT_STATUS_FINANCE_AAL2_REQUIRED','the provider cannot end an exemption');
+select set_config('request.jwt.claims','{"sub":"f2669000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.end_provider_vat_exemption_v1(current_setting('vat.id')::uuid,'2020-01-01','TEST/VAT/vat465-end-past','Clôture rétroactive refusée',current_setting('vat.hash'),'vat465-end-past')$$,'22023','VAT_STATUS_END_INVALID','an ending is never retroactive');
+select is((public.end_provider_vat_exemption_v1(current_setting('vat.id')::uuid,'2027-02-15','TEST/VAT/vat465-end','Seuil dépassé constaté par la finance',current_setting('vat.hash'),'vat465-end'))->>'outcome','PROVIDER_VAT_EXEMPTION_ENDED','finance ends the exemption');
+select throws_ok($$select public.end_provider_vat_exemption_v1(current_setting('vat.id')::uuid,'2027-02-20','TEST/VAT/vat465-end-2','Seconde clôture refusée par la base',current_setting('vat.hash'),'vat465-end-2')$$,'55000','VAT_STATUS_ALREADY_ENDED','an exemption is ended once');
+reset role;
+select is(private.resolve_provider_vat_regime_v1('fa012000-0000-4000-8000-000000000002','2027-02-15')->>'status','EXEMPT','exempt until the ending date');
+select throws_ok($$select private.resolve_provider_vat_regime_v1('fa012000-0000-4000-8000-000000000002','2027-02-16')$$,'55000','PROVIDER_VAT_STATUS_EXPIRED','after the ending a new declaration is required');
+select ok(not has_table_privilege('authenticated','public.provider_vat_status_endings','SELECT') and (select relrowsecurity from pg_class where oid='public.provider_vat_status_endings'::regclass) and not has_function_privilege('anon','public.end_provider_vat_exemption_v1(uuid,date,text,text,text,text,uuid)','EXECUTE'),'endings are reachable only through the finance command');
+set local role authenticated;select set_config('request.jwt.claims','{"sub":"fa010000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
+
 -- 6) Seuil, retour à l'exonération et option.
 select lives_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000003','{"status":"EXEMPT","person_kind":"NATURAL_PERSON","liability_basis":"","effective_from":"2026-01-01","previously_liable":false,"turnover_history":[{"year":2025,"turnover_minor":"50000001"}],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000032"}','vat465-other-v1')$$,'turnover above the ceiling can be declared for review');
 reset role;
@@ -167,7 +182,9 @@ select throws_ok($$select public.decide_provider_vat_status_v1(current_setting('
 select lives_ok($$select public.decide_provider_vat_status_v1(current_setting('vat.id')::uuid,'REJECTED',null,'TEST/VAT/vat465-reject-2','Contrôle du justificatif de chiffre d’affaires',current_setting('vat.hash'),'vat465-reject-2')$$,'rejected for incomplete history');
 reset role;
 set local role authenticated;select set_config('request.jwt.claims','{"sub":"fa010000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
-select lives_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000003','{"status":"LIABLE","person_kind":"NATURAL_PERSON","liability_basis":"OPTION","effective_from":"2025-01-01","previously_liable":false,"turnover_history":[{"year":2025,"turnover_minor":"30000000"}],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000032"}','vat465-other-v3')$$,'option for liability is declared');
+select throws_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000003','{"status":"LIABLE","person_kind":"NATURAL_PERSON","liability_basis":"OPTION","effective_from":"2025-01-01","option_filed_on":"2024-12-03","previously_liable":false,"turnover_history":[],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000032"}','vat465-option-early')$$,'22023','VAT_OPTION_EFFECT_DELAY','an option cannot take effect before the delay after its filing');
+select throws_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000003','{"status":"LIABLE","person_kind":"NATURAL_PERSON","liability_basis":"OPTION","effective_from":"2025-01-01","previously_liable":false,"turnover_history":[],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000032"}','vat465-option-nodate')$$,'22023','VAT_STATUS_DECLARATION_INVALID','an option states when it was filed');
+select lives_ok($$select public.declare_provider_vat_status_v1('fa012000-0000-4000-8000-000000000003','{"status":"LIABLE","person_kind":"NATURAL_PERSON","liability_basis":"OPTION","effective_from":"2025-01-01","option_filed_on":"2024-11-01","previously_liable":false,"turnover_history":[{"year":2025,"turnover_minor":"30000000"}],"evidence_document_version_id":"fb000000-0000-4000-8000-000000000032"}','vat465-other-v3')$$,'option for liability is declared');
 reset role;
 select set_config('vat.id',(select id from public.provider_vat_status_declarations where provider_organization_id='fa012000-0000-4000-8000-000000000003' and version=3)::text,true),set_config('vat.hash',(select content_hash from public.provider_vat_status_declarations where provider_organization_id='fa012000-0000-4000-8000-000000000003' and version=3),true);
 set local role authenticated;select set_config('request.jwt.claims','{"sub":"f2669000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);

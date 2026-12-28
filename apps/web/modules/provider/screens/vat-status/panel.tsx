@@ -77,6 +77,16 @@ export function ProviderVatStatusPanel({
                   {m.from} {formatCivilDay(item.effective_from, locale)}
                   {item.valid_until ? ` ${m.until} ${formatCivilDay(item.valid_until, locale)}` : ""}
                 </p>
+                {item.option_filed_on ? (
+                  <p>
+                    {m.optionFiled} {formatCivilDay(item.option_filed_on, locale)}
+                  </p>
+                ) : null}
+                {item.ending_reason ? (
+                  <p>
+                    {m.endedBecause} : <bdi>{item.ending_reason}</bdi>
+                  </p>
+                ) : null}
                 {item.decision === "REJECTED" && item.reason ? (
                   <p>
                     {m.reason} : <bdi>{item.reason}</bdi>

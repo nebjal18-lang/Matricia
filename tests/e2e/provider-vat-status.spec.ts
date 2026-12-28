@@ -1,4 +1,4 @@
-// Statut TVA du sous-traitant : déclaration, validation par la finance puis devis exonéré, local Docker seulement.
+// Statut TVA du sous-traitant : déclaration, validation par la finance, envoi du devis exonéré, clôture et nouvelle règle. Local Docker seulement.
 // Run: FULL_CYCLE_SPEC=tests/e2e/provider-vat-status.spec.ts node scripts/run-local-spaces-e2e.mjs --franchise-full-cycle
 // The consultation is a SQL fixture and the accountant's validation of the exemption rule is simulated through the
 // governed tax command; the rule is put back to its previous state afterwards.
@@ -25,7 +25,7 @@ async function expectUsable(page: Page, name: string, path: (name: string) => st
   await page.screenshot({ path: path(`${name}.png`), fullPage: true });
 }
 
-test("un sous-traitant exonéré, validé par la finance, chiffre son devis à 0 %", async ({ browser }, testInfo) => {
+test("un sous-traitant exonéré, validé par la finance, envoie son devis à 0 %, puis la finance clôt l'exonération", async ({ browser }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium-desktop", "both widths are set inside the test");
   test.setTimeout(600_000);
   const shot = (name: string) => testInfo.outputPath(name);
@@ -35,7 +35,8 @@ test("un sous-traitant exonéré, validé par la finance, chiffre son devis à 0
   const reviewer = await openLocalSession(browser, fixtures, "vat-reviewer", { platformRole: "SUPER_ADMIN" });
 
   const ns = randomBytes(4).toString("hex");
-  const tokens: Record<string, string> = { ns, run: runId, RUN: runId.toUpperCase(), provider: provider.userId, finance: finance.userId, super: reviewer.userId };
+  const digits = String(Number.parseInt(ns, 16)).padStart(10, "0");
+  const tokens: Record<string, string> = { ns, ice: `99700${digits}`, taxId: digits.slice(-8), run: runId, RUN: runId.toUpperCase(), provider: provider.userId, finance: finance.userId, super: reviewer.userId };
   const fixture = readFileSync(resolve(process.cwd(), "tests/e2e/helpers/provider-vat-status-fixture.sql"), "utf8").replace(/\{\{(\w+)\}\}/g, (_, key: string) => tokens[key]!);
   const organization = `${ns}-0002-4000-8000-000000000002`, consultation = `${ns}-0008-4000-8000-000000000001`, providerName = `TEST TVA Prestataire ${runId}`;
 
@@ -44,6 +45,7 @@ test("un sous-traitant exonéré, validé par la finance, chiffre son devis à 0
     where jurisdiction_code='MA' and category_code='PROVIDER_SMALL_BUSINESS_EXEMPTION' order by version desc limit 1`;
   expect(before, "the exemption rule is shipped by the migration").toBeTruthy();
   const rule = before!;
+  const proposalReference = `TEST E2E CGI art. 91-II-3° ${runId}`;
   try {
     await sql.begin(async (tx) => {
       await tx.unsafe(fixture);
@@ -62,7 +64,7 @@ test("un sous-traitant exonéré, validé par la finance, chiffre son devis à 0
     await providerPage.goto(statusUrl);
     await providerPage.locator('[name="effectiveFrom"]').fill("2026-01-01");
     await providerPage.locator('[name="turnover_2025"]').fill("300000");
-    await providerPage.locator('[name="evidenceId"]').selectOption({ index: 1 });
+    await providerPage.locator('[name="evidenceId"]').selectOption(`${ns}-0009-4000-8000-000000000002`);
     await providerPage.locator('[name="accuracy"]').check();
     await expectUsable(providerPage, "declaration-fr-360", shot);
     await providerPage.getByRole("button", { name: "Transmettre à la finance" }).click();
@@ -117,9 +119,56 @@ test("un sous-traitant exonéré, validé par la finance, chiffre son devis à 0
       select i.tax_rate_basis_points rate,i.tax_rule_version_id item_rule,v.tax_minor::text tax,v.total_minor::text total,v.calculation_basis->'provider_vat_status_snapshot'->>'status' regime
       from public.quote_versions v join public.quotes q on q.id=v.quote_id join public.quote_items i on i.quote_version_id=v.id where q.rfq_provider_id=${consultation}`;
     expect(saved).toEqual({ rate: 0, item_rule: rule.id, tax: "0", total: "10000", regime: "EXEMPT" });
+
+    // 5) The exempt quote is sent to the client with the provider's verified identity.
+    await providerPage.goto(`${base}/fr/sous-traitant/consultations/${consultation}?organizationId=${organization}`);
+    const submission = providerPage.locator("form").filter({ has: providerPage.locator('[name="registeredAddress"]') });
+    await submission.locator('[name="registeredAddress"]').fill("10 rue de test, Casablanca");
+    await submission.locator('[name="confirmed"]').check();
+    await submission.getByRole("button", { name: "Soumettre ce devis" }).click();
+    await expect
+      .poll(async () => (await sql`select 1 from public.provider_quote_identity_snapshots s join public.quotes q on q.id=s.quote_id where q.rfq_provider_id=${consultation}`).length, { timeout: 60_000 })
+      .toBe(1);
+    const [sent] = await sql<{ tax: string; total: string }[]>`
+      select v.tax_minor::text tax,v.total_minor::text total from public.quote_versions v join public.quotes q on q.id=v.quote_id
+      join public.provider_quote_identity_snapshots s on s.quote_version_id=v.id where q.rfq_provider_id=${consultation}`;
+    expect(sent).toEqual({ tax: "0", total: "10000" });
+
+    // 6) The finance screen works in Arabic on a phone.
+    await financePage.setViewportSize(phone);
+    await financePage.goto(`${base}/ar/administration/statuts-tva`);
+    await expect(financePage.locator("article").filter({ hasText: providerName })).toBeVisible();
+    await expectUsable(financePage, "validation-ar-360", shot);
+
+    // 7) Finance ends the exemption; the provider sees why.
+    await financePage.setViewportSize({ width: 1280, height: 900 });
+    await financePage.goto(`${base}/fr/administration/statuts-tva`);
+    await card.getByText("Mettre fin à l’exonération").click();
+    await card.locator('[name="endsOn"]').fill(day(5));
+    await card.locator('form:has([name="endsOn"]) [name="reference"]').fill(`TEST/VAT/END/${runId}`);
+    await card.locator('form:has([name="endsOn"]) [name="reason"]').fill("Seuil dépassé constaté par la finance.");
+    await expectUsable(financePage, "cloture-fr", shot);
+    await card.getByRole("button", { name: "Confirmer la fin" }).click();
+    await expect(card.getByText("Clôturée par la finance")).toBeVisible();
+    await providerPage.goto(statusUrl);
+    await expect(providerPage.getByText("Clôturée par la finance")).toBeVisible();
+
+    // 8) A new threshold is proposed as a draft; the rule in force does not move.
+    await financePage.getByText("Proposer une nouvelle version de la règle").click();
+    await financePage.locator('[name="ceiling"]').fill("600000");
+    await financePage.locator('[name="legalReference"]').fill(proposalReference);
+    await financePage.locator('[name="changeReason"]').fill("Essai local d’un nouveau seuil");
+    await expectUsable(financePage, "nouvelle-regle-fr", shot);
+    await financePage.getByRole("button", { name: "Proposer la version" }).click();
+    await expect(financePage.getByText("Version proposée en brouillon.")).toBeVisible();
+    const [proposal] = await sql<{ status: string; ceiling: string; delay: string }[]>`
+      select status,conditions->>'annual_turnover_ceiling_minor' ceiling,conditions->>'option_effect_delay_days' delay
+      from public.tax_rule_versions where legal_reference=${proposalReference}`;
+    expect(proposal).toEqual({ status: "DRAFT", ceiling: "60000000", delay: "30" });
   } finally {
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role=replica`;
+      await tx`delete from public.tax_rule_versions where legal_reference=${proposalReference}`;
       await tx`update public.tax_rule_versions set status=${rule.status},professional_validation_status=${rule.professional_validation_status},approved_by=${rule.approved_by},
         approved_at=${rule.approved_at},validation_reference=${rule.validation_reference},row_version=${rule.row_version} where id=${rule.id}`;
       if (rule.status !== "ACTIVE") await tx`delete from public.tax_rule_validation_events where tax_rule_version_id=${rule.id}`;
