@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompanyBoard, CompanySetup, DiagnosticsBoard, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
+import type { DocumentBoardRow } from "@/modules/client/data/spaces/documents-view";
 import { DisputesBoard } from "./disputes-board";
 import { FollowBoard } from "./follow-board";
 import { JalonsBoard } from "./milestones-board";
@@ -116,7 +117,7 @@ describe("client space boards", () => {
     expect(html).toContain("Documents récents par dossier");
     expect(html).toContain("Factures Matricia");
     expect(html).toContain("client-kpi-cta");
-    expect(html).toContain("Voir tous les documents");
+    expect(html).toContain("Voir mes factures");
     expect(html).toContain("Invitations");
     expect(html).toContain("Profil entreprise");
     expect(html).toContain("Personnes et rôles");
@@ -334,17 +335,60 @@ describe("client space boards", () => {
     const documents = renderToStaticMarkup(<DocumentsBoard locale="fr" query="" organizationName="Acme" documents={[]} />);
     expect(documents).toContain("Documents récents par dossier");
     expect(documents).not.toContain("Contrat de prestation");
-    const finances = renderToStaticMarkup(<FinancesBoard locale="fr" query="" organizationName="Acme" rows={[]} />);
+    const finances = renderToStaticMarkup(<FinancesBoard locale="fr" query="" organizationName="Acme" />);
     expect(finances).toContain("Factures Matricia");
     expect(finances).toContain("Factures des prestataires");
-    expect(finances).toContain("Crédits et Boxes");
+    expect(finances).toContain("Voir mon abonnement");
+    // Frozen at launch: these pages answer 404, so nothing may lead there.
+    expect(finances).not.toMatch(/client\/(credits|boxes|recompenses)/u);
     expect(finances).toContain("/fr/client/missions");
     expect(finances).not.toContain("Abonnement Matricia");
     expect(`${requests}${missions}${documents}${finances}`).not.toMatch(/exemple illustratif/i);
   });
 });
 
+describe("finances features frozen at launch", () => {
+  it("offers credits and rewards only once they are open", () => {
+    vi.stubEnv("MATRICIA_OPEN_FEATURES", "CREDITS");
+    const html = renderToStaticMarkup(<FinancesBoard locale="fr" query="" />);
+    vi.unstubAllEnvs();
+    expect(html).toContain("/fr/client/credits");
+    expect(html).not.toContain("/fr/client/recompenses");
+  });
+});
+
+describe("documents board", () => {
+  const row = (id: string, patch: Partial<DocumentBoardRow> = {}): DocumentBoardRow => ({ id, title: `${id}.pdf`, type: "Document fiscal", extension: "PDF", folder: null, status: "Privé", tone: "neutral", action: { kind: "download", href: `/api/client/documents/${id}` }, ...patch });
+  const expired = row("expire", { status: "Expiré", tone: "peach", action: { kind: "replace", href: "/fr/client/onboarding" } });
+  const pending = row("analyse", { status: "Analyse en cours", tone: "sky", action: null });
+  const linked = row("lie", { folder: { kind: "missions", label: "Refonte du site", href: "/fr/client/missions/m" } });
+
+  it("lists as tasks only what the client can act on", () => {
+    const html = renderToStaticMarkup(<DocumentsBoard locale="fr" query="?organizationId=o" documents={[expired, pending]} sharingRequests={1} />);
+    const tasks = html.slice(html.indexOf("documents-a-traiter"), html.indexOf("documents-ajouter"));
+    expect(tasks).toContain("expire.pdf");
+    expect(tasks).toContain("Répondre à une demande de partage");
+    expect(tasks).not.toContain("analyse.pdf");
+    expect(html).toContain("Aucune action");
+  });
+
+  it("filters linked documents by dossier type and keeps the search in the tabs", () => {
+    const recent = (filter: "missions" | "demandes") => { const html = renderToStaticMarkup(<DocumentsBoard locale="fr" query="?organizationId=o" search="lie" documents={[linked, expired]} filter={filter} />); return html.slice(html.indexOf('id="documents-recents"')); };
+    expect(recent("missions")).toContain("Refonte du site");
+    expect(recent("missions")).not.toContain("expire.pdf");
+    expect(recent("missions")).toContain("organizationId=o&amp;q=lie&amp;dossier=contrats#documents-recents");
+    expect(recent("demandes")).toContain("n’est lié à un dossier de ce type");
+  });
+
+  it("announces the formats the upload really accepts", () => {
+    const html = renderToStaticMarkup(<DocumentsBoard locale="fr" query="" />);
+    expect(html).toContain("PDF, JPG ou PNG, 10 Mo");
+    expect(html).not.toContain("DOCX");
+  });
+});
+
 describe("server-filtered message pages",()=>{
+ it("shows the dossier of the open conversation and never a dead file link",()=>{const html=renderToStaticMarkup(<MessagesBoard locale="fr" query="" serverFiltered threads={[]} open="conversation" context={{title:"Refonte du site",kind:"mission",status:"Contractée",counterpart:"Prestataire protégé",total:4,href:"/fr/client/demandes/r",files:[{id:"a",name:"plan.pdf",href:"/api/internal-messages/attachments/a"},{id:"b",name:"brut.pdf",href:null}]}}><p>fil</p></MessagesBoard>);expect(html).toContain('data-open="conversation"');expect(html).toContain("Toutes les conversations");expect(html).toContain('href="/fr/client/demandes/r"');expect(html).toContain('href="/api/internal-messages/attachments/a"');expect(html).toContain("En cours de contrôle");});
  it("keeps a conversation matched by its private message body even when subject differs",()=>{const html=renderToStaticMarkup(<MessagesBoard locale="fr" query="?organizationId=own" search="texte dans le corps" serverFiltered threads={[{id:"old-thread",title:"Ancien dossier",meta:"Prestataire",href:"/fr/messagerie?fil=old-thread"}]}><p>Conversation disponible</p></MessagesBoard>);expect(html).toContain("Ancien dossier");expect(html).toContain("Conversation disponible");});
  it("shows a failed inbox independently from its healthy open conversation",()=>{const html=renderToStaticMarkup(<MessagesBoard locale="fr" query="" serverFiltered inboxError threads={[]}><p>Conversation disponible</p></MessagesBoard>);expect(html).toContain('role="alert"');expect(html).toContain("Conversation disponible");expect(html).not.toContain("Aucun élément à afficher");});
 });

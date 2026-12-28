@@ -30,7 +30,15 @@
 - Corrigé : la comparaison des offres annonçait « Hors taxes (TVA en sus) » à côté d’un total TVA comprise.
 - Connexion démo : seconde lecture quand l’API refuse une session toute neuve, et panne signalée comme une panne.
 - Contrôles : types, tests unitaires des espaces client, partagé et application ; axe WCAG 2.2 AA sans violation sur l’accueil et ces deux pages, FR/AR, 1440 et 360 px. SQL/RLS inchangés.
-- Prochaine étape : Documents, Messages et Finances.
+
+### 28 décembre 2026 — Documents, Messages, Finances
+
+- Trois pages refaites d’après `06-documents.png`, `07-messages.png` et `08-finances.png`. Règles d’affichage des documents dans `documents-view.ts`, titres réels des dossiers dans `data/dossiers/titles.ts`.
+- Corrigé : formats annoncés (PDF, JPG, PNG, 10 Mo) alignés sur le contrôle réel ; un document en cours d’analyse n’est plus une tâche ; bouton « Voir mes crédits » retiré tant que la fonction est gelée (page 404) ; dossiers nommés au lieu de codes ; prestataires d’une même consultation distingués à l’ouverture d’une conversation.
+- Sur téléphone, Messages montre la liste ou la conversation, avec un lien de retour.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; envoi d’un message vérifié en base locale. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’onglet « Non lus » (aucun suivi de lecture en base), pas d’émojis, dépôt de fichier sur la page de dossier de l’organisation.
+- Prochaine étape : Bilan & priorités et Mon entreprise.
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 

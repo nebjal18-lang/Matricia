@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Briefcase, Cloud, FileText, Folder, Goal, MessageSquare, Search, Target } from "lucide-react";
+import { ArrowRight, Briefcase, FileText, Goal, Target } from "lucide-react";
 import type { ReactNode } from "react";
 import { HashAwareCta, HashAwareFilterLink } from "@/modules/shared/ui/hash-aware-actions";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
@@ -9,6 +9,9 @@ import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 
 export { RequestsBoard } from "./requests-board";
 export { MissionsBoard } from "./missions-board";
+export { DocumentsBoard } from "./documents-board";
+export { FinancesBoard } from "./finances-board";
+export { MessagesBoard } from "./messages-board";
 
 function Cta({
   href,
@@ -31,11 +34,6 @@ function Cta({
 }
 
 const PRIORITY_TONES = ["peach", "violet", "sky"] as const;
-
-function FileGlyph({ kind }: { kind: "pdf" | "docx" | "xlsx" | "file" | "message" | "folder" }) {
-  const label = kind === "pdf" ? "PDF" : kind === "docx" ? "W" : kind === "xlsx" ? "X" : kind === "message" ? "M" : kind === "folder" ? "D" : "F";
-  return <span className="client-file-glyph" data-kind={kind} aria-hidden>{label}</span>;
-}
 
 export type DiagnosticFinding = {
   id: string;
@@ -330,156 +328,6 @@ export function DiagnosticsBoard({
 }
 
 
-export type DocumentBoardRow = {
-  id: string;
-  title: string;
-  folder: string;
-  status: string;
-  access: string;
-  href: string;
-  kind: "pdf" | "docx" | "xlsx" | "file" | "message" | "folder";
-  tone: "violet" | "sky" | "mint" | "peach";
-};
-
-export function DocumentsBoard({ locale, query, children, documents, toHandle, recent }: { locale: Locale; query: string; children?: ReactNode; organizationName?: string | null; documents?: DocumentBoardRow[]; toHandle?: Array<{ id: string; title: string; href: string; tone: "violet" | "sky" | "mint" | "peach"; action: "examine" | "confirm" | "reply" }>; recent?: DocumentBoardRow[] }) {
-  const c = spaceCopy(locale);
-  const rows = documents ?? [];
-  const handle = toHandle ?? [];
-  const recentRows = recent ?? rows;
-  const actionLabel = { examine: c.examine, confirm: c.confirm, reply: c.reply } as const;
-  return (
-    <main className="client-page">
-      <p className="client-safety">{c.safety}</p>
-      <section className="client-board client-board-compare">
-        <article className="client-card">
-          {rows.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.docsTitle}>
-              <table className="client-space-table">
-                <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{locale === "ar" ? "الوصول" : "Accès"}</th><th>{c.actionCol}</th></tr></thead>
-                <tbody>
-                  {rows.map((doc) => (
-                    <tr key={doc.id}>
-                      <td><span className="client-doc-cell"><FileGlyph kind={doc.kind} />{doc.title}</span></td>
-                      <td>{doc.folder}</td>
-                      <td><span className="client-status-chip" data-tone={doc.tone}>{doc.status}</span></td>
-                      <td>{doc.access}</td>
-                      <td><Cta href={doc.href}>{c.open}</Cta></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </article>
-        <div className="client-stack">
-          <article className="client-card">
-            <header className="client-priority-head"><h2>{c.toHandle}</h2><Link href={`/${locale}/client/missions${query}`} className="client-text-link">{c.seeAllToHandle}</Link></header>
-            {handle.length === 0 ? <p>{c.emptyBoard}</p> : (
-              <ul className="client-feed">
-                {handle.map((item) => (
-                  <li key={item.id}><Link href={item.href}><span className="client-feed-icon" data-tone={item.tone}><FileText className="size-4" aria-hidden /></span><span>{item.title}</span><em>{actionLabel[item.action]}</em></Link></li>
-                ))}
-              </ul>
-            )}
-          </article>
-          <article className="client-card">
-            <div className="client-drop" data-state="disabled" aria-disabled="true">
-              <Cloud className="size-6" aria-hidden />
-              <p>{locale === "ar" ? "الإيداع غير متاح هنا" : "Dépôt indisponible ici"}</p>
-              <small>{c.formats}</small>
-            </div>
-            <p className="client-access-note">{locale === "ar" ? "لا يمكن إيداع ملف دون ملف مستهدف. افتحوا الطلب أو المهمة المعنية ثم أضيفوا الملف من هناك." : "Aucun dossier cible : ouvrez la demande ou la mission concernée pour y déposer un fichier."} <Link href={`/${locale}/client/demandes${query}`}>{locale === "ar" ? "فتح الطلبات" : "Ouvrir mes demandes"}</Link></p>
-            <p className="client-verified">{c.verified}</p>
-          </article>
-        </div>
-      </section>
-      <article className="client-card">
-        <header className="client-priority-head">
-          <h2>{c.recent}</h2>
-          <Link href={`/${locale}/client/documents${query}`} className="client-text-link">{c.seeAllToHandle}</Link>
-        </header>
-        <nav className="client-tabs" aria-label={c.recent}>
-          <HashAwareLink href="#documents-recents" aria-current="page">{c.all}</HashAwareLink>
-          <Link href={`/${locale}/client/demandes${query}`}>{c.requestsTab}</Link>
-          <Link href={`/${locale}/client/missions${query}`}>{c.missionsTab}</Link>
-          <Link href={`/${locale}/client/contrats${query}`}>{c.contractsTab}</Link>
-          <Link href={`/${locale}/client/documents${query}`}>{c.docsTab}</Link>
-        </nav>
-        {recentRows.length === 0 ? <p>{c.emptyBoard}</p> : (
-          <ul className="client-feed" id="documents-recents">
-            {recentRows.map((doc) => (
-              <li key={doc.id}><Link href={doc.href}><FileGlyph kind={doc.kind} /><span><strong>{doc.title}</strong><small>{doc.folder}</small></span><span className="client-status-chip" data-tone={doc.tone}>{doc.status}</span><em>{c.open}</em></Link></li>
-            ))}
-          </ul>
-        )}
-      </article>
-      {children ? <details className="client-ops"><summary>{c.opsDocs}</summary>{children}</details> : null}
-    </main>
-  );
-}
-
-export function FinancesBoard({ locale, query, rows, omitRegister = false }: { locale: Locale; query: string; organizationName?: string | null; rows?: Array<{ id: string; title: string; folder: string; status: string; next: string; href: string; tone: "violet" | "sky" | "mint" | "peach" }>; omitRegister?: boolean }) {
-  const c = spaceCopy(locale);
-  const list = rows ?? [];
-  return (
-    <main className="client-page">
-      <section className="client-space-kpis client-finance-lanes" aria-label={c.finTitle}>
-        <article className="client-card client-kpi-card" data-finance="matricia">
-          <span className="client-feed-icon" data-tone="violet"><FileText className="size-4" aria-hidden /></span>
-          <h2>{c.invoices}</h2>
-          <p>{c.invoiceLead}</p>
-          <Cta href={`/${locale}/client/abonnement${query}`} tone="violet">{locale === "fr" ? "Voir mon abonnement" : "عرض اشتراكي"}</Cta>
-        </article>
-        <article className="client-card client-kpi-card" data-finance="provider">
-          <span className="client-feed-icon" data-tone="peach"><FileText className="size-4" aria-hidden /></span>
-          <h2>{c.payments}</h2>
-          <p>{c.paymentLead}</p>
-          <Cta href={`/${locale}/client/missions${query}`} tone="peach">{locale === "fr" ? "Voir mes missions" : "عرض مهامي"}</Cta>
-        </article>
-        <article className="client-card client-kpi-card" data-finance="credits">
-          <span className="client-feed-icon" data-tone="mint"><FileText className="size-4" aria-hidden /></span>
-          <h2>{c.credits}</h2>
-          <p>{c.creditLead}</p>
-          <Cta href={`/${locale}/client/credits${query}`} tone="mint">{locale === "fr" ? "Voir mes crédits" : "عرض رصيدي"}</Cta>
-        </article>
-      </section>
-      <section className="client-board client-board-compare">
-        {omitRegister ? null : <article className="client-card">
-          <header className="client-priority-head"><h2>{c.finDocs}</h2><Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{c.seeAllToHandle}</Link></header>
-          <p>{c.finDocsLead}</p>
-          {list.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.finDocs}>
-              <table className="client-space-table">
-                <thead><tr><th>{c.docsTitle}</th><th>{c.folder}</th><th>{c.status}</th><th>{c.nextAction}</th><th>{c.actionCol}</th></tr></thead>
-                <tbody>
-                  {list.map((row) => (
-                    <tr key={row.id}>
-                      <td><span className="client-doc-cell"><FileGlyph kind="file" />{row.title}</span></td>
-                      <td>{row.folder}</td>
-                      <td><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></td>
-                      <td>{row.next}</td>
-                      <td><Cta href={row.href}>{c.open}</Cta></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{c.seeAllFin}</Link>
-        </article>}
-        <div className="client-stack">
-          <article className="client-card">
-            <header><h2>{c.understand}</h2></header>
-            <p>{c.understandLead}</p>
-            <p>{c.understandNote}</p>
-            <p>{c.questionHelp}</p>
-          </article>
-        </div>
-      </section>
-    </main>
-  );
-}
-
 function CompanyFooter({ locale, query }: { locale: Locale; query: string }) {
   const c = spaceCopy(locale);
   return (
@@ -557,50 +405,6 @@ export function CompanyBoard({ locale, query, organizationName, profileHref }: {
         <Cta href={`/${locale}/organisation/rattachements${query}`} soft>{c.joinBusiness}</Cta>
       </section>
       <CompanyFooter locale={locale} query={query} />
-    </main>
-  );
-}
-
-export function MessagesBoard({ locale, query, search, children, threads,serverFiltered=false,inboxError=false,inboxFooter }: { locale: Locale; query: string; search?: string; children: ReactNode; threads?: Array<{ id: string; title: string; meta: string; href: string }>; organizationName?: string | null;serverFiltered?:boolean;inboxError?:boolean;inboxFooter?:ReactNode }) {
-  const c = spaceCopy(locale);
-  const liveThreads = threads ?? [];
-  const needle = (search ?? "").trim().toLocaleLowerCase();
-  const inbox = liveThreads.filter((item) => serverFiltered || !needle || `${item.title} ${item.meta}`.toLocaleLowerCase().includes(needle));
-  const organizationId = new URLSearchParams(query.replace(/^\?/, "")).get("organizationId");
-  return (
-    <main className="client-page">
-      <div className="client-msg-grid">
-        <article className="client-card">
-          <form className="client-top-search" action={`/${locale}/messagerie`} method="get" role="search">
-            {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
-            <Search className="size-4" aria-hidden />
-            <label><span className="sr-only">{c.searchThread}</span><input name="q" defaultValue={search} placeholder={c.searchThread} /></label>
-          </form>
-          <nav className="client-tabs" aria-label={c.msgTitle}>
-            <Link href={`/${locale}/messagerie${query}`} aria-current={search ? undefined : "page"}>{c.all}</Link>
-            <Link href={`/${locale}/notifications${query}`}>{c.unread}</Link>
-            <Link href={`/${locale}/client/demandes${query}`}>{c.linked}</Link>
-          </nav>
-          <ul className="client-feed" id="messages-inbox">
-            {inboxError ? <li><p role="alert">{locale==="fr"?"Les fils sont momentanément indisponibles. Réessayez.":"المحادثات غير متاحة مؤقتاً. حاولوا مجدداً."}</p></li> : inbox.length === 0 ? <li><span>{locale === "fr" ? "Aucun échange pour le moment. Les conversations apparaîtront ici depuis une demande ou une mission." : "لا توجد مراسلات حالياً. ستظهر المحادثات هنا انطلاقاً من طلب أو مهمة."}</span></li> : inbox.map((item) => (
-              <li key={item.id}><Link href={item.href}><span className="client-feed-icon" data-tone={"tone" in item ? item.tone : "violet"}>{("kind" in item && item.kind === "folder") ? <Folder className="size-4" aria-hidden /> : <MessageSquare className="size-4" aria-hidden />}</span><span><strong>{item.title}</strong><small>{item.meta}</small></span><em>{item.meta}</em></Link></li>
-            ))}
-          </ul>
-          {inboxFooter}
-        </article>
-        <article className="client-card client-msg-thread">
-          {children}
-        </article>
-        <article className="client-card">
-          <header><h2>{c.context}</h2></header>
-          <p>{inbox.length === 0 ? (locale === "fr" ? "Sélectionnez une conversation ou ouvrez une demande pour voir le contexte du dossier." : "اختاروا محادثة أو افتحوا طلباً لعرض سياق الملف.") : c.msgLead}</p>
-          <ul className="client-feed">
-            <li><Link href={`/${locale}/client/demandes${query}`}><Folder className="size-4" aria-hidden /><span>{c.openTheFolder}</span></Link></li>
-            <li><Link href={`/${locale}/client/documents${query}`}><FileGlyph kind="file" /><span>{c.docsTitle}</span></Link></li>
-          </ul>
-          <p className="client-access-note">{c.accessNote}</p>
-        </article>
-      </div>
     </main>
   );
 }
