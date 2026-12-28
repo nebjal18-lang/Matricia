@@ -106,6 +106,7 @@ export default async function ClientContractsPage({
                       {missionId ? c.contractsOpenMission : messages.missions}
                     </Link>
                   ) : null}
+                  <Link href={`/${locale}/client/contrats/${contract.id}/conditions?organizationId=${result.status === "success" ? result.dashboard.organizationId : ""}`} className="client-ghost-link">{locale === "ar" ? "الشروط والالتزامات" : "Conditions et obligations"}</Link>
                   <details className="client-ops">
                     <summary>{locale === "fr" ? "Détails du contrat" : "تفاصيل العقد"}</summary>
                     <div className="space-y-4">
