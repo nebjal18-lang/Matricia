@@ -79,7 +79,8 @@ export default async function ServicesTransition({ params, searchParams }: { par
                 ["IT", "Informatique, cybersécurité & data", "Digitalisez, sécurisez et améliorez vos outils."],
                 ["ACC", "Comptabilité, fiscalité & finance", "Sécurisez votre gestion et vos décisions."],
                 ["QHSE", "Qualité, conformité & risques", "Renforcez vos standards et maîtrisez vos risques."],
-                ["SALES", "Marketing & développement commercial", "Mieux vous positionner et développer votre marché."],
+                ["SALES", "Marketing & développement commercial", "Mieux vous positionner et développer votre marché."],
+
                 ["QHSE", "Durabilité & impact", "Intégrez des pratiques plus responsables et durables."],
                 ["BTP", "Secteurs spécifiques", "Explorez des solutions adaptées à votre secteur d’activité."],
               ] as const

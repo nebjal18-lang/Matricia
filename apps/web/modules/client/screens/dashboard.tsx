@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { ArrowUpRight, Bell, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
@@ -13,16 +13,17 @@ import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import type { ClientHomeSnapshot } from "@/modules/client/data/home/repository";
 import {
+  buildClientHomeTodoRows,
+  countClientSituation,
   isResumeRequestStatus,
   toClientDeadlineRows,
-  toClientInboxRows,
-  toClientPriorityRows,
 } from "@/modules/client/data/home/view-model";
 import { ClientWorkspaceNav } from "@/modules/client/ui/client-workspace-nav";
 import { isEmptyHome, sortByUrgency } from "@/modules/client/data/home/extras-model";
 import type { ClientHomeExtras } from "@/modules/client/data/home/extras";
-import { ClientHomeActivity, ClientHomeCalendar, ClientHomeHealth, ClientHomeKpis, ClientHomePlanLine, ClientHomeTodo, ClientHomeWelcome } from "@/modules/client/screens/home/home-sections";
-import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
+import { ClientHomeCalendar, ClientHomeHealth, ClientHomePlanLine, ClientHomeWelcome } from "@/modules/client/screens/home/home-sections";
+import { HomeCompareCard, HomeDecisionRing, HomeProgressCard, HomeProjectCard, HomeTiles, HomeTodoCard } from "@/modules/client/screens/home/home-overview";
+import { homeOverviewCopy } from "@/modules/client/screens/home/home-overview-copy";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 
 export function ClientDashboardHome({
@@ -66,15 +67,27 @@ export function ClientDashboardHome({
   const m = dashboardHomeCopy[locale];
   const c = clientDashboardCopy[locale];
   const space = spaceCopy(locale);
-  const todoRows = sortByUrgency(toClientPriorityRows(searchedItems, locale, selectedQuery), 3);
   const project = snapshot.status === "success" ? snapshot.featuredProject : null;
   const counts = snapshot.status === "success" ? snapshot.counts : null;
-  const insights = snapshot.insights;
+  // The snapshot is read before the inbox: message and document counts come from the inbox itself.
+  const insights = searchedItems.length
+    ? { ...snapshot.insights, messagesToHandle: countClientSituation(searchedItems, "MESSAGE"), documentsToReview: countClientSituation(searchedItems, "DOCUMENT") }
+    : snapshot.insights;
   const resumeDraft = Boolean(project && isResumeRequestStatus(project.status));
   const mastPrimaryHref = resumeDraft && project ? project.href : `/${locale}/besoin${selectedQuery}`;
   const mastPrimaryLabel = resumeDraft ? c.resumeRequest : c.primaryNeed;
-  const documents = toClientInboxRows(searchedItems, "DOCUMENT", selectedQuery);
-  const messages = toClientInboxRows(searchedItems, "MESSAGE", selectedQuery);
+  const t = homeOverviewCopy[locale];
+  const pendingDecisions = counts?.pendingDecisions ?? 0;
+  const todoRows = sortByUrgency(buildClientHomeTodoRows({
+    items: searchedItems,
+    // A need still being matched waits for Matricia, not for the client.
+    featured: project && (resumeDraft || project.quoteCount > 0) ? project : null,
+    pendingDecisions,
+    locale,
+    organizationQuery: selectedQuery,
+    nextStepLabel: project && project.quoteCount > 0 ? t.offersReceived(project.quoteCount) : t.hints.need,
+    decisionsLabel: t.decisionsLabel(pendingDecisions),
+  }), Number.POSITIVE_INFINITY);
   const deadlines = toClientDeadlineRows({
     items: searchedItems,
     milestone: insights.nextMilestoneTitle ? { title: insights.nextMilestoneTitle, dueAt: insights.nextMilestoneDue } : null,
@@ -83,7 +96,6 @@ export function ClientDashboardHome({
     organizationQuery: selectedQuery,
     limit: 5,
   });
-  const nextMilestone = deadlines.find((row) => row.id === "milestone") ?? null;
   const emptyHome = isEmptyHome({ counts, actionCount: searchedItems.length, health: extras?.health ?? { status: "unavailable" }, hasFeaturedProject: Boolean(project) });
   const notifCount = summary.total > 0 ? Math.min(summary.total, 9) : 0;
 
@@ -97,17 +109,14 @@ export function ClientDashboardHome({
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace">
       <aside className="client-side" aria-label={c.navHome}>
         <Link href={`/${locale}/tableau-de-bord${selectedQuery}`} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>M</span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small>{c.brandTagline}</small>
           </span>
         </Link>
         <ClientWorkspaceNav locale={locale} selectedQuery={selectedQuery} messagesUnread={messagesUnread} active="home" />
-        <figure className="client-side-art">
-          <Image src="/scenes/arch-city.png" alt="" width={220} height={120} className="client-side-art-image" />
-          <figcaption>{c.brandFooter}</figcaption>
-        </figure>
+        <p className="client-side-script">{c.brandFooter}</p>
       </aside>
 
       <div className="client-frame">
@@ -157,23 +166,17 @@ export function ClientDashboardHome({
           </div>
         </div>
 
-        <div className="client-scene-mast">
-          <SpaceSceneHero
-            className="client-home-scene-hero"
-            sceneSrc="/scenes/arch-city.png"
-            title={helloName ? `${c.helloBonjour}, ${helloName}.` : `${c.helloBonjour}.`}
-            meta={c.helloLead}
-            actions={
-              <div className="client-home-mast-actions">
-                <Link href={mastPrimaryHref} className="client-need-cta">
-                  {mastPrimaryLabel}
-                  <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
-                </Link>
-              </div>
-            }
-            priority
-          />
-        </div>
+        <header className="client-ov-hello">
+          <div>
+            <h1>{helloName ? `${c.helloBonjour}, ${helloName}.` : `${c.helloBonjour}.`}</h1>
+            <p>{c.helloLead}</p>
+          </div>
+          <Link href={mastPrimaryHref} className="client-need-cta">
+            {mastPrimaryLabel}
+            <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Link>
+          <p className="client-ov-ambition">{c.ambitionScript}</p>
+        </header>
 
         <div className="client-page-standard">
         <main className="client-page">
@@ -182,12 +185,19 @@ export function ClientDashboardHome({
 
           {emptyHome ? <ClientHomeWelcome locale={locale} query={selectedQuery} /> : (
             <>
-              <ClientHomeTodo locale={locale} query={selectedQuery} rows={todoRows} error={actionCenterError} errorText={m.feedError} pendingApprovals={searchedItems.some((item) => item.kind === "APPROVAL")} />
-              <ClientHomeKpis locale={locale} query={selectedQuery} counts={counts} nextMilestone={nextMilestone} />
+              <div className="client-ov-row" data-row="focus">
+                <HomeProjectCard locale={locale} query={selectedQuery} project={project} />
+                <HomeTodoCard locale={locale} rows={todoRows} error={actionCenterError} errorText={m.feedError} />
+                <HomeDecisionRing locale={locale} query={selectedQuery} counts={counts} />
+              </div>
+              <div className="client-ov-row" data-row="insight">
+                <HomeProgressCard locale={locale} progress={extras?.progress ?? null} />
+                <HomeCompareCard locale={locale} query={selectedQuery} comparison={extras?.comparison ?? null} project={project} />
+              </div>
+              <HomeTiles locale={locale} query={selectedQuery} insights={insights} />
               <div className="client-home-columns">
                 {extras ? <ClientHomeHealth locale={locale} query={selectedQuery} health={extras.health} /> : null}
                 <ClientHomeCalendar locale={locale} rows={deadlines} subscription={extras?.subscription ?? { status: "unavailable" }} />
-                <ClientHomeActivity locale={locale} messages={messages} documents={documents} />
               </div>
               {extras ? <ClientHomePlanLine locale={locale} query={selectedQuery} subscription={extras.subscription} /> : null}
             </>

@@ -1524,9 +1524,6 @@ export function DocumentsBoard({ locale, query, view, search, page, board }: Spa
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
           <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
-        <span className="franchise-sort-chip">{c.documentType}</span>
-        <span className="franchise-sort-chip">{c.sensitivity}</span>
-        <span className="franchise-sort-chip">{locale === "ar" ? "الحالة" : "État"}</span>
         <Link href={`/${locale}/franchise/documents${query}`} className="franchise-tool">{c.resetFilters}</Link>
       </div>
       <section className="franchise-docs-layout">

@@ -29,7 +29,8 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain('data-home-view="unqualified"');
     expect(html).not.toContain("provider-home-intro");
     expect(html).toContain("Ajouter mes pièces");
-    expect(html).toContain("Contrat partenaire à signer");
+    expect(html).toContain("Le contrat partenaire vous sera proposé une fois");
+    expect(html).not.toContain("Contrat partenaire à signer");
     expect(html).toContain("Ce que la qualification vous ouvre");
     expect(html).not.toContain("Mon travail");
   });

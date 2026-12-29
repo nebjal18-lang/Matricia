@@ -18,7 +18,7 @@ describe("messages sérialisables de l’onboarding Client", () => {
   it("insère la version dans les retours français et arabes", () => {
     const fr = getClientOnboardingMessages("fr");
     const ar = getClientOnboardingMessages("ar");
-    expect(formatVersionMessage(fr.saved, 7)).toContain("Version 7");
+    expect(formatVersionMessage(fr.saved, 7)).toContain("version 7");
     expect(formatVersionMessage(fr.documentUploaded, 3)).toContain("version 3");
     expect(formatVersionMessage(ar.questionResponseVersion, 4)).toContain("4");
     expect(formatVersionMessage(ar.questionAnswered, 9)).toContain("9");

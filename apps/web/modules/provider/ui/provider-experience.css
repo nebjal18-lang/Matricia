@@ -97,7 +97,7 @@
 }
 
 .provider-profile-callout svg {
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .provider-home {
@@ -193,7 +193,7 @@
 
 .provider-treat-badge[data-tone="violet"] {
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .provider-home-grid {
@@ -244,7 +244,7 @@
   height: 4.5rem;
   border-radius: 18px;
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .provider-reputation-glyph svg:last-child {
@@ -611,7 +611,7 @@
 
 .provider-cta-soft {
   background: var(--client-soft) !important;
-  color: var(--client-cta) !important;
+  color: var(--mat-violet-strong) !important;
 }
 
 .provider-card-head {
@@ -633,7 +633,7 @@
   height: 1.85rem;
   border-radius: 10px;
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
   flex: 0 0 auto;
 }
 
@@ -827,7 +827,7 @@
 .provider-quote-steps li[data-state="done"] span {
   border-color: var(--mat-violet-line);
   background: var(--client-soft);
-  color: var(--client-cta);
+  color: var(--mat-violet-strong);
 }
 
 .provider-quote-steps li[data-state="current"] span {
@@ -1262,7 +1262,8 @@
   list-style: none;
 }
 
-.provider-qual-steps a {
+.provider-qual-steps a,
+.provider-qual-step-locked {
   display: grid;
   grid-template-columns: auto 1fr;
   min-height: 44px;
@@ -1275,9 +1276,15 @@
   text-decoration: none;
 }
 
-.provider-qual-steps a small {
+.provider-qual-steps a small,
+.provider-qual-step-locked small {
   grid-column: 2;
   color: var(--client-muted);
+}
+
+.provider-qual-step-locked {
+  color: var(--client-muted);
+  border-style: dashed;
 }
 
 .provider-qual-steps li[data-done="true"] a {
@@ -1433,7 +1440,7 @@
 }
 
 .provider-dialog::backdrop {
-  background: rgb(17 26 54 / 45%);
+  background: rgb(26 20 70 / 45%);
 }
 
 .provider-dialog-head {

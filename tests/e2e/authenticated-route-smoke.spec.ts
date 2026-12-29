@@ -11,7 +11,7 @@ type Surface = {
 
 const surfaces: Record<Role, readonly Surface[]> = {
   client: [
-    { route: "client/diagnostics", heading: { fr: "Mes diagnostics", ar: "تشخيصاتي" } },
+    { route: "client/diagnostics", heading: { fr: "Comprendre vos priorités", ar: "فهم أولوياتكم" } },
     { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" } },
     { route: "client/demandes", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
     { route: "client/missions", heading: { fr: "Projets & missions", ar: "المشاريع والمهام" } },

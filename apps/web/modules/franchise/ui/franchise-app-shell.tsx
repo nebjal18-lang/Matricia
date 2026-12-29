@@ -1,5 +1,6 @@
 ﻿import { isDemoAccountEmail } from "@/modules/shared/lib/demo-account";
 import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, BookOpen, Lock, Search } from "lucide-react";
@@ -82,12 +83,7 @@ export function FranchiseAppShell({
       <WorkspaceHashScroll />
       <aside className="client-side" aria-label={c.space}>
         <Link href={`/${locale}/franchise/accueil${selectedQuery}`} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 28V16a11 11 0 0 1 22 0v12" />
-              <path d="M12 28V18a4 4 0 0 1 8 0v10" />
-            </svg>
-          </span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small>{n.brandSpace}</small>
@@ -104,7 +100,7 @@ export function FranchiseAppShell({
             );
           })}
         </nav>
-        <p className="client-side-foot"><span aria-hidden>◆</span>{n.sideFoot}</p>
+        <p className="client-side-script">{n.sideFoot}</p>
       </aside>
       <div className="client-frame">
         <div className="client-scene" aria-hidden>

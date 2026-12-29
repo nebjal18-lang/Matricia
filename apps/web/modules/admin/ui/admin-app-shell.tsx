@@ -1,4 +1,5 @@
 ﻿import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Activity, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -109,19 +110,14 @@ export function AdminAppShell({
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace admin-workspace">
       <aside className="client-side">
         <Link href={`${p}/administration/command-center${q}`} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 28V16a11 11 0 0 1 22 0v12" />
-              <path d="M12 28V18a4 4 0 0 1 8 0v10" />
-            </svg>
-          </span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small>{c.space}</small>
           </span>
         </Link>
         {sideNav}
-        <p className="client-side-foot"><span aria-hidden>◆</span>{locale === "ar" ? "منصة لريادة الأعمال معاً" : "Une plateforme pour entreprendre demain, ensemble."}</p>
+        <p className="client-side-script">{locale === "ar" ? "منصة لريادة الأعمال معاً" : "Une plateforme pour entreprendre demain, ensemble."}</p>
       </aside>
       <Frame className="client-frame">
         <div className="client-scene" aria-hidden>

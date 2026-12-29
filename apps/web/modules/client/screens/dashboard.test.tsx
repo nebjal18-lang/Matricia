@@ -88,18 +88,26 @@ describe("ClientDashboardHome", () => {
         contextRejected={false}
         signOutAction={async () => undefined}
         now="2026-09-19T10:00:00Z"
-        extras={{ health: { status: "none" }, subscription: { status: "ready", state: "ACTIVE", planCode: "GOLD", periodEnd: "2026-10-01T00:00:00Z", trialDaysLeft: null } }}
+        extras={{ health: { status: "none" }, subscription: { status: "ready", state: "ACTIVE", planCode: "GOLD", periodEnd: "2026-10-01T00:00:00Z", trialDaysLeft: null },
+          progress: { status: "ready", months: ["2026-04-01T00:00:00Z", "2026-05-01T00:00:00Z", "2026-06-01T00:00:00Z", "2026-07-01T00:00:00Z", "2026-08-01T00:00:00Z", "2026-09-01T00:00:00Z"], requests: [0, 0, 0, 0, 0, 1], offers: [0, 0, 0, 0, 0, 2], missions: [0, 0, 0, 0, 0, 0] },
+          comparison: { status: "ready", offers: [
+            { quoteId: "q1", totalMinor: "100000", currency: "MAD", durationDays: 42, deliverablesCount: 3, bars: { price: 83, duration: 75, deliverables: 100 } },
+            { quoteId: "q2", totalMinor: "120000", currency: "MAD", durationDays: 56, deliverablesCount: 2, bars: { price: 100, duration: 100, deliverables: 67 } },
+          ] },
+        }}
       />,
     );
 
     expect(html).toContain("Bonjour, Epitaphe Market.");
-    expect(html).toContain("À faire maintenant");
+    expect(html).toContain("À traiter maintenant");
     expect(html).toContain("id=\"a-traiter\"");
     expect(html).toContain("Déploiement de la marque");
-    expect(html).toContain("Demandes en cours");
-    expect(html).toContain("Devis à examiner");
-    expect(html).toContain("Missions actives");
-    expect(html).toContain("Prochain jalon : Choisir un prestataire");
+    expect(html).toContain("2 propositions reçues");
+    expect(html).toContain("3 points à examiner");
+    expect(html).toContain("L’avancement de vos projets");
+    expect(html).toContain("Comparer ce qui compte");
+    expect(html).toContain("42 jours");
+    expect(html).toContain("Choisir un prestataire");
     expect(html).toContain("Calendrier");
     expect(html).toContain("Santé de l’entreprise");
     expect(html).toContain("Faire mon prédiagnostic");
@@ -107,7 +115,6 @@ describe("ClientDashboardHome", () => {
     expect(html).toContain("Bilan &amp; priorités");
     expect(html).toContain("Ouvrir le menu");
     expect(html).not.toMatch(/exemple illustratif/i);
-    expect(html).not.toContain("Comparer ce qui compte");
     expect(html).not.toContain("Le Maroc avance avec ses entreprises");
     expect(html).not.toContain("/fr/client/actions");
     for (const path of ["/fr/client/diagnostics", "/fr/client/demandes", "/fr/client/missions", "/fr/client/finances", "/fr/organisation", "/fr/client/litiges", "/fr/client/recherche"]) expect(html).toContain(path);
@@ -133,11 +140,11 @@ describe("ClientDashboardHome", () => {
         contextRejected={false}
         signOutAction={async () => undefined}
         now="2026-12-04T10:00:00Z"
-        extras={{ health: { status: "none" }, subscription: { status: "none", canStartTrial: true } }}
+        extras={{ health: { status: "none" }, subscription: { status: "none", canStartTrial: true }, progress: { status: "unavailable" }, comparison: { status: "none" } }}
       />,
     );
     expect(html).toContain("مرحباً بكم في ماتريسيا");
-    expect(html).not.toContain("للقيام به الآن");
+    expect(html).not.toContain("للمعالجة الآن");
     expect(html).toContain("/ar/client/diagnostics");
   });
 });

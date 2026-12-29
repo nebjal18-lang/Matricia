@@ -31,7 +31,7 @@ it.each(["fr", "ar"] as const)("%s offers answer lists for legal form, sector, f
 
 it.each(["fr", "ar"] as const)("%s shows the requirement under every field and an example in the free-text boxes", locale => {
   const messages = getClientOnboardingMessages(locale);
-  const html = renderToStaticMarkup(<ClientProfileForm organizationId="11111111-1111-4111-8111-111111111111" locale={locale} idempotencyKey="profile-test" profile={null} messages={messages} />);
+  const html = renderToStaticMarkup(<ClientProfileForm organizationId="11111111-1111-4111-8111-111111111111" locale={locale} idempotencyKey="profile-test" profile={null} iceMissing messages={messages} />);
   for (const hint of Object.values(messages.hints)) expect(html).toContain(hint.replace(/'/g, "&#x27;"));
   expect(Object.keys(messages.hints).sort()).toEqual(Object.keys(messages.fields).sort());
   expect((html.match(/placeholder="/g) ?? []).length).toBeGreaterThanOrEqual(14);
@@ -73,4 +73,10 @@ it.each(["fr", "ar"] as const)("%s offers answer lists for legal form, sector, f
   expect(html).toContain('value="Digital"');
   expect(html).toContain('value="SARL"');
   expect(html).not.toMatch(/<input[^>]*name="(legalForm|sector|representativeTitle)"/u);
+});
+
+it.each(["fr", "ar"] as const)("%s asks for the ICE only when the organization has none", locale => {
+  const props = { organizationId: "11111111-1111-4111-8111-111111111111", locale, idempotencyKey: "profile-test", profile: null, messages: getClientOnboardingMessages(locale) };
+  expect(renderToStaticMarkup(<ClientProfileForm {...props} iceMissing />)).toMatch(/<input(?=[^>]*name="ice")(?=[^>]*required="")[^>]*>/u);
+  expect(renderToStaticMarkup(<ClientProfileForm {...props} />)).not.toContain('name="ice"');
 });

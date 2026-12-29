@@ -74,6 +74,12 @@ describe("createOrRequestOrganization", () => {
     });
   });
 
+  it("crée l’entreprise sans ICE : l’ICE sera demandé dans le dossier, avant le premier contrat", async () => {
+    mocks.rpc.mockResolvedValue({ data: { outcome: "ORGANIZATION_CREATED",organization_id:"11111111-1111-4111-8111-111111111111" }, error: null });
+    await expect(createOrRequestOrganization(idle, validForm({ ice: "  " }))).resolves.toEqual({ status: "success", outcome: "ORGANIZATION_CREATED" });
+    expect(mocks.rpc).toHaveBeenCalledWith("create_or_request_organization", expect.objectContaining({ p_ice: "" }));
+  });
+
   it("ne divulgue aucune donnée de l’organisation existante lors d’une demande d’accès", async () => {
     mocks.rpc.mockResolvedValue({ data: { outcome: "ACCESS_REQUESTED", request_id: "request-secret", organization_id: "org-secret" }, error: null });
     const result = await createOrRequestOrganization(idle, validForm());

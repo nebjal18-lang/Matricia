@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Home,
   Landmark,
+  Megaphone,
   MessageSquare,
   Wallet,
 } from "lucide-react";
@@ -33,7 +34,7 @@ export type ProviderNavKey =
   | "company"
   | "settings";
 
-/** Menu-level key: the six entries of the provider menu. */
+/** Menu-level key: the seven entries of the provider menu. */
 export type ProviderSectionKey =
   | "home"
   | "opportunities"
@@ -125,6 +126,8 @@ const labels = {
       settings: "Préférences",
       partner: "Contrat partenaire",
       modeClient: "Acheter des services",
+      billingClients: "Mes encaissements",
+      billingMatricia: "Ce que je dois à Matricia",
     },
   },
   ar: {
@@ -153,6 +156,8 @@ const labels = {
       settings: "التفضيلات",
       partner: "عقد الشراكة",
       modeClient: "شراء خدمات",
+      billingClients: "تحصيلاتي",
+      billingMatricia: "ما أدين به لماتريسيا",
     },
   },
 } as const;
@@ -232,15 +237,25 @@ export function buildProviderSectionTabs(
         { path: "sous-traitant/entreprise", href: p("entreprise"), label: t.company },
         { path: "sous-traitant/parametres", href: p("parametres"), label: t.settings },
       ] };
+    case "billing":
+      return { label: l.billing, tabs: [
+        { path: "sous-traitant/facturation", href: p("facturation"), label: t.billingClients },
+        { path: LEDGER_TAB_PATH, href: p("facturation/pre-releve"), label: t.billingMatricia },
+      ] };
     default:
       return { label: "", tabs: [] };
   }
 }
 
+/** The four Matricia ledger pages (statement, invoices, schedule, commissions) share one billing tab. */
+const LEDGER_PATHS = ["sous-traitant/facturation/pre-releve", "sous-traitant/facturation/factures-matricia", "sous-traitant/facturation/echeancier", "sous-traitant/facturation/commissions"];
+const LEDGER_TAB_PATH = "sous-traitant/facturation/pre-releve";
+
 /** Picks the tab of the rendered page: exact path first, then the page's own route. */
 export function currentProviderTabPath(tabs: readonly ProviderSectionTab[], active: ProviderNavKey, currentPath: string | undefined): string | null {
   const bare = (currentPath ?? "").split(/[?#]/)[0]?.replace(/^\/(fr|ar)\//, "") ?? "";
   const dossier = ["sous-traitant/identite", "sous-traitant/entreprise/contrat"];
+  if (LEDGER_PATHS.some((path) => bare === path || bare.startsWith(`${path}/`)) && tabs.some((tab) => tab.path === LEDGER_TAB_PATH)) return LEDGER_TAB_PATH;
   if (dossier.some((path) => bare === path || bare.startsWith(`${path}/`)) && tabs.some((tab) => tab.path === "sous-traitant/qualification")) return "sous-traitant/qualification";
   const byPath = [...tabs].sort((a, b) => b.path.length - a.path.length).find((tab) => bare === tab.path || bare.startsWith(`${tab.path}/`));
   if (byPath) return byPath.path;

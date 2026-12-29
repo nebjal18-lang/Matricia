@@ -22,6 +22,28 @@ describe("public demo access", () => {
     expect(isPublicDemoAccessEnabled({})).toBe(false);
   });
 
+  it("s'active seul sur le serveur local relié à une base locale, jamais en production ni en preview", () => {
+    const local = { NODE_ENV: "development", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" };
+    expect(isPublicDemoAccessEnabled(local)).toBe(true);
+    expect(isDemoPersonaAllowed("admin", local)).toBe(true);
+    expect(isPublicDemoAccessEnabled({ NODE_ENV: "development", SUPABASE_URL: "http://localhost:54321" })).toBe(true);
+    expect(isPublicDemoAccessEnabled({ ...local, VERCEL_ENV: "development" })).toBe(true);
+    expect(isPublicDemoAccessEnabled({ ...local, MATRICIA_DEMO_ACCESS_ENABLED: "false" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...local, APP_ENV: "production" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...local, VERCEL_ENV: "production" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...local, VERCEL_ENV: "preview" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...local, NODE_ENV: "production" })).toBe(false);
+  });
+
+  it("n'ouvre pas sans réglage explicite quand la base est distante ou inconnue", () => {
+    const dev = { NODE_ENV: "development" };
+    expect(isPublicDemoAccessEnabled(dev)).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...dev, NEXT_PUBLIC_SUPABASE_URL: "https://projet.supabase.co" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...dev, NEXT_PUBLIC_SUPABASE_URL: "https://localhost.exemple.com" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...dev, NEXT_PUBLIC_SUPABASE_URL: "https://projet.supabase.co", SUPABASE_URL: "http://127.0.0.1:54321" })).toBe(false);
+    expect(isPublicDemoAccessEnabled({ ...dev, NEXT_PUBLIC_SUPABASE_URL: "https://projet.supabase.co", APP_ENV: "development", MATRICIA_DEMO_ACCESS_ENABLED: "true" })).toBe(true);
+  });
+
   it("n'ouvre jamais la session admin sans mot de passe en production", () => {
     const productionOptIn = { VERCEL_ENV: "production", APP_ENV: "production", MATRICIA_DEMO_ACCESS_ENABLED: "true", MATRICIA_DEMO_PRODUCTION_ACCESS_ENABLED: "true" };
     expect(isDemoPersonaAllowed("admin", productionOptIn)).toBe(false);

@@ -14,9 +14,9 @@ describe("cohérence visuelle des pages publiques", () => {
     expect(home).toMatch(/--display:\s*var\(--mat-font-sans\)/);
   });
 
-  it("garde le bleu d'action du design partagé pour l'action principale de l'accueil", () => {
+  it("garde le violet du design partagé pour l'action principale de l'accueil", () => {
     const block = home.match(/\.primaryAction,\s*\.finalPrimary\s*\{[^}]*background:[^}]*\}/);
-    expect(block?.[0]).toContain("var(--mat-blue)");
+    expect(block?.[0]).toContain("var(--mat-violet)");
     expect(block?.[0]).not.toMatch(/coral|b8373e/i);
   });
 

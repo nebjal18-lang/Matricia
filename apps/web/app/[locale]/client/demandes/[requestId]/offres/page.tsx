@@ -47,7 +47,7 @@ export default async function CompareOffersPage({
   if (!rfqId || !uuidSchema.safeParse(rfqId).success) {
     return (
       <ClientAppShell languagePath={`/${locale}/client/demandes/${requestId}/offres?${new URLSearchParams({organizationId:space.selectedOrganizationId,...(query.rfq?{rfq:query.rfq}:{})})}`} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="requests" title={c.comparePageTitle} lead={c.comparePageLead} kicker={c.kicker}>
-        <RequestsBoard locale={locale} query={space.selectedQuery} compareHref={`/${locale}/client/demandes/${requestId}${space.selectedQuery}`} rows={[]} organizationName={space.organizationName} />
+        <RequestsBoard locale={locale} query={space.selectedQuery} rows={[]} organizationName={space.organizationName} />
       </ClientAppShell>
     );
   }

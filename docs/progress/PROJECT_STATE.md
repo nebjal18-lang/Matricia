@@ -146,6 +146,38 @@ Cassées en base mais reliées à aucun écran : `confirm_goods_service_receipt`
 - Le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
 - Reste ouvert : H1 des pages sous-traitant à onglets (décision UX).
 
+## 27 décembre 2026 — palette des maquettes et accueil client
+
+- Palette violet et corail dans les jetons partagés, titres en DM Serif Display, logo papillon et décors marocains. Décision et écart avec le Gold Master §9.1 : `docs/design/DECISION_PALETTE_2026-12-27.md`.
+- Accueil client refait d’après `docs/design/client-dashboard-mockups/00-accueil-client.png` : projet en cours, actions à traiter, points à examiner, avancement sur six mois et comparaison des offres. Toutes les valeurs viennent de la base.
+- Jeu de démonstration local complété par `scripts/seed-local-demo-journey.mjs`.
+- Contrôles : types sans erreur, 4 960 tests unitaires réussis et 1 ignoré ; accueil vérifié dans le navigateur en FR et AR à 1440 px et 360 px, sans débordement. Les suites SQL/RLS et E2E n’ont pas été relancées ; aucune migration modifiée.
+
+### 28 décembre 2026 — Demandes & devis, Projets & missions
+
+- Deux pages refaites d’après `02-demandes-devis.png` et `04-projets-missions.png`. Les règles d’affichage sont dans `requests-view.ts` et `missions-view.ts`, testées à part.
+- Corrigé : comparaison ouverte sur la première demande qui a vraiment des offres ; décision reliée à la page des jalons ; une seule validation par livrable remis ; choix du projet suivi ; liste des demandes en cartes sur téléphone.
+- Corrigé : la comparaison des offres annonçait « Hors taxes (TVA en sus) » à côté d’un total TVA comprise.
+- Connexion démo : seconde lecture quand l’API refuse une session toute neuve, et panne signalée comme une panne.
+- Contrôles : types, tests unitaires des espaces client, partagé et application ; axe WCAG 2.2 AA sans violation sur l’accueil et ces deux pages, FR/AR, 1440 et 360 px. SQL/RLS inchangés.
+
+### 28 décembre 2026 — Documents, Messages, Finances
+
+- Trois pages refaites d’après `06-documents.png`, `07-messages.png` et `08-finances.png`. Règles d’affichage des documents dans `documents-view.ts`, titres réels des dossiers dans `data/dossiers/titles.ts`.
+- Corrigé : formats annoncés (PDF, JPG, PNG, 10 Mo) alignés sur le contrôle réel ; un document en cours d’analyse n’est plus une tâche ; bouton « Voir mes crédits » retiré tant que la fonction est gelée (page 404) ; dossiers nommés au lieu de codes ; prestataires d’une même consultation distingués à l’ouverture d’une conversation.
+- Sur téléphone, Messages montre la liste ou la conversation, avec un lien de retour.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; envoi d’un message vérifié en base locale. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’onglet « Non lus » (aucun suivi de lecture en base), pas d’émojis, dépôt de fichier sur la page de dossier de l’organisation.
+- Démo locale : `scripts/seed-local-demo-records.mjs` ajoute cinq documents (deux téléchargeables), trois règlements de mission et une intention d’abonnement simulée. Pas d’abonnement actif, dont les quotas limiteraient la démo ; la partie factures d’abonnement reste donc vide.
+
+### 28 décembre 2026 — Bilan & priorités, Mon entreprise
+
+- Deux pages refaites d’après `01-priorites-diagnostic.png` et `09-mon-entreprise.png`. Règles d’affichage dans `diagnostics-view.ts` et `company-view.ts`, avec leurs tests. Anciens composants (`mes-diagnostics-hub`, `diagnostic-tools`) supprimés ; filtres, pagination, prédiagnostics en ligne et relance d’analyse conservés.
+- Mon entreprise montre la vraie fiche (raison sociale, adresse, activité, coordonnées, ICE), réservée au propriétaire et aux administrateurs, et les personnes avec leurs rôles. Seconde rangée d’onglets retirée. Accueil : la clé technique « OVERALL » n’est plus présentée comme une priorité.
+- Démo locale : `scripts/seed-local-demo-diagnostics.mjs` ajoute une fiche d’entreprise et deux bilans fictifs.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; liens des deux pages ouverts. E2E authentifiés adaptés aux nouveaux titres, non exécutés. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’objectifs déclarés ni de bouton « Valider » (aucune donnée ni action réelle derrière), noms des autres membres non affichés (non lisibles), préférences de communication ouvertes dans la page Notifications.
+
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 
 - Base locale (lecture seule) : RLS active sur les 693 tables `public` ; 123 tables sans politique, donc fermées hors fonctions serveur ; aucun droit INSERT/UPDATE/DELETE pour `anon`. 1867 fonctions `SECURITY DEFINER` en `public`/`private`, toutes avec `search_path` fixé ; 3 exécutables par `anon`, toutes publiques par conception (`get_prediagnostic_rules_v1`, `get_public_subscription_plans`, `prepare_current_auth_request_v1`).
@@ -2584,3 +2616,4 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Vérifié en local : base neuve 699 migrations, 459 fichiers SQL, 10 752 contrôles sans les tests de concurrence (dont 45 dans `0465`) ; tests web 3 738 réussis, 1 ignoré ; types, lint, frontières, validateurs des migrations et des actions serveur. Écran sous-traitant vu en français et en arabe à 360 px, page finance vue en français.
 - Parcours navigateur local réussi (`tests/e2e/provider-vat-status.spec.ts`) : déclaration, validation finance, statut en arabe à 360 px, devis enregistré à 0 %. L’envoi du devis au client reste couvert par le test SQL seulement.
 - Reste : validation de l’expert-comptable (`docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`), retenue à la source de l’art. 117 non codée, production non touchée.
+

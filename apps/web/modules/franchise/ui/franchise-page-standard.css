@@ -20,63 +20,63 @@
 .franchise-workspace form.rounded-xl.border.bg-card,
 .franchise-workspace form.rounded-2xl.border.bg-card,
 .franchise-workspace [data-slot="card"] {
-  border-color: var(--client-line);
+  border-color: var(--mat-border);
   border-radius: 18px;
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-navy-tint) 42%, white) 100%);
-  box-shadow: 0 14px 36px rgb(18 29 88 / 7%);
+  background: #fff;
+  box-shadow: 0 14px 36px rgb(26 20 70 / 7%);
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 1),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 1),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 1),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 1) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-violet-soft) 50%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-violet-line) 60%, white);
+  background: #fff;
+  border-color: var(--mat-border);
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 2),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 2),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 2),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 2) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-mint-soft) 55%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-mint) 22%, white);
+  background: #fff;
+  border-color: var(--mat-border);
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 3),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 3),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 3),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 3) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-coral-soft) 55%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-coral) 22%, white);
+  background: #fff;
+  border-color: var(--mat-border);
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 4),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 4),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 4),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 4) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-navy-tint) 60%, white) 100%);
+  background: #fff;
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 5),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 5),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 5),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 5) {
-  background: linear-gradient(180deg, #fff 0%, #fff6ea 100%);
-  border-color: #f0d7b5;
+  background: #fff;
+  border-color: var(--mat-border);
 }
 
 .franchise-workspace .rounded-xl.border.bg-card:nth-child(6n + 6),
 .franchise-workspace .rounded-2xl.border.bg-card:nth-child(6n + 6),
 .franchise-workspace form.rounded-xl.border.bg-card:nth-child(6n + 6),
 .franchise-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 6) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-rose-soft) 55%, white) 100%);
-  border-color: var(--mat-rose-tint);
+  background: #fff;
+  border-color: var(--mat-border);
 }
 
 .franchise-workspace .client-card:not([data-tone]) {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-navy-tint) 42%, white) 100%);
-  border-color: var(--client-line);
-  box-shadow: 0 14px 36px rgb(18 29 88 / 7%);
+  background: #fff;
+  border-color: var(--mat-border);
+  box-shadow: 0 14px 36px rgb(26 20 70 / 7%);
 }
 
 .franchise-workspace .client-card[data-tone="violet"] {
@@ -110,12 +110,8 @@
 }
 
 .franchise-workspace .client-mast {
-  border-radius: 18px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--mat-violet-soft) 40%, white) 0%, color-mix(in srgb, var(--client-cream) 94%, transparent) 100%);
-  border: 1px solid color-mix(in srgb, var(--mat-violet-line) 45%, white);
-  padding: 1rem 1.1rem 0.85rem;
-  box-shadow: 0 12px 28px rgb(18 29 88 / 5%);
+  background: transparent;
+  padding: 0.7rem 1rem 0.4rem;
 }
 
 .franchise-workspace main.client-page,
@@ -130,7 +126,7 @@
 
 @media (min-width: 860px) {
   .franchise-workspace .client-mast {
-    padding: 1rem 1.35rem 0.95rem;
+    padding: 0.7rem 1.6rem 0.4rem;
   }
 }
 

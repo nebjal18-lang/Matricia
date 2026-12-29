@@ -168,6 +168,7 @@ export default async function ProviderIdentityPage({
                   profileErrors: { ...profileCopy.profileErrors, generic: m.saveError },
                 }}
                 saveAction={saveProviderLegalProfile}
+                iceMissing={!data.ice}
                 expectedProfileVersion={data.profile_version}
               />
             )}

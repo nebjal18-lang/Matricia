@@ -70,6 +70,7 @@ export function ClientProfileForm({
   messages,
   saveAction = saveClientProfile,
   expectedProfileVersion,
+  iceMissing = false,
 }: {
   organizationId: string;
   locale: Locale;
@@ -78,6 +79,8 @@ export function ClientProfileForm({
   messages: ClientOnboardingMessages;
   saveAction?: typeof saveClientProfile;
   expectedProfileVersion?: number;
+  /** The organization was created without an ICE: ask for it here, before the profile. */
+  iceMissing?: boolean;
 }) {
   const [state, action, pending] = useActionState(saveAction, initialState);
   const hydrated = useSyncExternalStore(subscribeHydration, clientReady, serverReady);
@@ -95,6 +98,7 @@ export function ClientProfileForm({
   const error = state.status === "error"
     ? state.reason === "VALIDATION" ? `${messages.profileErrors.validation}${badLabels.length ? ` (${badLabels.join(" · ")})` : ""}`
       : state.reason === "UNAUTHENTICATED" ? messages.profileErrors.unauthenticated
+        : state.reason === "ICE_TAKEN" ? messages.profileErrors.iceTaken
         : messages.profileErrors.generic
     : null;
 
@@ -134,6 +138,11 @@ export function ClientProfileForm({
           <Field id={fieldId("employee-count")} label={messages.fields.employeeCount} hint={messages.hints.employeeCount}>
             <Input aria-describedby={`${fieldId("employee-count")}-hint`} id={fieldId("employee-count")} name="employeeCount" placeholder={messages.examples.employeeCount} type="number" inputMode="numeric" min={0} max={100000000} step={1} defaultValue={dv("employeeCount", profile?.employee_count)} required dir="ltr" aria-invalid={flagged("employeeCount")} className="min-h-11 text-start" />
           </Field>
+          {iceMissing ? (
+            <Field id={fieldId("ice")} label={messages.fields.ice} hint={messages.hints.ice}>
+              <Input aria-describedby={`${fieldId("ice")}-hint`} placeholder={messages.examples.ice} id={fieldId("ice")} name="ice" defaultValue={dv("ice", null)} required minLength={8} maxLength={40} dir="ltr" spellCheck={false} autoCapitalize="characters" aria-invalid={invalid} className="min-h-11 text-start uppercase" />
+            </Field>
+          ) : null}
           <Field id={fieldId("if-number")} label={messages.fields.ifNumber} hint={messages.hints.ifNumber}>
             <Input aria-describedby={`${fieldId("if-number")}-hint`} id={fieldId("if-number")} name="ifNumber" placeholder={messages.examples.ifNumber} defaultValue={dv("ifNumber", profile?.if_number)} required minLength={3} maxLength={40} dir="ltr" spellCheck={false} aria-invalid={flagged("ifNumber")} className="min-h-11 text-start uppercase" />
           </Field>

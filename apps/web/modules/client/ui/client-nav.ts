@@ -47,7 +47,7 @@ export type ClientNavItem = {
 
 export type ClientSectionTab = { key: ClientNavKey; href: string; label: string };
 
-/** The 9 top-level entries of the client menu (analysis 2026-12-04, section 3.1). */
+/** The 8 top-level entries of the client menu, as in the Design Authority mockup (00-accueil-client.png). Help & disputes sit under "Plus" and in each project. */
 export const CLIENT_PRIMARY_NAV_KEYS = [
   "home",
   "needs",
@@ -57,7 +57,6 @@ export const CLIENT_PRIMARY_NAV_KEYS = [
   "messages",
   "finance",
   "company",
-  "disputes",
 ] as const satisfies readonly ClientNavKey[];
 
 /** Pages reached through a section tab or the home inbox, mapped to their menu entry. */
@@ -172,7 +171,7 @@ export function buildClientPrimaryNav(input: {
 
 /** "Plus": secondary pages that are not part of a daily workflow. */
 export function buildClientUtilityNav(input: { locale: Locale; selectedQuery: string; env?: FeatureEnv }): ClientNavItem[] {
-  return (["rewards", "favorites"] as const)
+  return (["disputes", "rewards", "favorites"] as const)
     .filter((key) => isClientNavKeyOpen(key, input.env))
     .map((key) => item(input.locale, input.selectedQuery, key, "utility"));
 }

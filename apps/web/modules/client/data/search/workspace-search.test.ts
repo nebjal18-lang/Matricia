@@ -8,13 +8,13 @@ describe("Lot 0 — navigation et recherche Client", () => {
     const primary = buildClientPrimaryNav({ locale: "fr", selectedQuery: "?organizationId=abc" });
     const extra = buildClientUtilityNav({ locale: "fr", selectedQuery: "?organizationId=abc", env: { MATRICIA_OPEN_FEATURES: "ALL" } });
     expect(primary.map((item) => item.key)).toEqual([
-      "home", "needs", "requests", "missions", "documents", "messages", "finance", "company", "disputes",
+      "home", "needs", "requests", "missions", "documents", "messages", "finance", "company",
     ]);
-    expect(extra.map((item) => item.key)).toEqual(["rewards", "favorites"]);
+    expect(extra.map((item) => item.key)).toEqual(["disputes", "rewards", "favorites"]);
     expect(buildClientNav({ locale: "fr", selectedQuery: "", env: { MATRICIA_OPEN_FEATURES: "ALL" } })).toHaveLength(17);
     expect(buildClientNav({ locale: "fr", selectedQuery: "", env: {} })).toHaveLength(13);
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).find((item) => item.key === "contracts")?.href).toContain("/client/contrats");
-    expect(primary.find((item) => item.key === "disputes")?.href).toContain("/client/litiges");
+    expect(extra.find((item) => item.key === "disputes")?.href).toContain("/client/litiges");
     expect(clientDashboardCopy.fr.navActions).toBe("À traiter");
     expect(clientDashboardCopy.fr.navNeeds).toBe("Bilan & priorités");
     expect(clientDashboardCopy.fr.navDisputes).toBe("Aide & litiges");

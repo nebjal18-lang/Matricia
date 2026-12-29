@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { readMissingIce, registerMissingIce } from "@/modules/shared/lib/organization-identity/missing-ice";
 import { organizationLegalProfileSchema as profilePayloadSchema } from "@/modules/shared/lib/organization-identity/profile";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -262,7 +263,7 @@ export type ClientOnboardingQueryResult =
 export type ProfileActionState =
   | { status: "idle" }
   | { status: "success"; profileVersion: number }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE"; fields?: string[]; values?: Record<string, string>; stamp?: string };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" | "ICE_TAKEN"; fields?: string[]; values?: Record<string, string>; stamp?: string };
 export type SubmitActionState =
   | { status: "idle" }
   | { status: "success" }
@@ -620,14 +621,19 @@ export async function saveClientProfile(
     accuracyConfirmed: formValue(formData, "accuracyConfirmed"),
     representationAuthorized: formValue(formData, "representationAuthorized"),
   });
+  const missingIce = readMissingIce(formData);
   const company = readCompanyDetails(formData);
-  if (!parsed.success || company.invalid.length > 0) {
-    return profileValidationFailure(formData, [...(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0] ?? ""))), ...company.invalid]);
+  if (!parsed.success || missingIce === "invalid" || company.invalid.length > 0) {
+    return profileValidationFailure(formData, [...(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0] ?? ""))), ...(missingIce === "invalid" ? ["ice"] : []), ...company.invalid]);
   }
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { status: "error", reason: "UNAUTHENTICATED" };
   const value = parsed.data;
+  if (missingIce) {
+    const registered = await registerMissingIce(supabase, value.organizationId, missingIce);
+    if (registered !== "ok") return { status: "error", reason: registered };
+  }
   const profile: ClientProfileDraft = {
     legal_form: value.legalForm,
     incorporation_date: value.incorporationDate,

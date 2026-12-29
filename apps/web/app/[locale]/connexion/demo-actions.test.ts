@@ -69,6 +69,21 @@ describe("demo uses a real verified OTP and the same safe post-login route", () 
     expect(mocks.destination).toHaveBeenCalledWith("fr", "/fr/tableau-de-bord?workspace=provider", "provider");
   });
 
+  it("relit une fois l’espace quand l’API refuse la session toute neuve", async () => {
+    setPersona("client");
+    mocks.destination.mockResolvedValueOnce("/fr/indisponible?next=%2Ffr%2Ftableau-de-bord");
+    await expect(connectDemoPersona(form("fr", "client"))).rejects.toThrow("REDIRECT:/fr/tableau-de-bord?workspace=client");
+    expect(mocks.destination).toHaveBeenCalledTimes(2);
+  });
+
+  it("signale une panne durable comme une panne, pas comme un rôle manquant", async () => {
+    setPersona("client");
+    mocks.destination.mockResolvedValue("/fr/indisponible?next=%2Ffr%2Ftableau-de-bord");
+    await expect(connectDemoPersona(form("fr", "client"))).rejects.toThrow("demo=unavailable");
+    expect(mocks.destination).toHaveBeenCalledTimes(2);
+    expect(mocks.signOut).toHaveBeenCalled();
+  });
+
   it("rejects external return destinations and keeps a role-safe default", async () => {
     expect(demoPersonaHome("admin", "fr")).toBe("/fr/administration/command-center");
     await expect(connectDemoPersona(form("fr", "admin", "https://evil.invalid"))).rejects.toThrow("REDIRECT:/fr/administration/command-center");
@@ -135,7 +150,7 @@ describe.each(["client", "provider", "franchise"])("%s explicit destination refu
       setPersona(persona);
       mocks.signOut.mockClear();
       mocks.destination.mockResolvedValue('/' + locale + '/' + refused);
-      await expect(connectDemoPersona(form(locale, persona))).rejects.toThrow('REDIRECT:/' + locale + '/connexion?demo=role-missing');
+      await expect(connectDemoPersona(form(locale, persona))).rejects.toThrow('REDIRECT:/' + locale + '/connexion?demo=' + (refused === "indisponible" ? "unavailable" : "role-missing"));
       expect(mocks.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
     }
   });

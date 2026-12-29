@@ -267,7 +267,6 @@ function mapRow(
   facts?: ComparisonOfferFacts,
 ): CompareColumn {
   const expired = Date.parse(row.validUntil) <= Date.parse(nowIso);
-  const taxZero = row.taxMinor === "0";
   const complete = Boolean(facts && facts.completeness.basisPoints === 10_000);
   return {
     key: row.quoteVersionId,
@@ -277,7 +276,10 @@ function mapRow(
     tagline: locale==="ar"?`ترتيب السعر ${row.priceRank}`:`Rang de prix ${row.priceRank}`,
     recommended: false,
     price: formatMinorExact(row.totalMinor, row.currency, locale),
-    taxBase: taxZero ? c.taxIncl : c.taxExcl,
+    // The price above is the total to pay: tax is already in it.
+    taxBase: row.taxMinor === "0"
+      ? (locale === "ar" ? "دون ضريبة على القيمة المضافة" : "Aucune TVA facturée")
+      : `${c.taxIncl} (${formatMinorExact(row.taxMinor, row.currency, locale)})`,
     duration: formatDuration(row.durationDays, locale),
     deliverables: facts?.deliverables.length ? facts.deliverables : [`${row.deliverablesCount} ${messages.deliverables}`],
     exclusions: facts?.exclusions ?? [],
