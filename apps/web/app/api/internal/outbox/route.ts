@@ -27,6 +27,7 @@ const persistedDsrErasureFacts = new Set(["DsrErasureScopeConfirmedV1","DsrErasu
 // Observation never repeats a grant or treats a human receipt as an antivirus verdict.
 const persistedBenefitFacts = new Set(["BenefitScheduledV1", "BenefitStartedV1", "BenefitDeliveryProposedV1", "BenefitDeliveryAcceptedV1", "BenefitDeliveryRejectedV1"]);
 const persistedManualCreditFacts = new Set(["ManualCreditGrantRequestedV1", "ManualCreditGrantReviewedV1", "ManualCreditGrantExecutedV1"]);
+const contractConditionsEvents = new Set(["ContractLifecycleBundleProposedV1", "ContractLifecycleBundleAcceptedV1", "ContractLifecycleBundleRejectedV1", "ContractLifecycleBundleWithdrawnV1"]);
 const INVITATION_CONSUMER = "ORGANIZATION_EMAIL_INVITATION";
 const log = createJsonLogger((record) => process.stdout.write(`${record}\n`));
 
@@ -251,6 +252,18 @@ export async function POST(request: Request): Promise<Response> {
     const outcome = (result.data as { outcome?: unknown } | null)?.outcome;
     if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_NO_RECIPIENT", "NOTIFICATION_SKIPPED_HUMAN_RESTRICTION_KEPT"].includes(String(outcome))) return Response.json({ code: "PROVIDER_FINANCIAL_HOLD_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
     return Response.json({ outcome }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "PROVIDER_FINANCIAL_HOLD_NOTIFICATION" } });
+  }
+  if (contractConditionsEvents.has(parsed.data.eventType) || parsed.data.eventType === "ContractObligationEventRecordedV1") {
+    const obligation = parsed.data.eventType === "ContractObligationEventRecordedV1";
+    const id = obligation ? z.number().int().positive().safe().safeParse(parsed.data.payload.event_id) : z.string().uuid().safeParse(parsed.data.payload.proposal_id);
+    if (!id.success) return Response.json({ code: "CONTRACT_NOTIFICATION_PAYLOAD_INVALID" }, { status: 400, headers });
+    const admin = getSupabaseAdminClient();
+    const result = obligation
+      ? await admin.rpc("enqueue_contract_obligation_notifications_v1", { p_event_id: id.data, p_correlation_id: parsed.data.correlationId })
+      : await admin.rpc("enqueue_contract_conditions_notifications_v1", { p_proposal_id: id.data, p_event_type: parsed.data.eventType, p_correlation_id: parsed.data.correlationId });
+    const outcome = (result.data as { outcome?: unknown } | null)?.outcome;
+    if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_NO_RECIPIENT", "NOTIFICATION_SKIPPED_ALREADY_DECIDED"].includes(String(outcome))) return Response.json({ code: "CONTRACT_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
+    return Response.json({ outcome }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "CONTRACT_LIFECYCLE_NOTIFICATION" } });
   }
   if (parsed.data.eventType === "SubscriptionRefundReconciliationAuthorizedV1") {
     const id = z.string().uuid().safeParse(parsed.data.payload.reconciliation_request_id);

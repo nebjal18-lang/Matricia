@@ -129,8 +129,8 @@ export function latestDeliveryHash(events: readonly ObligationEvent[]): string |
 export type EventActor = { owes: boolean; receives: boolean; canDecide: boolean };
 
 /**
- * Suites proposables. La base réserve déjà chaque suite au bon côté ; l'ordre des étapes est tenu ici,
- * et la commande serveur le revérifie avant d'écrire.
+ * Suites proposables. La base réserve chaque suite au bon côté et impose le même ordre des étapes
+ * (record_contract_obligation_delivery_v41) : garder les deux alignés.
  */
 export function availableEvents(status: ObligationStatus, actor: EventActor): ObligationEventType[] {
   if (actor.owes === actor.receives || status === "ACCEPTED" || status === "WAIVED") return [];
