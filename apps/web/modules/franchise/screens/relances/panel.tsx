@@ -5,7 +5,7 @@ import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Label } from "@/modules/shared/ui/label";
 import type { FollowupDashboard } from "@/modules/franchise/data/followups/model";
-import { FOLLOWUP_STAGES } from "@/modules/franchise/data/followups/model";
+import { FOLLOWUP_CADENCE_KEYS, FOLLOWUP_STAGES, FOLLOWUP_TIME_ZONES, followupCadenceOf, followupJobIsPending } from "@/modules/franchise/data/followups/model";
 import { isDirectoryFixture, personDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
@@ -51,7 +51,6 @@ export function FollowupPanel({
             <input type="hidden" name="uiLocale" value={locale} />
             <input type="hidden" name="franchiseId" value={f.id} />
             <input type="hidden" name="idempotencyKey" value={requireCommandKey(keys.propose[f.id])} />
-            <p className="font-semibold sm:col-span-2" dir="ltr">{f.operatorCode}</p>
             <fieldset className="sm:col-span-2">
               <legend className="mb-2 font-medium">{m.stages}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -63,11 +62,14 @@ export function FollowupPanel({
                 ))}
               </div>
             </fieldset>
-            <Field id={`${prefix}-delays-${f.id}`} name="reminderDelaysMinutes" label={m.delays} defaultValue="0,1440,4320" />
-            <Field id={`${prefix}-retries-${f.id}`} name="retryDelaysMinutes" label={m.retries} defaultValue="15,60,240" />
-            <Field id={`${prefix}-attempts-${f.id}`} name="maximumAttempts" label={m.attempts} type="number" defaultValue="4" />
-            <Field id={`${prefix}-weekly-${f.id}`} name="maximumRemindersPer7Days" label={m.weekly} type="number" defaultValue="3" />
-            <Field id={`${prefix}-lease-${f.id}`} name="leaseSeconds" label={m.lease} type="number" defaultValue="120" />
+            <div className="space-y-1 sm:col-span-2">
+              <Label htmlFor={`${prefix}-cadence-${f.id}`}>{m.cadence}</Label>
+              <select id={`${prefix}-cadence-${f.id}`} name="cadence" required defaultValue={activeCadence(d, f.id)} aria-describedby={`${prefix}-cadence-hint-${f.id}`} className="min-h-11 w-full rounded-md border bg-background px-3">
+                {FOLLOWUP_CADENCE_KEYS.map((key) => <option key={key} value={key}>{m.cadenceOptions[key]}</option>)}
+              </select>
+              <p id={`${prefix}-cadence-hint-${f.id}`} className="text-sm text-muted-foreground">{m.cadenceHint}</p>
+            </div>
+            <Field id={`${prefix}-weekly-${f.id}`} name="maximumRemindersPer7Days" label={m.weeklyLimit} type="number" defaultValue="3" min={1} max={8} />
             <Field id={`${prefix}-from-${f.id}`} name="effectiveFrom" label={`${m.effectiveFrom} · Africa/Casablanca`} type="datetime-local" />
             <Field id={`${prefix}-until-${f.id}`} name="effectiveUntil" label={`${m.effectiveUntil} · Africa/Casablanca`} type="datetime-local" required={false} />
             <Field id={`${prefix}-reason-${f.id}`} name="changeReason" label={m.reason} />
@@ -88,8 +90,10 @@ export function FollowupPanel({
           {d.jobs.map((j) => (
             <div key={j.id} className="grid gap-2 rounded-xl border bg-card p-3 text-sm sm:grid-cols-3">
               <span>{m.status}: {m.jobStatusLabels[j.status as keyof typeof m.jobStatusLabels] ?? workflowStatusLabel(j.status, locale)} · #{j.reminderOrdinal}</span>
-              <span>{j.attemptCount} {locale === "ar" ? "محاولات" : "tentatives"}</span>
-              <time dateTime={j.nextAttemptAt}>{m.next}: {stableStamp(j.nextAttemptAt, locale)}</time>
+              <span>{j.attemptCount === 1 ? m.attemptOne : m.attemptMany.replace("{count}", String(j.attemptCount))}</span>
+              {followupJobIsPending(j.status)
+                ? <time dateTime={j.nextAttemptAt}>{m.next}: {stableStamp(j.nextAttemptAt, locale)}</time>
+                : <span>{m.done}</span>}
             </div>
           ))}
         </div>
@@ -113,6 +117,8 @@ function Field({
   type = "text",
   defaultValue,
   required = true,
+  min,
+  max,
 }: {
   id: string;
   name: string;
@@ -120,11 +126,13 @@ function Field({
   type?: string;
   defaultValue?: string;
   required?: boolean;
+  min?: number;
+  max?: number;
 }) {
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} name={name} type={type} defaultValue={defaultValue} required={required} />
+      <Input id={id} name={name} type={type} defaultValue={defaultValue} required={required} min={min} max={max} />
     </div>
   );
 }
@@ -157,8 +165,13 @@ function Preference({
         {m.emailAllowed}
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id={`${id}-tz`} name="timeZone" label={m.timeZone} defaultValue={p.preference?.timeZone ?? "Africa/Casablanca"} />
-        <Field id={`${id}-limit`} name="maximumRemindersPer7Days" label={m.weekly} type="number" defaultValue={String(p.preference?.weeklyLimit ?? 3)} />
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-tz`}>{m.timeZone}</Label>
+          <select id={`${id}-tz`} name="timeZone" defaultValue={p.preference?.timeZone ?? "Africa/Casablanca"} className="min-h-11 w-full rounded-md border bg-background px-3">
+            {timeZoneOptions(p.preference?.timeZone).map((zone) => <option key={zone} value={zone} dir="ltr">{zone}</option>)}
+          </select>
+        </div>
+        <Field id={`${id}-limit`} name="maximumRemindersPer7Days" label={m.weeklyLimit} type="number" defaultValue={String(p.preference?.weeklyLimit ?? 3)} min={0} max={8} />
         <Field id={`${id}-start`} name="quietHoursStart" label={m.quietStart} type="time" defaultValue={p.preference?.quietStart?.slice(0, 5) ?? "20:00"} />
         <Field id={`${id}-end`} name="quietHoursEnd" label={m.quietEnd} type="time" defaultValue={p.preference?.quietEnd?.slice(0, 5) ?? "08:00"} />
         <label>
@@ -200,6 +213,17 @@ export function Decision({
       <Feedback s={s} m={m} />
     </form>
   );
+}
+
+/** Rythme actuellement en vigueur pour la franchise, ou le rythme standard. */
+function activeCadence(d: FollowupDashboard, franchiseId: string) {
+  const active = d.policies.find((p) => p.franchiseId === franchiseId && p.status === "ACTIVE");
+  return (active && followupCadenceOf(active.reminderDelaysMinutes)) ?? "STANDARD";
+}
+
+/** Liste fermée ; une valeur historique hors liste reste sélectionnable pour ne pas être perdue. */
+function timeZoneOptions(current: string | undefined): readonly string[] {
+  return current && !(FOLLOWUP_TIME_ZONES as readonly string[]).includes(current) ? [current, ...FOLLOWUP_TIME_ZONES] : FOLLOWUP_TIME_ZONES;
 }
 
 function AlertBox({ text }: { text: string }) {

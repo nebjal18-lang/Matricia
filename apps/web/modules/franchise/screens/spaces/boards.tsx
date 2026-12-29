@@ -1,4 +1,4 @@
-import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
+import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
@@ -385,6 +385,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
     const availability=dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||unknown;
     const regions=dossier?.regions.map((code)=>moroccoRegionLabel(code,locale)).join(", ")||unknown;
     const decisionNote = selected.activities?.find((item) => /qualif|décision|decision|تأهيل/i.test(`${item.type} ${item.summary}`));
+    const folderStatus = providerFolderStatus(selected, locale);
     return (
       <main className="client-page franchise-network-page franchise-provider-dossier">
         <Banner locale={locale} query={query} mandateName={mandateName} board={demo} />
@@ -393,15 +394,14 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             <span className="franchise-kpi-icon" data-tone={selected.tone}><Briefcase className="size-4" aria-hidden /></span>
             <div>
               <strong>{selected.name}</strong>
-              <em className="client-status-chip" data-tone="sky">{dossier?networkStateLabel(dossier.status,locale):unknown}</em>
+              <em className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</em>
               <p>{selected.email ?? selected.services}</p>
             </div>
-            <Link href={`${providerBase}/${selected.id}${query}`} className="franchise-tool franchise-tool-primary">{c.openProviderFolder}</Link>
           </div>
           <dl className="franchise-props franchise-provider-meta">
             <div><dt>{c.providerType}</dt><dd>{c.serviceTypeLabel}</dd></div>
             <div><dt>{c.relationSince}</dt><dd dir="ltr">{selected.createdAt ? selected.createdAt.slice(0, 10) : "—"}</dd></div>
-            <div><dt>{c.globalStatus}</dt><dd className="client-status-chip" data-tone={selected.tone}>{networkStateLabel(selected.status,locale)}</dd></div>
+            <div><dt>{c.globalStatus}</dt><dd><span className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</span></dd></div>
             <div><dt>{c.services}</dt><dd>{selected.services || "—"}</dd></div>
             <div><dt>{c.capacityLevel}</dt><dd>{dossier?.teamSize??unknown}</dd></div>
             <div><dt>{c.zoneIntervention}</dt><dd>{regions}</dd></div>
@@ -508,9 +508,9 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
           <aside className="franchise-home-rail">
             <article className="client-card">
               <header><h2>{c.decisionTitle}</h2></header>
-              {decisionNote || selected.status ? (
+              {folderStatus.decided ? (
                 <>
-                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{networkStateLabel(selected.status,locale)}</strong></p>
+                  <p className="franchise-decision-status"><CheckCircle2 className="size-5" aria-hidden /><strong>{folderStatus.label}</strong></p>
                   <p className="client-access-note">{c.decisionReadonly}</p>
                   {decisionNote ? <blockquote className="franchise-decision-quote">{decisionNote.summary}</blockquote> : <p className="franchise-empty-panel">{c.emptyDecision}</p>}
                   <Link href={`/${locale}/franchise/qualite${query}`} className="franchise-tool franchise-tool-primary">{c.requestRevision}</Link>
@@ -592,7 +592,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
                   <tr key={row.id} data-selected={itemId != null && itemId === row.id ? "true" : undefined}>
                     <td><span className="franchise-row-title"><span className="franchise-kpi-icon" data-tone={row.tone}>{row.name.slice(0, 1)}</span>{row.name}</span></td>
                     <td><em className="franchise-kind-chip">{row.services}</em></td>
-                    <td><span className="client-status-chip" data-tone={row.tone}>{networkStateLabel(row.status,locale)}</span></td>
+                    <td>{(() => { const status = providerFolderStatus(row, locale); return <span className="client-status-chip" data-tone={status.tone}>{status.label}</span>; })()}</td>
                     <td>{row.dossier?.teamSize??"—"}</td>
                     <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||"—"}</td>
                     <td>{row.dossier?.documents.map((d)=>networkStateLabel(d.status,locale)).join(" · ")||"—"}</td>
@@ -611,7 +611,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             {people.slice(0, 5).map((row) => (
               <li key={`prio-${row.id}`}>
                 <span className="franchise-dot" data-tone={row.tone} />
-                <span><strong>{row.name}</strong><small>{networkStateLabel(row.status,locale)}</small></span>
+                <span><strong>{row.name}</strong> <small>{providerFolderStatus(row, locale).label}</small></span>
                 <Cta href={`${providerBase}/${row.id}${query}`} soft>{c.openProviderFolder}</Cta>
               </li>
             ))}

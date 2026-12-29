@@ -20,17 +20,19 @@ for(const locale of ['fr','ar'] as const)test(`MAT-FUNC-038 ${locale} ${manifest
   }else{
    await page.goto(`/${locale}/franchise/relances?${query}`);await settleVisualState(page);
    if(manifest.phase==='configure'){
-    const form=page.locator('form').filter({has:page.locator('[name="reminderDelaysMinutes"]')});
+    const form=page.locator('form').filter({has:page.locator('[name="cadence"]')});
     await expect(form).toBeVisible();
     for(const input of await form.locator('[name="eligibleStages"]').all())await input.setChecked(await input.inputValue()==='SENT');
-    for(const [name,value] of Object.entries({reminderDelaysMinutes:'0',retryDelaysMinutes:'1,5',maximumAttempts:'3',maximumRemindersPer7Days:'2',leaseSeconds:'120',effectiveFrom:manifest.effectiveFrom,changeReason:group.reason}))await form.locator(`[name="${name}"]`).fill(String(value));
+    for(const technical of ['reminderDelaysMinutes','retryDelaysMinutes','maximumAttempts','leaseSeconds'])await expect(form.locator(`[name="${technical}"]`)).toHaveCount(0);
+    await form.locator('[name="cadence"]').selectOption('STANDARD');
+    for(const [name,value] of Object.entries({maximumRemindersPer7Days:'2',effectiveFrom:manifest.effectiveFrom,changeReason:group.reason}))await form.locator(`[name="${name}"]`).fill(String(value));
     await form.getByRole('button').click();await expect(form.locator('[aria-live="polite"]')).toContainText(locale==='fr'?'Opération enregistrée':'تم تسجيل العملية');
    }
    for(const item of manifest.items.filter((i:{locale:string;device:string;type:string})=>i.locale===locale&&i.device===device&&(manifest.phase==='configure'||i.type==='PROVIDER'))){
     const form=page.locator('form').filter({has:page.locator(`[name="prospectId"][value="${item.prospectId}"]`)});
     await expect(form).toBeVisible();
     await form.locator('[name="emailAllowed"]').setChecked(manifest.phase==='configure');await form.locator('[name="contactAllowed"]').setChecked(manifest.phase==='configure');
-    await form.locator('[name="timeZone"]').fill('UTC');await form.locator('[name="quietHoursStart"]').fill(manifest.quietStart);await form.locator('[name="quietHoursEnd"]').fill(manifest.quietEnd);
+    await form.locator('[name="timeZone"]').selectOption('UTC');await form.locator('[name="quietHoursStart"]').fill(manifest.quietStart);await form.locator('[name="quietHoursEnd"]').fill(manifest.quietEnd);
     await form.locator('[name="notificationLocale"]').selectOption(locale);await form.locator('[name="maximumRemindersPer7Days"]').fill('2');await form.locator('[name="changeReason"]').fill(`${group.reason} ${manifest.phase}`);
     await form.getByRole('button').click();await expect(form.locator('[aria-live="polite"]')).toContainText(locale==='fr'?'Opération enregistrée':'تم تسجيل العملية');
     await page.reload();await expect(form.locator('[name="contactAllowed"]')).toBeChecked({checked:manifest.phase==='configure'});await expect(form.locator('[name="emailAllowed"]')).toBeChecked({checked:manifest.phase==='configure'});
