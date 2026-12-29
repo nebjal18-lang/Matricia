@@ -7,6 +7,9 @@ import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { loadAdminOrganizationFiche } from "@/modules/admin/data/supervision/repository";
 import { ArchiveOrganizationForm } from "@/modules/admin/screens/spaces/org-forms";
 import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
+import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function AdminEnterpriseArchivePage({
@@ -23,6 +26,10 @@ export default async function AdminEnterpriseArchivePage({
   const result = await loadAdminOrganizationFiche(organizationId);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/administration/entreprises/${organizationId}/archiver` }));
   if (result.status === "error" && result.reason === "NOT_FOUND") notFound();
+  if (isDemoOnlyRecordId(organizationId)) {
+    const stored = await (await getSupabaseServerClient()).from("organizations").select("id").eq("id", organizationId).maybeSingle();
+    if (!stored.data) return <DemoRecordNotice locale={locale} active="actors" path={`entreprises/${organizationId}/archiver`} backPath="entreprises" />;
+  }
   const c = adminCopy(locale);
   const alternate = locale === "fr" ? "ar" : "fr";
   const org = result.status === "success" ? result.value.organization : null;

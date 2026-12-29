@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import {readAllPages}from"@/modules/shared/lib/data/read-pages";
 import { randomUUID } from "node:crypto";
@@ -87,7 +88,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
     ? await createServerQuestionnaireSessionsRepository().then((repository) => repository.load(undefined, organizationId))
     : { status: "error" as const, reason: "FORBIDDEN" as const };
   const selectedSession = questionnaireResult.status === "success" ? questionnaireResult.value.selected : null;
-  const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" });
+  const dateFmt = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" });
   const draft = selectedSession && !["SUBMITTED", "EXPIRED", "ABANDONED"].includes(selectedSession.status)
     ? { answered: selectedSession.answeredCount, total: selectedSession.questionCount, href: `/${locale}/client/questionnaires?${new URLSearchParams({ session: selectedSession.id, organizationId })}` }
     : null;

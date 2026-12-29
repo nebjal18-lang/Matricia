@@ -2,3 +2,8 @@
 export function capacitySummaryStatus(services:readonly {capacityStatus:string}[]):string{
  const statuses=[...new Set(services.map(x=>x.capacityStatus))];return statuses.length===1?statuses[0]!:statuses.length?"MIXED":"NOT_DECLARED";
 }
+
+/** Provider-wide availability that stops every new request, whatever each service declares (matching rule). */
+export function globalAvailabilityBlock(status:string|null|undefined):"FULL"|"PAUSED"|null{
+ return status==="FULL"||status==="PAUSED"?status:null;
+}

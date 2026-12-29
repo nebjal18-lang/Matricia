@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import postgres from "postgres";
 import { parseEnv, resolveExpectedDatabaseUrl } from "./p05-e2e/environment.mjs";
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 const root = resolve(import.meta.dirname, "..");
 const requireFromWeb = createRequire(resolve(root, "apps", "web", "package.json"));
@@ -74,6 +75,7 @@ async function main(){
   const envPath=resolve(root,".env.local");
   const [source,metadataSource]=await Promise.all([readFile(envPath,"utf8"),readFile(resolve(root,"supabase","project-metadata.json"),"utf8")]);
   const env={...parseEnv(source),...process.env};const metadata=JSON.parse(metadataSource);
+  assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
   if(!new Set(["development","staging"]).has(metadata.environment)||env.APP_ENV!==metadata.environment)throw new Error("Demo provisioning is restricted to development/staging");
   const projectRef=required(metadata.project_ref,"SUPABASE_PROJECT_REF");const url=required(env.NEXT_PUBLIC_SUPABASE_URL,"NEXT_PUBLIC_SUPABASE_URL");
   if(new URL(url).hostname!==`${projectRef}.supabase.co`)throw new Error("Supabase project mismatch");

@@ -35,6 +35,23 @@ beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue({ data: [], error: null });
 });
 
+describe("admin provider entry restrictions", () => {
+  function restrictionForm(values: Record<string, string> = {}) {
+    const form = base();
+    Object.entries({ organizationId: id, restrictionType: "FINANCIAL", action: "LIFTED", evidenceRefs: "Attestation bancaire 2026", reason: "Dossier financier contrôlé", ruleVersion: "provider_review_v1", ...values }).forEach(([key, value]) => form.set(key, value));
+    return form;
+  }
+  it("lifts the restriction with the named evidence and the applied rule", async () => {
+    mocks.rpc.mockResolvedValue({ data: { outcome: "PROVIDER_RESTRICTION_DECIDED" }, error: null });
+    expect(await decideRestriction(idle, restrictionForm())).toEqual({ status: "success", outcome: "PROVIDER_RESTRICTION_DECIDED" });
+    expect(mocks.rpc).toHaveBeenCalledWith("decide_provider_restriction", expect.objectContaining({ p_provider_organization_id: id, p_service_id: null, p_restriction_type: "FINANCIAL", p_action: "LIFTED", p_rule_version: "PROVIDER_REVIEW_V1", p_evidence_refs: ["Attestation bancaire 2026"] }));
+  });
+  it("refuses a lift without evidence", async () => {
+    expect(await decideRestriction(idle, restrictionForm({ evidenceRefs: "" }))).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("admin provider company review", () => {
   function companyForm() {
     const form = base();

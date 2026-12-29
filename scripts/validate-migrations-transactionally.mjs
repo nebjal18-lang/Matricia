@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 function parseEnv(source) {
   return Object.fromEntries(source.split(/\r?\n/).flatMap((line) => {
@@ -43,6 +44,7 @@ for (const file of files) {
   migrationSources.push(source);
 }
 const env = parseEnv(await readFile(resolve(root, '.env.local'), 'utf8'));
+assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
 const sql = postgres(await databaseUrl(root, env), { max: 1, prepare: false, connect_timeout: 20 });
 const rollback = new Error('EXPECTED_VALIDATION_ROLLBACK');
 try {

@@ -26,7 +26,8 @@ export async function loadOrganizationPlanCodes(organizationIds: readonly string
     for (let index = 0; index < unique.length; index += PLAN_LOOKUP_CHUNK_SIZE) chunks.push(unique.slice(index, index + PLAN_LOOKUP_CHUNK_SIZE));
     const responses = await Promise.all(chunks.map((ids) => client
       .from("subscriptions")
-      .select("organization_id,status,subscription_plan_versions(subscription_plans(code))")
+      // A subscription points to two plan versions (current and pending): name the current one.
+      .select("organization_id,status,subscription_plan_versions!subscriptions_plan_version_id_fkey(subscription_plans(code))")
       .in("organization_id", ids)
       .in("status", ["ACTIVE", "TRIAL_ACTIVE", "PAST_DUE"])));
     const rows = responses.flatMap((response) => (response.error || !response.data ? [] : response.data));

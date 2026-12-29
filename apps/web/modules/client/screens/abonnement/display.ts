@@ -1,4 +1,5 @@
 import type {SubscriptionDashboard} from "@/modules/shared/lib/subscriptions/model";
+import{casablancaDateFormat}from "@/modules/shared/lib/format/display";
 export type SubscriptionDateLabels=Record<string,string>;
 /** Run on the server and serialize labels, since browser/Node tzdata can differ. */
 export function subscriptionDateLabels(dashboard:SubscriptionDashboard,locale:"fr"|"ar"):SubscriptionDateLabels{
@@ -7,7 +8,8 @@ export function subscriptionDateLabels(dashboard:SubscriptionDashboard,locale:"f
 }
 export function subscriptionDateLabel(value:string,locale:"fr"|"ar"):string{
  const day=/^\d{4}-\d{2}-\d{2}$/.test(value),date=new Date(day?`${value}T12:00:00Z`:value);if(!Number.isFinite(date.getTime()))return locale==="fr"?"Date indisponible":"التاريخ غير متاح";
- return new Intl.DateTimeFormat(locale==="fr"?"fr-MA":"ar-MA",{dateStyle:"medium",...(day?{}:{timeStyle:"short"as const}),timeZone:day?"UTC":"Africa/Casablanca"}).format(date);
+ const tag=locale==="fr"?"fr-MA":"ar-MA";
+ return day?new Intl.DateTimeFormat(tag,{dateStyle:"medium",timeZone:"UTC"}).format(date):casablancaDateFormat(tag,{dateStyle:"medium",timeStyle:"short"}).format(date);
 }
 export function subscriptionIntervalLabel(value:string|null,locale:"fr"|"ar"){return value==="MONTHLY"?(locale==="fr"?"Mensuelle":"شهرية"):value==="ANNUAL"?(locale==="fr"?"Annuelle":"سنوية"):(locale==="fr"?"Non définie":"غير محددة");}
 export function subscriptionReasonLabel(value:string,locale:"fr"|"ar"){

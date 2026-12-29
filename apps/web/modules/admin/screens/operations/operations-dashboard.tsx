@@ -10,7 +10,7 @@ import { ReplayForm } from "./replay-forms";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
 import { Badge } from "@/modules/shared/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
-import { shortReference } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, shortReference } from "@/modules/shared/lib/format/display";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import type { AdminOperationsDashboard, SafeAuditEvent } from "@/modules/admin/data/operations/model";
 import type { AdminOperationsMessages } from "./messages";
@@ -42,7 +42,7 @@ function signalLabel(signal: SafeAuditEvent["signal"], m: AdminOperationsMessage
 function metric(label: string, value: number) { return <Card><CardHeader className="pb-2"><CardDescription>{label}</CardDescription><CardTitle className="text-3xl" dir="ltr">{value}</CardTitle></CardHeader></Card>; }
 
 export function OperationsDashboard({ dashboard, locale, messages: m }: { dashboard: AdminOperationsDashboard; locale: "fr" | "ar"; messages: AdminOperationsMessages }) {
-  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
+  const formatter = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
   return <div className="space-y-8">
     <Alert><AlertTitle>{m.safetyTitle}</AlertTitle><AlertDescription>{m.safetyText}</AlertDescription></Alert>
     <details className="client-card p-4">

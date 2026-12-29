@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProviderSectionTabs, currentProviderTabPath, providerSectionOf } from "./provider-nav";
+import { buildProviderGrowthNav, buildProviderSectionTabs, currentProviderTabPath, providerSectionOf } from "./provider-nav";
 
 describe("provider section tabs", () => {
   it("groups dossier, services, documents, reputation and company pages under Mon entreprise", () => {
@@ -13,22 +13,15 @@ describe("provider section tabs", () => {
       "sous-traitant/reputation",
       "sous-traitant/entreprise",
       "sous-traitant/parametres",
-      "sous-traitant/mode-client",
     ]);
     for (const tab of tabs) expect(tab.href).toContain("organizationId=org");
   });
 
-  it("puts marketing and client invitations in their own section, Développer mon activité", () => {
-    for (const key of ["marketing", "inviteClient"] as const) expect(providerSectionOf[key]).toBe("growth");
-    const { tabs, label } = buildProviderSectionTabs("fr", "", "marketing");
-    expect(label).toBe("Développer mon activité");
-    expect(tabs.map((tab) => tab.path)).toEqual(["sous-traitant/marketing", "sous-traitant/inviter-client"]);
-  });
-
-  it("groups the company pages and keeps Mode Client inside them", () => {
+  it("keeps the optional commercial pages in one group of their own", () => {
+    const growth = ["sous-traitant/marketing", "sous-traitant/inviter-client", "sous-traitant/mode-client"];
+    for (const active of ["marketing", "inviteClient", "modeClient"] as const) expect(buildProviderSectionTabs("ar", "", active).tabs.map((tab) => tab.path)).toEqual(growth);
+    expect(buildProviderGrowthNav("ar", "").items.map((item) => item.href)).toEqual(growth.map((path) => `/ar/${path}`));
     const { tabs } = buildProviderSectionTabs("ar", "", "settings");
-    expect(providerSectionOf.settings).toBe("company");
-    expect(tabs.map((tab) => tab.path)).toContain("sous-traitant/mode-client");
     expect(tabs.every((tab) => tab.href.startsWith("/ar/"))).toBe(true);
   });
 

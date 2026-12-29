@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ArrowLeft, ArrowRight, FileText, Info, Scale } from "lucide-react";
 import { formatMinorExact, type QuoteComparison, type QuoteComparisonRow } from "@/modules/client/data/rfq/model";
-import { canApplyDemoOffer } from "@/modules/client/data/rfq/quote-detail-demo";
 import { formatCompletenessBasisPoints, missingCompletenessLabels, type QuoteCompleteness } from "@/modules/client/data/rfq/quote-completeness";
 import type { ComparisonOfferFacts } from "@/modules/client/data/rfq/comparison-facts";
 import { demoClientSpaces } from "@/modules/client/data/spaces/demo";
@@ -80,7 +79,7 @@ export function ComparisonPanel({
   selectedQuery,
   requestTitle,
   requestHref,
-  organizationName,
+  demoOffers = false,
   offerFacts = {},
   assistanceHref,
   revisingQuoteIds=[],
@@ -98,7 +97,8 @@ export function ComparisonPanel({
   selectedQuery: string;
   requestTitle: string;
   requestHref: string;
-  organizationName?: string | null;
+  /** Décidé par le serveur : le navigateur ne lit pas les réglages du mode démonstration. */
+  demoOffers?: boolean;
   offerFacts?: Record<string, ComparisonOfferFacts>;
   assistanceHref?: string;
   revisingQuoteIds?:string[];
@@ -108,7 +108,7 @@ export function ComparisonPanel({
   const c = spaceCopy(locale);
   const demo = demoClientSpaces(locale, selectedQuery);
   const rows = state.status === "success" ? state.rows : initialComparison?.rows ?? [];
-  const preferDemo = canApplyDemoOffer(organizationName ?? null) && rows.length === 0;
+  const preferDemo = demoOffers && rows.length === 0;
   const columns: CompareColumn[] = (preferDemo
     ? demo.compareOffers.map((offer, index) => {
         const quoteId = offer.slot === "c" ? `demo:${requestId}:c` : `${requestId}-${offer.slot}`;

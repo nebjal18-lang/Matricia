@@ -47,6 +47,8 @@ insert into public.referral_conversion_events(referral_conversion_id,source_orga
  ('d7100000-0000-4000-8000-000000000010','b7100000-0000-4000-8000-000000000001','REGISTERED','PROFILE_STARTED','["profile:71"]',repeat('6',64),'e7100000-0000-4000-8000-000000000003','a7100000-0000-4000-8000-000000000003');
 create temporary table p20_observed(k text primary key,v jsonb);grant select,insert on p20_observed to authenticated;
 
+-- Closed to runtime roles (20261223120000): re-granted only inside this rolled-back transaction to exercise the core logic.
+grant execute on function public.capture_verified_baseline(uuid,text,uuid,text,bigint,text,date,date,text,text,jsonb,text,text,text,uuid),public.record_referral_touchpoint(text,text,text,text,uuid) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a7100000-0000-4000-8000-000000000001',true);select set_config('request.jwt.claims','{"sub":"a7100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
 insert into p20_observed values('source',public.record_reward_source_event('b7100000-0000-4000-8000-000000000002','PROJECT_COMPLETED','CLIENT_ORGANIZATION','CLIENT_PROJECT','d7100000-0000-4000-8000-000000000002','{"completed":true}','["project:d7100000-0000-4000-8000-000000000002"]',repeat('7',64),clock_timestamp(),'reward-source-71'));

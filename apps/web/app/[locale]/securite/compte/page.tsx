@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
@@ -21,7 +22,7 @@ function dateLabel(value: string | null, locale: "fr" | "ar") {
   const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(value) ? `${value}Z` : value;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 export default async function AccountSecurityPage({

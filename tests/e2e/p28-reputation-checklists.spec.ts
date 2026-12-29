@@ -1,4 +1,5 @@
 import { workspaceUrl } from "./helpers/workspace-url";
+import { openProviderMission } from "./helpers/mat-func-session";
 import { settleVisualState } from "./helpers/settled-visual-state";
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
@@ -14,13 +15,13 @@ for(const locale of["fr","ar"]as const){
   const page = await context.newPage();
   try {
    await page.goto(workspaceUrl(locale,"sous-traitant/reputation"));
-   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"سمعتكم":"Votre réputation"})).toBeVisible();
+   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"مؤسستي":"Mon entreprise"})).toBeVisible();
    await page.locator("details.client-ops > summary").click();
    await expect(page.getByText(locale==="ar"?"الشارات الخاضعة للحوكمة":"Badges gouvernés")).toBeVisible();
    await accessible(page);
    await page.goto(workspaceUrl(locale,"sous-traitant/missions"));
-   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"المهام والتسليمات":"Missions & livrables"})).toBeVisible();
-   await page.locator("#missions-operation > summary").click();
+   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"المهام":"Missions"})).toBeVisible();
+   await openProviderMission(page, locale);
    await expect(page.getByText(locale==="ar"?"قائمة التحقق التعاقدية":"Checklist contractuelle").first()).toBeVisible();
    await accessible(page);
   } finally { await context.close(); }
@@ -32,8 +33,8 @@ for(const locale of["fr","ar"]as const){
   const page=await context.newPage();
   try {
    await page.goto(`/${locale}/administration/incitations`);
-   await expect(page.getByRole("heading",{level:2,name:locale==="ar"?"السمعة وقوائم التحقق الموثقة":"Réputation et checklists autoritatives"})).toBeVisible();
-   await expect(page.getByRole("button",{name:locale==="ar"?"إنشاء لقطة من الأحداث":"Créer un snapshot depuis les événements"})).toBeVisible();
+   await expect(page.getByRole("heading",{level:2,name:locale==="ar"?"السمعة وقوائم التحقق الموثقة":"Réputation et critères de référence"})).toBeVisible();
+   await expect(page.getByRole("button",{name:locale==="ar"?"إنشاء لقطة من الأحداث":"Créer un instantané à partir des événements"})).toBeVisible();
    const publish=locale==="ar"?"نشر قائمة تحقق ثنائية اللغة":"Publier une checklist bilingue";
    const card=page.locator("form").filter({has:page.getByRole("button",{name:publish,exact:true})});
    const runToken=process.env.E2E_P28_RUN_TOKEN, serviceVersionId=process.env.E2E_P28_SERVICE_VERSION_ID;

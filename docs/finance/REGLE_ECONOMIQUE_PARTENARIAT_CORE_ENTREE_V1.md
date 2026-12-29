@@ -44,6 +44,24 @@ Pot = Core HT acquis + droits d’entrée HT acquis
 
 Clôture avec snapshot de règle + formule de coûts ; ledger immuable ; audit + outbox ; pas de rewrite de solde.
 
+### D’où viennent les écritures de la caisse (2026-12-25)
+
+- Un produit du pot (abonnement ou droit d’entrée) est accepté depuis les comptes de l’organisation qui a payé, quelle qu’elle soit, parce que la base vérifie que l’écriture est bien celle de la source (montant hors TVA, devise, date).
+- Une charge (marketing, exploitation) doit être écrite dans les comptes de l’organisation qui tient la caisse.
+- Une annulation doit être écrite dans les mêmes comptes que l’écriture annulée.
+- La répartition 50 / 50 ne change pas. **À faire valider par le comptable avant la mise en production.** Implémentation : `supabase/migrations/20261225160000_core_pot_client_revenue_v1.sql` ; test `supabase/tests/0458_core_pot_client_revenue.test.sql`.
+
+### Écran Finance › Caisse 50/50 (2026-12-26)
+
+Page `/administration/finance/caisse-partenaires` (migration `20261226100000_core_pot_admin_screen_v1.sql`, test `supabase/tests/0459_core_pot_admin_screen.test.sql`).
+
+- Lecture : administrateurs, finance et auditeurs. Écriture : `SUPER_ADMIN` ou `FINANCE_MANAGER` avec double facteur.
+- La caisse est tenue par une entreprise choisie à l’ouverture (celle de la plateforme), en MAD. Ce choix est définitif.
+- Une dépense saisie crée une écriture équilibrée dans les comptes de cette entreprise : charge au débit, trésorerie de la caisse au crédit, montant hors TVA.
+- Un versement se fait en deux temps : une première personne note le virement déjà fait (débit d’un compte de capitaux propres par associé, crédit de la trésorerie), une deuxième le confirme avec le justificatif. Le fichier n’est pas conservé, seule son empreinte l’est. Une saisie fausse est annulée par une écriture inverse avant confirmation.
+- Il faut donc **deux personnes** de la finance pour payer les associés.
+- **À faire valider par le comptable** : les comptes utilisés (charges, capitaux propres par associé, trésorerie).
+
 ## C — Séparation obligatoire
 
 | Flux | Qui partage |

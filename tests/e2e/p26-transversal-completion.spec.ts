@@ -10,12 +10,12 @@ type Surface = { route: string; heading: Record<Locale, string>; evidence?: Reco
 const clientSurfaces: Surface[] = [
   { route: "client/documents", heading: { fr: "Documents", ar: "الوثائق" }, evidence: { fr: "Liaisons et historique", ar: "الروابط والسجل" } },
   { route: "client/portefeuille", heading: { fr: "Sites et tâches", ar: "المواقع والمهام" }, evidence: { fr: "Centres de coûts", ar: "مراكز التكلفة" } },
-  { route: "client/recompenses", heading: { fr: "Récompenses, parrainage et ROI", ar: "المكافآت والإحالة والعائد" }, evidence: { fr: "Tous les montants et crédits restent en entiers exacts", ar: "تبقى جميع المبالغ والأرصدة أعداداً صحيحة دقيقة" } },
+  { route: "client/recompenses", heading: { fr: "Récompenses et parrainage", ar: "المكافآت والإحالة والعائد" }, evidence: { fr: "Tous les montants et crédits restent en entiers exacts", ar: "تبقى جميع المبالغ والأرصدة أعداداً صحيحة دقيقة" } },
   { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" }, evidence: { fr: "Enregistrement sécurisé", ar: "حفظ آمن" } },
 ];
 
 const franchiseSurfaces: Surface[] = [
-  { route: "franchise/relances", heading: { fr: "Relances et pipeline", ar: "المتابعات والمسار" }, evidence: { fr: "Ce moteur ne change jamais le pipeline", ar: "لا يغيّر هذا المحرك مسار التحويل" } },
+  { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" }, evidence: { fr: "Ce moteur ne change jamais le pipeline", ar: "لا يغيّر هذا المحرك مسار التحويل" } },
   { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" }, evidence: { fr: "Ce résumé n’affiche aucun nom", ar: "لا يعرض هذا الملخص أي اسم" } },
 ];
 

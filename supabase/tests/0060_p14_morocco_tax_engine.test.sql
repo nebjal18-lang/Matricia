@@ -41,7 +41,7 @@ select ok((select count(*)=2 and bool_and(not has_function_privilege('authentica
 -- 19
 select ok((select has_function_privilege('authenticated',p.oid,'EXECUTE')from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private'and p.proname='morocco_tax_admin'),'RLS can invoke the authenticated AAL2 helper');
 -- 20
-select ok((select count(*)=10 from public.tax_categories where status='ACTIVE'),'ten Gold Master Morocco tax categories are seeded');
+select ok((select count(*)=10 from public.tax_categories where status='ACTIVE' and code=any(array['PROVIDER_COMMISSION','CLIENT_SUBSCRIPTION','CREDIT_PACK','BOX_BENEFIT','VOLUME_SERVICE','FRANCHISE_ENTRY_FEE','FRANCHISE_REVENUE_OR_PROFIT_DISTRIBUTION','PENALTY','CREDIT_NOTE','OTHER_SERVICE'])),'ten Gold Master Morocco tax categories are seeded');
 -- 21
 select ok((select bool_and(length(btrim(name_fr))>=2 and length(btrim(name_ar))>=2 and length(btrim(description_ar))>0)from public.tax_categories),'all categories contain complete French and Arabic labels');
 -- 22

@@ -2,7 +2,7 @@
 import {z} from "zod";
 import {revalidatePath} from "next/cache";
 import {getSupabaseServerClient} from "@/modules/shared/lib/supabase/server";
-import type {ContractPolicyState} from "./model";
+import {disputePolicySchema, type ContractPolicyState} from "./model";
 
 export async function manageContractPolicy(_: ContractPolicyState, form: FormData): Promise<ContractPolicyState> {
   const text = (key: string) => String(form.get(key) ?? "").trim();
@@ -17,7 +17,11 @@ export async function manageContractPolicy(_: ContractPolicyState, form: FormDat
     if (parsed.data.kind === "TEMPLATE") {
       const clauses = z.object({fr: z.string().min(10).max(100000), ar: z.string().min(10).max(100000)}).safeParse({fr: text("clausesFr"), ar: text("clausesAr")});
       if (!clauses.success) return {status: "error", reason: "VALIDATION"};
-      payload.clauses = clauses.data;
+      // Whole positive numbers only: the database refuses a dispute on a contract whose template lacks one.
+      const delay = (key: string) => /^[1-9]\d{0,4}$/u.test(text(key)) ? Number(text(key)) : Number.NaN;
+      const dispute = disputePolicySchema.safeParse({version: text("disputeVersion"), response_hours: delay("responseHours"), urgent_response_hours: delay("urgentResponseHours"), correction_business_days: delay("correctionBusinessDays"), review_business_days: delay("reviewBusinessDays"), appeal_hours: delay("appealHours")});
+      if (!dispute.success) return {status: "error", reason: "VALIDATION"};
+      payload.clauses = {...clauses.data, dispute_policy: dispute.data};
     } else {
       const commission = z.object({basis_points: z.coerce.number().int().min(0).max(10000), currency: z.string().regex(/^[A-Z]{3}$/u)}).safeParse({basis_points: text("basisPoints"), currency: text("currency").toUpperCase()});
       if (!commission.success || !/^\d{1,5}$/u.test(text("basisPoints")) || !parsed.data.service_id) return {status: "error", reason: "VALIDATION"};

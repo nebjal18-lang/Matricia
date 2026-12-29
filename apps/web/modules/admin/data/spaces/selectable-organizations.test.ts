@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isAdminLabOrganizationName, isArchivedOrganizationStatus, selectAdminOrganizations } from "./selectable-organizations";
+import { isArchivedOrganizationStatus, selectAdminOrganizations } from "./selectable-organizations";
 
 type Row = { id: string; name: string; status?: string };
-const opts = { id: (r: Row) => r.id, name: (r: Row) => r.name, status: (r: Row) => r.status };
+const opts = { id: (r: Row) => r.id, testAccounts: { ids: ["2", "3", "4", "5"], names: [] }, status: (r: Row) => r.status };
 
 describe("selectAdminOrganizations", () => {
   const rows: Row[] = [
@@ -15,7 +15,7 @@ describe("selectAdminOrganizations", () => {
     { id: "7", name: "Cabinet Benali", status: "ACTIVE" },
   ];
 
-  it("exclut données de test et archivées par défaut", () => {
+  it("exclut comptes de test cochés et archivées par défaut", () => {
     const result = selectAdminOrganizations(rows, opts);
     expect(result.visible.map((r) => r.id)).toEqual(["1", "7"]);
     expect(result.hiddenArchived).toBe(2);
@@ -31,13 +31,10 @@ describe("selectAdminOrganizations", () => {
     expect(ids).toEqual(["1", "2", "4", "5", "7"]);
   });
 
-  it("reconnaît les noms de recette", () => {
-    for (const name of ["Lot2 Provider FB52D68073C2", "P05 rôles P24-P26 694d4e9dc9e740eaaaafe02665aaf082", "P23 Provider cible", "Service de recette locale"]) {
-      expect(isAdminLabOrganizationName(name)).toBe(true);
-    }
-    for (const name of ["Cabinet Benali", "Matricia Baseline Development", "Atlas Testing Lab"]) {
-      expect(isAdminLabOrganizationName(name)).toBe(false);
-    }
+  it("ne masque aucune organisation sur son seul nom", () => {
+    const result = selectAdminOrganizations(rows, { ...opts, testAccounts: undefined });
+    expect(result.visible.map((r) => r.id)).toEqual(["1", "2", "4", "5", "7"]);
+    expect(result.hiddenFixtures).toBe(0);
   });
 
   it("reconnaît les statuts archivés", () => {

@@ -1,3 +1,5 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,10 +17,14 @@ import { Button } from "@/modules/shared/ui/button";
 export const dynamic = "force-dynamic";
 
 function dateLabel(value: string, locale: "fr" | "ar") {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca", numberingSystem: "latn" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", numberingSystem: "latn" }).format(new Date(value));
 }
 
 /** Sous-traitant › Inviter mon client: send an invitation and follow its status. */
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Inviter mon client", ar: "دعوة عميلي" });
+}
+
 export default async function ProviderInviteClientPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; resultat?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();

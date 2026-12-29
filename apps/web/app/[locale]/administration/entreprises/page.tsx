@@ -41,7 +41,7 @@ export default async function AdminEntreprisesPage({
   const uiQuery=uiParams.size?`?${uiParams.toString()}`:"";
   const c = adminCopy(locale);
   const alternate = locale === "fr" ? "ar" : "fr";
-  const baseRows = result.status === "success" ? mapAdminOrgRows(result.value.organizations, locale) : [];
+  const baseRows = result.status === "success" ? mapAdminOrgRows(result.value.organizations, locale, result.value.testAccounts) : [];
   const planCodes = result.status === "success"
     ? await loadOrganizationPlanCodes(result.value.organizations.map((org) => org.id))
     : new Map<string, string>();

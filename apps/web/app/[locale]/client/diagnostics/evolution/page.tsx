@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -95,9 +96,9 @@ export default async function DiagnosticsEvolutionPage({
                 <div className="diag-conn-item-foot">
                   <strong>{t.period}</strong>
                   <span>
-                    {previousAt ? <time dateTime={previousAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(previousAt))}</time> : "—"}
+                    {previousAt ? <time dateTime={previousAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(previousAt))}</time> : "—"}
                     {" vs "}
-                    {latest ? <time dateTime={latest.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(latest.completedAt))}</time> : "—"}
+                    {latest ? <time dateTime={latest.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(latest.completedAt))}</time> : "—"}
                   </span>
                 </div>
               </section>

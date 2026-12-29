@@ -52,17 +52,18 @@ export function localizedRouteMetadata(locale: Locale, pathname: string, title: 
   const canonical = `/${locale}${pathname}`;
   const french = `/fr${pathname}`;
   const arabic = `/ar${pathname}`;
+  const branded = /Matricia|ماتريسيا/u.test(title) ? title : `${title} | Matricia`;
   return {
-    title,
+    title: branded,
     description,
     alternates: { canonical, languages: { "fr-MA": french, "ar-MA": arabic, "x-default": french } },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
     openGraph: {
-      type: "website", siteName: "Matricia", title: `${title} | Matricia`, description,
+      type: "website", siteName: "Matricia", title: branded, description,
       url: canonical, locale: seoCopy[locale].locale, alternateLocale: locale === "fr" ? [seoCopy.ar.locale] : [seoCopy.fr.locale],
       images: [{ url: "/social-card.svg", width: 1200, height: 630, alt: "Matricia" }],
     },
-    twitter: { card: "summary_large_image", title: `${title} | Matricia`, description, images: ["/social-card.svg"] },
+    twitter: { card: "summary_large_image", title: branded, description, images: ["/social-card.svg"] },
   };
 }
 

@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       {r.status === "error" ? (
         <p role="alert" className="text-destructive">{r.reason === "MFA_REQUIRED" ? mfaRequiredMessage(locale) : m.loadError}</p>
       ) : (
-        <IncentivesPanel
+        <IncentivesPanel testAccounts={await loadTestAccounts()}
           locale={locale}
           d={r.value}
           keys={{

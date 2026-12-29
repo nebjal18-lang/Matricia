@@ -36,6 +36,9 @@ describe("buildContractCard", () => {
     const card = buildContractCard({ ...contract, versions: [{ version: 2, price_minor: "0", currency: "MAD", request_snapshot: null, parties: [] }] }, []);
     expect(card.client).toBeNull();
     expect(card.subject).toBeNull();
+    const named = { ...contract, versions: [{ version: 2, price_minor: "0", currency: "MAD", request_snapshot: null, parties: [], items: [{ item_type: "DELIVERABLE", label_fr: "Film", label_ar: "فيلم" }] }] };
+    expect(buildContractCard(named, []).subject).toBe("Film");
+    expect(buildContractCard(named, [], "ar").subject).toBe("فيلم");
     expect(card.nextDueAt).toBeNull();
     expect(card.missionId).toBeNull();
   });

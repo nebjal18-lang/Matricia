@@ -12,6 +12,9 @@ export const submitQuoteIdentityInput=submitQuoteInput.extend({expectedIdentityH
 export const lines=(value:string)=>value.split(/\r?\n/u).map(item=>item.trim()).filter(Boolean).slice(0,100);export function formatBasisPointsExact(value:number):string{if(!Number.isInteger(value)||value<0)throw new Error("INVALID_BASIS_POINTS");const digits=String(value).padStart(3,"0"),whole=digits.slice(0,-2),fraction=digits.slice(-2).replace(/0+$/u,"");return fraction?`${whole}.${fraction}`:whole;}
 export type ProviderTaxRule={id:string;category:string;rateBasisPoints:number;effectiveFrom:string;effectiveTo:string|null};
 export function isTaxRuleApplicable(rule:ProviderTaxRule,effectiveOn:string):boolean{return /^\d{4}-\d{2}-\d{2}$/u.test(effectiveOn)&&rule.effectiveFrom<=effectiveOn&&(rule.effectiveTo===null||rule.effectiveTo>=effectiveOn);}
+export type ProviderVatPeriods={exemptionCategory:string;periods:{startsOn:string;endsOn:string|null;regime:"EXEMPT"|"LIABLE"|"EXPIRED"}[]};
+/** Validated VAT regime of the provider on a date; null when none was validated. The database stays the authority. */
+export function vatRegimeOn(vat:ProviderVatPeriods|undefined,effectiveOn:string):"EXEMPT"|"LIABLE"|"EXPIRED"|null{return /^\d{4}-\d{2}-\d{2}$/u.test(effectiveOn)?vat?.periods.find(period=>period.startsOn<=effectiveOn&&(period.endsOn===null||period.endsOn>=effectiveOn))?.regime??null:null;}
 export function taxRulesForCategory(rules:ProviderTaxRule[],category:string|null):ProviderTaxRule[]{return category!==null&&/^[A-Z][A-Z0-9_]{2,79}$/u.test(category)?rules.filter(rule=>rule.category===category):[];}
 export type ConsultationPackDocument = { id?: string; title: string; type?: string; size?: string };
 export type ConsultationPack = {
@@ -131,6 +134,7 @@ export type ProviderQuoteDashboard = {
   organizationName: string;
   canManage: boolean;
   taxRules: ProviderTaxRule[];
+  vat?: ProviderVatPeriods | undefined;
   counts?: {consultationsDue:number;quotesInProgress:number}|undefined;
   pagination?: {page:number;pageSize:number;total:number}|undefined;
   invitations: ProviderQuoteInvitation[];

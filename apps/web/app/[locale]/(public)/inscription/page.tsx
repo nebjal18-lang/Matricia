@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { localizedRouteMetadata } from "@/modules/shared/lib/seo/metadata";
 import { configuredEmailOtpLength } from "@/modules/shared/lib/auth/otp-config";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
@@ -15,6 +17,12 @@ function withQuery(href: string, extras: Record<string, string | undefined>) {
     if (value) url.searchParams.set(key, value);
   }
   return `${url.pathname}${url.search}`;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return localizedRouteMetadata(locale, "/inscription", locale === "fr" ? "Créer un compte | Matricia" : "إنشاء حساب | ماتريسيا", locale === "fr" ? "Créez votre compte Matricia en tant qu’entreprise, professionnel ou candidat franchisé." : "أنشئوا حسابكم في ماتريسيا بصفتكم مؤسسة أو مهنياً أو مرشحاً للامتياز.");
 }
 
 export default async function PublicInscriptionPage({

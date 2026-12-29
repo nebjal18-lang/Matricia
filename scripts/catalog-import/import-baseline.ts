@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { resolve, basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import postgres, { type Sql } from 'postgres';
 import { canonicalJson, sha256File, sha256Text } from './canonical.ts';
 import { chunks, csvRecords, jsonLines } from './streaming.ts';
+import { assertProductionWriteAllowed } from '../production-write-guard.mjs';
 
 type JsonObject = Record<string, unknown>;
 type StagedRow = { line_number: number; business_key: string; payload: JsonObject };
@@ -16,7 +19,7 @@ function parseEnv(source: string): Record<string, string> {
   return Object.fromEntries(source.split(/\r?\n/).flatMap((line) => { const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/); return match ? [[match[1]!, match[2]!.replace(/^(['"])(.*)\1$/, '$2')]] : []; }));
 }
 function parseArgs(values: string[]) {
-  const result = { libraries: ['IT'], dryRun: true, all: false, validateOnly: false, verify: false };
+  const result = { libraries: ['IT'], dryRun: true, all: false, validateOnly: false, verify: false, local: false };
   for (let index = 0; index < values.length; index += 1) {
     const arg = values[index];
     if (arg === '--all') { result.all = true; result.libraries = []; }
@@ -25,6 +28,7 @@ function parseArgs(values: string[]) {
     else if (arg === '--dry-run') result.dryRun = true;
     else if (arg === '--validate-only') result.validateOnly = true;
     else if (arg === '--verify') result.verify = true;
+    else if (arg === '--local') result.local = true;
     else throw new Error(`UNKNOWN_ARGUMENT:${arg}`);
   }
   return result;
@@ -97,6 +101,7 @@ async function loadSlice(libraryCode: string) {
 async function configuredDatabase() {
   const env = { ...parseEnv(await readFile(resolve(root, '.env.local'), 'utf8')), ...process.env };
   const metadata = JSON.parse(await readFile(resolve(root, 'supabase', 'project-metadata.json'), 'utf8')) as { environment: string; project_ref: string; region: string };
+  assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
   if (env.APP_ENV !== 'development' || metadata.environment !== 'development') throw new Error('CATALOG_IMPORT_DEVELOPMENT_ONLY');
   const publicEndpoint = env.NEXT_PUBLIC_SUPABASE_URL; const databaseEndpoint = env.SUPABASE_DB_POOLER_URL || env.DIRECT_URL;
   if (!publicEndpoint || !databaseEndpoint) throw new Error('SUPABASE_DEVELOPMENT_CONFIGURATION_REQUIRED');
@@ -105,6 +110,20 @@ async function configuredDatabase() {
   if (url.hostname === direct && url.username === 'postgres') { url.hostname = pooler; url.port = '5432'; url.username = `postgres.${metadata.project_ref}`; }
   else if (url.hostname !== pooler || url.username !== `postgres.${metadata.project_ref}`) throw new Error('DATABASE_TARGET_MISMATCH');
   url.searchParams.set('sslmode','require'); return { sql: postgres(url.toString(), { max: 1, prepare: false }), metadata };
+}
+// --local: the Docker Supabase of this machine only. Same guards as local-catalog-publish.mjs:
+// the three containers must belong to the Matricia CLI project and the database must be loopback:54322.
+async function localDatabase() {
+  const execute = promisify(execFile);
+  for (const role of ['db', 'kong', 'auth']) {
+    const { stdout } = await execute('docker', ['inspect', '--format', '{{json .State.Running}}|{{index .Config.Labels "com.supabase.cli.project"}}', `supabase_${role}_Matricia`], { timeout: 10_000 });
+    if (stdout.trim() !== 'true|Matricia') throw new Error('CATALOG_IMPORT_LOCAL_DOCKER_REQUIRED');
+  }
+  const { stdout } = await execute(process.execPath, [resolve(root, 'node_modules/supabase/dist/supabase.js'), 'status', '-o', 'env'], { cwd: root, windowsHide: true, timeout: 60_000, maxBuffer: 64_000 });
+  const status = parseEnv(stdout); if (!status.DB_URL) throw new Error('CATALOG_IMPORT_LOCAL_DB_URL_MISSING');
+  const url = new URL(status.DB_URL);
+  if (url.protocol !== 'postgresql:' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.port !== '54322') throw new Error('CATALOG_IMPORT_DB_NOT_LOCAL');
+  return { sql: postgres(url.toString(), { max: 1, prepare: false, onnotice: () => undefined }), metadata: { environment: 'development', project_ref: 'local-Matricia', region: 'local' } };
 }
 async function ensureDevelopmentPrincipal(sql: Sql, projectRef: string) {
   const rows = await sql`select private.catalog_baseline_uuid('catalog-import-development-actor',${projectRef}) actor_id,private.catalog_baseline_uuid('catalog-import-development-org',${projectRef}) organization_id`;
@@ -194,7 +213,7 @@ if (args.validateOnly) {
   }
   console.log(`VALID baseline bundle=${bundleHash} libraries=${selected.length}`);
 } else {
-  const { sql, metadata } = await configuredDatabase();
+  const { sql, metadata } = args.local ? await localDatabase() : await configuredDatabase();
   try {
     if (args.verify) {
       const rows = await sql`with batches as (select * from public.catalog_import_batches where baseline_key like 'MATRICIA_GOLD_MASTER_BASELINE_V1:%' and status='IMPORTED') select

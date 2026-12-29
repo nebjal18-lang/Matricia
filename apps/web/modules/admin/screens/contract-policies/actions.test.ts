@@ -16,6 +16,17 @@ describe("approved contract policies", () => {
     expect(await manageContractPolicy({status: "idle"}, form({intent: "reject", policyId: id, reason: "Incomplete legal review"}))).toEqual({status: "success"});
     expect(mocks.rpc).toHaveBeenCalledWith("decide_contract_policy_version_v1", expect.objectContaining({p_approve: false}));
   });
+  const template = { intent: "create", kind: "TEMPLATE", code: "TEMPLATE_MA", version: "1", libraryId: id, serviceId: "", countryCode: "MA", titleFr: "Modèle", titleAr: "نموذج", validFrom: "2026-12-01", validUntil: "", approvalReference: "DECISION-2026-01", supersedes: "", clausesFr: "Clauses intégrales", clausesAr: "البنود الكاملة" };
+  const delays = { disputeVersion: "LITIGE-1", responseHours: "48", urgentResponseHours: "8", correctionBusinessDays: "3", reviewBusinessDays: "5", appealHours: "72" };
+  it("freezes the dispute rule inside the proposed template clauses", async () => {
+    mocks.rpc.mockResolvedValue({data: {outcome: "CONTRACT_POLICY_VERSION_PROPOSED", policy_version_id: id}, error: null});
+    expect(await manageContractPolicy({status: "idle"}, form({...template, ...delays}))).toEqual({status: "success"});
+    expect(mocks.rpc).toHaveBeenCalledWith("create_contract_policy_version_v1", expect.objectContaining({p_payload: expect.objectContaining({clauses: {fr: "Clauses intégrales", ar: "البنود الكاملة", dispute_policy: {version: "LITIGE-1", response_hours: 48, urgent_response_hours: 8, correction_business_days: 3, review_business_days: 5, appeal_hours: 72}}})}));
+  });
+  it("refuses a template whose dispute delays are missing or not whole positive numbers", async () => {
+    for (const invalid of [{}, {...delays, appealHours: "0"}, {...delays, responseHours: "1.5"}, {...delays, reviewBusinessDays: "3651"}]) expect(await manageContractPolicy({status: "idle"}, form({...template, ...invalid}))).toEqual({status: "error", reason: "VALIDATION"});
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("preserves overlap refusal", async () => {
     mocks.rpc.mockResolvedValue({data: null, error: {code: "55000", message: "COMMISSION_POLICY_EFFECTIVE_WINDOW_OVERLAP"}});
     expect(await manageContractPolicy({status: "idle"}, form({intent: "approve", policyId: id, reason: "Independent actual review", reviewConfirmed: "on"}))).toEqual({status: "error", reason: "OVERLAP"});

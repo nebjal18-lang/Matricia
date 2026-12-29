@@ -31,7 +31,7 @@ export default async function PublishedServicePage({ params, searchParams }: {
       <main className="min-h-dvh bg-muted/40 px-4 py-6 sm:px-6 sm:py-8">
         <div className="mx-auto max-w-4xl space-y-6">
           <Link href={`/${locale}/catalogue`} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 gap-2")}><ArrowLeft aria-hidden="true" className="size-4 rtl:rotate-180" />{copy.backToLibrary}</Link>
-          <Alert variant="destructive"><AlertTitle>{copy.loadErrorTitle}</AlertTitle><AlertDescription>{copy.loadErrorDescription}</AlertDescription></Alert>
+          <Alert variant="destructive"><AlertTitle><h1>{copy.loadErrorTitle}</h1></AlertTitle><AlertDescription>{copy.loadErrorDescription}</AlertDescription></Alert>
         </div>
       </main>
     );
@@ -55,7 +55,7 @@ export default async function PublishedServicePage({ params, searchParams }: {
           <Link href={`/${alternate}/catalogue/${encodeURIComponent(librarySlug)}/${encodeURIComponent(serviceSlug)}${query.releaseId ? `?release=${encodeURIComponent(query.releaseId)}` : ""}`} hrefLang={alternate} className="rounded-md px-3 py-2 text-sm font-medium text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{copy.switchLanguage}</Link>
         </nav>
         {!service || !detail ? (
-          <Alert><AlertTitle>{copy.detailNotFoundTitle}</AlertTitle><AlertDescription>{copy.detailNotFoundDescription}</AlertDescription></Alert>
+          <Alert><AlertTitle><h1>{copy.detailNotFoundTitle}</h1></AlertTitle><AlertDescription>{copy.detailNotFoundDescription}</AlertDescription></Alert>
         ) : (
           <article className="space-y-6" aria-labelledby="service-title">
             <Card className="overflow-hidden shadow-lg">

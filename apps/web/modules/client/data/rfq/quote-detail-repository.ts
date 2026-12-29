@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import {readAllPages} from "@/modules/shared/lib/data/read-pages";
 import{readQuoteOptionPricing}from"@/modules/shared/lib/contracts-missions/quote-option-pricing";
 import{readQuoteCommercialTerms}from"@/modules/shared/lib/contracts-missions/quote-commercial-terms";
@@ -72,7 +73,7 @@ export type OfferDetailResult =
   | { status: "error" };
 
 function formatDate(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long" }).format(new Date(value));
 }
 
 function flagsFrom(exclusions: string[], prerequisites: string[]): ClientOfferFlag[] {

@@ -14,8 +14,10 @@ select ok((select bool_and(p.prosecdef and p.proconfig::text like '%search_path=
  'all hierarchy commands are SECURITY DEFINER with a fixed search path');
 select ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('create_catalog_library','save_catalog_library_draft','create_catalog_category','save_catalog_category_draft','create_catalog_subcategory','save_catalog_subcategory_draft','submit_catalog_change','decide_catalog_change') and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('service_role',p.oid,'EXECUTE'))),
  'anon and service role cannot execute any human hierarchy command overload');
-select ok((select count(*)=9 and bool_and(has_function_privilege('authenticated',p.oid,'EXECUTE')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('create_catalog_library','save_catalog_library_draft','create_catalog_category','save_catalog_category_draft','create_catalog_subcategory','save_catalog_subcategory_draft','submit_catalog_change','decide_catalog_change')),
- 'authenticated receives every explicit hierarchy command overload');
+select ok((select count(*)=7 and bool_and(has_function_privilege('authenticated',p.oid,'EXECUTE')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('create_catalog_library','save_catalog_library_draft','create_catalog_category','save_catalog_category_draft','create_catalog_subcategory','save_catalog_subcategory_draft','submit_catalog_change'))
+  and not has_function_privilege('authenticated','public.decide_catalog_change(uuid,boolean,text,integer,text,uuid)','EXECUTE')
+  and not has_function_privilege('authenticated','public.decide_catalog_change(uuid,text,text,integer,text,uuid)','EXECUTE'),
+ 'authenticated receives the hierarchy commands, not the raw decision overloads');
 select ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname in ('begin_catalog_command','finish_catalog_command','assert_catalog_central_aal2_locked','assert_catalog_permission_locked') and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('service_role',p.oid,'EXECUTE'))),
  'idempotency internals are not exposed');
 select ok(exists(select 1 from pg_constraint where conrelid='public.catalog_command_keys'::regclass and contype='u' and pg_get_constraintdef(oid) like '%command_id%'),
@@ -44,6 +46,8 @@ create temporary table p06_hierarchy_observed(key text primary key,value jsonb);
 grant select,insert,update on p06_hierarchy_observed to authenticated;
 grant usage on schema extensions to authenticated;
 
+-- Closed to runtime roles (20261223120000): re-granted only inside this rolled-back transaction to exercise the core logic.
+grant execute on function public.decide_catalog_change(uuid,boolean,text,integer,text,uuid),public.decide_catalog_change(uuid,text,text,integer,text,uuid) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f3100000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal1"}',true);
 select extensions.throws_ok($$select public.create_catalog_library('f3110000-0000-0000-0000-000000000001','P06_HIERARCHY','p06-hierarchy','Bibliothèque hiérarchie','مكتبة التسلسل','Description française','وصف عربي','hierarchy',1,false,'Création initiale','p06-hierarchy-create-aal1')$$,'42501'::char(5),'CENTRAL_MFA_REQUIRED','library creation fails closed without AAL2');

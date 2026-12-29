@@ -75,7 +75,7 @@ export default async function AdminClientsPage({
         </div>
       ) : directory.reason ? <div className="client-page"><AdminReadError locale={locale} reason={directory.reason === "QUERY_FAILED" ? "UNAVAILABLE" : directory.reason} retryHref={`/${locale}/administration/clients${uiQuery}`} /></div> : (
         <>
-          <ClientsBoard locale={locale} query={uiQuery} organizations={directory.organizations} cases={directory.cases} diagnostics={directory.diagnostics} search={query.q} filters={boardFilters} includeFixtures={includeFixtures} />
+          <ClientsBoard testAccounts={directory.testAccounts} locale={locale} query={uiQuery} organizations={directory.organizations} cases={directory.cases} diagnostics={directory.diagnostics} search={query.q} filters={boardFilters} includeFixtures={includeFixtures} />
           {directory.dashboard ? (
             <details className="client-ops">
               <summary>{m.title}</summary>

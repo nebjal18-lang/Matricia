@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { decideMissionCommissionRule, proposeMissionCommissionRule } from "@/modules/admin/data/mission-commission/repository";
 import { missionCommissionCaseCodes, percentToBasisPoints } from "@/modules/admin/data/mission-commission/model";
+import { casablancaLocalToIso } from "@/modules/shared/lib/geo/casablanca-time";
 
 const text = (form: FormData, key: string) => { const value = form.get(key); return typeof value === "string" ? value.trim() : ""; };
 const base = (form: FormData) => `/${text(form, "locale") === "ar" ? "ar" : "fr"}/administration/finance/regle-commission`;
@@ -13,10 +14,10 @@ function done(form: FormData, result: string): never {
   redirect(`${base(form)}?resultat=${encodeURIComponent(result)}#resultat`);
 }
 
-/** Effective date: empty means immediately; a date means 00:00 Casablanca time (UTC+01:00) that day. */
+/** Effective date: empty means immediately; a date means 00:00 Casablanca time that day, whatever its offset then. */
 function effectiveFrom(value: string): string | null {
   if (!value) return new Date().toISOString();
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00+01:00` : null;
+  return casablancaLocalToIso(`${value}T00:00`);
 }
 
 export async function proposeMissionCommissionRuleAction(form: FormData): Promise<void> {

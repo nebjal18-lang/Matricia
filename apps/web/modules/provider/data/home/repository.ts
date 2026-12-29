@@ -1,3 +1,4 @@
+import { casablancaDayKey } from "@/modules/shared/lib/format/display";
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import {interventionModeLabel} from "@/modules/provider/data/qualification/intervention-modes";
 import { countDocumentExpiry, type ProviderAdviceInput } from "./advice";
@@ -55,11 +56,7 @@ export type ProviderHomeSnapshot =
 
 const MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
 
-function casablancaDate(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
+const casablancaDate = (iso: string): string => casablancaDayKey(iso);
 
 const emptyUnavailable: ProviderHomeCounts = {
   consultationsDue: null,
@@ -221,6 +218,7 @@ export async function loadProviderHomeSnapshot(input: {
     const qualificationProgress = qualOk
       ? computeProviderQualificationProgress({
           profileExists: qualification.dashboard.profile !== null,
+          identity: qualification.dashboard.identityProgress,
           overallStatus: qualification.dashboard.profile?.overallStatus ?? null,
           serviceCount: qualification.dashboard.services.length,
           regionCount: qualification.dashboard.regionCodes?.length ?? null,

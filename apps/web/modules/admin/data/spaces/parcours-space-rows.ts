@@ -1,7 +1,8 @@
+import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { formatAdminDateTime } from "@/modules/admin/data/command-center/view-model";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "./actor-presentation";
+import { actorOrganizationLabel } from "./actor-presentation";
 import {
   buildParcoursAriadneChain,
   buildParcoursFilmIndex,
@@ -89,7 +90,7 @@ export function mapDiagnosticsRows(
   return dash.diagnostics.map((item) => {
     const orgName = actorOrganizationLabel(item.organization_name, locale);
     const score = formatDiagnosticProgress(item.overall_score, locale);
-    const fixture = isAdminOrgDirectoryFixture(item.organization_name);
+    const fixture = isTestAccount(dash.testAccounts, { id: item.organization_id });
     const activity = item.completed_at
       ? formatAdminDateTime(item.completed_at, locale)
       : (locale === "ar" ? "بدون نشاط مسجّل" : "Aucune activité enregistrée");
@@ -126,7 +127,7 @@ export function mapDemandesRows(
   const index = buildParcoursFilmIndex(dash);
   return dash.requests.map((item) => {
     const orgName = presentOrgName(item.organization_name, locale);
-    const fixture = isOperationalFixtureName(item.organization_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
     const needTitle = locale === "ar"
       ? (item.title_ar?.trim() || item.title_fr?.trim() || "طلب خدمة")
       : (item.title_fr?.trim() || item.title_ar?.trim() || "Demande de service");
@@ -178,7 +179,7 @@ export function mapMatchingRows(
   if (!matching.length) {
     return dash.requests.map((item) => {
       const orgName = presentOrgName(item.organization_name, locale);
-      const fixture = isOperationalFixtureName(item.organization_name);
+      const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
       return withChain(locale, query, index, { requestId: item.id }, {
         id: item.id,
         href: spaceHref(locale, "matching", query, item.id),
@@ -206,7 +207,7 @@ export function mapMatchingRows(
   }
   return matching.map((item) => {
     const orgName = presentOrgName(item.organization_name, locale);
-    const fixture = isOperationalFixtureName(item.organization_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
     const top = [...item.candidates].sort((a, b) => b.score_basis_points - a.score_basis_points)[0];
     const excluded = item.candidates.find((candidate) => !candidate.eligible || candidate.exclusion_reasons.length > 0);
     const scoreLabel = formatScoreBasisPoints(top?.score_basis_points, locale);
@@ -259,7 +260,7 @@ export function mapDevisRows(
   return dash.quotes.map((item) => {
     const provider = presentOrgName(item.provider_name, locale);
     const client = presentOrgName(item.client_name, locale);
-    const fixture = isOperationalFixtureName(item.provider_name, item.client_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.provider_name, item.client_name);
     const currency = item.currency ?? "MAD";
     const lineCount = item.line_count == null ? "—" : String(item.line_count);
     const compliance = item.compliance_label
@@ -304,7 +305,7 @@ export function mapContratsRows(
   const index = buildParcoursFilmIndex(dash);
   return dash.contracts.map((item) => {
     const title = presentPersonPair(item.client_name, item.provider_name, locale);
-    const fixture = isOperationalFixtureName(item.client_name, item.provider_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
     const envelope = item.signature_count > 0
       ? (locale === "ar" ? `${item.signature_count} توقيع` : `${item.signature_count} signature(s)`)
       : /READY_FOR_SIGNATURE|PENDING_SIGNATURE|SIGNATURE/i.test(item.status)
@@ -353,7 +354,7 @@ export function mapAvenantsRows(
   const index = buildParcoursFilmIndex(dash);
   return dash.amendments.map((item) => {
     const title = presentPersonPair(item.client_name, item.provider_name, locale);
-    const fixture = isOperationalFixtureName(item.client_name, item.provider_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
     const object = locale === "ar"
       ? (item.object_ar?.trim() || item.object_fr?.trim() || "تعديل تعاقدي")
       : (item.object_fr?.trim() || item.object_ar?.trim() || "Modification contractuelle");
@@ -402,7 +403,7 @@ export function mapMissionsRows(
   const index = buildParcoursFilmIndex(dash);
   return dash.missions.map((item) => {
     const title = presentPersonPair(item.client_name, item.provider_name, locale);
-    const fixture = isOperationalFixtureName(item.client_name, item.provider_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
     const relatedMilestones = (dash.milestones ?? []).filter((milestone) => milestone.mission_id === item.id);
     const nextMilestone = relatedMilestones.find((milestone) => /PENDING|SUBMITTED|IN_PROGRESS/i.test(milestone.status))
       ?? relatedMilestones[0];
@@ -451,7 +452,7 @@ export function mapJalonsRows(
   const index = buildParcoursFilmIndex(dash);
   return (dash.milestones ?? []).map((item) => {
     const title = locale === "ar" ? item.title_ar : item.title_fr;
-    const fixture = isOperationalFixtureName(item.owner_name, title);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.owner_name, title);
     const overdue = item.due_at && new Date(item.due_at) < new Date() && !["ACCEPTED", "REJECTED", "COMPLETED"].includes(item.status);
     const billing = /ACCEPTED|COMPLETED/i.test(item.status)
       ? (locale === "ar" ? "فوترة مرتبطة" : "Facturation liée")
@@ -500,7 +501,7 @@ export function mapDocumentsRows(
   const index = buildParcoursFilmIndex(dash);
   return dash.documents.map((item) => {
     const orgName = presentOrgName(item.organization_name, locale);
-    const fixture = isOperationalFixtureName(item.organization_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
     const kind = localizeTechnicalCode(item.kind, locale);
     const folder = item.folder_label
       ? localizeTechnicalCode(item.folder_label, locale)
@@ -550,7 +551,7 @@ export function mapMessagerieRows(
 ): ParcoursSpaceRow[] {
   const index = buildParcoursFilmIndex(dash);
   const messages = mode === "notifications" ? [] : (dash.messages ?? []).map((item) => {
-    const fixture = isOperationalFixtureName(item.client_name, item.provider_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
     return withChain(locale, query, index, { requestId: item.service_request_id }, {
       id: item.id,
       href: spaceHref(locale, "messagerie", query, item.id),
@@ -582,7 +583,7 @@ export function mapMessagerieRows(
   });
   const notifications = mode === "messages" ? [] : (dash.notifications ?? []).map((item) => {
     const orgName = presentOrgName(item.organization_name, locale);
-    const fixture = isOperationalFixtureName(item.organization_name);
+    const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
     return {
       id: item.id,
       href: spaceHref(locale, "messagerie", query, item.id),

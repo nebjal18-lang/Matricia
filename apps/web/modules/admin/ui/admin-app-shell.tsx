@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Activity, Bell, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
+import { Activity, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { type AdminNavKey } from "@/modules/admin/ui/admin-nav";
@@ -147,7 +147,7 @@ export function AdminAppShell({
             <span aria-hidden>|</span>
             <span data-active={locale === "ar" ? "true" : undefined}>{c.langAr}</span>
           </Link>
-          <Link href={`${p}/notifications${q}`} className="client-icon-btn" aria-label={locale === "ar" ? "الإشعارات" : "Notifications"}><Bell className="size-4" /></Link>
+          {/* Pas de cloche ici : une notification appartient à une organisation, l’administration n’en a pas. */}
           <Link href={`${p}/administration/operations${q}`} className="client-icon-btn" aria-label={locale === "ar" ? "الإشراف على العمليات" : "Supervision des opérations"} title={locale === "ar" ? "الإشراف على العمليات" : "Supervision des opérations"}><Activity className="size-4" /></Link>
           <WorkspaceAccountMenu
             locale={locale}

@@ -10,9 +10,9 @@ export function providerContextLandHash(active: ProviderNavKey): string {
     case "consult":
       return "#consult-overview";
     case "quotes":
-      return "#devis-operation";
+      return "#devis";
     case "missions":
-      return "#missions-operation";
+      return "#missions";
     case "documents":
       return "#docs";
     case "billing":

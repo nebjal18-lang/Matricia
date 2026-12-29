@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProviderAdvice, countDocumentExpiry, type ProviderAdviceInput } from "./advice";
+import { buildHomeAdvice, buildProviderAdvice, countDocumentExpiry, type ProviderAdviceInput } from "./advice";
 
 const calm: ProviderAdviceInput = { regionCount: 2, documentsExpired: 0, documentsExpiringSoon: 0, capacityStatus: "AVAILABLE", consultationsDue: 0, matriciaOverdue: false };
 
@@ -35,6 +35,14 @@ describe("buildProviderAdvice", () => {
     expect(advice.map((item) => item.kind)).toEqual(["DOCUMENT_EXPIRING", "CONSULTATIONS_WAITING"]);
     expect(advice[1]!.title).toBe("2 طلب في انتظار ردكم");
     expect(advice[1]!.href).toBe("/ar/sous-traitant/consultations?organizationId=o&tab=answer");
+  });
+
+  it("does not repeat on the home page what the status bar already asks for", () => {
+    const facts = { ...calm, regionCount: 0, documentsExpired: 1, consultationsDue: 2, matriciaOverdue: true };
+    const kinds = (bar: { folderIncomplete: boolean; actionHref: string | null }) => buildHomeAdvice(facts, bar, "fr", "").map((item) => item.kind);
+    expect(kinds({ folderIncomplete: true, actionHref: "/fr/sous-traitant/identite" })).toEqual(["DOCUMENT_EXPIRED", "MATRICIA_OVERDUE", "CONSULTATIONS_WAITING"]);
+    expect(kinds({ folderIncomplete: false, actionHref: "/fr/sous-traitant/consultations?organizationId=o" })).toEqual(["NO_REGION", "DOCUMENT_EXPIRED", "MATRICIA_OVERDUE"]);
+    expect(kinds({ folderIncomplete: false, actionHref: "/fr/sous-traitant/facturation/factures-matricia" })).toEqual(["NO_REGION", "DOCUMENT_EXPIRED", "CONSULTATIONS_WAITING"]);
   });
 
   it("only proposes links, never an action executed for the provider", () => {

@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { randomUUID } from "node:crypto";
@@ -14,6 +15,10 @@ import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string | null, locale: "fr" | "ar") {
   return value ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(value)) : "—";
+}
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Litige", ar: "نزاع" });
 }
 
 export default async function ProviderDisputePage({
@@ -44,6 +49,7 @@ export default async function ProviderDisputePage({
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={m.title} lead={d.obligationKey}>
       {list.status === "error" ? <p role="alert" className="client-card">{locale === "ar" ? "تفاصيل الملف متاحة، لكن تعذر تحديث قائمة النزاعات. أعد المحاولة." : "Ce dossier est disponible, mais la liste des autres litiges n’a pas pu être actualisée. Réessayez."}</p> : null}
       <DisputesBoard
+        viewer="provider"
         locale={locale}
         query={space.selectedQuery}
         organizationName={space.organizationName}

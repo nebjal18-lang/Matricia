@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { CommercialDocuments } from "@/modules/client/screens/finances/commercial-documents";
@@ -27,7 +28,7 @@ export default async function ClientFinancesPage({ params, searchParams }: { par
   const parsed = z.array(entrySchema).safeParse(result.data);
   const rows = parsed.success ? parsed.data.slice(0, 20) : [];
   const readFailed = Boolean(result.error || !parsed.success);
-  const date = new Intl.DateTimeFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" });
+  const date = casablancaDateFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium" });
   const columns = fr ? ["Opération", "Date", "Montant", "Statut", "Dossier"] : ["العملية", "التاريخ", "المبلغ", "الحالة", "الملف"];
   const tones: Record<keyof typeof statuses, string> = { PENDING: "sky", CONFIRMED: "mint", PARTIALLY_REFUNDED: "violet", REFUNDED: "violet", REVERSED: "neutral", DISPUTED: "peach", DISPUTE_LOST: "peach" };
   const pageHref = (value: number) => `?${new URLSearchParams({ organizationId: space.selectedOrganizationId, type: kind, statut: status, page: String(value), billingQuery: query.billingQuery ?? "", billingPage: query.billingPage ?? "1", sourcePage: query.sourcePage ?? "1" })}`;

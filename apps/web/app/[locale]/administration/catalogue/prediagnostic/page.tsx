@@ -9,6 +9,8 @@ import { loadPrediagnosticMeasure, loadPrediagnosticRuleVersion, loadPrediagnost
 import { parseSimulationAnswers, simulatePrediagnostic } from "@/modules/admin/data/prediagnostic-rules/simulate";
 import { measurePeriods, PrediagnosticRulesScreen, type MeasureView, type SimulatorView } from "@/modules/admin/screens/prediagnostic/screen";
 import { prediagnosticRulesCopy } from "@/modules/admin/screens/prediagnostic/copy";
+import { loadPendingNeedQuestions } from "@/modules/franchise/screens/besoin/data";
+import { NeedQuestionDecisions } from "@/modules/franchise/screens/besoin/panel";
 
 export const dynamic = "force-dynamic";
 
@@ -50,12 +52,13 @@ export default async function PrediagnosticRulesPage({ params, searchParams }: {
   const requestedPeriod = Number.parseInt(one(query.periode) ?? "", 10);
   const periodDays = (measurePeriods as readonly number[]).includes(requestedPeriod) ? requestedPeriod : 90;
   const measure: MeasureView | null = dashboard.status === "success" ? { periodDays, data: await loadPrediagnosticMeasure(periodDays) } : null;
+  const pendingNeedQuestions = dashboard.status === "success" ? await loadPendingNeedQuestions() : [];
   const result = typeof query.resultat === "string" && /^[A-Z][A-Z0-9_]{2,40}$/u.test(query.resultat) ? query.resultat : null;
   const issues = typeof query.controle === "string" ? query.controle.slice(0, 600) : null;
   return context.wrap(<div className="client-page space-y-5">
     <Link href={`/${locale}/administration/catalogue`} className="inline-flex min-h-11 items-center underline">{c.backCatalogue}</Link>
     {dashboard.status === "error"
       ? <section role="alert" className="rounded-xl border p-4"><p>{c.loadFailed}</p><p>{c.results[dashboard.reason]}</p></section>
-      : <PrediagnosticRulesScreen locale={locale} dashboard={dashboard.value} result={result} issues={issues} simulator={simulator} measure={measure} />}
+      : <><PrediagnosticRulesScreen locale={locale} dashboard={dashboard.value} result={result} issues={issues} simulator={simulator} measure={measure} /><NeedQuestionDecisions locale={locale} rows={pendingNeedQuestions} /></>}
   </div>);
 }

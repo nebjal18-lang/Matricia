@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {messageHistoryHref,parseMessageCursor} from "./history-navigation";
@@ -23,7 +24,7 @@ import { OpenThreadForm, SendMessageForm } from "./messaging-forms";
 import { getMessagingMessages } from "./messages";
 
 function date(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function ConversationPanel({

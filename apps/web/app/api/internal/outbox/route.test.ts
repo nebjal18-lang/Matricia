@@ -232,6 +232,60 @@ describe("billing documents at issuance", () => {
     const invalid = await POST(request({ ...envelope, eventType: "ProviderFinancialHoldAppliedV1", payload: { hold_id: "not-a-uuid" } }));
     expect(invalid.status).toBe(400); expect(mocks.rpc).not.toHaveBeenCalled();
   });
+  it("notifies the concerned contract party of every conditions answer, from identifiers only", async () => {
+    const proposal = "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11";
+    for (const eventType of ["ContractLifecycleBundleProposedV1", "ContractLifecycleBundleAcceptedV1", "ContractLifecycleBundleRejectedV1", "ContractLifecycleBundleWithdrawnV1"]) {
+      mocks.rpc.mockReset();
+      mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_ENQUEUED", recipients: 2 }, error: null });
+      const response = await POST(request({ ...envelope, eventType, payload: { proposal_id: proposal, awaiting_organization_id: envelope.aggregateId } }));
+      expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("CONTRACT_LIFECYCLE_NOTIFICATION");
+      expect(mocks.rpc).toHaveBeenCalledTimes(1);
+      expect(mocks.rpc).toHaveBeenCalledWith("enqueue_contract_conditions_notifications_v1", { p_proposal_id: proposal, p_event_type: eventType, p_correlation_id: envelope.correlationId });
+    }
+    expect(mocks.deliver).not.toHaveBeenCalled();
+  });
+  it("notifies the concerned contract party of an obligation step", async () => {
+    mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_ENQUEUED", recipients: 1 }, error: null });
+    const response = await POST(request({ ...envelope, eventType: "ContractObligationEventRecordedV1", payload: { event_id: 12, event_type: "EVIDENCE_SUBMITTED" } }));
+    expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("CONTRACT_LIFECYCLE_NOTIFICATION");
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("enqueue_contract_obligation_notifications_v1", { p_event_id: 12, p_correlation_id: envelope.correlationId });
+  });
+  it("acknowledges a contract notice with nothing to send, and retries one that could not be queued", async () => {
+    const event = { ...envelope, eventType: "ContractLifecycleBundleProposedV1", payload: { proposal_id: "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11" } };
+    for (const outcome of ["NOTIFICATION_NO_RECIPIENT", "NOTIFICATION_SKIPPED_ALREADY_DECIDED"]) {
+      mocks.rpc.mockResolvedValue({ data: { outcome }, error: null });
+      expect((await POST(request(event))).status).toBe(202);
+    }
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "CONTRACT_NOTIFICATION_SOURCE_NOT_FOUND" } });
+    expect((await POST(request(event))).status).toBe(503);
+    mocks.rpc.mockReset();
+    expect((await POST(request({ ...event, payload: {} }))).status).toBe(400);
+    expect((await POST(request({ ...event, eventType: "ContractObligationEventRecordedV1", payload: { event_id: "12" } }))).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("notifies the sub-contractor of a VAT status decision or exemption end, from the declaration identifier only", async () => {
+    const declaration = "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11";
+    for (const eventType of ["ProviderVatStatusDecidedV1", "ProviderVatExemptionEndedV1"]) {
+      mocks.rpc.mockReset();
+      mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_ENQUEUED", recipients: 2 }, error: null });
+      const response = await POST(request({ ...envelope, eventType, payload: { declaration_id: declaration, outcome: "PROVIDER_VAT_STATUS_VALIDATED" } }));
+      expect(response.status).toBe(202); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("PROVIDER_VAT_STATUS_NOTIFICATION");
+      expect(mocks.rpc).toHaveBeenCalledTimes(1);
+      expect(mocks.rpc).toHaveBeenCalledWith("enqueue_provider_vat_status_notifications_v1", { p_declaration_id: declaration, p_event_type: eventType, p_correlation_id: envelope.correlationId });
+    }
+    expect(mocks.deliver).not.toHaveBeenCalled();
+  });
+  it("acknowledges a VAT status notice with no recipient, and retries one that could not be queued", async () => {
+    const event = { ...envelope, eventType: "ProviderVatStatusDecidedV1", payload: { declaration_id: "7c1d6f2e-5b0a-4e0b-9d57-0a4f8f0b1c11" } };
+    mocks.rpc.mockResolvedValue({ data: { outcome: "NOTIFICATION_NO_RECIPIENT" }, error: null });
+    expect((await POST(request(event))).status).toBe(202);
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "VAT_STATUS_NOTIFICATION_SOURCE_NOT_FOUND" } });
+    expect((await POST(request(event))).status).toBe(503);
+    mocks.rpc.mockReset();
+    expect((await POST(request({ ...event, payload: { declaration_id: "not-a-uuid" } }))).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("observes a later archive download without causing a new email", async () => {
     const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     try { const response = await POST(request({ ...envelope, eventType: "ProviderBillingPdfArchivedV1", payload: { artifact_id: envelope.aggregateId } })); expect(response.headers.get("x-matricia-outbox-consumer")).toBe("TERMINAL_OBSERVABILITY"); expect(mocks.rpc).not.toHaveBeenCalled(); expect(mocks.issued).not.toHaveBeenCalled(); } finally { write.mockRestore(); }

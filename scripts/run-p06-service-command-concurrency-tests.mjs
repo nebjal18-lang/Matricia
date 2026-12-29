@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 function parseEnv(source) {
   return Object.fromEntries(source.split(/\r?\n/).flatMap((line) => {
@@ -67,6 +68,7 @@ async function expectBlocked(promise, label) {
 const root = resolve(import.meta.dirname, '..');
 const fileEnv = parseEnv(await readFile(resolve(root, '.env.local'), 'utf8'));
 const env = { ...fileEnv, ...process.env };
+assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
 const databaseUrl = await resolveDatabaseUrl(root, env);
 const admin = postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 15, idle_timeout: 0 });
 const workerA = postgres(databaseUrl, { max: 1, prepare: false, connect_timeout: 15, idle_timeout: 0 });

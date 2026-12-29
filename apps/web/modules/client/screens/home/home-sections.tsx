@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 import { ArrowRight, CalendarDays, HeartPulse, Wallet } from "lucide-react";
@@ -66,7 +67,7 @@ const copy = {
 
 function dateLabel(value: string | null, locale: Locale, fallback: string) {
   if (!value) return fallback;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value));
 }
 
 function Section({ id, title, icon, action, children }: { id: string; title: string; icon: ReactNode; action?: ReactNode; children: ReactNode }) {

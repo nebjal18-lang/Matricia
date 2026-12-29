@@ -3,7 +3,7 @@ set local search_path=public,extensions;
 select plan(32);
 grant usage on schema extensions to authenticated;
 
-select ok(has_function_privilege('authenticated','public.decide_catalog_change(uuid,boolean,text,integer,text,uuid)','EXECUTE') and not has_function_privilege('anon','public.decide_catalog_change(uuid,boolean,text,integer,text,uuid)','EXECUTE'),'legacy decision facade is authenticated-only');
+select ok(not has_function_privilege('authenticated','public.decide_catalog_change(uuid,boolean,text,integer,text,uuid)','EXECUTE') and not has_function_privilege('anon','public.decide_catalog_change(uuid,boolean,text,integer,text,uuid)','EXECUTE'),'legacy decision facade is closed to runtime roles');
 select ok(has_function_privilege('authenticated','public.revoke_catalog_library_mandate(uuid,integer,text,text,uuid)','EXECUTE') and not has_function_privilege('service_role','public.revoke_catalog_library_mandate(uuid,integer,text,text,uuid)','EXECUTE'),'legacy revoke facade is authenticated-only');
 select ok(not has_function_privilege('authenticated','public.decide_catalog_change_legacy_core(uuid,boolean,text,integer,text,uuid)','EXECUTE') and not has_function_privilege('authenticated','public.revoke_catalog_library_mandate_core_v2(uuid,integer,text,text,uuid)','EXECUTE'),'legacy cores are not runtime callable');
 
@@ -12,6 +12,8 @@ insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_co
 ('f3400000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','p06-compat-outsider@example.invalid','',now(),'{}','{}',now(),now());
 insert into public.platform_user_roles(user_id,role_code) values('f3400000-0000-0000-0000-000000000001','MATRICIA_ADMIN');
 
+-- Closed to runtime roles (20261223120000): re-granted only inside this rolled-back transaction to exercise the core logic.
+grant execute on function public.decide_catalog_change(uuid,boolean,text,integer,text,uuid),public.decide_catalog_change(uuid,text,text,integer,text,uuid) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.role','service_role',true);
 select set_config('request.jwt.claims','{"sub":"f3400000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal1"}',true);

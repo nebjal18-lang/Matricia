@@ -12,8 +12,8 @@ describe("ComparisonPanel", () => {
   });
 
   it("compose la comparaison en trois colonnes avec pondération, sans exemple illustratif", () => {
-    vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "true");
-    vi.stubEnv("APP_ENV", "test");
+    // Réglage fermé, comme dans le navigateur : seul le serveur décide d’afficher les exemples.
+    vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "");
     const html = renderToStaticMarkup(
       <ComparisonPanel
         locale="fr"
@@ -28,7 +28,7 @@ describe("ComparisonPanel", () => {
         selectedQuery=""
         requestTitle="Accompagnement pour la mise en conformité"
         requestHref={`/fr/client/demandes/${requestId}`}
-        organizationName="Client · Communication, marketing et création"
+        demoOffers
       />,
     );
     expect(html).toContain("Générer la comparaison");
@@ -80,7 +80,6 @@ describe("ComparisonPanel", () => {
         selectedQuery=""
         requestTitle="Audit du SI"
         requestHref={`/fr/client/demandes/${requestId}`}
-        organizationName="Acme"
         offerFacts={{
           "77777777-7777-4777-8777-777777777777": {
             quoteVersionId: "77777777-7777-4777-8777-777777777777",

@@ -3,7 +3,7 @@ export async function collectOperationPages<T>(query:(from:number,to:number)=>Pr
   return collectWithinBudget(query, { rows: 0, requests: 0 });
 }
 
-const limits = { rows: 5000, requests: 120, parents: 5000 } as const;
+const limits = { rows: 5000, requests: 120 } as const;
 const exceeded = () => ({ code: "READ_LIMIT_EXCEEDED" });
 async function collectWithinBudget<T>(query:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>, budget:{rows:number;requests:number}):Promise<{data:T[];error:unknown}> {
   const collected:T[]=[];
@@ -23,17 +23,4 @@ async function collectWithinBudget<T>(query:(from:number,to:number)=>PromiseLike
     if(page.data.length<size)return{data:collected,error:null};
     from+=size;
   }
-}
-/** Keep PostgREST URL filters bounded even when history spans thousands of parent objects. */
-export async function collectOperationIds<T>(ids:string[],query:(ids:string[],from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>):Promise<{data:T[];error:unknown}> {
-  const collected:T[]=[];
-  const unique=new Set<string>();
-  for(const id of ids){unique.add(id);if(unique.size>limits.parents)return{data:[],error:exceeded()};}
-  const parents=[...unique],budget={rows:0,requests:0};
-  for(let start=0;start<parents.length;start+=80){
-    const page=await collectWithinBudget((from,to)=>query(parents.slice(start,start+80),from,to),budget);
-    if(page.error)return{data:[],error:page.error};
-    collected.push(...page.data);
-  }
-  return{data:collected,error:null};
 }

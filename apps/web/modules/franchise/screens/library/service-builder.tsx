@@ -1,4 +1,5 @@
 "use client";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
 import { ARABIC_INPUT_PATTERN, arabicInputHint } from "@/modules/shared/lib/i18n/arabic-text";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
@@ -202,7 +203,7 @@ export function FranchiseServiceCommandForms({
           <Input id={`${prefix}-reason`} name="changeReason" required minLength={3} maxLength={500} className="min-h-11" {...fields.field("changeReason")} />
         </div>
         {editable ? <Button type="submit" disabled={savePending} className="min-h-11">{c.saveDraft}</Button> : null}
-        <div id={`${prefix}-save-status`} role={saveState.status === "error" ? "alert" : "status"} aria-live="polite">{savePending?(locale==="ar"?"جارٍ الحفظ في الخادم…":"Enregistrement en cours sur le serveur…"):saveState.status==="error"?actionMessage(saveState,locale,c.serviceSaved):fields.dirty?(locale==="ar"?"تغييرات غير محفوظة":"Modifications non enregistrées"):actionMessage(saveState,locale,c.serviceSaved)} {savedAt&&!fields.dirty?<time dateTime={savedAt}>{new Intl.DateTimeFormat(locale==="ar"?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}</div>
+        <div id={`${prefix}-save-status`} role={saveState.status === "error" ? "alert" : "status"} aria-live="polite">{savePending?(locale==="ar"?"جارٍ الحفظ في الخادم…":"Enregistrement en cours sur le serveur…"):saveState.status==="error"?actionMessage(saveState,locale,c.serviceSaved):fields.dirty?(locale==="ar"?"تغييرات غير محفوظة":"Modifications non enregistrées"):actionMessage(saveState,locale,c.serviceSaved)} {savedAt&&!fields.dirty?<time dateTime={savedAt}>{casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}</div>
               </fieldset>
       </form>
       <form action={simAction} className="franchise-props-form">

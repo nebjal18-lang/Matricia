@@ -28,6 +28,14 @@ for(const locale of ['fr','ar'] as const){
    const providerResponse=await deliveryPage.goto(`/${locale}/sous-traitant/missions/${chain.missionId}?organizationId=${chain.providerOrganizationId}`);expect(providerResponse?.status()).toBeLessThan(500);
    await expect(deliveryPage.getByText(chain.deliveryLabel,{exact:true}).first()).toBeVisible();
    await deliveryPage.reload();await expect(deliveryPage.getByText(chain.deliveryLabel,{exact:true}).first()).toBeVisible();
+   // Provider mission page: overview, frozen checklist reference and 360 px layout.
+   await deliveryPage.setViewportSize({width:360,height:800});
+   await expect(deliveryPage.locator('#mission-title')).toBeVisible();
+   await expect(deliveryPage.locator('.provider-mission-next')).toBeVisible();
+   const reference=deliveryPage.locator('details').filter({hasText:locale==='ar'?'مرجع التحقق من النموذج':'Référence de contrôle du modèle'}).last();
+   await reference.locator('summary').click();
+   await expect(reference).toContainText(/[a-f0-9]{12}/u);
+   expect(await deliveryPage.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
    const denied=await foreign.newPage();await denied.goto(url);await expect(denied.locator('body')).not.toContainText(chain.deliveryLabel);
   }finally{await Promise.all([client.close(),provider.close(),foreign.close()]);}
  });

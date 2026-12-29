@@ -96,8 +96,7 @@ describe("quatre espaces connectés — documentation et nav", () => {
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "contracts")).toBe(true);
     expect(buildClientNav({ locale: "fr", selectedQuery: "" }).some((item) => item.key === "actions")).toBe(false);
     expect(buildClientNav({ locale: "ar", selectedQuery: "" }).find((item) => item.key === "portfolio")?.label).toBe("المواقع والمهام");
-    expect(buildProviderNav("fr", "")).toHaveLength(7);
-    expect(buildProviderNav("fr", "").find((item) => item.key === "growth")?.label).toBe("Développer mon activité");
+    expect(buildProviderNav("fr", "")).toHaveLength(6);
     for (const locale of ["fr", "ar"] as const) {
       const nav = buildProviderNav(locale, "?organizationId=test");
       expect(nav.find(item => item.key === "missions")?.href).toBe(`/${locale}/sous-traitant/missions?organizationId=test`);

@@ -96,7 +96,7 @@ export default async function ClientContractsPage({
                     <p className="font-semibold" dir="ltr">{formatExactMoney(contract.priceMinor, contract.currency, locale)}</p>
                   </header>
                   {result.status === "success" && contract.status === "DRAFT" ? (
-                    <SubmitContractForm contract={contract} locale={locale} messages={messages} />
+                    <><Link href={`/${locale}/signatures/contrat/${contract.id}`} className="client-cta">{locale === "ar" ? "إعداد التوقيع" : "Préparer la signature"}</Link><SubmitContractForm contract={contract} locale={locale} messages={messages} /></>
                   ) : null}
                   {result.status === "success" && contract.status === "PENDING_SIGNATURE" ? (
                     <SignContractForm contract={contract} organizationId={result.dashboard.organizationId} locale={locale} messages={messages} />
@@ -106,6 +106,7 @@ export default async function ClientContractsPage({
                       {missionId ? c.contractsOpenMission : messages.missions}
                     </Link>
                   ) : null}
+                  <Link href={`/${locale}/client/contrats/${contract.id}/conditions?organizationId=${result.status === "success" ? result.dashboard.organizationId : ""}`} className="client-ghost-link">{locale === "ar" ? "الشروط والالتزامات" : "Conditions et obligations"}</Link>
                   <details className="client-ops">
                     <summary>{locale === "fr" ? "Détails du contrat" : "تفاصيل العقد"}</summary>
                     <div className="space-y-4">

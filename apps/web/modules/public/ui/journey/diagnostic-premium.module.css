@@ -1646,3 +1646,14 @@
   cursor: pointer;
   font-weight: 720;
 }
+
+/* Note out of 100 on the prediagnostic result. */
+.scoreBlock { margin-top: 20px; padding: 16px; border: 1px solid rgba(26, 35, 64, 0.1); border-radius: 14px; }
+.scoreTotal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-top: 8px; color: var(--mat-navy); }
+.scoreTotal strong { font-size: 2rem; line-height: 1.1; }
+.scoreList { display: grid; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
+.scoreRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; overflow-wrap: anywhere; color: var(--mat-navy); }
+.scoreRow > span:first-child { flex: 1 1 12rem; }
+.scoreTrack { flex: 0 0 100%; height: 6px; overflow: hidden; border-radius: 99px; background: var(--mat-violet-soft); }
+.scoreFill { display: block; height: 100%; background: var(--violet); }
+.scoreMeta { flex: 0 0 100%; font-size: 0.8rem; }

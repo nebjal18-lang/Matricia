@@ -57,6 +57,8 @@ create temporary table p58_observed(key text primary key, value jsonb);
 grant select, insert, update on p58_observed to authenticated;
 grant usage on schema extensions to authenticated;
 
+-- Closed to runtime roles (20261223120000): re-granted only inside this rolled-back transaction to exercise the core logic.
+grant execute on function public.decide_catalog_change(uuid,boolean,text,integer,text,uuid),public.decide_catalog_change(uuid,text,text,integer,text,uuid) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f5800000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select extensions.throws_ok(

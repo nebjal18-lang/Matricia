@@ -32,7 +32,7 @@ export default async function AdminInviteUserPage({
     ...directory.organizations
       .filter((org) => !directory.inviteOrganizations.some((item) => item.id === org.id))
       .map((org) => ({ id: org.id, displayName: org.display_name })),
-  ], { id: (row) => row.id, name: (row) => row.displayName }).visible;
+  ], { id: (row) => row.id, testAccounts: directory.testAccounts }).visible;
 
   return (
     <AdminAppShell

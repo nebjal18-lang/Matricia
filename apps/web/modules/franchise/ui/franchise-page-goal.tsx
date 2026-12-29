@@ -17,6 +17,7 @@ export const FRANCHISE_PAGE_GOALS: Record<FranchiseNavKey, Bilingual> = {
   library: { fr: "Construire l'offre de diagnostic de votre franchise.", ar: "بناء عرض التشخيص الخاص بامتيازكم." },
   services: { fr: "Définir les services que vos clients peuvent demander.", ar: "تحديد الخدمات التي يمكن لعملائكم طلبها." },
   questionnaires: { fr: "Préparer les questionnaires qui guident le diagnostic.", ar: "إعداد الاستبيانات التي توجّه التشخيص." },
+  needs: { fr: "Faire poser à vos clients les bonnes questions sur leur territoire.", ar: "جعل عملائكم يطرحون الأسئلة الصحيحة حول منطقتهم." },
   rules: { fr: "Transformer les réponses en anomalies et recommandations.", ar: "تحويل الإجابات إلى ملاحظات وتوصيات." },
   validations: { fr: "Faire publier vos éléments par Matricia.", ar: "نشر عناصركم من طرف Matricia." },
   perimeter: { fr: "Connaître le périmètre couvert par votre mandat.", ar: "معرفة النطاق الذي يغطيه تفويضكم." },

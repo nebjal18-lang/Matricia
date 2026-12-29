@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
@@ -9,6 +10,10 @@ import { ServicesBoard } from "@/modules/provider/screens/spaces/boards";
 import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Services et disponibilité", ar: "الخدمات والتوفر" });
+}
 
 export default async function ProviderServicesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; q?: string; domain?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -28,7 +33,7 @@ export default async function ProviderServicesPage({ params, searchParams }: { p
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="services" title={c.svcTitle} lead={c.svcLead} actions={<ProviderActions href={`/${locale}/sous-traitant/qualification${space.selectedQuery}#capacite`} label={c.addService} />}>
       {result.status === "success" ? (
-        <ServicesBoard regions={result.dashboard.regionCodes} interventionModes={result.dashboard.interventionModes} locale={locale} query={boardQuery} services={services} domain={domain || undefined} />
+        <ServicesBoard availabilityBlock={result.dashboard.globalAvailabilityBlock} regions={result.dashboard.regionCodes} interventionModes={result.dashboard.interventionModes} locale={locale} query={boardQuery} services={services} domain={domain || undefined} />
       ) : (
         <ProviderReadState locale={locale} organizations={space.organizations} state={contextState ?? (result.reason === "NO_ORGANIZATION" || result.reason === "NO_PROVIDER_ORGANIZATION" ? "no-organization" : "unavailable")} retryHref={`/${locale}/sous-traitant/services${space.selectedQuery}`} reason={space.readError ?? result.reason} />
       )}

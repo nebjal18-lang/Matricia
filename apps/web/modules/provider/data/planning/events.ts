@@ -4,6 +4,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
 import type { ProviderDashboard } from "@/modules/provider/data/qualification/model";
 import type { ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
+import { casablancaDateFormat, casablancaDayKey } from "@/modules/shared/lib/format/display";
 
 export const PLANNING_TIME_ZONE = "Africa/Casablanca";
 
@@ -19,11 +20,12 @@ export type PlanningEvent = {
 };
 
 const kindLabels: Record<Locale, Record<PlanningKind, string>> = {
-  fr: { consultation: "Consultation", quote: "Devis", milestone: "Jalon", document: "Document", invoice: "Échéance de facture",renewal:"Renouvellement du contrat partenaire" },
-  ar: { consultation: "استشارة", quote: "عرض", milestone: "معلم", document: "وثيقة", invoice: "استحقاق فاتورة",renewal:"تجديد عقد الشراكة" },
+  fr: { consultation: "Demande", quote: "Devis", milestone: "Jalon", document: "Document", invoice: "Échéance de facture",renewal:"Renouvellement du contrat partenaire" },
+  ar: { consultation: "طلب", quote: "عرض", milestone: "معلم", document: "وثيقة", invoice: "استحقاق فاتورة",renewal:"تجديد عقد الشراكة" },
 };
 
 export function ymdInZone(iso: string, timeZone = PLANNING_TIME_ZONE): string {
+  if (timeZone === PLANNING_TIME_ZONE) return casablancaDayKey(iso);
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
 
@@ -56,12 +58,10 @@ export function isAllDayEvent(dueAt: string): boolean {
 
 export function eventHourLabel(dueAt: string, locale: Locale, timeZone = PLANNING_TIME_ZONE): string | null {
   if (isAllDayEvent(dueAt)) return null;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date(dueAt));
+  const tag = locale === "ar" ? "ar-MA" : "fr-MA";
+  const options = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+  const format = timeZone === PLANNING_TIME_ZONE ? casablancaDateFormat(tag, options) : new Intl.DateTimeFormat(tag, { ...options, timeZone });
+  return format.format(new Date(dueAt));
 }
 
 export function collectPlanningEvents(input: {
@@ -77,7 +77,9 @@ export function collectPlanningEvents(input: {
   if (input.quotes.status === "success") {
     const orgQuery = input.organizationQuery || `?organizationId=${input.quotes.dashboard.organizationId}`;
     for (const invite of input.quotes.dashboard.invitations) {
-      if (["INVITED", "VIEWED", "ACCEPTED"].includes(invite.status)) {
+      // The reply deadline matters until the quote is sent; afterwards the quote has its own date.
+      const quoteToSend = !invite.quote || ["DRAFT", "REVISED", "REVISION_REQUESTED"].includes(invite.quote.status);
+      if (["INVITED", "VIEWED"].includes(invite.status) || (invite.status === "ACCEPTED" && quoteToSend)) {
         events.push({
           id: `invite:${invite.id}`,
           kind: "consultation",

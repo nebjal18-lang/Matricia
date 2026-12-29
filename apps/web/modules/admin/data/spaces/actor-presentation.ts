@@ -1,4 +1,4 @@
-import { isAdminLabOrganizationName } from "./selectable-organizations";
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
   fixturesHiddenLabel,
@@ -68,12 +68,8 @@ const ROLE_LABELS = {
   },
 } as const;
 
-export function isAdminDirectoryFixture(row: Pick<ActorUserRow, "email" | "displayName" | "organizationName" | "givenName" | "familyName">): boolean {
-  return isDirectoryFixture(row);
-}
-
-export function isAdminOrgDirectoryFixture(name: string, legalName = ""): boolean {
-  return isAdminLabOrganizationName(name, legalName);
+export function isAdminDirectoryFixture(row: Pick<ActorUserRow, "email" | "displayName" | "organizationName" | "givenName" | "familyName"> & { organizationId?: string | null }, testAccounts?: TestAccounts): boolean {
+  return isDirectoryFixture(row) || isTestAccount(testAccounts, { id: row.organizationId, names: [row.organizationName] });
 }
 
 export function adminFixturesHiddenLabel(count: number, locale: Locale): string {

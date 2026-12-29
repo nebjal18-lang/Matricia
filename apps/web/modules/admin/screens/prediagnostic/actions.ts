@@ -10,6 +10,7 @@ import {
   proposePrediagnosticRules,
   rulesWithThresholds,
 } from "@/modules/admin/data/prediagnostic-rules/repository";
+import { casablancaLocalToIso } from "@/modules/shared/lib/geo/casablanca-time";
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const text = (form: FormData, key: string) => { const value = form.get(key); return typeof value === "string" ? value.trim() : ""; };
@@ -23,10 +24,10 @@ function done(form: FormData, result: string, issues?: readonly string[]): never
   redirect(`${base(form)}?resultat=${encodeURIComponent(result)}${detail}#resultat`);
 }
 
-/** Effective date: empty means immediately; a date means 00:00 Casablanca time (UTC+01:00) that day. */
+/** Effective date: empty means immediately; a date means 00:00 Casablanca time that day, whatever its offset then. */
 function effectiveFrom(value: string): string | null {
   if (!value) return new Date().toISOString();
-  return /^\d{4}-\d{2}-\d{2}$/u.test(value) ? `${value}T00:00:00+01:00` : null;
+  return casablancaLocalToIso(`${value}T00:00`);
 }
 
 async function nextVersionAndLive() {

@@ -9,7 +9,7 @@ select ok((select count(*)=1 from pg_policies where schemaname='public' and tabl
 select ok(not has_table_privilege('anon','public.mission_checklist_snapshots','SELECT') and has_table_privilege('authenticated','public.mission_checklist_snapshots','SELECT'),'only authenticated receives snapshot SELECT');
 select ok((select count(*)=2 from pg_trigger where tgname in('service_checklist_templates_immutable','mission_checklist_snapshots_immutable') and not tgisinternal),'template and snapshot records are immutable');
 select ok((select p.prosecdef and p.proconfig::text like '%search_path=%' from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='create_mission'),'mission command remains security-definer with fixed search path');
-select ok(has_function_privilege('authenticated','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE') and not has_function_privilege('anon','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE') and not has_function_privilege('service_role','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE'),'mission command ACL remains least privilege');
+select ok(not has_function_privilege('authenticated','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE') and not has_function_privilege('anon','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE') and not has_function_privilege('service_role','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE'),'mission command ACL remains least privilege');
 select ok(exists(select 1 from pg_constraint where conname='contract_versions_service_version_snapshot_required' and conrelid='public.contract_versions'::regclass),'new contract versions must freeze a valid service version identifier');
 
 insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
@@ -237,7 +237,6 @@ select ok(private.contract_version_signature_effective_v1('fd210000-0000-4000-80
 
 create temporary table mf024_observed(key text primary key,value text);
 grant insert,select on table mf024_observed to authenticated;
-set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
 create temporary table mf024_result as
 select public.create_mission(
@@ -247,6 +246,8 @@ select public.create_mission(
   '[{"deliverable_key":"D1","criterion_key":"QUALITY"}]',
   'mf024-mission-create','fd230000-0000-4000-8000-000000000001'
 ) response;
+grant select on mf024_result to authenticated;
+set local role authenticated;
 insert into mf024_observed values
 ('version',(select response->>'checklist_template_version' from mf024_result)),
 ('snapshots',(select count(*)::text from public.mission_checklist_snapshots)),
@@ -265,7 +266,6 @@ select ok((select value='1' from mf024_observed where key='audits'),'snapshot em
 select ok((select value='1' from mf024_observed where key='outbox'),'snapshot emits one Outbox event');
 select throws_ok($$select public.create_mission('fd210000-0000-4000-8000-000000000002','fd220000-0000-4000-8000-000000000002','[{"key":"M1","title_fr":"Livraison","title_ar":"التسليم","sort_order":1}]','[{"key":"D1","label_fr":"Rapport","label_ar":"تقرير"}]','[{"deliverable_key":"D1","criterion_key":"QUALITY"}]','mf024-spoofed-service','fd230000-0000-4000-8000-000000000002')$$,'22023','CONTRACT_SERVICE_SOURCE_DIVERGENCE','signed contract snapshot cannot substitute another service for the immutable RFQ source');
 
-set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true);
 select public.create_mission(
   'fd210000-0000-4000-8000-000000000001','fd220000-0000-4000-8000-000000000001',
@@ -274,6 +274,7 @@ select public.create_mission(
   '[{"deliverable_key":"D1","criterion_key":"QUALITY"}]',
   'mf024-mission-create','fd230000-0000-4000-8000-000000000001'
 );
+set local role authenticated;
 insert into mf024_observed values('replay-snapshots',(select count(*)::text from public.mission_checklist_snapshots));
 
 select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}',true);
@@ -294,7 +295,6 @@ select set_config('request.jwt.claims','{"sub":"fd100000-0000-4000-8000-00000000
 select throws_ok($$select public.create_mission('fd210000-0000-4000-8000-000000000003','fd220000-0000-4000-8000-000000000003','[{"key":"M1","title_fr":"Livraison","title_ar":"التسليم","sort_order":1}]','[{"key":"D1","label_fr":"Rapport","label_ar":"تقرير","milestone_key":"MISSING"}]','[{"deliverable_key":"D1","criterion_key":"QUALITY"}]','mf024-unknown-milestone')$$,'22023','DELIVERABLE_MILESTONE_SCOPE_DENIED','unknown milestone key is denied by actual creation');
 select throws_ok($$select public.create_mission('fd210000-0000-4000-8000-000000000003','fd220000-0000-4000-8000-000000000003','[{"key":"M1","title_fr":"Livraison","title_ar":"التسليم","sort_order":1}]',jsonb_build_array(jsonb_build_object('key','D1','label_fr','Rapport','label_ar','تقرير','milestone_id',(select id from public.mission_milestones where mission_id=(select(response->>'mission_id')::uuid from mf024_result)and milestone_key='M1'))),'[{"deliverable_key":"D1","criterion_key":"QUALITY"}]','mf024-foreign-milestone')$$,'22023','DELIVERABLE_MILESTONE_SCOPE_DENIED','another mission UUID is denied even for the same authorized client');
 select throws_ok($$select public.create_mission('fd210000-0000-4000-8000-000000000003','fd220000-0000-4000-8000-000000000003','[{"key":"M1","title_fr":"Préparation","title_ar":"التحضير","sort_order":1},{"key":"M2","title_fr":"Livraison","title_ar":"التسليم","sort_order":2}]','[{"key":"D1","label_fr":"Rapport","label_ar":"تقرير"}]','[{"deliverable_key":"D1","criterion_key":"QUALITY"}]','mf024-ambiguous-milestone')$$,'22023','DELIVERABLE_MILESTONE_KEY_REQUIRED','multiple milestones require an explicit deliverable key');
-set local role authenticated;
 create temporary table mf024_more_result as select public.create_mission('fd210000-0000-4000-8000-000000000003','fd220000-0000-4000-8000-000000000003','[{"key":"M1","title_fr":"Préparation","title_ar":"التحضير","sort_order":1},{"key":"M2","title_fr":"Livraison","title_ar":"التسليم","sort_order":2}]','[{"key":"D1","label_fr":"Rapport","label_ar":"تقرير","milestone_key":"M2"}]','[{"deliverable_key":"D1","criterion_key":"QUALITY"}]','mf024-explicit-milestone')response;
 reset role;
 select ok(exists(select 1 from public.deliverables d join public.mission_milestones milestone on milestone.id=d.milestone_id and milestone.mission_id=d.mission_id where d.mission_id=(select(response->>'mission_id')::uuid from mf024_more_result)and d.deliverable_key='D1'and milestone.milestone_key='M2'),'explicit key M2 binds to the newly created M2 without any UPDATE repair');

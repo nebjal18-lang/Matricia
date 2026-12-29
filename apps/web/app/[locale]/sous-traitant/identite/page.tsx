@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,8 +16,13 @@ import { organizationDisplayName } from "@/modules/provider/data/spaces/organiza
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Identité juridique", ar: "الهوية القانونية" });
+}
 
 export default async function ProviderIdentityPage({
   params,
@@ -103,6 +109,9 @@ export default async function ProviderIdentityPage({
             <Link href={`${qualification}#documents`} className="client-text-link min-h-11">
               {m.documents}
             </Link>
+            <Link href={`/${locale}/sous-traitant/statut-tva${queryString}`} className="client-text-link min-h-11">
+              {providerVatMessages(locale).title}
+            </Link>
           </header>
 
           {data.profile ? (
@@ -140,7 +149,7 @@ export default async function ProviderIdentityPage({
               <>
                 <p>{m.revision}</p>
                 <Link
-                  href={`/${locale}/sous-traitant/messages${queryString}`}
+                  href={`/${locale}/contact`}
                   className="client-text-link min-h-11"
                 >
                   {m.contact}

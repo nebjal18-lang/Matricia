@@ -21,8 +21,9 @@ async function accessContext() {
   return { status: "success", client: access.client, aal, canRollback: aal === "aal2" && [...access.roles].some((role) => rollbackRoles.has(role)) } as const;
 }
 
+// Archived libraries are history: they must not count against the ten libraries that can be published.
 async function readPublicationSnapshot(client: Extract<Awaited<ReturnType<typeof accessContext>>, { status: "success" }>["client"]) {
-  const librariesQuery = await client.from("catalog_libraries").select("id,code,status,row_version,current_release_id").order("code").limit(11);
+  const librariesQuery = await client.from("catalog_libraries").select("id,code,status,row_version,current_release_id").neq("status", "ARCHIVED").order("code").limit(11);
   if (librariesQuery.error) return { status: "error" as const, reason: librariesQuery.error.code === "42501" ? "FORBIDDEN" as const : "UNAVAILABLE" as const };
   const libraries = z.array(libraryRow).max(11).safeParse(librariesQuery.data);
   if (!libraries.success || libraries.data.length > 10) return { status: "error" as const, reason: "INVALID_RESPONSE" as const };

@@ -1,4 +1,5 @@
 "use client";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { editorialFailureMessage } from "./command-errors";
 import{useDraftAutosave,DraftAutosaveControl}from"./use-draft-autosave";
@@ -68,7 +69,7 @@ export function QuestionnaireCompositionEditor({ workspace, selected, locale, or
   </fieldset>
   {!editable?<p role="status">{ar?"هذه نسخة ثابتة. أنشئوا مسودة جديدة قبل التعديل.":"Cette version est figée. Créez une nouvelle version brouillon avant de modifier sa composition."}</p>:null}
   {state.status==="error"?<p role="alert">{editorialFailureMessage(state.reason,locale)}</p>:null}
-  {pending?<p role="status">{ar?"جارٍ الحفظ في الخادم…":"Enregistrement en cours sur le serveur…"}</p>:dirty?<p role="status">{ar?"تعديلات غير محفوظة":"Modifications non enregistrées"}</p>:state.status==="success"?<p role="status">{ar?"تم الحفظ في الخادم":"Composition enregistrée sur le serveur"} {savedAt?<time dateTime={savedAt}>{new Intl.DateTimeFormat(ar?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}</p>:null}
+  {pending?<p role="status">{ar?"جارٍ الحفظ في الخادم…":"Enregistrement en cours sur le serveur…"}</p>:dirty?<p role="status">{ar?"تعديلات غير محفوظة":"Modifications non enregistrées"}</p>:state.status==="success"?<p role="status">{ar?"تم الحفظ في الخادم":"Composition enregistrée sur le serveur"} {savedAt?<time dateTime={savedAt}>{casablancaDateFormat(ar?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}</p>:null}
 
  </form>;
 }

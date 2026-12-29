@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { verifyLocalDockerConfiguration } from "./local-environment.mjs";
+import { assertProductionWriteAllowed } from "../production-write-guard.mjs";
 
 const SAFE_ENVIRONMENTS = new Set(["development", "staging"]);
 
@@ -30,6 +31,7 @@ export function assertSafeEnvironment(env, metadata) {
 
   const projectRef = required(metadata?.project_ref, "Supabase project reference");
   if (!/^[a-z0-9]{10,40}$/.test(projectRef)) throw new Error("Supabase project reference is invalid");
+  assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
   const supabaseUrl = new URL(required(env.NEXT_PUBLIC_SUPABASE_URL, "NEXT_PUBLIC_SUPABASE_URL"));
   if (supabaseUrl.protocol !== "https:" || supabaseUrl.hostname !== `${projectRef}.supabase.co`
       || supabaseUrl.port !== "" || supabaseUrl.pathname !== "/" || supabaseUrl.search !== ""

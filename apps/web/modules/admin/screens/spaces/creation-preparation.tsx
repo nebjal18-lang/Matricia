@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminSpaceId } from "@/modules/admin/data/spaces/admin-nav";
-import { isAdminOrgDirectoryFixture } from "@/modules/admin/data/spaces/actor-presentation";
+import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import type { SpaceSnapshot } from "@/modules/admin/data/spaces/space-data";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
@@ -176,7 +176,7 @@ export function CreationPreparation({ locale, query, space, snapshot }: { locale
       const roles = item.role_codes ?? [];
       if (!roles.includes("CLIENT")) continue;
       if (/ARCHIVED|DISABLED|SUSPENDED|RETIRED/i.test(item.status)) continue;
-      if (isAdminOrgDirectoryFixture(item.display_name, item.legal_name)) continue;
+      if (isTestAccount(data?.testAccounts, { id: item.id })) continue;
       const orgQuery = `?organizationId=${encodeURIComponent(item.id)}`;
       candidates.push({
         id: item.id,

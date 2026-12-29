@@ -4,13 +4,13 @@ import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-fu
 
 const copy = {
   fr: {
-    heading: "Votre qualification",
+    heading: "Mon entreprise",
     organization: "Organisation prestataire",
     choose: "Afficher",
     help: /aident l[’']équipe|ne donne aucune approbation automatique|PDF, JPEG ou PNG, 10 Mo maximum|régions cochées/,
   },
   ar: {
-    heading: "تأهيلكم",
+    heading: "مؤسستي",
     organization: "منظمة مقدم الخدمات",
     choose: "عرض",
     help: /تساعد هذه المعلومات|لا تمنح التصريحات|PDF أو JPEG أو PNG|الجهات المحددة/,

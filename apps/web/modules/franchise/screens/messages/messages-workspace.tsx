@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { pluralFr } from "@/modules/shared/lib/format/plural";
 import { InternalMessageAttachments, MessageAttachments } from "@/modules/shared/ui/internal-message-attachments";
@@ -127,10 +128,9 @@ export function FranchiseMessagesWorkspace({
                             : "Prestataire"}
                     </strong>
                     <time className="block text-sm" dateTime={message.created_at}>
-                      {new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-MA", {
+                      {casablancaDateFormat(ar ? "ar-MA" : "fr-MA", {
                         dateStyle: "medium",
                         timeStyle: "short",
-                        timeZone: "Africa/Casablanca",
                       }).format(new Date(message.created_at))}
                     </time>
                     <p className="whitespace-pre-wrap">{message.body}</p>

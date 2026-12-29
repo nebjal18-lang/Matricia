@@ -24,7 +24,8 @@ export function SubmitComplianceForm({
   const error = state.status === "error"
     ? state.reason === "VALIDATION" ? messages.submitErrors.validation
       : state.reason === "UNAUTHENTICATED" ? messages.submitErrors.unauthenticated
-        : messages.submitErrors.generic
+        : state.reason === "DOCUMENTS_MISSING" ? messages.submitErrors.documentsMissing
+          : messages.submitErrors.generic
     : null;
   if (state.status === "success") {
     return <p role="status" aria-live="polite" className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm text-primary">{messages.submittedSuccess}</p>;

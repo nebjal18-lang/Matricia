@@ -1,6 +1,6 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 export function casablancaToday(now = new Date()) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Casablanca",
+  return casablancaDateFormat("en-CA", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

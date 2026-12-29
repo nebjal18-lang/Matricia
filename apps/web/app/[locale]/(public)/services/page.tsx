@@ -56,31 +56,31 @@ export default async function ServicesTransition({ params, searchParams }: { par
       <section className="public-wrap" aria-labelledby="domains-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="domains-title">{locale === "ar" ? "مجالات تدخلنا" : "Nos domaines d’intervention"}</h2>
-          <p className="public-muted max-w-xl">{locale === "ar" ? "هذه المجالات تصنيف داخلي لطرح الأسئلة المناسبة وتوجيهكم نحو الحلول الأنسب." : "Ces domaines sont une taxonomie interne qui nous permet de vous poser les bonnes questions et de vous orienter vers les solutions les plus pertinentes."}</p>
+          <p className="public-muted max-w-xl">{locale === "ar" ? "اختاروا المجال الأقرب إلى حاجتكم، ثم أجيبوا عن بعض الأسئلة." : "Choisissez le domaine le plus proche de votre besoin, puis répondez à quelques questions."}</p>
         </div>
         <div className="public-domain-grid">
           {(locale === "ar"
             ? [
-                ["IT", "الرقمي ونظم المعلومات", "رقمنوا أنشطتكم وحسّنوا أدواتكم."],
+                ["IT", "المعلوميات والأمن السيبراني والبيانات", "رقمنوا أنشطتكم وحسّنوا أدواتكم."],
                 ["LOG", "التنظيم والأداء", "حسّنوا العمليات وعزّزوا فعالية فرقكم."],
                 ["HR", "الموارد البشرية", "اجتذبوا وطوّروا واحتفظوا بالمواهب."],
-                ["ACC", "المالية والتسيير", "أمّنوا تسييركم وقراراتكم."],
+                ["ACC", "المحاسبة والضرائب والمالية", "أمّنوا تسييركم وقراراتكم."],
                 ["SALES", "التسويق والتطوير التجاري", "حسّنوا تموقعكم ونمّوا سوقكم."],
                 ["QHSE", "الجودة والامتثال والمخاطر", "عزّزوا معاييركم وتحكّموا في المخاطر."],
-                ["COM", "الاستراتيجية والنمو", "وضّحوا الرؤية وهيكلوا مشاريعكم."],
+                ["COM", "التواصل والتسويق والإبداع", "طوّروا ظهوركم وتواصلكم."],
                 ["LEGAL", "القانون والحكامة", "أمّنوا الإطار القانوني والامتثال."],
                 ["INS", "التأمين وإدارة المخاطر", "احموا نشاطكم بأدوات مناسبة."],
                 ["BTP", "قطاعات متخصصة", "استكشفوا حلولاً مناسبة لقطاعكم."],
               ]
             : [
-                ["COM", "Stratégie & croissance", "Clarifiez votre vision, structurez vos projets et accélérez votre développement."],
+                ["COM", "Communication, marketing & création", "Développez votre visibilité et votre communication."],
                 ["LOG", "Organisation & performance", "Optimisez vos processus et renforcez l’efficacité de vos équipes."],
                 ["HR", "Ressources humaines", "Attirez, développez et fidélisez vos talents."],
-                ["IT", "Digital & systèmes d’information", "Digitalisez vos activités et améliorez vos outils."],
-                ["ACC", "Finance & gestion", "Sécurisez votre gestion et vos décisions."],
+                ["IT", "Informatique, cybersécurité & data", "Digitalisez, sécurisez et améliorez vos outils."],
+                ["ACC", "Comptabilité, fiscalité & finance", "Sécurisez votre gestion et vos décisions."],
                 ["QHSE", "Qualité, conformité & risques", "Renforcez vos standards et maîtrisez vos risques."],
                 ["SALES", "Marketing & développement commercial", "Mieux vous positionner et développer votre marché."],
-                ["COM", "International & export", "Préparez votre expansion sur de nouveaux marchés."],
+
                 ["QHSE", "Durabilité & impact", "Intégrez des pratiques plus responsables et durables."],
                 ["BTP", "Secteurs spécifiques", "Explorez des solutions adaptées à votre secteur d’activité."],
               ] as const
@@ -105,7 +105,7 @@ export default async function ServicesTransition({ params, searchParams }: { par
       <section className="public-wrap journey-cta-band mt-10">
         <div>
           <h2>{locale === "ar" ? "مقاربة موجّهة، ليست كتالوجاً" : "Une approche guidée, pas un catalogue"}</h2>
-          <p>{locale === "ar" ? "تساعد المجالات على فهم السياق والتوجه نحو الحلول المناسبة، دون فرض شراء." : "Nos domaines sont organisés selon une taxonomie interne. Ils vous permettent de mieux comprendre votre contexte et de vous orienter, qu’il s’agisse d’un accompagnement, d’un outil ou d’un expert."}</p>
+          <p>{locale === "ar" ? "تساعد المجالات على فهم السياق والتوجه نحو الحلول المناسبة، دون فرض شراء." : "Quelques questions suffisent pour comprendre votre contexte et vous orienter vers un accompagnement, un outil ou un expert."}</p>
         </div>
         <Link href={`/${locale}/diagnostic`} className="journey-primary">{locale === "ar" ? "تحليل مؤسستي" : "Analyser mon entreprise"}<ArrowRight className="rtl-mirror" size={16} /></Link>
       </section>

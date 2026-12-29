@@ -93,6 +93,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
+    // Liste de codes de bibliothèques, sans secret : le navigateur doit proposer la même que le serveur.
+    MATRICIA_PUBLIC_LIBRARIES: process.env.MATRICIA_PUBLIC_LIBRARIES ?? "",
   },
   redirects() {
     // The admin client fiche is a tab of the single organization fiche. Redirecting

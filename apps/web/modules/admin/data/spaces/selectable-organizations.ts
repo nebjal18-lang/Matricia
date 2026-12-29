@@ -1,36 +1,12 @@
-import { isDirectoryOrgFixture } from "@/modules/shared/lib/directory-presentation";
-
-/**
- * Noms d'organisations de recette locale propres à l'administration
- * (lots de recette, CRM de test, scénarios GM, rôles de phase).
- */
-const ADMIN_LAB_ORG_RE = [
-  /^lot\s?\d+\b/iu,
-  /^test\b/iu,
-  /\btest\s+local\b/iu,
-  /^gm\d+\s+local\b/iu,
-  /\brecette\s+locale\b/iu,
-  /\bsynth[eé]tique\b/iu,
-  /^p\d{2}\s+(?:r[oô]les|e2e)\b/iu,
-  /^p\d{2}\s+provider\b/iu,
-] as const;
-
-const HEX_REF_RE = /\b[0-9a-f]{12,32}\b/iu;
-
-export function isAdminLabOrganizationName(name: string, legalName = ""): boolean {
-  const values = [name, legalName].map((value) => value.trim()).filter(Boolean);
-  if (values.some((value) => ADMIN_LAB_ORG_RE.some((re) => re.test(value)))) return true;
-  if (values.some((value) => HEX_REF_RE.test(value) && /\d/u.test(value) && /[a-f]/iu.test(value))) return true;
-  return isDirectoryOrgFixture(name, legalName);
-}
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 
 export function isArchivedOrganizationStatus(status: string | null | undefined): boolean {
   return typeof status === "string" && /^(archived|archivée?|closed|deleted)$/iu.test(status.trim());
 }
 
 export type SelectableOrganizationOptions<T> = {
-  name: (row: T) => string;
-  legalName?: (row: T) => string | null | undefined;
+  /** Comptes cochés « compte de test » (loadTestAccounts). */
+  testAccounts: TestAccounts | undefined;
   status?: (row: T) => string | null | undefined;
   id: (row: T) => string;
   /** L'organisation déjà choisie reste toujours visible, même archivée ou de test. */
@@ -45,7 +21,7 @@ export type SelectableOrganizations<T> = {
   hiddenArchived: number;
 };
 
-/** Filtre unique des sélecteurs et listes admin : archivées et données de test exclues par défaut. */
+/** Filtre unique des sélecteurs et listes admin : archivées et comptes de test exclus par défaut. */
 export function selectAdminOrganizations<T>(rows: readonly T[], options: SelectableOrganizationOptions<T>): SelectableOrganizations<T> {
   const visible: T[] = [];
   let hiddenFixtures = 0;
@@ -59,7 +35,7 @@ export function selectAdminOrganizations<T>(rows: readonly T[], options: Selecta
       hiddenArchived += 1;
       continue;
     }
-    if (!options.includeFixtures && isAdminLabOrganizationName(options.name(row), options.legalName?.(row) ?? "")) {
+    if (!options.includeFixtures && isTestAccount(options.testAccounts, { id: options.id(row) })) {
       hiddenFixtures += 1;
       continue;
     }

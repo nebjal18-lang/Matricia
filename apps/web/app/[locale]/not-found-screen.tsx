@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Clock3, LockKeyhole, Search } from "lucide-react";
 import { PublicFooter } from "@/modules/public/ui/site/public-footer";
 import { PublicNavigation } from "@/modules/public/ui/site/public-navigation";
 import { PublicPathArt } from "@/modules/public/ui/site/public-art";

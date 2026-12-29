@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const copy = getPublicMessages(locale).about;
-  return localizedRouteMetadata(locale, "/a-propos", copy.title, copy.description);
+  return localizedRouteMetadata(locale, "/a-propos", locale === "ar" ? "مهمتنا" : "Notre mission", copy.description);
 }
 
 export default async function PublicAboutPage({ params }: { params: Promise<{ locale: string }> }) {
