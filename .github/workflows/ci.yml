@@ -34,6 +34,7 @@ jobs:
       - run: pnpm -r --workspace-concurrency=1 test --maxWorkers=2
       - run: pnpm test:integration
       - run: pnpm test:tooling
+      - run: pnpm test:catalog-arabic
       - run: pnpm no-placeholders
       - run: pnpm security:public-assets
       - run: pnpm audit --audit-level high

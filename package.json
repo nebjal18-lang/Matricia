@@ -50,6 +50,7 @@
     "verify:phase00": "pnpm migrations:validate && pnpm catalog:validate && pnpm spec:validate && pnpm traceability:validate && pnpm server-actions:validate",
     "migrations:validate": "node scripts/migration-identities.mjs",
     "test:tooling": "node --test scripts/release/*.test.mjs scripts/performance/*.test.mjs scripts/staging/*.test.mjs scripts/visual/*.test.mjs scripts/db-test-support.test.mjs",
+    "test:catalog-arabic": "node --experimental-strip-types --test scripts/catalog-import/arabic.test.ts",
     "release:prepare": "node scripts/prepare-release.mjs",
     "release:structure": "node --experimental-strip-types scripts/validate-release.ts --structure-only",
     "security:public-assets": "node scripts/security/check-public-assets.mjs",

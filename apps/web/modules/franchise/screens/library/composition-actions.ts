@@ -1,11 +1,12 @@
 "use server";
 import { editorialWorkspaceFailure, editorialRpcFailure, type EditorialFailureReason } from "./command-errors";
+import { arabicTextSchema } from "@/modules/shared/lib/i18n/arabic-text";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { loadFranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
-const section=z.object({key:z.string().regex(/^[A-Z][A-Z0-9_-]{1,79}$/),labelFr:z.string().trim().min(1).max(240),labelAr:z.string().trim().min(1).max(240),helpFr:z.string().max(4000).optional(),helpAr:z.string().max(4000).optional()});
+const section=z.object({key:z.string().regex(/^[A-Z][A-Z0-9_-]{1,79}$/),labelFr:z.string().trim().min(1).max(240),labelAr:arabicTextSchema(1,240),helpFr:z.string().max(4000).optional(),helpAr:z.string().max(4000).optional()});
 const question=z.object({versionId:z.string().uuid(),sectionKey:z.string(),required:z.boolean()});
 const payload=z.object({locale:z.enum(["fr","ar"]),organizationId:z.string().uuid().or(z.literal("")),franchiseId:z.string().uuid().optional(),libraryId:z.string().uuid(),versionId:z.string().uuid(),expectedRowVersion:z.coerce.number().int().positive(),idempotencyKey:z.string().uuid(),sections:z.string().max(100000),questions:z.string().max(1000000),rules:z.string().max(100000)});
 export type CompositionState={status:"idle"}|{status:"success";rowVersion:number}|{status:"error";reason:EditorialFailureReason};
