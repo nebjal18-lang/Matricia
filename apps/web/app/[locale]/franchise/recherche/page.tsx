@@ -5,6 +5,9 @@ import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-pag
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { catalogStatusLabel } from "@/modules/franchise/data/library/workspace-model";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("recherche");
 
 export default async function FranchiseSearchPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{organizationId?:string;franchiseId?:string;q?:string;page?:string}>}) {
   const [{locale},query]=await Promise.all([params,searchParams]);

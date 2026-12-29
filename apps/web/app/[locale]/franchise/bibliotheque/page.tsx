@@ -6,6 +6,9 @@ import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { FranchiseLibraryOverviewBoard } from "@/modules/franchise/screens/library/library-boards";
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("bibliotheque");
 
 export default async function FranchiseLibraryPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string; q?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

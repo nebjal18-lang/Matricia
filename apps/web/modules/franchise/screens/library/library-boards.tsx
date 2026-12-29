@@ -611,14 +611,14 @@ export function FranchiseLibraryOverviewBoard({
           {workspace.categories.length === 0 ? <p className="franchise-empty-panel">{c.emptyCategories}</p> : (
             <ul className="franchise-tree">
               <li>
-                <strong>{workspace.mandate.libraryName}</strong>
-                <small dir="ltr">{totalElements} {c.libraryElementsIncluded}</small>
+                <strong>{workspace.mandate.libraryName}</strong>{" "}
+                <small><bdi dir="ltr">{totalElements}</bdi> {c.libraryElementsIncluded}</small>
               </li>
               {workspace.categories.map((category) => (
                 <li key={category.id}>
                   <details open>
                     <summary>
-                      <span>{category.title}</span>
+                      <span>{category.title}</span>{" "}
                       <small dir="ltr">{1 + category.children.length}</small>
                     </summary>
                     <ul>

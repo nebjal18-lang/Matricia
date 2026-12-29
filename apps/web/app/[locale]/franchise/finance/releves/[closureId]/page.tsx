@@ -9,6 +9,9 @@ import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchi
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("finance/releves");
 
 export default async function StatementPage({
   params,

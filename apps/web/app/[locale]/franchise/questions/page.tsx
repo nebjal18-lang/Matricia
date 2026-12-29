@@ -5,6 +5,9 @@ import { FranchiseQuestionsBoard } from "@/modules/franchise/screens/library/lib
 import { CatalogServerPagination } from "@/modules/franchise/screens/library/server-pagination";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("questions");
 
 export default async function QuestionsPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;

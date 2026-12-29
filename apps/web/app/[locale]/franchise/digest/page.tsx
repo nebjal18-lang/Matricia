@@ -10,6 +10,9 @@ import { getFranchiseDigestMessages } from "@/modules/franchise/screens/digest/m
 import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("digest");
 
 export default async function FranchiseDigestPage({
   params,

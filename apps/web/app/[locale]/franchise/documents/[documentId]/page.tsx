@@ -9,6 +9,9 @@ import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { MissingFranchiseReferenceContext } from "@/modules/franchise/screens/missing-reference-context";
 import { requireFranchiseMandate } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("documents");
 
 export default async function EvidencePage({params,searchParams}:{params:Promise<{locale:string;documentId:string}>;searchParams:Promise<{franchiseId?:string;organizationId?:string}>}){
   const[{locale,documentId},query]=await Promise.all([params,searchParams]);

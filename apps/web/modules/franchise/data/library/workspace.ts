@@ -2,6 +2,7 @@ import {catalogPageArguments,catalogPageSchema,type CatalogPageInput} from "./se
 import { collectCatalogPages } from "./paged-query";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { catalogEffectiveStatus } from "./workspace-model";
+import { cache } from "react";
 import { z } from "zod";
 import { mandateChoicesSchema,mandateChoiceOptions } from "./mandate-choices";
 import { serviceFulfillmentRecordSchema } from "./service-deliverables";
@@ -153,7 +154,12 @@ const franchiseRoles = ["FRANCHISE_OWNER", "FRANCHISE_MANAGER", "FRANCHISE_EXPER
 type FranchiseMandateFailure = { status: "error"; reason: "UNAUTHENTICATED" | "QUERY_FAILED" | "INVALID_RESPONSE" | "NO_MANDATE" | "FORBIDDEN" | "MANDATE_REQUIRED"; availableMandates?: ReturnType<typeof mandateChoiceOptions> };
 type FranchiseMandateSelection = FranchiseMandateFailure | { status: "success"; client: Awaited<ReturnType<typeof getSupabaseServerClient>>; selected: z.infer<typeof franchiseRow>; availableMandates: ReturnType<typeof mandateChoiceOptions>; allowed: Array<z.infer<typeof franchiseRow>>; choice: z.infer<typeof mandateChoicesSchema>["items"][number] };
 
-async function selectFranchiseMandate(input: { locale: "fr" | "ar"; organizationId?: string | undefined; franchiseId?: string | undefined; libraryId?: string | undefined }): Promise<FranchiseMandateSelection> {
+/**
+ * The actor's franchises and roles do not depend on the page's filters: React `cache` reads them once per
+ * request, so a page that opens the space then loads its library no longer repeats the session check and
+ * both queries (the mandate choices, which depend on the organization, are still read per call).
+ */
+const loadActorFranchiseAccess = cache(async (): Promise<FranchiseMandateFailure | { status: "success"; client: Awaited<ReturnType<typeof getSupabaseServerClient>>; franchises: Array<z.infer<typeof franchiseRow>>; allowed: Array<z.infer<typeof franchiseRow>> }> => {
   const client = await getSupabaseServerClient();
   const { data: auth, error: authError } = await client.auth.getUser();
   const authFailure = classifyAuthReadFailure(authError);
@@ -172,6 +178,13 @@ async function selectFranchiseMandate(input: { locale: "fr" | "ar"; organization
     .flatMap((role) => role.organization_member_franchise_assignments?.length?role.organization_member_franchise_assignments.filter((a)=>a.revoked_at===null).map((a)=>({organizationId:member.organization_id,franchiseId:a.franchise_id})):[{ organizationId: member.organization_id, franchiseId: role.franchise_id }]));
   const allowed = franchises.data.filter((item) => roles.some((role) => role.organizationId === item.operator_organization_id && (role.franchiseId === item.id || (role.franchiseId === null && franchises.data.filter((f)=>f.operator_organization_id===item.operator_organization_id).length===1))));
   if (!allowed.length) return { status: "error", reason: "NO_MANDATE" };
+  return { status: "success", client, franchises: franchises.data, allowed };
+});
+
+async function selectFranchiseMandate(input: { locale: "fr" | "ar"; organizationId?: string | undefined; franchiseId?: string | undefined; libraryId?: string | undefined }): Promise<FranchiseMandateSelection> {
+  const access = await loadActorFranchiseAccess();
+  if (access.status === "error") return access;
+  const { client, allowed } = access;
   const choicesResult=await client.rpc("franchise_mandate_choices_v1",{p_organization_id:input.organizationId??null});
   if(choicesResult.error)return{status:"error",reason:choicesResult.error.code==="42501"?"FORBIDDEN":"QUERY_FAILED"};
   const choices=mandateChoicesSchema.safeParse(choicesResult.data);

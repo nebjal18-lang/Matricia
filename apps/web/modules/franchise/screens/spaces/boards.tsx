@@ -1,4 +1,4 @@
-import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
+import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, networkStateTone, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
 import { formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
@@ -595,7 +595,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
                 ) : people.map((row) => (
                   <tr key={row.id} data-selected={itemId != null && itemId === row.id ? "true" : undefined}>
                     <td><span className="franchise-row-title"><span className="franchise-kpi-icon" data-tone={row.tone}>{row.name.slice(0, 1)}</span>{row.name}</span></td>
-                    <td><em className="franchise-kind-chip">{row.services}</em></td>
+                    <td>{row.services.trim() ? <em className="franchise-kind-chip">{row.services}</em> : <span className="franchise-muted">{locale === "ar" ? "لا شيء بعد" : "Aucun pour l’instant"}</span>}</td>
                     <td>{(() => { const status = providerFolderStatus(row, locale); return <span className="client-status-chip" data-tone={status.tone}>{status.label}</span>; })()}</td>
                     <td>{row.dossier?.teamSize??"—"}</td>
                     <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||"—"}</td>
@@ -880,7 +880,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                       <td>{row.title}</td>
                       <td>{c.corrective}</td>
                       <td colSpan={2}><span className="client-access-note">{locale === "ar" ? "المالك والتواريخ غير متاحين هنا." : "Propriétaire et dates non disponibles ici."}</span></td>
-                      <td><span className="client-status-chip" data-tone="peach">{networkStateLabel(row.status,locale)}</span></td>
+                      <td><span className="client-status-chip" data-tone={networkStateTone(row.status)}>{networkStateLabel(row.status,locale)}</span></td>
                       <td>{row.due}</td>
                       <td><Cta href={withItem(`/${locale}/franchise/qualite/actions`, row.id)} soft>{c.open}</Cta></td>
                     </tr>
@@ -1053,7 +1053,7 @@ export function PerformanceBoard({ locale, query, mandateName, view, board }: Sp
                   demo.corrective.length === 0 ? (
                     <tr><td colSpan={5}>{c.emptyCorrective}</td></tr>
                   ) : demo.corrective.map((row) => (
-                    <tr key={row.id}><td>{row.title}</td><td dir="ltr">—</td><td><span className="client-status-chip" data-tone="peach">{networkStateLabel(row.status,locale)}</span></td><td>{formatBoardDate(row.due,locale)}</td><td><Cta href={withItem(`/${locale}/franchise/qualite/actions`, row.id)} soft>{c.open}</Cta></td></tr>
+                    <tr key={row.id}><td>{row.title}</td><td dir="ltr">—</td><td><span className="client-status-chip" data-tone={networkStateTone(row.status)}>{networkStateLabel(row.status,locale)}</span></td><td>{formatBoardDate(row.due,locale)}</td><td><Cta href={withItem(`/${locale}/franchise/qualite/actions`, row.id)} soft>{c.open}</Cta></td></tr>
                   ))
                 ) : serviceRows.length === 0 ? (
                   <tr><td colSpan={5}>{c.emptyPerformance}</td></tr>
@@ -1140,19 +1140,19 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
       <section className="franchise-treat">
         <article className="franchise-kpi-tile" data-tone="violet" data-active={!view || view === "pipeline" ? "true" : undefined}>
           <span className="franchise-kpi-icon" data-tone="violet"><Bell className="size-4" aria-hidden /></span>
-          <span><strong>{locale === "ar" ? "الكل" : "Toutes"}</strong><small dir="ltr">{liveFollowups.length}</small></span>
+          <span><strong dir="ltr">{liveFollowups.length}</strong><small>{locale === "ar" ? "الكل" : "Toutes"}</small></span>
         </article>
         <article className="franchise-kpi-tile" data-tone="peach">
           <span className="franchise-kpi-icon" data-tone="peach"><Bell className="size-4" aria-hidden /></span>
-          <span><strong>{c.overdue}</strong><small dir="ltr">{overdue}</small></span>
+          <span><strong dir="ltr">{overdue}</strong><small>{c.overdue}</small></span>
         </article>
         <article className="franchise-kpi-tile" data-tone="peach">
           <span className="franchise-kpi-icon" data-tone="peach"><Bell className="size-4" aria-hidden /></span>
-          <span><strong>{c.today}</strong><small dir="ltr">{today}</small></span>
+          <span><strong dir="ltr">{today}</strong><small>{c.today}</small></span>
         </article>
         <article className="franchise-kpi-tile" data-tone="mint">
           <span className="franchise-kpi-icon" data-tone="mint"><Bell className="size-4" aria-hidden /></span>
-          <span><strong>{c.upcoming}</strong><small dir="ltr">{upcoming}</small></span>
+          <span><strong dir="ltr">{upcoming}</strong><small>{c.upcoming}</small></span>
         </article>
       </section>
       <div className="franchise-toolbar">
@@ -1179,7 +1179,7 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
                       <li key={`${stage.id}-${row.id}`} className="franchise-kanban-card">
                         <strong>{row.title}</strong>
                         <small>{row.action}</small>
-                        <em className="client-status-chip" data-tone={row.tone}>{formatBoardDate(row.due, locale)}</em>
+                        <em className="client-status-chip franchise-date-chip" data-tone={row.tone}><bdi>{formatBoardDate(row.due, locale)}</bdi></em>
                         <Cta href={row.href ?? `/${locale}/franchise/fournisseurs${query}`} soft>{c.open}</Cta>
                       </li>
                     ))}
@@ -1235,7 +1235,7 @@ export function FollowupsBoard({ locale, query, mandateName, view, page, board }
                       ) : pagedFollowups.rows.map((row) => (
                         <tr key={row.id}>
                           <td><span className="franchise-row-title"><span className="franchise-kpi-icon" data-tone={row.tone}><Bell className="size-4" aria-hidden /></span>{row.title}</span></td>
-                          <td><span className="client-status-chip" data-tone={row.tone}>{formatBoardDate(row.due, locale)}</span></td>
+                          <td className="franchise-date-cell"><span className="client-status-chip franchise-date-chip" data-tone={row.tone}><bdi>{formatBoardDate(row.due, locale)}</bdi></span></td>
                           <td>{row.action}</td>
                           <td><Cta href={row.href ?? `/${locale}/franchise/fournisseurs${query}`} soft>{c.open}</Cta></td>
                         </tr>
@@ -1330,7 +1330,7 @@ export function GovernanceBoard({ locale, query, mandateName, view, board }: Spa
                   <tr key={row.id}>
                     <td>{row.title}</td>
                     <td>{networkStateLabel(row.type, locale)}</td>
-                    <td><span className="client-status-chip" data-tone="peach">{networkStateLabel(row.status,locale)}</span></td>
+                    <td><span className="client-status-chip" data-tone={networkStateTone(row.status)}>{networkStateLabel(row.status,locale)}</span></td>
                     <td><Cta href={`/${locale}/franchise/gouvernance/approbations${query}#decisions`} soft>{c.prepare}</Cta></td>
                   </tr>
                 ))}

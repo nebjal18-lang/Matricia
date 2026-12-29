@@ -8,6 +8,9 @@ import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { commissionShareModel } from "@/modules/franchise/data/finance/commission-shares";
 import { loadFranchiseCommissionShares } from "@/modules/franchise/data/finance/commission-shares-repository";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("finance");
 
 export default async function FranchiseFinancePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

@@ -6,6 +6,9 @@ import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { FranchiseValidationsWorkbench } from "@/modules/franchise/screens/library/validations-workbench";
 import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("validations");
 
 export default async function FranchiseValidationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?:string;page?:string;q?:string;type?:string;category?:string;selected?:string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);

@@ -11,6 +11,9 @@ import { PublicFooter } from "@/modules/public/ui/site/public-footer";
 import { PublicNavigation } from "@/modules/public/ui/site/public-navigation";
 import { getPublicMessages } from "../../(public)/messages";
 import "../../(public)/experience.css";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("candidature");
 
 export default async function FranchiseCandidaturePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

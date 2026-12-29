@@ -8,6 +8,9 @@ import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchi
 import { FranchiseAccessState } from "@/modules/franchise/ui/franchise-access-state";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
 import Link from "next/link";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("messages");
 
 export default async function FranchiseMessagesPage({
   params,

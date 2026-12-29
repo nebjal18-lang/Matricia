@@ -9,6 +9,9 @@ import { FranchiseQuestionnaireConstructor } from "@/modules/franchise/screens/l
 import { requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { QuestionnaireWizard } from "@/modules/franchise/screens/wizard/questionnaire-wizard";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("questionnaires/nouveau");
 
 /**
  * New questionnaire: the guided assistant by default; `?mode=expert` keeps the full

@@ -1,4 +1,7 @@
 import{randomUUID}from"node:crypto";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("invitations");
 import{notFound,redirect}from"next/navigation";
 import{z}from"zod";
 import{isLocale}from"@/modules/shared/lib/i18n/locale";

@@ -90,7 +90,7 @@ export type FranchiseDashboardModel = {
     /** Finance page, where statements and the commission shares are detailed. */
     href: string;
   };
-  recent: Array<{ id: string; title: string; detail: string; at: string }>;
+  recent: Array<{ id: string; title: string; detail: string; at: string; count: number }>;
   unavailable: Array<"CRM" | "GOVERNANCE" | "QUALITY">;
 };
 
@@ -538,6 +538,13 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       ...prospect.pipelineEvents.map((event) => ({ id: `e:${event.id}`, title: prospect.displayName, detail: stageLabel(event.to, locale), at: event.occurredAt })),
     ])
     .sort((a, b) => b.at.localeCompare(a.at))
+    // Same event on the same file the same day is one line « × 3 », not three identical rows.
+    .reduce<Array<{ id: string; title: string; detail: string; at: string; count: number }>>((rows, item) => {
+      const same = rows.find((row) => row.title === item.title && row.detail === item.detail && row.at.slice(0, 10) === item.at.slice(0, 10));
+      if (same) same.count += 1;
+      else rows.push({ ...item, count: 1 });
+      return rows;
+    }, [])
     .slice(0, 5);
 
   return {

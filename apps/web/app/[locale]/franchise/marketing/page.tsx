@@ -12,6 +12,9 @@ import { getMarketingMessages } from "@/modules/admin/screens/marketing-autopilo
 import { franchiseCopy } from "@/modules/franchise/data/spaces/copy";
 import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
+import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
+
+export const generateMetadata = franchiseRouteMetadata("marketing");
 
 export default async function FranchiseMarketingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string; franchiseId?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
