@@ -572,14 +572,18 @@ test("franchise IT: candidature, activation, network invitations and money terms
     // 10c. Legal identity, activity profile and four documents (incl. partner contract) through the provider UI.
     const fiscal = String(Number.parseInt(createHash("sha256").update(organizationId).digest("hex").slice(0, 10), 16) % 100_000_000).padStart(8, "0");
     const profile: Record<string, string> = {
-      legalForm: "SARL", incorporationDate: "2020-01-01", activity: "Maintenance informatique et infogérance (test local)", sector: "Services informatiques",
+      legalForm: "SARL", incorporationDate: "2020-01-01", activity: "Maintenance informatique et infogérance (test local)", sector: "Technologies et services numériques",
       employeeCount: "4", registeredCity: "Casablanca", addressLine1: "Adresse de test local — non officielle", postalCode: "20000", contactPhone: "0600000000",
       contactEmail: address, representativeFirstName: "Jalil", representativeLastName: "Test", representativeTitle: "Gérant", representativeEmail: address,
-      representativePhone: "0600000001", representativePower: "Mandat déclaré pour le test local uniquement", ifNumber: fiscal, rcNumber: `RC${run}`, website: "",
+      representativePhone: "0600000001", representativePower: "Procuration signée", ifNumber: fiscal, rcNumber: `RC${run}`, website: "",
     };
     await page.goto(`/fr/sous-traitant/identite?organizationId=${organizationId}`);
-    const legal = page.locator("form").filter({ has: page.locator("input[name=legalForm]") }).first();
-    for (const [name, value] of Object.entries(profile)) await legal.locator(`[name="${name}"]`).fill(value);
+    const legal = page.locator("form").filter({ has: page.locator("[name=legalForm]") }).first();
+    const answerLists = new Set(["legalForm", "sector", "representativeTitle", "representativePower"]);
+    for (const [name, value] of Object.entries(profile)) {
+      const field = legal.locator(`[name="${name}"]`);
+      if (answerLists.has(name)) await field.selectOption(value); else await field.fill(value);
+    }
     await legal.locator("[name=accuracyConfirmed]").check();
     await legal.locator("[name=representationAuthorized]").check();
     await legal.getByRole("button").last().click();

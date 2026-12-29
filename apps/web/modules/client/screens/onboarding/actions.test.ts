@@ -126,8 +126,16 @@ describe("Client onboarding mutations", () => {
   });
 
   it("valide le profil et les déclarations avant toute lecture Auth", async () => {
-    await expect(saveClientProfile(profileIdle, profileForm({ accuracyConfirmed: "no", contactEmail: "invalid" })))
-      .resolves.toEqual({ status: "error", reason: "VALIDATION" });
+    const result = await saveClientProfile(profileIdle, profileForm({ accuracyConfirmed: "no", contactEmail: "invalid" }));
+    expect(result).toEqual({
+      status: "error",
+      reason: "VALIDATION",
+      fields: expect.arrayContaining(["accuracyConfirmed", "contactEmail"]),
+      values: expect.objectContaining({ contactEmail: "invalid", legalForm: expect.any(String) }),
+      stamp: expect.any(String),
+    });
+    expect(result.status === "error" && result.fields).toHaveLength(2);
+    expect(result.status === "error" && result.values).not.toHaveProperty("organizationId");
     expect(mocks.getUser).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
   });

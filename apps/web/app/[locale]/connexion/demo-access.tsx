@@ -60,7 +60,7 @@ export function DemoAccess({ locale }: { locale: Locale; nextPath?: string }) {
         <h3 id="demo-regions-title" className="text-sm font-semibold text-blue-950">
           {messages.regionsTitle}
         </h3>
-        <p className="text-xs text-blue-900/70" dir="ltr">
+        <p className="text-xs text-blue-900" dir="ltr">
           {summary.territories} régions · {summary.franchises} franchisés · {summary.providers} ST · {summary.clients} clients
         </p>
         {territories.map((territory) => {
@@ -72,13 +72,13 @@ export function DemoAccess({ locale }: { locale: Locale; nextPath?: string }) {
             <details key={territory.code} className="rounded-xl border border-blue-200 bg-white/80 p-3">
               <summary className="cursor-pointer text-sm font-semibold text-blue-950">
                 {locale === "ar" ? territory.nameAr : territory.nameFr}
-                <span className="ms-2 font-normal text-blue-800/70" dir="ltr">
+                <span className="ms-2 font-normal text-blue-800" dir="ltr">
                   {territory.city}
                 </span>
               </summary>
               <div className="mt-3 space-y-3">
                 <section aria-label={messages.franchise}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900/70">{messages.franchise}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900">{messages.franchise}</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {franchises.map((actor) => (
                       <RegionalForm key={actor.email} locale={locale} actor={actor} className={softButtonClass} />
@@ -86,7 +86,7 @@ export function DemoAccess({ locale }: { locale: Locale; nextPath?: string }) {
                   </div>
                 </section>
                 <section aria-label={messages.provider}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900/70">{messages.provider}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900">{messages.provider}</p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {providers.map((actor) => (
                       <RegionalForm key={actor.email} locale={locale} actor={actor} className={softButtonClass} />
@@ -94,7 +94,7 @@ export function DemoAccess({ locale }: { locale: Locale; nextPath?: string }) {
                   </div>
                 </section>
                 <section aria-label={messages.client}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900/70">{messages.client}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-900">{messages.client}</p>
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {clients.map((actor) => (
                       <RegionalForm key={actor.email} locale={locale} actor={actor} className={softButtonClass} />
