@@ -17,6 +17,18 @@ vi.mock("./actions", () => ({ requestOtp: vi.fn(), completeEmailLogin: vi.fn(), 
 import { OtpForm } from "./otp-form";
 
 describe("OtpForm", () => {
+  it("montre le courriel dès le premier écran d’inscription, avec la case des conditions avant l’envoi", () => {
+    const html = renderToStaticMarkup(<OtpForm locale="fr" intent="registration" consent={<>J’accepte les conditions</>} />);
+    const email = html.indexOf('id="email"');
+    const terms = html.indexOf('id="otp-terms"');
+    const submit = html.indexOf('type="submit"');
+    expect(email).toBeGreaterThan(-1);
+    expect(terms).toBeGreaterThan(email);
+    expect(submit).toBeGreaterThan(terms);
+    expect(html).toContain("J’accepte les conditions");
+    expect(html).not.toContain("Mot de passe");
+  });
+
   it("propose les connexions OTP et mot de passe sans exposer de compte", () => {
     const html = renderToStaticMarkup(<OtpForm locale="fr" />);
     expect(html).toContain("Code par courriel");

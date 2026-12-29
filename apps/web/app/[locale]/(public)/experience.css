@@ -502,3 +502,23 @@
 @media(min-width:768px){.public-compare .public-plans{display:none}}
 @media(max-width:767px){.public-compare>h2,.public-compare>[role=region]{display:none}}
 @media(min-width:1081px){.public-contact-layout{grid-template-columns:minmax(0,1fr) minmax(320px,38vw);padding-inline:max(24px,calc((100% - 1180px) / 2)) 0}.public-contact-layout .public-contact-photo{order:2;align-self:start;margin-top:48px;min-height:560px;border-radius:28px;border-start-end-radius:0;border-end-end-radius:0}.public-contact-layout .public-contact-photo img{min-height:560px}.public-contact-layout .public-photo figcaption,[dir=rtl] .public-contact-layout .public-photo figcaption{writing-mode:horizontal-tb;transform:none;inset:auto 18px 24px 18px}}
+.journey-need-extras {
+  margin-top: 1rem;
+  border: 1px solid var(--mat-border);
+  border-radius: 0.875rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+}
+
+.journey-need-extras > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mat-navy);
+}
+
+.journey-need-extras[open] > summary {
+  margin-bottom: 0.75rem;
+}
