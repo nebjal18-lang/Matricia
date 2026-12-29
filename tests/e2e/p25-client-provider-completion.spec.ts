@@ -6,7 +6,7 @@ import { settleVisualState } from "./helpers/settled-visual-state";
 
 type Locale = "fr" | "ar";
 const clientSurfaces = [
-  { route: "client/diagnostics", heading: { fr: "Mes diagnostics", ar: "تشخيصاتي" } },
+  { route: "client/diagnostics", heading: { fr: "Comprendre vos priorités", ar: "فهم أولوياتكم" } },
   { route: "client/demandes", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
   { route: "client/missions", heading: { fr: "Projets & missions", ar: "المشاريع والمهام" } },
   { route: "messagerie", heading: { fr: "Messages", ar: "الرسائل" } },

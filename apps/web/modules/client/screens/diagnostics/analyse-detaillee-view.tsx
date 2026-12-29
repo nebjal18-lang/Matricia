@@ -4,7 +4,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { formatExactScore, type DiagnosticDetail } from "@/modules/shared/lib/diagnostics-opportunities/model";
 import { formatDimensionKey, labelSolutionLevel } from "./journey";
 import type { Messages } from "./messages";
-import {labelDiagnosticPriority,labelDiagnosticSeverity}from"./journey";
+import {labelDiagnosticPriority,labelDiagnosticSeverity,publishedFindingText}from"./journey";
 import { OpportunityActions } from "./opportunity-actions";
 import { DiagnosticSnapshot,OpportunityContext } from "./diagnostic-snapshot";
 import "./diagnostic-connected.css";
@@ -36,7 +36,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
   const findingHref=(id:string)=>`?${new URLSearchParams({organizationId:detail.organizationId,anomalyId:id})}`;
   const reportHref=`/api/client/diagnostics/${detail.id}/report?${new URLSearchParams({locale,organizationId:detail.organizationId})}`;
   const sourceLabel=detail.scoringPolicySnapshot.score_source==="FINAL_PUBLISHED_RULE_EVALUATION"?(locale==="fr"?"Règle publiée":"قاعدة منشورة"):(locale==="fr"?"Méthode conservée":"منهجية محفوظة");
-  const publishedText=(item:DiagnosticDetail["anomalies"][number])=>{const metadata=item.explanation.metadata;const text=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?(metadata as Record<string,unknown>)[locale==="fr"?"client_text_fr":"client_text_ar"]:null;return typeof text==="string"?text:typeof item.explanation.summary==="string"?item.explanation.summary:"";};
+  const publishedText=(item:DiagnosticDetail["anomalies"][number])=>publishedFindingText(item,locale);
   const opportunityTitle=(item:DiagnosticDetail["opportunities"][number])=>{const metadata=item.knownData.published_opportunity;const title=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?(metadata as Record<string,unknown>)[locale==="fr"?"title_fr":"title_ar"]:null;return typeof title==="string"&&title.trim()?title:(locale==="ar"?item.serviceNameAr:item.serviceNameFr)??`${m.priority} ${labelDiagnosticPriority(locale,item.priority)}`;};
   const t = locale === "fr"
     ? {

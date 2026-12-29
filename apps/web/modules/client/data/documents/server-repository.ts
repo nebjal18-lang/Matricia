@@ -1,6 +1,7 @@
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { readAllPages } from "@/modules/client/data/pagination";
 import { z } from "zod";
+import { loadContractVersionRequestIds, loadRequestDossiers, type RequestDossier } from "@/modules/client/data/dossiers/titles";
 import { resolveClientOrganizationContext } from "@/modules/shared/client-organization-context";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -8,11 +9,11 @@ const uuid = z.string().uuid();
 const rows = (value: unknown): Record<string, unknown>[] => Array.isArray(value) ? value as Record<string, unknown>[] : [];
 const text = (row: Record<string, unknown>, key: string) => String(row[key] ?? "");
 const nullableText = (row: Record<string, unknown>, key: string) => row[key] == null ? null : String(row[key]);
-export type DocumentVault = { organizations: Array<{ id: string; name: string }>; documents: Array<{ id: string; organizationId: string; type: string; version: number; fileName: string; expiresOn: string | null; status: string; scanStatus: string; scanResultId: string | null }>; targets: Array<{ id: string; organizationId: string; type: "SERVICE_REQUEST" | "CONTRACT_VERSION" | "MISSION"; label: string }>; hasNext?: boolean; page?: number; total?: number; expiredDocumentCount?: number; bindings: Array<{ id: string; organizationId: string; documentId: string; targetType: string; targetId: string; purpose: string; documentVersion: number; revokedAt: string | null }> };
+export type DocumentVault = { organizations: Array<{ id: string; name: string }>; documents: Array<{ id: string; organizationId: string; type: string; version: number; fileName: string; expiresOn: string | null; status: string; scanStatus: string; scanResultId: string | null }>; targets: Array<{ id: string; organizationId: string; type: "SERVICE_REQUEST" | "CONTRACT_VERSION" | "MISSION"; dossierId: string; reference: string; version?: number; status: string; title?: string }>; hasNext?: boolean; page?: number; total?: number; expiredDocumentCount?: number; bindings: Array<{ id: string; organizationId: string; documentId: string; targetType: string; targetId: string; purpose: string; documentVersion: number; revokedAt: string | null }> };
 export type VaultResult = { status: "success"; value: DocumentVault } | { status: "error"; reason: "UNAUTHENTICATED" | "UNAVAILABLE" | "INVALID_RESPONSE" | "FORBIDDEN" };
 const empty = (): VaultResult => ({ status: "success", value: { organizations: [], documents: [], targets: [], bindings: [] } });
 
-export async function loadClientDocumentVault(requestedOrganizationId?: string, page = 1, options?: { query?: string; includePending?: boolean }): Promise<VaultResult> {
+export async function loadClientDocumentVault(requestedOrganizationId?: string, page = 1, options?: { query?: string; includePending?: boolean; withTitles?: boolean }): Promise<VaultResult> {
   const client = await getSupabaseServerClient(), { data: auth, error: authError } = await client.auth.getUser();
   const authFailure = classifyAuthReadFailure(authError);
   if (authFailure) return { status: "error", reason: authFailure };
@@ -34,7 +35,7 @@ export async function loadClientDocumentVault(requestedOrganizationId?: string, 
     client.rpc("list_client_document_page", { p_organization_id: organizationId, p_query: options?.query ?? "", p_page: Math.min(100000,Math.max(1,page)), p_include_pending: options?.includePending ?? false }),
     readAllPages((from,to) => client.from("service_requests").select("id,client_organization_id,status").eq("client_organization_id", organizationId).order("created_at", { ascending: false }).order("id").range(from,to)),
     readAllPages((from,to) => client.from("contracts").select("id,client_organization_id,status,current_version").eq("client_organization_id", organizationId).order("updated_at", { ascending: false }).order("id").range(from,to)),
-    readAllPages((from,to) => client.from("missions").select("id,client_organization_id,status").eq("client_organization_id", organizationId).order("updated_at", { ascending: false }).order("id").range(from,to)),
+    readAllPages((from,to) => client.from("missions").select("id,client_organization_id,status,contract_version_id").eq("client_organization_id", organizationId).order("updated_at", { ascending: false }).order("id").range(from,to)),
     readAllPages((from,to) => client.from("client_document_bindings").select("id,organization_id,document_id,target_type,target_id,purpose,document_version").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id").range(from,to)),
     readAllPages((from,to) => client.from("client_document_binding_revocations").select("binding_id,revoked_at").eq("organization_id", organizationId).order("binding_id").range(from,to)),
   ]);
@@ -45,9 +46,13 @@ export async function loadClientDocumentVault(requestedOrganizationId?: string, 
   const versionsResult = contractIds.length ? await readAllPages((from,to) => client.from("contract_versions").select("id,contract_id,version").in("contract_id", contractIds).order("id").range(from,to)) : { data: [], error: null };
   if (versionsResult.error) return { status: "error", reason: "UNAVAILABLE" };
   const versions = rows(versionsResult.data), revoked = new Map(rows(revocationsResult.data).map((item) => [text(item, "binding_id"), text(item, "revoked_at")])), targets: DocumentVault["targets"] = [];
-  for (const item of rows(requestsResult.data)) targets.push({ id: text(item, "id"), organizationId, type: "SERVICE_REQUEST", label: `Demande ${text(item, "id").slice(0, 8)} · ${text(item, "status")}` });
-  for (const item of contracts) { const version = versions.find((candidate) => text(candidate, "contract_id") === text(item, "id") && Number(candidate.version) === Number(item.current_version)); if (version) targets.push({ id: text(version, "id"), organizationId, type: "CONTRACT_VERSION", label: `Contrat ${text(item, "id").slice(0, 8)} · v${String(item.current_version)} · ${text(item, "status")}` }); }
-  for (const item of rows(missionsResult.data)) targets.push({ id: text(item, "id"), organizationId, type: "MISSION", label: `Mission ${text(item, "id").slice(0, 8)} · ${text(item, "status")}` });
+  const requestByVersion = options?.withTitles ? await loadContractVersionRequestIds(client, [...versions.map((item) => text(item, "id")), ...rows(missionsResult.data).map((item) => text(item, "contract_version_id"))]) : new Map<string, string>();
+  const dossiers = options?.withTitles ? await loadRequestDossiers(client, [...rows(requestsResult.data).map((item) => text(item, "id")), ...requestByVersion.values()]) : new Map<string, RequestDossier>();
+  const titled = (requestId: string | undefined) => { const title = requestId ? dossiers.get(requestId)?.title : undefined; return title ? { title } : {}; };
+  const reference = (id: string) => id.slice(0, 8).toUpperCase();
+  for (const item of rows(requestsResult.data)) targets.push({ id: text(item, "id"), dossierId: text(item, "id"), organizationId, type: "SERVICE_REQUEST", reference: reference(text(item, "id")), status: text(item, "status"), ...titled(text(item, "id")) });
+  for (const item of contracts) { const version = versions.find((candidate) => text(candidate, "contract_id") === text(item, "id") && Number(candidate.version) === Number(item.current_version)); if (version) targets.push({ id: text(version, "id"), dossierId: text(item, "id"), organizationId, type: "CONTRACT_VERSION", reference: reference(text(item, "id")), version: Number(item.current_version), status: text(item, "status"), ...titled(requestByVersion.get(text(version, "id"))) }); }
+  for (const item of rows(missionsResult.data)) targets.push({ id: text(item, "id"), dossierId: text(item, "id"), organizationId, type: "MISSION", reference: reference(text(item, "id")), status: text(item, "status"), ...titled(requestByVersion.get(text(item, "contract_version_id"))) });
   const hasNext = documentPage.data.documents.length > 25;
   const documents = documentPage.data.documents.slice(0,25).map((item) => ({ id: text(item, "id"), organizationId, type: text(item, "document_type"), version: Number(item.version), fileName: text(item, "original_file_name"), expiresOn: nullableText(item, "expires_on"), status: text(item,"status"), scanStatus: text(item,"scan_status"), scanResultId: nullableText(item,"current_scan_result_id") }));
   const bindings = rows(bindingsResult.data).map((item) => ({ id: text(item, "id"), organizationId, documentId: text(item, "document_id"), targetType: text(item, "target_type"), targetId: text(item, "target_id"), purpose: text(item, "purpose"), documentVersion: Number(item.document_version), revokedAt: revoked.get(text(item, "id")) ?? null }));

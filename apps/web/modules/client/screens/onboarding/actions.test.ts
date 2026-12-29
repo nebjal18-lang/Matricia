@@ -157,6 +157,22 @@ describe("Client onboarding mutations", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/fr/client/onboarding");
   });
 
+  it("enregistre d’abord l’ICE manquant, puis le profil", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { outcome: "ICE_REGISTERED" }, error: null })
+      .mockResolvedValueOnce({ data: { outcome: "CLIENT_PROFILE_VERSION_CREATED", profile_version: 1 }, error: null });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001 234 567 890 123" }))).resolves.toEqual({ status: "success", profileVersion: 1 });
+    expect(mocks.rpc.mock.calls[0]).toEqual(["register_organization_ice_v1", { p_organization_id: organizationId, p_ice: "001234567890123", p_correlation_id: "99999999-9999-4999-8999-999999999999" }]);
+    expect(mocks.rpc.mock.calls[1]?.[0]).toBe("save_client_profile_draft");
+  });
+
+  it("refuse un ICE manquant vide et signale un ICE déjà inscrit sans enregistrer le profil", async () => {
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: " " }))).resolves.toEqual({ status: "error", reason: "VALIDATION" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "ORGANIZATION_ICE_ALREADY_EXISTS" } });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001234567890123" }))).resolves.toEqual({ status: "error", reason: "ICE_TAKEN" });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+
   it("neutralise une erreur RPC sans exposer le diagnostic interne", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "IDENTIFIER_CHANGE_REQUIRES_REVIEW secret" } });
     const result = await saveClientProfile(profileIdle, profileForm());

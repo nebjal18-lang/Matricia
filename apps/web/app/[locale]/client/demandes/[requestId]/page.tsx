@@ -17,6 +17,8 @@ import { QuoteInformationForm } from "@/modules/client/screens/demandes/quote-in
 import { MatchingHistory } from "@/modules/client/screens/demandes/request-id/matching-history";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { ProjectTimelineCard } from "@/modules/client/screens/demandes/project-timeline-view";
+import type { RequestStatus } from "@/modules/client/screens/demandes/project-timeline";
 
 export default async function RequestDetailPage({
   params,
@@ -54,6 +56,17 @@ export default async function RequestDetailPage({
   return (
     <ClientAppShell languagePath={`/${locale}/client/demandes/${requestId}${space.selectedQuery}`} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="requests" title={messages.detailTitle} lead={q.description} kicker={c.kicker}>
       <main className="client-page">
+        <ProjectTimelineCard
+          status={q.status as RequestStatus}
+          locale={locale}
+          hrefs={{
+            complete: "#complete-information",
+            compare: q.rfqId ? compareHref : null,
+            contracts: `/${locale}/client/contrats${space.selectedQuery}`,
+            missions: `/${locale}/client/missions${space.selectedQuery}`,
+            help: `/${locale}/client/litiges${space.selectedQuery}`,
+          }}
+        />
         <article className="client-card">
           <header className="client-priority-head">
             <h2>{q.description}</h2>

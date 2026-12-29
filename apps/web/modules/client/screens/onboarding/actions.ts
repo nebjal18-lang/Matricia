@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { readMissingIce, registerMissingIce } from "@/modules/shared/lib/organization-identity/missing-ice";
 import { organizationLegalProfileSchema as profilePayloadSchema } from "@/modules/shared/lib/organization-identity/profile";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -258,7 +259,7 @@ export type ClientOnboardingQueryResult =
 export type ProfileActionState =
   | { status: "idle" }
   | { status: "success"; profileVersion: number }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE"; fields?: string[]; values?: Record<string, string>; stamp?: string };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" | "ICE_TAKEN"; fields?: string[]; values?: Record<string, string>; stamp?: string };
 export type SubmitActionState =
   | { status: "idle" }
   | { status: "success" }
@@ -580,18 +581,23 @@ export async function saveClientProfile(
     accuracyConfirmed: formValue(formData, "accuracyConfirmed"),
     representationAuthorized: formValue(formData, "representationAuthorized"),
   });
-  if (!parsed.success) {
+  const missingIce = readMissingIce(formData);
+  if (!parsed.success || missingIce === "invalid") {
     // React resets an uncontrolled form after its action: hand back what was typed and which fields are wrong.
     const keep = new Set(["organizationId", "locale", "idempotencyKey"]);
     const values: Record<string, string> = {};
     for (const [key, value] of formData.entries()) if (typeof value === "string" && !keep.has(key)) values[key] = value;
-    const fields = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? "")).filter(Boolean))];
+    const fields = [...new Set([...(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0] ?? ""))), ...(missingIce === "invalid" ? ["ice"] : [])].filter(Boolean))];
     return { status: "error", reason: "VALIDATION", fields, values, stamp: randomUUID() };
   }
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { status: "error", reason: "UNAUTHENTICATED" };
   const value = parsed.data;
+  if (missingIce) {
+    const registered = await registerMissingIce(supabase, value.organizationId, missingIce);
+    if (registered !== "ok") return { status: "error", reason: registered };
+  }
   const profile: ClientProfileDraft = {
     legal_form: value.legalForm,
     incorporation_date: value.incorporationDate,

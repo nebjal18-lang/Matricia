@@ -47,6 +47,7 @@ export function providerSectionObjective(section: ProviderSectionKey, locale: Lo
     billing: "Être payé par vos clients et régler ce que vous devez à Matricia.",
     messages: "Échanger avec vos clients sur leurs demandes et vos missions.",
     company: "Faire accepter votre entreprise par Matricia, puis rester en règle.",
+    growth: "Faire connaître votre entreprise et inviter vos clients à travailler avec vous sur Matricia.",
   };
   const ar: Record<ProviderSectionKey, string> = {
     home: "معرفة ما يجب فعله اليوم لاستقبال الطلبات والإنجاز وتحصيل المستحقات.",
@@ -55,6 +56,7 @@ export function providerSectionObjective(section: ProviderSectionKey, locale: Lo
     billing: "تحصيل مستحقاتكم من العملاء وأداء ما عليكم لماتريسيا.",
     messages: "التواصل مع عملائكم حول طلباتهم ومهامكم.",
     company: "قبول مؤسستكم من طرف ماتريسيا ثم البقاء في وضعية سليمة.",
+    growth: "التعريف بمؤسستكم ودعوة عملائكم للعمل معكم عبر ماتريسيا.",
   };
   return (locale === "ar" ? ar : fr)[section];
 }

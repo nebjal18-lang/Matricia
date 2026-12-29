@@ -144,7 +144,6 @@ async function capture(page: Page, locale: Locale, space: Space, route: string, 
         const destinations = [
           { name: locale === "fr" ? "Voir mon abonnement" : "عرض اشتراكي", destination: `/${locale}/client/abonnement` },
           { name: locale === "fr" ? "Voir mes missions" : "عرض مهامي", destination: `/${locale}/client/missions` },
-          { name: locale === "fr" ? "Voir mes crédits" : "عرض رصيدي", destination: `/${locale}/client/credits` },
         ];
         for (const action of destinations) {
           let passed = false;

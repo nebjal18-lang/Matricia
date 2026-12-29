@@ -26,3 +26,9 @@ it.each(["fr", "ar"] as const)("%s offers answer lists for legal form, sector, f
   expect(html).toContain('value="SARL"');
   expect(html).not.toMatch(/<input[^>]*name="(legalForm|sector|representativeTitle)"/u);
 });
+
+it.each(["fr", "ar"] as const)("%s asks for the ICE only when the organization has none", locale => {
+  const props = { organizationId: "11111111-1111-4111-8111-111111111111", locale, idempotencyKey: "profile-test", profile: null, messages: getClientOnboardingMessages(locale) };
+  expect(renderToStaticMarkup(<ClientProfileForm {...props} iceMissing />)).toMatch(/<input(?=[^>]*name="ice")(?=[^>]*required="")[^>]*>/u);
+  expect(renderToStaticMarkup(<ClientProfileForm {...props} />)).not.toContain('name="ice"');
+});

@@ -43,6 +43,7 @@
     "traceability:validate": "node --experimental-strip-types scripts/validate-traceability.ts",
     "no-placeholders": "node --experimental-strip-types scripts/validate-no-placeholders.ts",
     "release:validate": "node --experimental-strip-types scripts/validate-release.ts",
+    "dev:local": "node scripts/dev-local.mjs",
     "demo:provision": "node scripts/provision-demo-library-personas.mjs",
     "demo:journey": "node scripts/provision-demo-journey.mjs",
     "demo:admin": "node scripts/provision-demo-admin-overview.mjs",

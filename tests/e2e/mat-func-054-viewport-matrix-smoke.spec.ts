@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-func-session";
 
 const criticalClientRoutes = [
-  { route: "client/diagnostics", heading: { fr: "Mes diagnostics", ar: "تشخيصاتي" } },
+  { route: "client/diagnostics", heading: { fr: "Comprendre vos priorités", ar: "فهم أولوياتكم" } },
   { route: "client/demandes", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
   { route: "client/missions", heading: { fr: "Projets & missions", ar: "المشاريع والمهام" } },
   { route: "client/finances", heading: { fr: "Mes finances", ar: "أموالي" } },
