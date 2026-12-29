@@ -1,34 +1,50 @@
+/* Display face of the mockups (SIL OFL, public/fonts). One file serves every weight: no synthetic bold. */
+@font-face {
+  font-family: "DM Serif Display";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/dm-serif-display-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0;
+}
+@font-face {
+  font-family: "DM Serif Display";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/dm-serif-display-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
 :root {
   /* Matricia palette */
-  --mat-navy: #121d58;
-  --mat-navy-strong: #0b1240;
-  --mat-navy-soft: #2a3a8c;
-  --mat-navy-tint: #ebeef8;
+  --mat-navy: #1a1446;
+  --mat-navy-strong: #110c33;
+  --mat-navy-soft: #3d3384;
+  --mat-navy-tint: #f1eefa;
   --mat-blue: #1d4ed8;
   --mat-blue-strong: #1e40af;
   --mat-blue-soft: #eff6ff;
   --mat-blue-line: #bfdbfe;
-  /* Compatibility names keep older components on the shared Version A accent. */
-  --mat-violet: var(--mat-blue);
-  --mat-violet-strong: var(--mat-blue-strong);
-  --mat-violet-soft: var(--mat-blue-soft);
-  --mat-violet-line: var(--mat-blue-line);
+  /* Brand accent of the approved mockups (docs/design): violet identifies, coral acts. */
+  --mat-violet: #6340e8;
+  --mat-violet-strong: #4c2cc4;
+  --mat-violet-soft: #f1edfe;
+  --mat-violet-line: #d5c9fb;
   --mat-purple: #962ed0;
   --mat-rose: #e65290;
   --mat-rose-ink: #a8255f;
   --mat-rose-soft: #fdebf3;
   --mat-rose-tint: #f9cfe1;
-  --mat-coral: #f86b71;
-  --mat-coral-ink: #b8373e;
+  --mat-coral: #f9606b;
+  --mat-coral-ink: #cf2f45;
   --mat-coral-soft: #feeeef;
   --mat-mint: #32ad84;
   --mat-mint-ink: #1e7a5c;
   --mat-mint-soft: #e6f6f0;
-  --mat-slate: #5e6a93;
-  --mat-canvas: #f9fafb;
+  --mat-slate: #5d5a7d;
+  --mat-canvas: #fbf9f6;
   --mat-surface: #ffffff;
-  --mat-border: #e4e7f0;
-  --mat-gradient: var(--mat-blue);
+  --mat-border: #ebe6ee;
+  --mat-gradient: var(--mat-violet);
 
   /* Semantic roles (text variants of coral, rose and mint keep WCAG AA on white) */
   --mat-color-brand: var(--mat-navy);
@@ -37,7 +53,7 @@
   --mat-color-accent-muted: var(--mat-violet-soft);
   --mat-color-canvas: var(--mat-canvas);
   --mat-color-surface: var(--mat-surface);
-  --mat-color-surface-muted: #f1f3f8;
+  --mat-color-surface-muted: #f5f2f7;
   --mat-color-text: var(--mat-navy);
   --mat-color-text-muted: var(--mat-slate);
   --mat-color-border: var(--mat-border);
@@ -46,12 +62,13 @@
   --mat-color-warning: #805400;
   --mat-color-danger: #a12828;
   --mat-font-sans: Inter, "Noto Sans Arabic", system-ui, sans-serif;
+  --mat-font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
   --mat-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --mat-radius-small: 0.5rem;
   --mat-radius-medium: 0.75rem;
   --mat-radius-large: 1rem;
-  --mat-shadow-small: 0 1px 2px rgb(18 29 88 / 8%);
-  --mat-shadow-medium: 0 8px 24px rgb(18 29 88 / 12%);
-  --mat-shadow-overlay: 0 24px 64px rgb(18 29 88 / 18%);
-  --mat-focus-ring: 0 0 0 3px rgb(29 78 216 / 35%);
+  --mat-shadow-small: 0 1px 2px rgb(26 20 70 / 8%);
+  --mat-shadow-medium: 0 8px 24px rgb(26 20 70 / 12%);
+  --mat-shadow-overlay: 0 24px 64px rgb(26 20 70 / 18%);
+  --mat-focus-ring: 0 0 0 3px rgb(99 64 232 / 35%);
 }

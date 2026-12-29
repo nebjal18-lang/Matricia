@@ -60,6 +60,7 @@ export type OrganizationRole = (typeof organizationRoles)[number];
 export type RoleOrganization = { id: string; displayName: string; currentRoles: OrganizationRole[] };
 export type SafeMembership = {
   id: string;
+  organizationId: string;
   organizationName: string | null;
   isCurrentUser: boolean;
   status: "INVITED" | "ACTIVE" | "SUSPENDED" | "REVOKED";
@@ -173,6 +174,7 @@ export async function listOrganizationRoles(): Promise<RolesQueryResult> {
     })),
     memberships: memberships.data.map((membership) => ({
       id: membership.id,
+      organizationId: membership.organization_id,
       organizationName: names.get(membership.organization_id) ?? null,
       isCurrentUser: membership.user_id === user.id,
       status: membership.status,

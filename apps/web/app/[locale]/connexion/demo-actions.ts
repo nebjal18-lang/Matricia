@@ -119,7 +119,11 @@ async function connectValidatedDemo(input: {
         const withOrg = input.organizationId
           ? destination + (destination.includes("?") ? "&" : "?") + "organizationId=" + encodeURIComponent(input.organizationId)
           : destination;
-        const candidate = await postLoginDestination(locale, withOrg, workspace);
+        const unavailable = `/${locale}/indisponible`;
+        let candidate = await postLoginDestination(locale, withOrg, workspace);
+        // After an idle period the API may refuse a brand new session once ("JWT issued at
+        // future"): one more read is enough, and a real outage is reported as such below.
+        if (candidate.startsWith(unavailable)) candidate = await postLoginDestination(locale, withOrg, workspace);
         const safeCandidate = safeReturnPath(candidate, locale);
         const target = safeCandidate ? new URL(safeCandidate, "https://matricia.invalid") : null;
         const expected = new URL(withOrg, "https://matricia.invalid");
@@ -129,7 +133,7 @@ async function connectValidatedDemo(input: {
           || target.searchParams.get("workspace") !== expected.searchParams.get("workspace")
           || target.searchParams.has("demo")
           || target.searchParams.get("navigation") === "role-fallback") {
-          reason = "role-missing";
+          reason = candidate.startsWith(unavailable) ? "unavailable" : "role-missing";
         } else {
           resolved = candidate;
         }

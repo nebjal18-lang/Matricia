@@ -4,6 +4,7 @@ import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Pencil } from "lucide-react";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Button } from "@/modules/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
@@ -15,6 +16,9 @@ import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { CompanyBoard, CompanySetup } from "@/modules/client/screens/spaces/boards";
 import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { listOrganizationRoles } from "@/app/[locale]/organisation/roles/actions";
+import { getRoleMessages } from "@/app/[locale]/organisation/roles/messages";
+import { listClientOnboarding } from "@/modules/client/screens/onboarding/actions";
+import { toCompanyFile } from "@/modules/client/data/spaces/company-view";
 import { OrganizationForm } from "./organization-form";
 import { organizationReturnPath } from "./return-path";
 
@@ -66,9 +70,21 @@ export default async function OrganizationPage({ params, searchParams }: { param
   const selectedRoles = roles?.status === "success"
     ? roles.organizations.find((organization) => organization.id === space.selectedOrganizationId)?.currentRoles ?? []
     : [];
-  const profileHref = selectedRoles.some((role) => role.startsWith("CLIENT_"))
-    ? `/${locale}/client/onboarding${space.selectedQuery}`
-    : undefined;
+  const isClient = selectedRoles.some((role) => role.startsWith("CLIENT_"));
+  // Same rule as the database: only the owner and administrators read and complete the legal file.
+  const managesFile = selectedRoles.some((role) => role === "CLIENT_OWNER" || role === "CLIENT_ADMIN");
+  const profileHref = isClient ? `/${locale}/client/onboarding${space.selectedQuery}` : undefined;
+  const onboarding = managesFile ? await listClientOnboarding(locale) : null;
+  const record = onboarding?.status === "success" ? onboarding.organizations.find((organization) => organization.id === space.selectedOrganizationId) : undefined;
+  const file = record ? toCompanyFile(record) : managesFile ? "unavailable" as const : isClient ? "restricted" as const : "none" as const;
+  const roleMessages = getRoleMessages(locale);
+  const members = roles?.status === "success"
+    ? roles.memberships
+      .filter((membership) => membership.organizationId === space.selectedOrganizationId && membership.status !== "REVOKED")
+      .sort((a, b) => Number(b.isCurrentUser) - Number(a.isCurrentUser))
+      .map((membership) => ({ id: membership.id, isCurrentUser: membership.isCurrentUser, active: membership.status === "ACTIVE", status: roleMessages.membershipStatuses[membership.status], roles: membership.roles.map((role) => roleMessages.roles[role]) }))
+    : null;
+  const languageHrefs = { [locale]: selfHref, [alternate]: translateLocalPath(selfHref, locale, alternate) } as Record<"fr" | "ar", string>;
   return (
     <ConnectedAppShell
       locale={locale}
@@ -77,6 +93,7 @@ export default async function OrganizationPage({ params, searchParams }: { param
       title={c.orgTitle}
       lead={space.selectedOrganizationId ? c.orgLead : c.orgSetupLead}
       kicker={c.kicker}
+      actions={space.selectedOrganizationId && profileHref ? <Link href={profileHref} className="client-cta"><Pencil className="size-4" aria-hidden />{c.editInfo}</Link> : undefined}
       clientActive="company"
       providerActive="company"
       franchiseActive="governance"
@@ -94,11 +111,12 @@ export default async function OrganizationPage({ params, searchParams }: { param
             <Link href={`/${locale}/securite/compte${space.selectedQuery}`}>{locale === "fr" ? "Sécurité" : "الأمان"}</Link>
           </nav>
           {roles?.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
-          <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} {...(profileHref ? { profileHref } : {})} />
+          <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} file={file} profileHref={profileHref} members={members} userEmail={space.userEmail} languageHrefs={languageHrefs}>
           <details id="creer-autre" className="client-ops">
             <summary>{c.createAnotherBusiness}</summary>
             <OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} />
           </details>
+          </CompanyBoard>
         </>
       ) : (
         <main className="client-page"><WorkspaceFailure locale={locale} reason="QUERY_FAILED" returnPath={selfHref} supportReference="ORGANIZATION_PROFILE" /></main>

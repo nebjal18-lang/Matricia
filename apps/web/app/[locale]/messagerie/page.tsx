@@ -10,7 +10,12 @@ import { resolveWorkspaceShell } from "@/modules/shared/lib/connected-space/work
 import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
 import { resolveConnectedSpace } from "@/modules/shared/lib/account-security/connected-space";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
+import { Paperclip } from "lucide-react";
+import { loadRequestDossiers, loadRfqRequestIds, type RequestDossier } from "@/modules/client/data/dossiers/titles";
+import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
 import { MessagesBoard, SpaceActions } from "@/modules/client/screens/spaces/boards";
+import { ConversationMessages } from "@/modules/client/screens/spaces/messages-board";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { providerMessagesStatus } from "@/modules/provider/data/home/page-objective";
@@ -35,76 +40,113 @@ function ConversationPanel({
   if (result.status === "error") {
     return <p role="alert">{m.loadError}</p>;
   }
+  const fr = locale === "fr";
   if (result.value.conversation) {
+    const { thread, messages } = result.value.conversation;
+    const alias = (kind: string) => (kind === "CLIENT" ? m.client : kind === "FRANCHISE" ? m.franchise : m.provider);
     return (
-      <div className="space-y-4">
-        <header className="client-priority-head">
-          <h2>{result.value.conversation.thread.subject}</h2>
+      <>
+        <header className="client-ms-head">
+          <h2>{thread.subject}</h2>
           <Badge variant="outline">{m.policy}</Badge>
         </header>
-        <ol className="client-feed">
-          {result.value.conversation.messages.map((message) => (
-            <li key={message.id}>
-              <span>
-                <strong>{message.sender_alias === "CLIENT" ? m.client : message.sender_alias === "FRANCHISE"?m.franchise:m.provider}</strong>
-                <small>{date(message.created_at, locale)}</small>
-                <p>{message.body}</p>
-                <MessageAttachments attachments={message.attachments} locale={locale} />
-              </span>
-            </li>
-          ))}
-        </ol>
         {historyNavigation}
-        {result.value.conversation.thread.can_send !== true && result.value.conversation.thread.status !== "LOCKED" ? <p role="status">{result.value.conversation.thread.can_send === false ? (locale === "ar" ? "هذه المحادثة للقراءة فقط بحسب دوركم أو إسناد المهمة إليكم." : "Cette conversation est en lecture seule pour votre rôle ou votre affectation.") : (locale === "ar" ? "صلاحيات الإرسال غير متاحة. أعد تحميل المحادثة." : "Les droits d’envoi sont indisponibles. Rechargez cette conversation.")}</p> : <SendMessageForm
-          threadId={result.value.conversation.thread.id}
-          senderOrganizationId={result.value.conversation.thread.participant_organization_id}
+        <ConversationMessages
+          label={m.conversation}
+          messages={messages.map((message) => ({
+            id: message.id,
+            mine: message.mine,
+            sender: message.mine ? (fr ? "Vous" : "أنتم") : alias(message.sender_alias),
+            at: date(message.created_at, locale),
+            body: message.body,
+            attachments: message.attachments.length ? <MessageAttachments attachments={message.attachments} locale={locale} /> : null,
+          }))}
+        />
+        {thread.can_send !== true && thread.status !== "LOCKED" ? <p role="status">{thread.can_send === false ? (fr ? "Cette conversation est en lecture seule pour votre rôle ou votre affectation." : "هذه المحادثة للقراءة فقط بحسب دوركم أو إسناد المهمة إليكم.") : (fr ? "Les droits d’envoi sont indisponibles. Rechargez cette conversation." : "صلاحيات الإرسال غير متاحة. أعد تحميل المحادثة.")}</p> : <SendMessageForm
+          threadId={thread.id}
+          senderOrganizationId={thread.participant_organization_id}
           locale={locale}
           m={m}
-          locked={result.value.conversation.thread.status === "LOCKED"}
+          locked={thread.status === "LOCKED"}
         />}
-        {result.value.conversation.thread.status !== "LOCKED" && result.value.conversation.thread.can_send === true ? <InternalMessageAttachments threadId={result.value.conversation.thread.id} senderOrganizationId={result.value.conversation.thread.participant_organization_id} locale={locale} /> : null}
-      </div>
+        {thread.status !== "LOCKED" && thread.can_send === true ? (
+          <details className="client-ms-attach">
+            <summary><Paperclip className="size-4" aria-hidden />{fr ? "Envoyer avec une pièce jointe" : "الإرسال مع مرفق"}</summary>
+            <InternalMessageAttachments threadId={thread.id} senderOrganizationId={thread.participant_organization_id} locale={locale} />
+          </details>
+        ) : null}
+      </>
     );
   }
-  return (
-    <div className="space-y-4">
-      <OpenThreadForm options={result.value.options} locale={locale} m={m} {...(organizationId !== undefined && { organizationId })} />
-      <p>{m.choose}</p>
-    </div>
-  );
+  if (result.value.options.length === 0) {
+    return <p className="client-dc-empty">{fr ? "Aucun dossier ne permet d’écrire pour le moment. Une conversation s’ouvre dès qu’un prestataire participe à votre demande." : "لا يوجد ملف يتيح المراسلة حالياً. تُفتح المحادثة بمجرد مشاركة مقدم خدمة في طلبكم."}</p>;
+  }
+  return <OpenThreadForm options={result.value.options} locale={locale} m={m} {...(organizationId !== undefined && { organizationId })} />;
 }
 
-export default async function MessagingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ fil?: string; organizationId?: string; q?: string; page?:string;before?:string;beforeId?:string }> }) {
+export default async function MessagingPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ fil?: string; organizationId?: string; q?: string; page?:string;before?:string;beforeId?:string;nouveau?:string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const space = await resolveConnectedSpace({ locale, ...(query.organizationId !== undefined && { organizationId: query.organizationId }) });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/messagerie` }));
   const repository=await createInternalMessagingRepository(),page=Math.min(100000,Math.max(1,Number.parseInt(query.page??"1",10)||1)),needle=(query.q??"").trim().slice(0,200);
   const cursor=parseMessageCursor(query);if(!cursor.valid)notFound();
-  const [options, workspaceShell,inbox,history] = await Promise.all([
-    repository.load(undefined,{skipInbox:true,organizationId:space.selectedOrganizationId??undefined}),
+  const organizationId = space.selectedOrganizationId ?? undefined;
+  const [options, workspaceShell, inbox] = await Promise.all([
+    repository.load(undefined, { skipInbox: true, organizationId }),
     resolveWorkspaceShell(space.selectedOrganizationId),
-    repository.search(needle,space.selectedOrganizationId??undefined,page),
-    query.fil?repository.history(query.fil,cursor.cursor,space.selectedOrganizationId??undefined):Promise.resolve(null),
+    repository.search(needle, organizationId, page),
   ]);
+  const inboxThreads = inbox.status === "success" ? inbox.value.inbox : [];
+  const composing = query.nouveau === "1" && !query.fil;
+  // The most recent conversation is shown right away; the address keeps naming the one the person chose.
+  const threadId = query.fil ?? (composing ? undefined : inboxThreads[0]?.id);
+  const history = threadId ? await repository.history(threadId, cursor.cursor, organizationId) : null;
   const result=options.status==="error"?options:history?.status==="error"?history:{status:"success"as const,value:{...options.value,conversation:history?.status==="success"?history.value:null}};
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/messagerie` }));
   const m = getMessagingMessages(locale);
   const c = spaceCopy(locale);
-  const threads =
-    inbox.status === "success"
-      ? inbox.value.inbox.map((thread) => ({
-          id: thread.id,
-          title: thread.subject,
-          meta: thread.counterparty_alias === "CLIENT" ? m.client : thread.counterparty_alias === "FRANCHISE"?m.franchise:m.provider,
-          href: `/${locale}/messagerie?${new URLSearchParams({fil:thread.id,q:needle,page:String(page),...(space.selectedOrganizationId?{organizationId:space.selectedOrganizationId}:{})})}`,
-        }))
-      : [];
+  const isClient = workspaceShell !== "provider";
+  const alias = (kind: string) => (kind === "CLIENT" ? m.client : kind === "FRANCHISE" ? m.franchise : m.provider);
+  const conversation = result.status === "success" ? result.value.conversation : null;
+  const optionRequests = result.status === "success" && !conversation ? await loadRfqRequestIds(await getSupabaseServerClient(), result.value.options.map((option) => option.rfqId)) : new Map<string, string>();
+  const dossiers = isClient ? await loadRequestDossiers(await getSupabaseServerClient(), [...inboxThreads.map((thread) => thread.service_request_id), ...(conversation ? [conversation.thread.service_request_id] : []), ...optionRequests.values()]) : new Map<string, RequestDossier>();
+  const dossierKind = (requestId: string) => { const dossier = dossiers.get(requestId); return dossier ? (dossier.status === "CONTRACTED" ? "mission" as const : "request" as const) : undefined; };
+  if (result.status === "success") result.value.options = result.value.options.map((option) => {
+    const title = dossiers.get(optionRequests.get(option.rfqId) ?? "")?.title;
+    return title ? { ...option, title } : option;
+  });
+  const threads = inboxThreads.map((thread) => {
+    const kind = dossierKind(thread.service_request_id);
+    return {
+      id: thread.id,
+      title: thread.subject,
+      meta: dossiers.get(thread.service_request_id)?.title ?? alias(thread.counterparty_alias),
+      at: date(thread.last_message_at, locale),
+      selected: thread.id === threadId,
+      ...(kind ? { kind } : {}),
+      href: `/${locale}/messagerie?${new URLSearchParams({fil:thread.id,q:needle,page:String(page),...(space.selectedOrganizationId?{organizationId:space.selectedOrganizationId}:{})})}`,
+    };
+  });
+  const requestStatuses: Record<string, string> = getClientRfqMessages(locale).statuses;
+  const dossier = conversation ? dossiers.get(conversation.thread.service_request_id) : undefined;
+  const context = conversation && history?.status === "success" ? {
+    title: dossier?.title ?? conversation.thread.subject,
+    kind: dossierKind(conversation.thread.service_request_id) ?? "request" as const,
+    status: dossier ? requestStatuses[dossier.status] ?? null : null,
+    counterpart: alias(conversation.thread.counterparty_alias),
+    total: history.value.total,
+    href: isClient && dossier ? `/${locale}/client/demandes/${conversation.thread.service_request_id}${space.selectedQuery}` : null,
+    files: conversation.messages.flatMap((message) => message.attachments.map((file) => ({ id: file.id, name: file.name, href: file.download_ready ? `/api/internal-messages/attachments/${file.id}` : null }))),
+  } : null;
+  const openColumn = query.fil || composing || (inboxThreads.length === 0 && !needle && result.status === "success" && result.value.options.length > 0) ? "conversation" as const : "list" as const;
+  // Reading older messages must stay on the conversation shown, even when it was opened by default.
+  const historyQuery = { ...query, ...(threadId ? { fil: threadId } : {}), q: needle, page: String(page), organizationId };
 
   const pageHref=(next:number)=>`/${locale}/messagerie?${new URLSearchParams({q:needle,page:String(next),...(query.fil?{fil:query.fil}:{}),...(space.selectedOrganizationId?{organizationId:space.selectedOrganizationId}:{})})}`;
   const board = (
-    <MessagesBoard serverFiltered inboxError={inbox.status==="error"} inboxFooter={inbox.status==="success"?<><p>{inbox.value.total} {locale==="fr"?"fil(s) correspondant(s)":"محادثة مطابقة"}</p><nav className="flex gap-4" aria-label={locale==="fr"?"Pages des conversations":"صفحات المحادثات"}>{page>1?<Link className="min-h-11 underline" href={pageHref(page-1)}>{locale==="fr"?"Précédent":"السابق"}</Link>:null}{inbox.value.total>page*inbox.value.pageSize?<Link className="min-h-11 underline" href={pageHref(page+1)}>{locale==="fr"?"Suivant":"التالي"}</Link>:null}</nav></>:null} locale={locale} query={space.selectedQuery} search={needle} threads={threads} organizationName={space.organizationName}>
-      <ConversationPanel locale={locale} m={m} result={result} organizationId={space.selectedOrganizationId??undefined} historyNavigation={history?.status==="success"?<nav className="flex flex-wrap items-center gap-4" aria-label={locale==="fr"?"Historique des messages":"سجل الرسائل"}><p>{history.value.total} {locale==="fr"?"message(s) au total":"رسالة إجمالاً"}</p>{history.value.hasMore&&history.value.nextCursor?<Link className="inline-flex min-h-11 items-center underline" href={messageHistoryHref(locale,{...query,q:needle,page:String(page),organizationId:space.selectedOrganizationId??undefined},history.value.nextCursor)}>{locale==="fr"?"Messages plus anciens":"رسائل أقدم"}</Link>:null}{cursor.cursor?<Link className="inline-flex min-h-11 items-center underline" href={messageHistoryHref(locale,{...query,q:needle,page:String(page),organizationId:space.selectedOrganizationId??undefined})}>{locale==="fr"?"Messages récents":"الرسائل الحديثة"}</Link>:null}</nav>:null}/>
+    <MessagesBoard serverFiltered inboxError={inbox.status==="error"} context={context} open={openColumn} showSpaceLinks={isClient} inboxFooter={inbox.status==="success"&&(page>1||inbox.value.total>page*inbox.value.pageSize)?<><p className="client-rq-note">{inbox.value.total} {locale==="fr"?"conversations":"محادثة"}</p><nav className="client-ms-foot" aria-label={locale==="fr"?"Pages des conversations":"صفحات المحادثات"}>{page>1?<Link className="client-rq-open" href={pageHref(page-1)}>{locale==="fr"?"Précédent":"السابق"}</Link>:null}{inbox.value.total>page*inbox.value.pageSize?<Link className="client-rq-open" href={pageHref(page+1)}>{locale==="fr"?"Suivant":"التالي"}</Link>:null}</nav></>:null} locale={locale} query={space.selectedQuery} search={needle} threads={threads} organizationName={space.organizationName}>
+      <ConversationPanel locale={locale} m={m} result={result} organizationId={space.selectedOrganizationId??undefined} historyNavigation={history?.status==="success"&&(history.value.hasMore||cursor.cursor)?<nav className="flex flex-wrap items-center gap-4" aria-label={locale==="fr"?"Historique des messages":"سجل الرسائل"}><p>{history.value.total} {locale==="fr"?"messages au total":"رسالة إجمالاً"}</p>{history.value.hasMore&&history.value.nextCursor?<Link className="inline-flex min-h-11 items-center underline" href={messageHistoryHref(locale,historyQuery,history.value.nextCursor)}>{locale==="fr"?"Messages plus anciens":"رسائل أقدم"}</Link>:null}{cursor.cursor?<Link className="inline-flex min-h-11 items-center underline" href={messageHistoryHref(locale,historyQuery)}>{locale==="fr"?"Messages récents":"الرسائل الحديثة"}</Link>:null}</nav>:null}/>
 
     </MessagesBoard>
   );
@@ -136,7 +178,7 @@ export default async function MessagingPage({ params, searchParams }: { params: 
 
   return (
     <ClientAppShell
-      languagePath={messageHistoryHref(locale,{...query,q:needle,page:String(page),organizationId:space.selectedOrganizationId??undefined},cursor.cursor)}
+      languagePath={composing ? `/${locale}/messagerie?${new URLSearchParams({ nouveau: "1", ...(organizationId ? { organizationId } : {}) })}` : messageHistoryHref(locale,historyQuery,cursor.cursor)}
       locale={locale}
       selectedQuery={space.selectedQuery}
       selectedOrganizationId={space.selectedOrganizationId}
@@ -146,7 +188,7 @@ export default async function MessagingPage({ params, searchParams }: { params: 
       title={c.msgTitle}
       lead={c.msgLead}
       kicker={c.kicker}
-      actions={<SpaceActions href={`/${locale}/messagerie${space.selectedQuery}`} label={c.newMessage} />}
+      actions={<SpaceActions href={`/${locale}/messagerie?${new URLSearchParams({ nouveau: "1", ...(organizationId ? { organizationId } : {}) })}`} label={c.newMessage} />}
     >
       {board}
     </ClientAppShell>

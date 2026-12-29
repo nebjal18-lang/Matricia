@@ -1,6 +1,7 @@
 // `pnpm dev:local`: run the app against the local Docker Supabase, without editing .env.local.
 // Keys are read from `supabase status` and passed to the dev server only; they are never printed.
 import { spawnSync } from "node:child_process";
+import { seedLocalDemoAccounts } from "./seed-local-demo.mjs";
 
 const run = (command, options = {}) => spawnSync(command, { shell: true, stdio: "inherit", ...options });
 
@@ -26,12 +27,21 @@ if (run("pnpm exec supabase migration up").status !== 0) {
   process.exit(1);
 }
 
+try {
+  await seedLocalDemoAccounts({ url, serviceRoleKey, databaseUrl: values.DB_URL });
+} catch (error) {
+  console.error(`Comptes démo non préparés : ${error.message}. L'application démarre quand même.`);
+}
+
 console.log(`Base locale utilisée : ${url}`);
 const dev = run("pnpm dev", {
   env: {
     ...process.env,
     APP_ENV: "development",
     VERCEL_ENV: "development",
+    // Both override .env.local, which may describe the hosted site.
+    NEXT_PUBLIC_APP_URL: "http://localhost:5173",
+    AUTH_EMAIL_OTP_LENGTH: "6",
     MATRICIA_DEMO_ACCESS_ENABLED: "true",
     NEXT_PUBLIC_SUPABASE_URL: url,
     SUPABASE_URL: url,

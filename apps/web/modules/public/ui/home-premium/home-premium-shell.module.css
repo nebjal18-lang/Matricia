@@ -137,17 +137,17 @@
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
-/* Audit D1 : l'action principale est le bleu d'action du design partagé, comme sur toutes les autres pages. */
+/* Audit D1 : l'action principale est le violet du design partagé, comme sur toutes les autres pages. */
 .primaryAction,
 .finalPrimary {
   color: #fff;
-  background: var(--mat-blue);
+  background: var(--mat-violet);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 14px 28px color-mix(in srgb, var(--mat-blue) 32%, transparent);
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--mat-violet) 32%, transparent);
 }
 
 .primaryAction:hover,
-.finalPrimary:hover { background: var(--mat-blue-strong); }
+.finalPrimary:hover { background: var(--mat-violet-strong); }
 
 .secondaryAction {
   border: 1px solid rgba(255, 255, 255, 0.42);
@@ -318,7 +318,7 @@
   line-height: 1.35;
 }
 
-.cycleOutcome span { color: var(--mat-coral-ink, #b8373e); }
+.cycleOutcome span { color: var(--mat-coral-ink, #cf2f45); }
 
 .cycleRail {
   display: grid;
@@ -399,7 +399,7 @@
   width: 2.5rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  color: var(--mat-coral-ink, #b8373e);
+  color: var(--mat-coral-ink, #cf2f45);
   background: var(--mat-coral-soft, #feeeef);
 }
 

@@ -87,7 +87,7 @@ function ClientHomeView({
 async function ClientDashboardResolved({ snapshot, shared }: { snapshot: ClientHomeSnapshot; shared: Shared }): Promise<ReactNode> {
   const [actionCenter, extras] = await Promise.all([
     shared.actionCenterPromise,
-    loadClientHomeExtras({ organizationId: shared.organizationId, locale: shared.locale, now: shared.now }),
+    loadClientHomeExtras({ organizationId: shared.organizationId, locale: shared.locale, now: shared.now, featuredRequestId: snapshot.status === "success" ? snapshot.featuredProject?.requestId ?? null : null }),
   ]);
   const scopedRaw = actionCenter.status === "success" ? filterDashboardActions(actionCenter.value.items, shared.organizationId) : [];
   return (

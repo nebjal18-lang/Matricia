@@ -106,6 +106,9 @@ describe("ComparisonPanel", () => {
         }}
       />,
     );
+    // The displayed price is the total: tax is included, never "to be added".
+    expect(html).toMatch(/TVA incluse \(4\D?000,00\D+MAD\)/u);
+    expect(html).not.toContain("TVA en sus");
     expect(html).toContain("Offre A");
     expect(html).toContain("4 semaines");
     expect(html).toContain("Rapport");

@@ -1,6 +1,6 @@
-﻿import Image from "next/image";
-import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
+﻿import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, Search } from "lucide-react";
 import type { ReactNode } from "react";
@@ -86,19 +86,14 @@ export function ClientAppShell({
       <WorkspaceHashScroll />
       <aside className="client-side" aria-label={c.navHome}>
         <Link href={`/${locale}/tableau-de-bord${selectedQuery}`} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>
-            M
-          </span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small>{c.brandTagline}</small>
           </span>
         </Link>
         <ClientWorkspaceNav locale={locale} selectedQuery={selectedQuery} messagesUnread={messagesUnread} active={active} />
-        <figure className="client-side-art">
-          <Image src="/scenes/arch-city.png" alt="" width={220} height={120} className="client-side-art-image" />
-          <figcaption>{c.brandFooter}</figcaption>
-        </figure>
+        <p className="client-side-script">{c.brandFooter}</p>
       </aside>
       <div className="client-frame">
         <div className="client-scene" aria-hidden>
@@ -179,7 +174,7 @@ export function ClientAppShell({
         ) : title ? (
           <header className="client-mast">
             <div>
-              <p className="client-space-label">{sectionLabel}</p>
+              {sectionLabel === title ? null : <p className="client-space-label">{sectionLabel}</p>}
               <h1>{title}</h1>
               {lead ? <p>{lead}</p> : null}
             </div>
