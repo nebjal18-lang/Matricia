@@ -2,6 +2,7 @@ import { clientRequestStatusGroupOf } from "@/modules/client/data/rfq/status-gro
 import type { ClientRequestSummary } from "@/modules/client/data/rfq/model";
 import { splitProjectTitle } from "@/modules/client/data/home/view-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 
 export type RequestTone = "violet" | "sky" | "mint" | "peach" | "neutral";
 export type RequestRow = {
@@ -44,7 +45,7 @@ export function buildRequestRow(request: RequestInput, options: { locale: Locale
     title,
     detail,
     status: options.statusLabel,
-    last: new Intl.DateTimeFormat(options.locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(request.createdAt)),
+    last: casablancaDateFormat(options.locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(request.createdAt)),
     next: NEXT[options.locale][next],
     href: `/${options.locale}/client/demandes/${request.id}${options.query}`,
     tone,
