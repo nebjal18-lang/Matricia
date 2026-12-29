@@ -22,7 +22,8 @@ if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname)) {
   process.exit(1);
 }
 
-if (run("pnpm exec supabase migration up").status !== 0) {
+// --include-all: merged branches bring migrations dated before ones already applied here.
+if (run("pnpm exec supabase migration up --include-all").status !== 0) {
   console.error("Arrêt : les migrations locales n'ont pas pu être appliquées (voir l'erreur ci-dessus).");
   process.exit(1);
 }

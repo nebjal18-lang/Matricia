@@ -632,6 +632,8 @@ export async function saveClientProfile(
   const value = parsed.data;
   if (missingIce) {
     const registered = await registerMissingIce(supabase, value.organizationId, missingIce);
+    // A taken ICE is the person's to fix: keep what was typed and point at the field.
+    if (registered === "ICE_TAKEN") return { ...profileValidationFailure(formData, ["ice"]), reason: registered } as ProfileActionState;
     if (registered !== "ok") return { status: "error", reason: registered };
   }
   const profile: ClientProfileDraft = {
