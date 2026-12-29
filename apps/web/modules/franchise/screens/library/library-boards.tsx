@@ -634,16 +634,29 @@ export function FranchiseLibraryOverviewBoard({
         </article>
         <div className="client-stack">
           <article className="client-card">
-            <header><h2>{c.libraryPublishedVersion}</h2></header>
-            <p className="franchise-version-badge">
-              <strong dir="ltr">{versionLabel}</strong>
-              <em className="client-status-chip" data-tone="mint">{c.libraryReadOnly}</em>
-            </p>
-            <p className="client-access-note">{c.publishedImmutable}</p>
-            <dl className="franchise-props">
-              <div><dt>{c.libraryElementsIncluded}</dt><dd dir="ltr">{published}</dd></div>
-              <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
-            </dl>
+            {/* A version only exists once something is published: no « v1.0 (lecture seule) » holding 0 elements. */}
+            {published === 0 ? (
+              <>
+                <header><h2>{c.libraryNoPublishedVersion}</h2></header>
+                <p className="client-access-note">{c.libraryNoPublishedVersionHint}</p>
+                <dl className="franchise-props">
+                  <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
+                </dl>
+              </>
+            ) : (
+              <>
+                <header><h2>{c.libraryPublishedVersion}</h2></header>
+                <p className="franchise-version-badge">
+                  <strong dir="ltr">{versionLabel}</strong>
+                  <em className="client-status-chip" data-tone="mint">{c.libraryReadOnly}</em>
+                </p>
+                <p className="client-access-note">{c.publishedImmutable}</p>
+                <dl className="franchise-props">
+                  <div><dt>{c.libraryElementsIncluded}</dt><dd dir="ltr">{published}</dd></div>
+                  <div><dt>FR · AR</dt><dd>{coverageStatus}</dd></div>
+                </dl>
+              </>
+            )}
             <Link href={`/${locale}/franchise/bibliotheque/version${query}`} className="franchise-cta">{c.libraryPrepareVersion} <ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
           </article>
           <article className="client-card">

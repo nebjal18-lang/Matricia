@@ -42,24 +42,13 @@ export function FranchiseGoalBanner({ locale, active, status, nextAction }: {
 }): ReactNode {
   const ar = locale === "ar";
   const goal = FRANCHISE_PAGE_GOALS[active];
+  // The page lead already states the objective: the strip only says where the franchisee stands and what
+  // to do next, on one line. Nothing to report means no strip at all.
+  if (!status && !nextAction) return null;
   return (
-    <section className="franchise-goal" aria-label={ar ? "هدف الصفحة" : "Objectif de la page"}>
-      <div className="franchise-goal-item">
-        <span className="franchise-goal-label">{ar ? "الهدف" : "Objectif"}</span>
-        <p>{ar ? goal.ar : goal.fr}</p>
-      </div>
-      {status ? (
-        <div className="franchise-goal-item">
-          <span className="franchise-goal-label">{ar ? "أين وصلتم" : "Où vous en êtes"}</span>
-          <p>{status}</p>
-        </div>
-      ) : null}
-      {nextAction ? (
-        <div className="franchise-goal-item">
-          <span className="franchise-goal-label">{ar ? "الخطوة التالية" : "Prochaine action"}</span>
-          <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">{nextAction.label}</Link>
-        </div>
-      ) : null}
+    <section className="franchise-goal" aria-label={ar ? `أين وصلتم: ${goal.ar}` : `Où vous en êtes : ${goal.fr}`}>
+      {status ? <p className="franchise-goal-status">{status}</p> : null}
+      {nextAction ? <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">{nextAction.label}</Link> : null}
     </section>
   );
 }

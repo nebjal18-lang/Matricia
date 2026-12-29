@@ -12,7 +12,7 @@ const TONE_LABEL: Record<DashboardTone, [string, string]> = {
   done: ["À jour", "محدَّث"],
 };
 
-/** Guided action: the button plus a « Comment faire ? » guide listing the assistant steps. */
+/** Guided action: the button plus a folded « Voir les étapes » guide, named after its action for screen readers. */
 export function AssistedActionLink({ action, locale, primary = false, id }: { action: AssistedAction; locale: Locale; primary?: boolean; id: string }) {
   const ar = locale === "ar";
   return (
@@ -21,7 +21,7 @@ export function AssistedActionLink({ action, locale, primary = false, id }: { ac
         {action.label}
       </Link>
       <details className="franchise-assist-guide">
-        <summary>{ar ? "كيف أقوم بذلك؟" : "Comment faire ?"}</summary>
+        <summary>{ar ? "الخطوات" : "Voir les étapes"}<span className="sr-only"> : {action.label}</span></summary>
         <p id={`${id}-help`}>{action.help}</p>
         <ol>
           {action.steps.map((step) => <li key={step}>{step}</li>)}
@@ -57,7 +57,7 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
                   <small>{step.detail}</small>
                   <span className="sr-only">{step.done ? t("Terminé", "مكتمل") : t("À faire", "للإنجاز")}</span>
                 </span>
-                {step.action ? <AssistedActionLink action={step.action} locale={locale} id={`activation-${step.key}`} primary /> : null}
+                {step.action ? <AssistedActionLink action={step.action} locale={locale} id={`activation-${step.key}`} primary={/* one filled button: the first step still to do */ step.key === model.activation.steps.find((candidate) => !candidate.done && candidate.action)?.key} /> : null}
               </li>
             ))}
           </ol>
@@ -67,14 +67,14 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
       <section className="client-card franchise-dash-block franchise-home-now" aria-labelledby="dash-now">
         <h2 id="dash-now">{t("À faire maintenant", "ما يجب فعله الآن")}</h2>
         <ul className="franchise-dash-priorities">
-          {now.map((item) => (
+          {now.map((item, index) => (
             <li key={item.key} data-tone={item.tone}>
               <span className="franchise-dash-badge" data-tone={item.tone}>{TONE_LABEL[item.tone][ar ? 1 : 0]}</span>
               <span className="franchise-dash-text">
                 <strong>{item.title}</strong>
                 <small>{item.detail}</small>
               </span>
-              <AssistedActionLink action={item.action} locale={locale} id={`priority-${item.key}`} primary />
+              <AssistedActionLink action={item.action} locale={locale} id={`priority-${item.key}`} primary={index === 0} />
             </li>
           ))}
         </ul>

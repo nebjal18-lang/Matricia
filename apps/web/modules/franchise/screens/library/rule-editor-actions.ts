@@ -1,12 +1,13 @@
 "use server";
 import { editorialWorkspaceFailure, editorialRpcFailure, type EditorialFailureReason } from "./command-errors";
 import{referencedQuestionVersions}from"@/modules/franchise/data/library/server-page";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { loadFranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
 import { parseFranchiseRulePayload } from "@/modules/franchise/data/library/rule-payload";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-const input=z.object({locale:z.enum(["fr","ar"]),organizationId:z.string().uuid().or(z.literal("")),franchiseId:z.string().uuid().optional(),libraryId:z.string().uuid(),ruleId:z.string().uuid().or(z.literal("")),versionId:z.string().uuid().or(z.literal("")),ruleKey:z.string().regex(/^[A-Z][A-Z0-9_.-]{1,119}$/),identityRowVersion:z.coerce.number().int().positive(),versionRowVersion:z.coerce.number().int().positive(),idempotencyKey:z.string().uuid(),payload:z.string().max(262144),changeReason:z.string().trim().min(3).max(500)});
+const input=z.object({locale:z.enum(["fr","ar"]),organizationId:z.string().uuid().or(z.literal("")),franchiseId:z.string().uuid().optional(),libraryId:z.string().uuid(),ruleId:z.string().uuid().or(z.literal("")),versionId:z.string().uuid().or(z.literal("")),ruleKey:z.preprocess((value)=>value===""||value===null||value===undefined?`REGLE-${randomUUID().slice(0,8).toUpperCase()}`:value,z.string().regex(/^[A-Z][A-Z0-9_.-]{1,119}$/)),identityRowVersion:z.coerce.number().int().positive(),versionRowVersion:z.coerce.number().int().positive(),idempotencyKey:z.string().uuid(),payload:z.string().max(262144),changeReason:z.string().trim().min(3).max(500)});
 export type RuleEditorState={status:"idle"}|{status:"success";ruleId:string;versionId:string;identityRowVersion:number;versionRowVersion:number}|{status:"error";reason:EditorialFailureReason};
 export async function saveFranchiseRuleAction(_state:RuleEditorState,form:FormData):Promise<RuleEditorState>{
  const parsed=input.safeParse(Object.fromEntries(form));if(!parsed.success)return{status:"error",reason:"VALIDATION"};const v=parsed.data;

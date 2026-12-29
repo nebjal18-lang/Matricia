@@ -5,7 +5,7 @@ const item = (status: string) => ({ status }) as never;
 const workspace = (over: Partial<{ services: never[]; questionnaires: never[]; rules: never[]; counts: { drafts: number; inReview: number; published: number; returns: number } }> = {}) => ({
   services: [], questionnaires: [], rules: [], counts: { drafts: 0, inReview: 0, published: 0, returns: 0 }, ...over,
 }) as never;
-const board = (over: Record<string, unknown> = {}) => ({ requests: [], followups: [], quality: [], documents: [], renewals: [], messages: [], unavailableSections: [], providerDossiers: [], finance: [], ...over }) as never;
+const board = (over: Record<string, unknown> = {}) => ({ requests: [], followups: [], quality: [], documents: [], renewals: [], messages: [], unavailableSections: [], people: [], finance: [], ...over }) as never;
 
 describe("franchise page goals", () => {
   it("library: returns come first, then the first missing element", () => {
@@ -36,5 +36,12 @@ describe("franchise page goals", () => {
     expect(spacePageGoal("network", board(), "fr", "")?.nextAction).toBeUndefined();
     expect(spacePageGoal("network", board({ unavailableSections: ["OPERATIONS"] }), "fr", "")).toBeNull();
     expect(spacePageGoal("finance", board({ finance: [{ kind: "statement" }, { kind: "payout" }] }), "fr", "")?.status).toBe("1 relevé émis");
+  });
+});
+
+describe("network status counts the rows the table lists", () => {
+  it("counts invited professionals as well as qualified dossiers", () => {
+    const goal = spacePageGoal("network", board({ people: [{ id: "a" }, { id: "b" }, { id: "c" }] }), "fr", "");
+    expect(goal?.status).toBe("3 professionnels dans votre réseau");
   });
 });
