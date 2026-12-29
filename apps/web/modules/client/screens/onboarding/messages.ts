@@ -57,6 +57,7 @@ const fr = {
   progress: ["Profil entreprise", "Soumission", "Revue Matricia", "Validation et activation", "Essai de 30 jours"],
   profileTitle: "Profil de l’entreprise",
   profileDescription: "Vos modifications sont conservées dans l’historique du dossier.",
+  choosePlaceholder: "Choisir une réponse",
   sections: {
     company: "Identité et activité",
     address: "Adresse et contact",
@@ -232,6 +233,7 @@ const ar: typeof fr = {
   progress: ["ملف المؤسسة", "الإرسال", "مراجعة ماتريسيا", "الاعتماد والتفعيل", "تجربة لمدة 30 يوماً"],
   profileTitle: "ملف المؤسسة",
   profileDescription: "تُحفظ تعديلاتكم في سجل الملف.",
+  choosePlaceholder: "اختاروا إجابة",
   sections: {
     company: "الهوية والنشاط",
     address: "العنوان وبيانات الاتصال",

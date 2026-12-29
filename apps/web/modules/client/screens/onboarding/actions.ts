@@ -259,7 +259,7 @@ export type ClientOnboardingQueryResult =
 export type ProfileActionState =
   | { status: "idle" }
   | { status: "success"; profileVersion: number }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" | "ICE_TAKEN" };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "UNAVAILABLE" | "ICE_TAKEN"; fields?: string[]; values?: Record<string, string>; stamp?: string };
 export type SubmitActionState =
   | { status: "idle" }
   | { status: "success" }
@@ -582,13 +582,24 @@ export async function saveClientProfile(
     representationAuthorized: formValue(formData, "representationAuthorized"),
   });
   const missingIce = readMissingIce(formData);
-  if (!parsed.success || missingIce === "invalid") return { status: "error", reason: "VALIDATION" };
+  // React resets an uncontrolled form after its action: hand back what was typed and which fields are wrong.
+  const rejected = (reason: "VALIDATION" | "ICE_TAKEN", fields: string[]): ProfileActionState => {
+    const keep = new Set(["organizationId", "locale", "idempotencyKey"]);
+    const values: Record<string, string> = {};
+    for (const [key, value] of formData.entries()) if (typeof value === "string" && !keep.has(key)) values[key] = value;
+    return { status: "error", reason, fields, values, stamp: randomUUID() };
+  };
+  if (!parsed.success || missingIce === "invalid") {
+    const fields = parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0] ?? "")).filter(Boolean);
+    return rejected("VALIDATION", [...new Set([...(missingIce === "invalid" ? ["ice"] : []), ...fields])]);
+  }
   const supabase = await getSupabaseServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) return { status: "error", reason: "UNAUTHENTICATED" };
   const value = parsed.data;
   if (missingIce) {
     const registered = await registerMissingIce(supabase, value.organizationId, missingIce);
+    if (registered === "ICE_TAKEN") return rejected("ICE_TAKEN", ["ice"]);
     if (registered !== "ok") return { status: "error", reason: registered };
   }
   const profile: ClientProfileDraft = {
