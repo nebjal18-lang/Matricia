@@ -27,30 +27,6 @@ export function NotFoundScreen({ locale }: { locale: Locale }) {
             signs={fr ? ["OPPORTUNITÉS", "PARTENARIATS", "RÉUSSITE"] : ["فرص", "شراكات", "نجاح"]}
           />
         </section>
-        <section className="public-wrap public-error-cases">
-          <div>
-            <h2 className="public-h2" style={{ fontSize: "1.5rem" }}>{fr ? "Que s’est-il passé ?" : "ماذا حدث؟"}</h2>
-            <p className="public-muted mt-2">{fr ? "Voici quelques situations courantes et la meilleure action à entreprendre." : "إليكم بعض الحالات الشائعة وأفضل إجراء يمكن اتخاذه."}</p>
-          </div>
-          <article className="public-card">
-            <Search aria-hidden="true" className="text-[var(--mat-violet)]" />
-            <h2>{fr ? "Page introuvable" : "صفحة غير موجودة"}</h2>
-            <p className="public-muted mt-2">{fr ? "Le lien est peut-être obsolète ou la page a été déplacée." : "ربما أصبح الرابط قديماً أو نُقلت الصفحة."}</p>
-            <Link className="journey-secondary mt-4" href={`/${safe}`}>{fr ? "Retour" : "رجوع"}</Link>
-          </article>
-          <article className="public-card">
-            <LockKeyhole aria-hidden="true" className="text-[var(--mat-violet)]" />
-            <h2>{fr ? "Accès non autorisé" : "وصول غير مصرّح"}</h2>
-            <p className="public-muted mt-2">{fr ? "Cette page est réservée aux utilisateurs connectés." : "هذه الصفحة مخصصة للمستخدمين المسجّلين."}</p>
-            <Link className="journey-primary mt-4" href={`/${safe}/connexion`}>{fr ? "Se connecter" : "تسجيل الدخول"}</Link>
-          </article>
-          <article className="public-card">
-            <Clock3 aria-hidden="true" className="text-[var(--mat-violet)]" />
-            <h2>{fr ? "Service temporairement indisponible" : "خدمة غير متاحة مؤقتاً"}</h2>
-            <p className="public-muted mt-2">{fr ? "Le service est momentanément indisponible. Veuillez réessayer dans quelques instants." : "الخدمة غير متاحة حالياً. أعيدوا المحاولة بعد لحظات."}</p>
-            <Link className="journey-secondary mt-4" href={`/${safe}`}>{fr ? "Réessayer" : "إعادة المحاولة"}</Link>
-          </article>
-        </section>
         <section className="public-wrap public-error-help">
           <div>
             <h2>{fr ? "Besoin d’aide ?" : "هل تحتاجون مساعدة؟"}</h2>

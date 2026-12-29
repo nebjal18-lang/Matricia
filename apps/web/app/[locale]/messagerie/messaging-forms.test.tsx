@@ -13,6 +13,6 @@ describe("Contract and consultation conversation choices",()=>{
  it("names the dossier and tells apart the providers answering the same request",()=>{
   const option=(provider:string)=>({rfqId:id,providerOrganizationId:provider,senderOrganizationId:id,label:"internal label",context:"RFQ"as const,title:"Refonte du site"});
   const html=renderToStaticMarkup(<OpenThreadForm locale="fr" organizationId={id} m={getMessagingMessages("fr")} options={[option("a"),option("b")]}/>);
-  expect(html).toContain("Consultation · Refonte du site · Prestataire 1/2");expect(html).toContain("Consultation · Refonte du site · Prestataire 2/2");
+  expect(html).toContain("Demande · Refonte du site · Prestataire 1/2");expect(html).toContain("Demande · Refonte du site · Prestataire 2/2");
  });
 });

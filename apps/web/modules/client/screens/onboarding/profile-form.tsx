@@ -139,8 +139,8 @@ export function ClientProfileForm({
             <Input aria-describedby={`${fieldId("employee-count")}-hint`} id={fieldId("employee-count")} name="employeeCount" placeholder={messages.examples.employeeCount} type="number" inputMode="numeric" min={0} max={100000000} step={1} defaultValue={dv("employeeCount", profile?.employee_count)} required dir="ltr" aria-invalid={flagged("employeeCount")} className="min-h-11 text-start" />
           </Field>
           {iceMissing ? (
-            <Field id={fieldId("ice")} label={messages.fields.ice}>
-              <Input id={fieldId("ice")} name="ice" defaultValue={dv("ice", null)} required minLength={8} maxLength={40} dir="ltr" spellCheck={false} autoCapitalize="characters" aria-invalid={invalid} className="min-h-11 text-start uppercase" />
+            <Field id={fieldId("ice")} label={messages.fields.ice} hint={messages.hints.ice}>
+              <Input aria-describedby={`${fieldId("ice")}-hint`} placeholder={messages.examples.ice} id={fieldId("ice")} name="ice" defaultValue={dv("ice", null)} required minLength={8} maxLength={40} dir="ltr" spellCheck={false} autoCapitalize="characters" aria-invalid={invalid} className="min-h-11 text-start uppercase" />
             </Field>
           ) : null}
           <Field id={fieldId("if-number")} label={messages.fields.ifNumber} hint={messages.hints.ifNumber}>

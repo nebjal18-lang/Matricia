@@ -187,7 +187,7 @@ describe("Client onboarding mutations", () => {
   });
 
   it("refuse un ICE manquant vide et signale un ICE déjà inscrit sans enregistrer le profil", async () => {
-    await expect(saveClientProfile(profileIdle, profileForm({ ice: " " }))).resolves.toEqual({ status: "error", reason: "VALIDATION" });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: " " }))).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["ice"] });
     expect(mocks.rpc).not.toHaveBeenCalled();
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "ORGANIZATION_ICE_ALREADY_EXISTS" } });
     await expect(saveClientProfile(profileIdle, profileForm({ ice: "001234567890123" }))).resolves.toEqual({ status: "error", reason: "ICE_TAKEN" });

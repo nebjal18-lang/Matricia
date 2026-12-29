@@ -31,7 +31,7 @@ it.each(["fr", "ar"] as const)("%s offers answer lists for legal form, sector, f
 
 it.each(["fr", "ar"] as const)("%s shows the requirement under every field and an example in the free-text boxes", locale => {
   const messages = getClientOnboardingMessages(locale);
-  const html = renderToStaticMarkup(<ClientProfileForm organizationId="11111111-1111-4111-8111-111111111111" locale={locale} idempotencyKey="profile-test" profile={null} messages={messages} />);
+  const html = renderToStaticMarkup(<ClientProfileForm organizationId="11111111-1111-4111-8111-111111111111" locale={locale} idempotencyKey="profile-test" profile={null} iceMissing messages={messages} />);
   for (const hint of Object.values(messages.hints)) expect(html).toContain(hint.replace(/'/g, "&#x27;"));
   expect(Object.keys(messages.hints).sort()).toEqual(Object.keys(messages.fields).sort());
   expect((html.match(/placeholder="/g) ?? []).length).toBeGreaterThanOrEqual(14);
