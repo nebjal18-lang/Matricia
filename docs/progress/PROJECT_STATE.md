@@ -1,3 +1,9 @@
+## 2026-12-29 — Notification du statut TVA au sous-traitant (local, non poussé)
+
+- `ProviderVatStatusDecidedV1` et `ProviderVatExemptionEndedV1` préviennent le seul sous-traitant déclarant (propriétaire, gestionnaire, comptabilité), en français ou en arabe. Migration `20261228160000`, test `0468` (20 contrôles). Détail : `docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`.
+- Vérifié en local : base neuve 702 migrations, 462 fichiers SQL, 10 852 contrôles (sans les tests de concurrence) ; tests du consommateur Outbox web (110) et du worker (187) ; typecheck web et worker. Non essayé dans l’application.
+- Reste : application en production (base, puis web, puis worker, avec autorisation).
+
 ## 2026-12-28 — Accord à deux sur les obligations et TVA des services (local, non poussé)
 
 - Conditions et obligations d’un contrat : `record_contract_lifecycle_bundle_v41` enregistre désormais une **proposition** ; rien n’existe tant que l’autre partie n’a pas accepté exactement ce contenu (`decide_contract_lifecycle_bundle_v41` : accepter, refuser, retirer). Base : DOC, art. 19 (accord des parties). Suivi d’une obligation réservé au bon côté (le débiteur prouve, le bénéficiaire accepte ou refuse). Migration `20261228110000`, test `0463` (37 contrôles). **Aucun écran n’appelle encore ces commandes.**

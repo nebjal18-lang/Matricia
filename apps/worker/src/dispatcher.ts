@@ -32,6 +32,7 @@ function expectedConsumer(eventType: string): string {
   if (eventType === "ProviderBillingDocumentsReadyV1") return "PROVIDER_BILLING_NOTIFICATION";
   if (eventType === "ProviderFinancialHoldAppliedV1" || eventType === "ProviderFinancialHoldReleasedV1") return "PROVIDER_FINANCIAL_HOLD_NOTIFICATION";
   if (["ContractLifecycleBundleProposedV1","ContractLifecycleBundleAcceptedV1","ContractLifecycleBundleRejectedV1","ContractLifecycleBundleWithdrawnV1","ContractObligationEventRecordedV1"].includes(eventType)) return "CONTRACT_LIFECYCLE_NOTIFICATION";
+  if (eventType === "ProviderVatStatusDecidedV1" || eventType === "ProviderVatExemptionEndedV1") return "PROVIDER_VAT_STATUS_NOTIFICATION";
   if (["SignatureEnvelopeReadyV1","ContractSignatureRequestedV1","ContractAmendmentSignatureRequestedV1"].includes(eventType)) return "SIGNATURE_PROVIDER";
   if (eventType === "PrivacyRetentionActionRequestedV1") return "PRIVACY_WORK_ITEM_TRACKED";
   if (eventType.startsWith("Privacy") && eventType.endsWith("RequestedV1")) return "PRIVACY_DISPOSITION";

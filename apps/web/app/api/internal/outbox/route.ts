@@ -265,6 +265,14 @@ export async function POST(request: Request): Promise<Response> {
     if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_NO_RECIPIENT", "NOTIFICATION_SKIPPED_ALREADY_DECIDED"].includes(String(outcome))) return Response.json({ code: "CONTRACT_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
     return Response.json({ outcome }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "CONTRACT_LIFECYCLE_NOTIFICATION" } });
   }
+  if (parsed.data.eventType === "ProviderVatStatusDecidedV1" || parsed.data.eventType === "ProviderVatExemptionEndedV1") {
+    const id = z.string().uuid().safeParse(parsed.data.payload.declaration_id);
+    if (!id.success) return Response.json({ code: "PROVIDER_VAT_STATUS_NOTIFICATION_PAYLOAD_INVALID" }, { status: 400, headers });
+    const result = await getSupabaseAdminClient().rpc("enqueue_provider_vat_status_notifications_v1", { p_declaration_id: id.data, p_event_type: parsed.data.eventType, p_correlation_id: parsed.data.correlationId });
+    const outcome = (result.data as { outcome?: unknown } | null)?.outcome;
+    if (result.error || !["NOTIFICATION_ENQUEUED", "NOTIFICATION_NO_RECIPIENT"].includes(String(outcome))) return Response.json({ code: "PROVIDER_VAT_STATUS_NOTIFICATION_UNAVAILABLE" }, { status: 503, headers });
+    return Response.json({ outcome }, { status: 202, headers: { ...headers, "x-matricia-outbox-consumer": "PROVIDER_VAT_STATUS_NOTIFICATION" } });
+  }
   if (parsed.data.eventType === "SubscriptionRefundReconciliationAuthorizedV1") {
     const id = z.string().uuid().safeParse(parsed.data.payload.reconciliation_request_id);
     if (!id.success) return Response.json({ code: "REFUND_RECONCILIATION_PAYLOAD_INVALID" }, { status: 400, headers });

@@ -147,6 +147,17 @@ it("requires finance scanner completion instead of terminal acknowledgement", as
   await expect(dispatcher.dispatch(event)).resolves.toBeUndefined();
 });
 
+it("requires the VAT status notification acknowledgement for finance decisions", async () => {
+  const fetcher = vi.fn();
+  const dispatcher = createWorkerDispatcher({ documentScanConsumer: { consume: vi.fn().mockResolvedValue(null) }, dispatchUrl: new URL("https://internal.example.test/events"), webhookSecret: "local-test-secret", fetcher });
+  for (const eventType of ["ProviderVatStatusDecidedV1", "ProviderVatExemptionEndedV1"]) {
+    fetcher.mockResolvedValue(new Response(null, { status: 202, headers: { "x-matricia-outbox-consumer": "TERMINAL_OBSERVABILITY" } }));
+    await expect(dispatcher.dispatch({ ...envelope, eventType })).rejects.toThrow();
+    fetcher.mockResolvedValue(new Response(null, { status: 202, headers: { "x-matricia-outbox-consumer": "PROVIDER_VAT_STATUS_NOTIFICATION" } }));
+    await expect(dispatcher.dispatch({ ...envelope, eventType })).resolves.toBeUndefined();
+  }
+});
+
 it("requires the contract notification acknowledgement for conditions and obligation events", async () => {
   const fetcher = vi.fn();
   const dispatcher = createWorkerDispatcher({ documentScanConsumer: { consume: vi.fn().mockResolvedValue(null) }, dispatchUrl: new URL("https://internal.example.test/events"), webhookSecret: "local-test-secret", fetcher });
