@@ -40,7 +40,7 @@ const PATH_TO_SECTION: Array<[RegExp, AdminSectionKey]> = [
   [/^(command-center|operations|preparation)(\/|$)/, "overview"],
   [/^(finance\/(abonnements|offres|credits)|avantages|incitations)(\/|$)/, "subscriptions"],
   [/^achats-groupes(\/|$)/, "volume"],
-  [/^(finance|facturation-clients|approbations-finance|fiscalite-maroc|classification-fiscale|politiques-contrats)(\/|$)/, "finance"],
+  [/^(finance|facturation-clients|approbations-finance|fiscalite-maroc|classification-fiscale|statuts-tva|politiques-contrats)(\/|$)/, "finance"],
   [/^(catalogue|questionnaires|diagnostics|demandes|matching|devis|contrats|avenants|missions|jalons|documents|messagerie|litiges|parcours)(\/|$)/, "business"],
   [/^(entreprises|clients|providers|conformite-clients|revues-capacites|qualification|capacite|franchises|territoires|gouvernance|candidatures-franchise|gouvernance-franchise|relances-franchise|invitations-reseau|fusion-organisations|acteurs)(\/|$)/, "companies"],
   [/^(audit|utilisateurs|notifications|signatures|configuration|confidentialite|anti-abus|clonage|marketing-autopilot|export|support|assistance)(\/|$)/, "administration"],
@@ -157,6 +157,7 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("costs", "finance/rapprochements-couts", "Rapprochement des coûts", "مطابقة التكاليف"),
         link("tax", "fiscalite-maroc", "Fiscalité Maroc", "الضرائب بالمغرب"),
         link("tax-classification", "classification-fiscale", "Classification fiscale", "التصنيف الضريبي"),
+        link("vat-status", "statuts-tva", "Statuts TVA", "وضعيات الضريبة"),
       ],
     },
     {

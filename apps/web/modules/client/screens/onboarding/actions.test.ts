@@ -140,6 +140,27 @@ describe("Client onboarding mutations", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("explique que des justificatifs obligatoires manquent à la soumission", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "REQUIRED_CLIENT_DOCUMENTS_MISSING" } });
+    const form = new FormData();
+    form.set("complianceCaseId", "22222222-2222-4222-8222-222222222222");
+    form.set("locale", "fr");
+    form.set("idempotencyKey", idempotencyKey);
+    form.set("confirmed", "yes");
+    await expect(submitClientCompliance({ status: "idle" }, form)).resolves.toEqual({ status: "error", reason: "DOCUMENTS_MISSING" });
+  });
+
+  it("refuse une date de création dans le futur et nomme le champ", async () => {
+    const result = await saveClientProfile(profileIdle, profileForm({ incorporationDate: "2999-01-01" }));
+    expect(result).toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("renvoie au champ à corriger quand la base refuse la date", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "CLIENT_PROFILE_INVALID_DATE" } });
+    await expect(saveClientProfile(profileIdle, profileForm())).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["incorporationDate"] });
+  });
+
   it("enregistre une version par RPC avec idempotence, corrélation et payload borné", async () => {
     mocks.rpc.mockResolvedValue({ data: { outcome: "CLIENT_PROFILE_VERSION_CREATED", profile_version: 2, internal: "ignored" }, error: null });
     await expect(saveClientProfile(profileIdle, profileForm())).resolves.toEqual({ status: "success", profileVersion: 2 });
@@ -155,6 +176,22 @@ describe("Client onboarding mutations", () => {
       }),
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/fr/client/onboarding");
+  });
+
+  it("enregistre d’abord l’ICE manquant, puis le profil", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { outcome: "ICE_REGISTERED" }, error: null })
+      .mockResolvedValueOnce({ data: { outcome: "CLIENT_PROFILE_VERSION_CREATED", profile_version: 1 }, error: null });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001 234 567 890 123" }))).resolves.toEqual({ status: "success", profileVersion: 1 });
+    expect(mocks.rpc.mock.calls[0]).toEqual(["register_organization_ice_v1", { p_organization_id: organizationId, p_ice: "001234567890123", p_correlation_id: "99999999-9999-4999-8999-999999999999" }]);
+    expect(mocks.rpc.mock.calls[1]?.[0]).toBe("save_client_profile_draft");
+  });
+
+  it("refuse un ICE manquant vide et signale un ICE déjà inscrit sans enregistrer le profil", async () => {
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: " " }))).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["ice"] });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "ORGANIZATION_ICE_ALREADY_EXISTS" } });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001234567890123" }))).resolves.toEqual({ status: "error", reason: "ICE_TAKEN" });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 
   it("neutralise une erreur RPC sans exposer le diagnostic interne", async () => {

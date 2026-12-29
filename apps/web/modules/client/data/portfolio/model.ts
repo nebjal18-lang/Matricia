@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import {formatMoneyInput,parseMoneyInput} from "@/modules/shared/lib/money-input";
 import type { AllocationTarget } from "./allocation-targets";
 import { z } from "zod";
@@ -25,7 +26,7 @@ export function displayCalendarDate(item: CalendarItem, localeValue: "fr" | "ar"
     const [year, month, day] = item.occursOn.split("-").map(Number);
     if (year && month && day) return new Intl.DateTimeFormat(localeValue === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
   }
-  return new Intl.DateTimeFormat(localeValue === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(item.startsAt));
+  return casablancaDateFormat(localeValue === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.startsAt));
 }
 
 export type RepoResult<T> = { status: "success"; value: T } | { status: "error"; reason: "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" | "UNAVAILABLE" };

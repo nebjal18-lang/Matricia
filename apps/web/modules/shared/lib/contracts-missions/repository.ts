@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { readMissionSignedScopeStates } from "./signed-scope-states";
 import {obligationRetirementRow,milestoneRetirementRow,retirementColumns,milestoneRetirementColumns,projectRetirement} from "./operational-scope";
@@ -130,7 +131,7 @@ export async function loadContractMissions(locale: "fr" | "ar", requestedOrganiz
 
   // Serialize human date labels once. Node and browser tzdata may disagree even
   // for the same explicit IANA zone, so Client components must not recalculate.
-  const timestampFormatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" });
+  const timestampFormatter = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
   const timestampLabel = (value: string) => { const normalized = /T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/u.test(value) ? `${value}Z` : value; const date = new Date(normalized); return Number.isNaN(date.getTime()) ? "—" : timestampFormatter.format(date); };
   const localizedItems = (contractVersionId: string) => items.data.filter((item) => item.contract_version_id === contractVersionId).map((item) => ({ id: item.id, key: item.item_key, type: item.item_type as ContractItemType, label: locale === "ar" ? item.label_ar : item.label_fr, sortOrder: item.sort_order }));
   const versionSignatures = (contractVersionId: string) => signatures.data.filter((signature) => signature.contract_version_id === contractVersionId).map((signature) => ({ id: signature.id, organizationId: signature.organization_id, signerRole: signature.signer_role, contractHash: signature.contract_hash, signedAt: signature.signed_at, signedAtLabel: timestampLabel(signature.signed_at), method: signature.proof.method, evidenceHash: signature.proof.evidence_hash }));

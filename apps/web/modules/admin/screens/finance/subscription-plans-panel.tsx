@@ -1,4 +1,5 @@
 "use client";
+import { readableDate } from "@/modules/shared/lib/format/readable";
 
 import { useActionState, useState } from "react";
 import type { SubscriptionPlanGovernance } from "@/modules/admin/data/subscription-plans/repository";
@@ -51,7 +52,7 @@ function ProposeForm({ locale, data, idempotencyKey, today }: { locale: Locale; 
       <div className="min-w-0"><label htmlFor={field("core")} className="text-sm font-semibold">{c.core}</label>
         <input id={field("core")} name="coreAllocationBasisPoints" type="number" min={0} max={10000} step={1} required dir="ltr" className={control} value={values.core} aria-describedby={field("core-hint")} onChange={event => { const value = event.currentTarget.value; setValues(v => ({ ...v, core: value })); }}/>
         <p id={field("core-hint")} className="mt-1 text-xs text-slate-600 dark:text-slate-300">{c.coreHint}</p></div>
-      <div className="min-w-0"><label htmlFor={field("from")} className="text-sm font-semibold">{c.validFrom}</label>
+      <div className="min-w-0"><label htmlFor={field("from")} className="text-sm font-semibold">{c.validFrom?readableDate(c.validFrom,locale):"—"}</label>
         <input id={field("from")} name="validFrom" type="date" min={today} required className={control} defaultValue={today} aria-describedby={field("from-hint")}/>
         <p id={field("from-hint")} className="mt-1 text-xs text-slate-600 dark:text-slate-300">{c.validFromHint}</p></div>
     </div>

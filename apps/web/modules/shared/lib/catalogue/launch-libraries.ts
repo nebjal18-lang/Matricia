@@ -10,9 +10,13 @@ export const DEFAULT_PUBLIC_LIBRARY_CODES = Object.freeze(["ACC", "COM", "IT"] a
 
 const KNOWN_LIBRARY_CODES = new Set(["IT", "COM", "ACC", "LEGAL", "HR", "INS", "LOG", "BTP", "QHSE", "SALES"]);
 
-/** Renvoie les codes ouverts, ou null quand toutes les bibliothèques sont ouvertes. */
-export function publicLibraryCodes(env: Record<string, string | undefined> = process.env): ReadonlySet<string> | null {
-  const raw = env.MATRICIA_PUBLIC_LIBRARIES?.trim();
+/**
+ * Renvoie les codes ouverts, ou null quand toutes les bibliothèques sont ouvertes.
+ * Sans argument, le réglage est lu en toutes lettres : next.config.ts le recopie alors dans le code du
+ * navigateur, qui propose ainsi la même liste que le serveur. Il est figé à la construction.
+ */
+export function publicLibraryCodes(env?: Record<string, string | undefined>): ReadonlySet<string> | null {
+  const raw = (env ? env.MATRICIA_PUBLIC_LIBRARIES : process.env.MATRICIA_PUBLIC_LIBRARIES)?.trim();
   if (!raw) return new Set(DEFAULT_PUBLIC_LIBRARY_CODES);
   if (raw.toUpperCase() === "ALL") return null;
   const codes = raw
@@ -22,7 +26,7 @@ export function publicLibraryCodes(env: Record<string, string | undefined> = pro
   return codes.length > 0 ? new Set(codes) : new Set(DEFAULT_PUBLIC_LIBRARY_CODES);
 }
 
-export function isPublicLibraryOpen(code: string, env: Record<string, string | undefined> = process.env): boolean {
+export function isPublicLibraryOpen(code: string, env?: Record<string, string | undefined>): boolean {
   const open = publicLibraryCodes(env);
   return open === null || open.has(code.toUpperCase());
 }

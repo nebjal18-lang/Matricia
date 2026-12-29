@@ -49,7 +49,7 @@ describe("BillingPanel overdue hold", () => {
       />,
     );
     expect(html).toContain('role="alert"');
-    expect(html).toContain("nouvelles consultations");
+    expect(html).toContain("nouvelles demandes");
     expect(html).toContain("missions en cours continuent");
     expect(html).toContain("Échéance dépassée");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);

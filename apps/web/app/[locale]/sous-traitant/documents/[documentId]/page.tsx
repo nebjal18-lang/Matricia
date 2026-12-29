@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
@@ -12,6 +13,10 @@ import {ProviderAppShell} from "@/modules/provider/ui/provider-app-shell";
 import {ProviderReadState} from "@/modules/provider/ui/provider-read-state";
 const uuid=z.string().uuid();
 const document=z.object({id:uuid,family_id:uuid,version_number:z.number().int(),status:z.string(),issued_on:z.string().nullable(),expires_on:z.string().nullable(),storage_object_path:z.string(),content_hash:z.string(),change_reason:z.string(),created_at:z.string(),provider_document_families:z.object({code:z.string(),document_kind:z.string()})});
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Document", ar: "مستند" });
+}
+
 export default async function ProviderDocumentVersionPage({params,searchParams}:{params:Promise<{locale:string;documentId:string}>;searchParams:Promise<{organizationId?:string;page?:string}>}){
  const {locale,documentId}=await params,query=await searchParams;if(!isLocale(locale)||!uuid.safeParse(documentId).success)notFound();
  const space=await resolveProviderSpace({locale,organizationId:query.organizationId});if(space.status==="unauthenticated")redirect(connexionHref(locale,{next:`/${locale}/sous-traitant/documents/${documentId}`}));

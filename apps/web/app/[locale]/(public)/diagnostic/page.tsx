@@ -8,7 +8,7 @@ import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { evaluatePublicPrediagnostic, savePublicPrediagnostic } from "./prediagnostic-actions";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params; if (!isLocale(locale)) return {};
-  return localizedRouteMetadata(locale, "/diagnostic", locale === "fr" ? "Prédiagnostic entreprise | Matricia" : "تقييم أولي للشركة | ماتريسيا", locale === "fr" ? "Comprenez vos priorités avant d’agir." : "افهموا أولوياتكم قبل التحرك.");
+  return localizedRouteMetadata(locale, "/diagnostic", locale === "fr" ? "Prédiagnostic entreprise | Matricia" : "تقييم أولي للشركة | ماتريسيا", locale === "fr" ? "Répondez à quelques questions, sans inscription, pour repérer les priorités de votre entreprise et savoir par où commencer." : "أجيبوا عن بعض الأسئلة دون تسجيل لمعرفة أولويات مؤسستكم ومن أين تبدؤون.");
 }
 
 /** Client organizations in which the signed-in user may save a prediagnostic. */

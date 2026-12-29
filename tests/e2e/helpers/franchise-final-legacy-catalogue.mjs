@@ -64,8 +64,8 @@ try {
       const change = await reviewer.client.from('catalog_change_requests').select('id,row_version').eq('target_type', 'SERVICE').eq('target_id', intent.id).eq('target_version_id', intent.draftId).eq('status', 'IN_REVIEW').single();
       if (change.error) throw Error('EXACT_PENDING_CENTRAL_REVIEW_REQUIRED:' + change.error.code);
       const args = { p_change_request_id: change.data.id, p_decision: 'APPROVE', p_reason: 'TEST ONLY revue centrale indépendante de la nouvelle version et de son lien primaire inchangé.', p_expected_row_version: change.data.row_version, p_idempotency_key: randomUUID() };
-      const own = await native.client.rpc('decide_catalog_change', args); if (own.error?.code !== '42501') throw Error('SERVICE_SELF_APPROVAL_MUST_BE_DENIED');
-      const decision = await reviewer.client.rpc('decide_catalog_change', { ...args, p_idempotency_key: randomUUID() }); if (decision.error) throw Error('INDEPENDENT_SERVICE_APPROVAL_FAILED:' + decision.error.code);
+      const own = await native.client.rpc('decide_catalog_editorial_review', { ...args, p_translation_confirmed: true }); if (own.error?.code !== '42501') throw Error('SERVICE_SELF_APPROVAL_MUST_BE_DENIED');
+      const decision = await reviewer.client.rpc('decide_catalog_editorial_review', { ...args, p_translation_confirmed: true, p_idempotency_key: randomUUID() }); if (decision.error) throw Error('INDEPENDENT_SERVICE_APPROVAL_FAILED:' + decision.error.code);
       if ((await readVersion(intent.draftId)).status !== 'APPROVED' || (await primary(await readIdentity(intent.id)))?.status !== 'APPROVED') throw Error('BOTH_NEW_VERSION_AND_PRIMARY_MUST_BE_REVIEWED');
       intent.approved = true; intent.approvedAtCandidate = pin.commit; await persistPrivate(file, cohort); await step({ id: 'INDEPENDENT_CENTRAL_APPROVAL_OF_VERSION_AND_PRIMARY', code: intent.code, status: 'PASS', selfApprovalDenied: true });
     }

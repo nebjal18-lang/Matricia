@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { queryWithWorkspace, translateLocalPath, withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, Search } from "lucide-react";
@@ -10,7 +11,7 @@ import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
-import { buildProviderNav, buildProviderSectionTabs, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
+import { buildProviderGrowthNav, buildProviderNav, buildProviderSectionTabs, isProviderGrowthPage, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
 import { ProviderSectionTabs } from "./provider-section-tabs";
 import { providerSectionObjective, type ProviderObjectiveStatus } from "@/modules/provider/data/home/page-objective";
 import { ProviderObjectiveStatusBar } from "@/modules/provider/screens/home/page-objective";
@@ -82,26 +83,23 @@ export function ProviderAppShell({
   const providerHomeHref = withDashboardWorkspaceHint(`/${locale}/tableau-de-bord${selectedQuery}`, locale, "provider");
   const homeHref = withDashboardWorkspaceHint(currentPath ?? `/${locale}/${route}${selectedQuery}`, locale, "provider");
   const altHref = translateLocalPath(homeHref, locale, alternate);
+  const isGrowth = isProviderGrowthPage(active);
+  const growth = buildProviderGrowthNav(locale, selectedQuery);
   const activeSection = providerSectionOf[active];
   const section = buildProviderSectionTabs(locale, selectedQuery, active);
   // Every page states its menu, its objective, then where the provider stands (refonte V2, phase 1).
-  const menuLabel = nav.find((item) => item.key === activeSection)?.label ?? title;
+  const menuLabel = isGrowth ? growth.label : nav.find((item) => item.key === activeSection)?.label ?? title;
   // With a tab row the highlighted tab already names the page: no second, differently-worded title.
   // A menu root page is named by its menu only; a sub-page without tabs adds its own name.
   const pageLabel = section.tabs.length < 2 && active !== activeSection && title && title !== menuLabel ? title : null;
-  const objective = activeSection ? providerSectionObjective(activeSection, locale) : lead;
+  const objective = isGrowth ? lead : activeSection ? providerSectionObjective(activeSection, locale) : lead;
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace provider-workspace">
       <WorkspaceHashScroll />
       <aside className="client-side" aria-label={c.space}>
         <Link href={providerHomeHref} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 28V16a11 11 0 0 1 22 0v12" />
-              <path d="M12 28V18a4 4 0 0 1 8 0v10" />
-            </svg>
-          </span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small className="provider-brand-space">{c.brandSpace}</small>
@@ -111,12 +109,18 @@ export function ProviderAppShell({
           {nav.map((item) => {
             const Icon = item.icon;
             return (
-              <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined} aria-current={item.key === activeSection ? "page" : undefined}>
+              <Link key={item.key} href={item.href} data-active={!isGrowth && item.key === activeSection ? "true" : undefined} aria-current={!isGrowth && item.key === activeSection ? "page" : undefined}>
                 <Icon aria-hidden className="size-4" />
                 {item.label}
               </Link>
             );
           })}
+          <div className="provider-growth-nav" role="group" aria-label={growth.label}>
+            <p className="client-side-nav-label">{growth.label}</p>
+            {growth.items.map((item) => (
+              <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined} aria-current={item.key === active ? "page" : undefined}>{item.label}</Link>
+            ))}
+          </div>
         </nav>
       </aside>
       <div className="client-frame">
@@ -135,12 +139,18 @@ export function ProviderAppShell({
               {nav.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.key} href={item.href} data-active={item.key === activeSection ? "true" : undefined} aria-current={item.key === activeSection ? "page" : undefined}>
+                  <Link key={item.key} href={item.href} data-active={!isGrowth && item.key === activeSection ? "true" : undefined} aria-current={!isGrowth && item.key === activeSection ? "page" : undefined}>
                     <Icon aria-hidden className="size-4" />
                     {item.label}
                   </Link>
                 );
               })}
+              <div className="provider-growth-nav" role="group" aria-label={growth.label}>
+                <p className="client-side-nav-label">{growth.label}</p>
+                {growth.items.map((item) => (
+                  <Link key={item.key} href={item.href} data-active={item.key === active ? "true" : undefined} aria-current={item.key === active ? "page" : undefined}>{item.label}</Link>
+                ))}
+              </div>
             </nav>
           </WorkspaceMobileNav>
           <form
@@ -195,7 +205,7 @@ export function ProviderAppShell({
         ) : null}
         {selectedOrganizationId && activeSection ? (
           <Suspense fallback={null}>
-            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} />
+            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} restrictionOnly={isGrowth} />
           </Suspense>
         ) : null}
         <ProviderSectionTabs label={section.label} tabs={section.tabs} active={active} />
@@ -206,5 +216,5 @@ export function ProviderAppShell({
 }
 
 export function ProviderActions({ href, label }: { href: string; label: string }) {
-  return <HashAwareLink href={href} className="client-cta">{label} →</HashAwareLink>;
+  return <HashAwareLink href={href} className="client-cta">{label} <span aria-hidden className="inline-block rtl:rotate-180">→</span></HashAwareLink>;
 }

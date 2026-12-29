@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { casablancaTransitions, casablancaTzdbVersion } from "./display-casablanca-data";
-import { casablancaDayKey, formatDateCasablanca, formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
+import { casablancaDateFormat, casablancaDayKey, formatDateCasablanca, formatDateTimeCasablanca, formatMinorAmount, shortReference } from "./display";
 
 describe("display helpers", () => {
   it.each(["fr", "ar"] as const)("keeps bigint cents and currency scales exact in %s", locale => {
@@ -95,5 +95,14 @@ describe("formatDateCasablanca", () => {
   });
   it("returns the raw value when the date is invalid", () => {
     expect(formatDateCasablanca("pas une date", "fr")).toBe("pas une date");
+  });
+});
+
+describe("Morocco time after the 2026-09-20 return to GMT", () => {
+  it("formats from the bundled transitions, whatever the host timezone database says", () => {
+    const format = casablancaDateFormat("en-GB", { dateStyle: "short", timeStyle: "short" });
+    expect(format.format("2027-01-22T21:15:00Z")).toBe("22/01/2027, 21:15");
+    expect(format.format("2026-08-15T12:00:00Z")).toBe("15/08/2026, 13:00");
+    expect(() => format.format("not a date")).toThrow(RangeError);
   });
 });

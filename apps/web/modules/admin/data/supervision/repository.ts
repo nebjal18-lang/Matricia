@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
@@ -54,7 +55,7 @@ async function readAdminSupervisionDashboard(consistent: boolean): Promise<Admin
       if (response.error) return { status: "error", reason: rpcFailure(response.error.code) };
       const parsed = supervisionSchema.safeParse(response.data);
       return parsed.success
-        ? { status: "success", value: withDemoSupervision(parsed.data) }
+        ? { status: "success", value: { ...withDemoSupervision(parsed.data), testAccounts: await loadTestAccounts() } }
         : { status: "error", reason: "INVALID_RESPONSE" };
     }
     // Read each projection in bounded server pages; never compute totals from a
@@ -78,7 +79,7 @@ async function readAdminSupervisionDashboard(consistent: boolean): Promise<Admin
       if (!Object.values(page).some((value) => Array.isArray(value) && value.length >= pageSize)) break;
       offset += pageSize;
     }
-    return { status: "success", value: withDemoSupervision(result) };
+    return { status: "success", value: { ...withDemoSupervision(result), testAccounts: await loadTestAccounts() } };
   } catch (error) {
     unstable_rethrow(error);
     return { status: "error", reason: "UNAVAILABLE" };

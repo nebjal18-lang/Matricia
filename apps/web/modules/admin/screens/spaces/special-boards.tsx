@@ -1,4 +1,5 @@
 "use client";
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
 import{ProductionReference}from"./production-reference";
 import Link from "next/link";
@@ -20,7 +21,7 @@ function t(locale: Locale, fr: string, ar: string) {
 function Feedback({ state, locale }: { state: { status: string; reason?: string }; locale: Locale }) {
   if (state.status === "success") return <p className="admin-banner" data-tone="ok" role="status">{t(locale, "Action enregistrée.", "تم تسجيل الإجراء.")}</p>;
   if (state.status !== "error") return null;
-  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason ?? t(locale, "Exécution refusée.", "تعذر التنفيذ.")}</p>;
+  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason?errorReasonLabel(state.reason,locale):t(locale, "Exécution refusée.", "تعذر التنفيذ.")}</p>;
 }
 
 function HiddenIdentity({

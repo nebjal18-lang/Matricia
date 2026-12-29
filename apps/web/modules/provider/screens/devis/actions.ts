@@ -1,6 +1,8 @@
 "use server";
 
 import {QUOTE_OPTION_PRICING_V1} from "@/modules/shared/lib/contracts-missions/quote-option-pricing";
+import { vatRegimeOn } from "@/modules/provider/data/quotes/model";
+import { providerVatPeriodsSchema } from "@/modules/shared/lib/provider-vat/model";
 import {classifyAuthReadFailure} from "@/modules/shared/lib/auth/read-failure";
 import { businessLocalToInstant } from "./business-time";
 import { randomUUID } from "node:crypto";
@@ -13,7 +15,7 @@ import { parseMoneyToMinor } from "./money";
 export type QuoteActionState =
   | { status: "idle" }
   | { status: "success"; outcome: string }
-  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" | "IDENTITY_REQUIRED" | "ATTACHMENT_UNAVAILABLE" | "FAILED" };
+  | { status: "error"; reason: "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" | "IDENTITY_REQUIRED" | "ATTACHMENT_UNAVAILABLE" | "VAT_STATUS_CHANGED" | "VAT_STATUS_BLOCKED" | "FAILED" };
 
 const quoteLine = z.object({
   label: z.string().trim().min(2).max(500),
@@ -34,6 +36,8 @@ const texts = (form: FormData, key: string) => form.getAll(key).map((value) => S
 
 function actionError(value: { code?: string; message?: string } | null): QuoteActionState {
   if(value?.message&&["PROVIDER_CURRENT_IDENTITY_REVIEW_REQUIRED","QUOTE_IDENTITY_CONFIRMATION_REQUIRED","QUOTE_IDENTITY_REPUBLICATION_REQUIRED"].some(reason=>value.message!.includes(reason)))return{status:"error",reason:"IDENTITY_REQUIRED"};
+  if(value?.message?.includes("QUOTE_VAT_STATUS_CHANGED"))return{status:"error",reason:"VAT_STATUS_CHANGED"};
+  if(value?.message&&["PROVIDER_VAT_STATUS_EXPIRED","PROVIDER_VAT_EXEMPTION_RULE_UNAVAILABLE"].some(reason=>value.message!.includes(reason)))return{status:"error",reason:"VAT_STATUS_BLOCKED"};
   if(value?.message?.includes("QUOTE_ATTACHMENT_QUARANTINED"))return{status:"error",reason:"ATTACHMENT_UNAVAILABLE"};
   if(value?.code==="22023")return{status:"error",reason:"VALIDATION"};
   if (value?.code === "42501") return { status: "error", reason: "FORBIDDEN" };
@@ -106,10 +110,13 @@ export async function saveQuoteRevision(_: QuoteActionState, form: FormData): Pr
     p_rfq_provider_ids: [value.rfqProviderId],
   });
   if (policyResult.error) return actionError(policyResult.error);
-  const policies = z.array(z.object({ invitation_id: z.string().uuid(), category_code: z.string().regex(/^[A-Z][A-Z0-9_]{2,79}$/u).nullable(), blocked_reason: z.string().nullable() })).length(1).safeParse(policyResult.data);
+  const policies = z.array(z.object({ invitation_id: z.string().uuid(), category_code: z.string().regex(/^[A-Z][A-Z0-9_]{2,79}$/u).nullable(), blocked_reason: z.string().nullable(), provider_vat: providerVatPeriodsSchema.optional() })).length(1).safeParse(policyResult.data);
   const policy = policies.success ? policies.data[0] : undefined;
   if (!policy || policy.invitation_id !== value.rfqProviderId || !policy.category_code || policy.blocked_reason) return { status: "error", reason: "VALIDATION" };
-  const category = policy.category_code;
+  // An exempt provider must use the exemption rule on the proposed start date; an expired status blocks.
+  const regime = vatRegimeOn(policy.provider_vat, value.proposedStartDate);
+  if (regime === "EXPIRED") return { status: "error", reason: "VAT_STATUS_BLOCKED" };
+  const category = regime === "EXEMPT" && policy.provider_vat ? policy.provider_vat.exemptionCategory : policy.category_code;
   for (const item of lineValues) {
     const taxResult = await supabase.from("tax_rule_versions").select("id").eq("id", item.taxRuleVersionId).eq("jurisdiction_code", "MA").eq("status", "ACTIVE").eq("professional_validation_status", "VALIDATED").eq("category_code", category).lte("effective_from", value.proposedStartDate).or(`effective_to.is.null,effective_to.gte.${value.proposedStartDate}`).maybeSingle();
     if (taxResult.error) return { status: "error", reason: "FAILED" };

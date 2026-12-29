@@ -264,8 +264,8 @@ select is((select count(*)from public.contract_amendments where contract_id=(sel
 select ok(not has_function_privilege('anon','public.create_current_contract_amendment_v1(uuid,uuid,text,text,jsonb,bigint,integer,text,uuid)','EXECUTE')and not has_function_privilege('service_role','public.create_current_contract_amendment_v1(uuid,uuid,text,text,jsonb,bigint,integer,text,uuid)','EXECUTE'),'only authenticated party commands are granted');
 update public.subscription_financial_holds set active=false where organization_id='b210000e-0000-4000-8000-000000000001';
 update private.admin_execution_environment_v1 set environment='PRODUCTION'where singleton;
-set local role authenticated;
 select throws_ok($$select public.create_mission((select(v->>'contract_id')::uuid from amend_results where k='draft'),(select(v->>'contract_version_id')::uuid from amend_results where k='draft'),'[]','[]','[]','amend210-production-mission')$$,'55000','CONTRACT_SIGNATURE_NOT_EFFECTIVE_IN_DEPLOYMENT','retagging an ACTIVE development mock cannot authorize a new production mission');
+set local role authenticated;
 select throws_ok($$select pg_temp.amend210_propose('amend210-production-amendment')$$,'55000','CONTRACT_SIGNATURE_NOT_EFFECTIVE_IN_DEPLOYMENT','retagging a development mock cannot authorize a new production amendment');
 reset role;
 select is((select status from public.contracts where id=(select(v->>'contract_id')::uuid from amend_results where k='draft')),'ACTIVE','refused new effects do not erase the historical completed mock fact');

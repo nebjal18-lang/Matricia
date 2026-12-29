@@ -12,14 +12,14 @@ for (const locale of ["fr", "ar"] as const) {
     const page = await context.newPage();
     try {
       await page.goto(`/${locale}/client/diagnostics?organizationId=${organizationId}`);
-      await expect(page.getByRole("heading", { level: 1, name: locale === "fr" ? "Mes diagnostics" : "تشخيصاتي" })).toBeVisible();
-      const section = page.locator(".diag-hub-history");
+      await expect(page.getByRole("heading", { level: 1, name: locale === "fr" ? "Comprendre vos priorités" : "فهم أولوياتكم" })).toBeVisible();
+      const section = page.locator(".client-dg-history");
       const navigation = section.getByRole("navigation");
-      await expect(section.locator(":scope > ul > li").first(), "Fixture must contain a real completed diagnostic").toBeVisible();
+      await expect(section.locator("tbody tr").first(), "Fixture must contain a real completed diagnostic").toBeVisible();
       await expect(section.locator("#indicative-intakes time").first(), "Fixture must contain a real imported intake").toBeVisible();
       const filters = [
-        ["complete", locale === "fr" ? "Diagnostic complet" : "تشخيص كامل"],
-        ["indicative", locale === "fr" ? "Prédiagnostic importé" : "تقييم أولي مستورد"],
+        ["complete", locale === "fr" ? "Bilan complet" : "تحليل كامل"],
+        ["indicative", locale === "fr" ? "Prédiagnostic en ligne" : "تقييم أولي عبر الإنترنت"],
         ["all", locale === "fr" ? "Tous" : "الكل"],
       ] as const;
       for (const [kind, label] of filters) {

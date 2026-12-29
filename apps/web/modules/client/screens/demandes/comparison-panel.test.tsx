@@ -12,8 +12,8 @@ describe("ComparisonPanel", () => {
   });
 
   it("compose la comparaison en trois colonnes avec pondération, sans exemple illustratif", () => {
-    vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "true");
-    vi.stubEnv("APP_ENV", "test");
+    // Réglage fermé, comme dans le navigateur : seul le serveur décide d’afficher les exemples.
+    vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "");
     const html = renderToStaticMarkup(
       <ComparisonPanel
         locale="fr"
@@ -28,7 +28,7 @@ describe("ComparisonPanel", () => {
         selectedQuery=""
         requestTitle="Accompagnement pour la mise en conformité"
         requestHref={`/fr/client/demandes/${requestId}`}
-        organizationName="Client · Communication, marketing et création"
+        demoOffers
       />,
     );
     expect(html).toContain("Générer la comparaison");
@@ -80,7 +80,6 @@ describe("ComparisonPanel", () => {
         selectedQuery=""
         requestTitle="Audit du SI"
         requestHref={`/fr/client/demandes/${requestId}`}
-        organizationName="Acme"
         offerFacts={{
           "77777777-7777-4777-8777-777777777777": {
             quoteVersionId: "77777777-7777-4777-8777-777777777777",
@@ -106,6 +105,9 @@ describe("ComparisonPanel", () => {
         }}
       />,
     );
+    // The displayed price is the total: tax is included, never "to be added".
+    expect(html).toMatch(/TVA incluse \(4\D?000,00\D+MAD\)/u);
+    expect(html).not.toContain("TVA en sus");
     expect(html).toContain("Offre A");
     expect(html).toContain("4 semaines");
     expect(html).toContain("Rapport");

@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { InternalMessageAttachments, MessageAttachments } from "@/modules/shared/ui/internal-message-attachments";
 import type { MessagingFailure } from "@/modules/shared/lib/internal-messaging/repository";
@@ -8,7 +9,7 @@ import type { InboxThread, ThreadConversation, ThreadOption } from "@/modules/sh
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string, locale: Locale) {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 export type ProviderInboxNotification = {
@@ -54,7 +55,7 @@ export function ProviderInboxBoard({
 }) {
   const m = getMessagingMessages(locale);
   const filteredOptions = preferredRfqId ? options.filter((item) => item.rfqId === preferredRfqId) : options;
-  const openOptions = filteredOptions.map(item => ({...item,label:item.context === "CONTRACT" ? (locale === "ar" ? "ملف عقد" : "Dossier contractuel") : (locale === "ar" ? "استشارة" : "Consultation")}));
+  const openOptions = filteredOptions.map(item => ({...item,label:item.context === "CONTRACT" ? (locale === "ar" ? "ملف عقد" : "Dossier contractuel") : (locale === "ar" ? "طلب" : "Demande")}));
   const tr = (fr: string, ar: string) => locale === "ar" ? ar : fr;
   const base = `/${locale}/sous-traitant/messages`;
   const pageHref = (next:number) => {const params=new URLSearchParams(query);params.set("page",String(next));return `${base}?${params}`;};
@@ -84,7 +85,7 @@ export function ProviderInboxBoard({
                   >
                     <strong>{thread.subject}</strong>
                     <small>{thread.counterparty_alias === "CLIENT" ? m.client : m.provider} · {date(thread.last_message_at, locale)}</small>
-                    <em>{thread.object_type === "FRANCHISE_RFQ" ? tr("Consultation du réseau", "استشارة الشبكة") : m.consultation}</em>
+                    <em>{thread.object_type === "FRANCHISE_RFQ" ? tr("Demande du réseau", "طلب الشبكة") : m.consultation}</em>
                   </Link>
                 </li>
               ))}
@@ -95,7 +96,7 @@ export function ProviderInboxBoard({
             <span>{tr("Page", "الصفحة")} {page}</span>
             {page*pageSize < total ? <Link href={pageHref(page+1)}>{tr("Suivant", "التالي")}</Link> : null}
           </nav> : null}
-          {optionsError ? <p role="alert">{tr("Les consultations permettant d’ouvrir un échange sont indisponibles. Réessayez le chargement.", "تعذر تحميل الاستشارات المتاحة لبدء محادثة. أعد المحاولة.")}</p> : <OpenThreadForm
+          {optionsError ? <p role="alert">{tr("Les demandes permettant d’ouvrir un échange sont indisponibles. Réessayez le chargement.", "تعذر تحميل الطلبات المتاحة لبدء محادثة. أعد المحاولة.")}</p> : <OpenThreadForm
             options={openOptions}
             locale={locale}
             m={m}
@@ -138,7 +139,9 @@ export function ProviderInboxBoard({
               />}
               {conversation.thread.status !== "LOCKED" && conversation.thread.can_send === true ? <InternalMessageAttachments threadId={conversation.thread.id} senderOrganizationId={conversation.thread.participant_organization_id} locale={locale} /> : null}
             </>
-          ) : threads.length === 0 ? null : (
+          ) : threads.length === 0 && !inboxError ? (
+            <p className="provider-pane-hint">{openOptions.length > 0 ? tr("Choisissez un dossier, donnez un objet, puis écrivez à votre client. La conversation s’affichera ici.", "اختاروا ملفا وحددوا موضوعا ثم راسلوا عميلكم. ستظهر المحادثة هنا.") : tr("Vos échanges avec le client s’afficheront ici.", "ستظهر هنا محادثاتكم مع العميل.")}</p>
+          ) : (
             <p>{inboxError ? tr("Choisissez une conversation après avoir rétabli le chargement.", "اختر محادثة بعد استعادة تحميل البيانات.") : m.choose}</p>
           )}
         </article>

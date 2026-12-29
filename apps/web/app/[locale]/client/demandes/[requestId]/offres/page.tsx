@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { ComparisonPanel } from "@/modules/client/screens/demandes/comparison-panel";
+import { canApplyDemoOffer } from "@/modules/client/data/rfq/quote-detail-demo";
 import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
 import { createServerClientRfqRepository } from "@/modules/client/data/rfq/server-repository";
 import { uuidSchema } from "@/modules/client/data/rfq/model";
@@ -46,7 +47,7 @@ export default async function CompareOffersPage({
   if (!rfqId || !uuidSchema.safeParse(rfqId).success) {
     return (
       <ClientAppShell languagePath={`/${locale}/client/demandes/${requestId}/offres?${new URLSearchParams({organizationId:space.selectedOrganizationId,...(query.rfq?{rfq:query.rfq}:{})})}`} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="requests" title={c.comparePageTitle} lead={c.comparePageLead} kicker={c.kicker}>
-        <RequestsBoard locale={locale} query={space.selectedQuery} compareHref={`/${locale}/client/demandes/${requestId}${space.selectedQuery}`} rows={[]} organizationName={space.organizationName} />
+        <RequestsBoard locale={locale} query={space.selectedQuery} rows={[]} organizationName={space.organizationName} />
       </ClientAppShell>
     );
   }
@@ -102,7 +103,7 @@ export default async function CompareOffersPage({
           selectedQuery={space.selectedQuery}
           requestTitle={detail.value.description}
           requestHref={`/${locale}/client/demandes/${requestId}${space.selectedQuery}`}
-          organizationName={space.organizationName}
+          demoOffers={canApplyDemoOffer(space.organizationName)}
           offerFacts={offerFacts}
           retainedQuoteVersionIds={retainedQuoteVersionIds}
           assistanceHref={`/${locale}/client/diagnostics/assistance${space.selectedQuery}`}

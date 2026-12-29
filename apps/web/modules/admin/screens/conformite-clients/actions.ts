@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isAdminLabOrganizationName } from "@/modules/admin/data/spaces/selectable-organizations";
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
+import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -194,6 +195,11 @@ function safeOrganizationName(displayName: string | null, legalName: string | nu
   return value?.slice(0, 200) ?? null;
 }
 
+async function withoutTestAccounts<T extends { id: string }>(items: T[], cases: ReadonlyArray<{ id: string; organization_id: string }>): Promise<T[]> {
+  const testAccounts = await loadTestAccounts();
+  return items.filter((item) => !isTestAccount(testAccounts, { id: cases.find((row) => row.id === item.id)?.organization_id }));
+}
+
 export async function listClientComplianceReviews(options: {page?: number; filter?: string; caseId?: string; includeFixtures?: boolean} = {}): Promise<ComplianceReviewResult> {
   const context = await centralContext();
   if (context.status === "error") return context;
@@ -330,7 +336,7 @@ export async function listClientComplianceReviews(options: {page?: number; filte
     });
   const operational = input.data.includeFixtures
     ? mapped
-    : mapped.filter((item) => !isAdminLabOrganizationName(item.organizationName ?? ""));
+    : await withoutTestAccounts(mapped, cases.data);
   const hiddenOnPage = mapped.length - operational.length;
   return {
     status: "success",

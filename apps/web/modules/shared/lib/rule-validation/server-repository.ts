@@ -16,10 +16,13 @@ export async function createServerRuleValidationRepository() {
       return accessPromise;
     },
     async versions() {
-      return client.from("questionnaire_versions")
-        .select("id,version,status,title_fr,title_ar,audience,engine_version,policy_version,library_id,catalog_libraries!inner(code)")
+      // A version has no direct link to its library: the database reaches it through the questionnaire.
+      const response = await client.from("questionnaire_versions")
+        .select("id,version,status,title_fr,title_ar,audience,engine_version,policy_version,library_id,questionnaires!questionnaire_versions_questionnaire_id_library_id_fkey!inner(catalog_libraries!inner(code))")
         .order("created_at", { ascending: false })
         .limit(100);
+      const rows = response.data as ReadonlyArray<Record<string, unknown> & { questionnaires?: { catalog_libraries?: unknown } | null }> | null;
+      return { error: response.error, data: rows?.map(({ questionnaires, ...row }) => ({ ...row, catalog_libraries: questionnaires?.catalog_libraries })) ?? null };
     },
     async questions(questionnaireVersionId) {
       return client.from("questionnaire_version_questions")

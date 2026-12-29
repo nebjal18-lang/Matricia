@@ -80,7 +80,7 @@ test("MAT-FUNC-020 provider capacity drives matching inclusion and exclusion thr
   try {
     provider.page.setDefaultTimeout(10_000);
     await provider.page.goto(`/fr/sous-traitant/qualification?organizationId=${fixture.providerQualification.organizationId}`, { waitUntil: "domcontentloaded", timeout: 20_000 });
-    await expect(provider.page.getByRole("heading", { level: 1, name: "Votre qualification" })).toBeVisible();
+    await expect(provider.page.getByRole("heading", { level: 1, name: "Mon entreprise" })).toBeVisible();
     if (await provider.page.getByText("Impossible de charger l’espace qualification.", { exact: true }).isVisible()) { const reason=await provider.page.getByRole("alert").getAttribute("data-error-reason");throw new Error(`Provider qualification repository rejected the provisioned fixture: ${reason??"UNKNOWN"}`); }
     if (await provider.page.getByText("Aucune organisation Prestataire active n’est associée à ce compte.", { exact: true }).isVisible()) throw new Error("Provider qualification membership was not resolved");
 

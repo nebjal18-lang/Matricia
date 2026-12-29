@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -16,10 +17,9 @@ import { getInvitationMessages, type InvitationMessages } from "./messages";
 
 function dateLabel(value: string, locale: Locale): string {
   const date = new Date(value);
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
+  return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
     dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+    timeStyle: "short" }).format(date);
 }
 
 function InvitationCard({ invitation, locale, messages }: { invitation: SafeInvitation; locale: Locale; messages: InvitationMessages }) {

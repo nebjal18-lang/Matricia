@@ -61,7 +61,7 @@ export function PublicDiagnosticPanel({ locale, intakeId, organizationQuery, pro
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="intakeId" value={intakeId} />
         <input type="hidden" name="idempotencyKey" value={key} />
-        <button className="client-text-link" disabled={promoting}>{promoting ? (fr ? "Analyse…" : "جارٍ التحليل…") : (fr ? "Lancer le diagnostic" : "بدء التشخيص")}</button>
+        <button className="client-text-link" disabled={promoting}>{promoting ? (fr ? "Analyse…" : "جارٍ التحليل…") : (fr ? "Analyser ce bilan" : "تحليل هذا التقييم")}</button>
         {promotionState.status === "error" ? <p role="alert">{fr ? "Le diagnostic n’a pas pu être lancé." : "تعذر بدء التشخيص."}</p> : null}
       </form>
     );

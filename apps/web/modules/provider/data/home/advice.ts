@@ -92,3 +92,23 @@ export function buildProviderAdvice(input: ProviderAdviceInput, locale: Locale, 
   });
   return items.slice(0, 3);
 }
+
+/**
+ * Home advice next to the status bar, which already carries one action: what the bar covers is
+ * not advised again. Regions are part of the folder's services step, so an incomplete folder
+ * covers them as well.
+ */
+export function buildHomeAdvice(
+  input: ProviderAdviceInput,
+  bar: { folderIncomplete: boolean; actionHref: string | null },
+  locale: Locale,
+  query: string,
+): ProviderAdvice[] {
+  const covers = (page: string) => bar.actionHref?.split(/[?#]/u)[0] === `/${locale}/sous-traitant/${page}`;
+  return buildProviderAdvice({
+    ...input,
+    regionCount: bar.folderIncomplete ? null : input.regionCount,
+    consultationsDue: covers("consultations") ? null : input.consultationsDue,
+    matriciaOverdue: covers("facturation/factures-matricia") ? null : input.matriciaOverdue,
+  }, locale, query);
+}

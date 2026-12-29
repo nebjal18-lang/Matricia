@@ -29,7 +29,8 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain('data-home-view="unqualified"');
     expect(html).not.toContain("provider-home-intro");
     expect(html).toContain("Ajouter mes pièces");
-    expect(html).toContain("Contrat partenaire à signer");
+    expect(html).toContain("Le contrat partenaire vous sera proposé une fois");
+    expect(html).not.toContain("Contrat partenaire à signer");
     expect(html).toContain("Ce que la qualification vous ouvre");
     expect(html).not.toContain("Mon travail");
   });
@@ -63,7 +64,7 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain('data-home-view="restricted"');
     expect(html).toContain("ما هو موقوف");
     expect(html).toContain("كيف تطلبون إعادة الفحص");
-    expect(html).toContain("/ar/sous-traitant/messages?organizationId=org");
+    expect(html).toContain('href="/ar/contact"');
   });
 
   it("shows Matricia advice from real facts, with a link and no automatic action", () => {

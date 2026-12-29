@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
 import { connect } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,7 +18,7 @@ import { parseEnv } from '../../../scripts/p05-e2e/environment.mjs';
 const root = resolve(import.meta.dirname, '../../..');
 const port = 5190;
 // FULL_CYCLE_SPEC picks another spec that needs the same local identities (closed list).
-const specs = ['tests/e2e/franchise-full-cycle.spec.ts', 'tests/e2e/prediagnostic-save.spec.ts', 'tests/e2e/prediagnostic-rules-admin.spec.ts'];
+const specs = ['tests/e2e/franchise-full-cycle.spec.ts', 'tests/e2e/prediagnostic-save.spec.ts', 'tests/e2e/prediagnostic-rules-admin.spec.ts', 'tests/e2e/core-pot-screen.spec.ts', 'tests/e2e/contract-conditions.spec.ts', 'tests/e2e/provider-vat-status.spec.ts'];
 const spec = process.env.FULL_CYCLE_SPEC ?? specs[0];
 assert.ok(specs.includes(spec), 'FULL_CYCLE_SPEC_INVALID');
 const baseUrl = `http://localhost:${port}`;
@@ -95,7 +96,11 @@ const serverEnv = {
   MARKETING_PUBLISH_MODE: 'sandbox', MARKETING_LIVE_PUBLISHING_ENABLED: 'false', DELIVERY_PROOF_SCANNER_MODE: 'SANDBOX', NEXT_TELEMETRY_DISABLED: '1',
 };
 const server = spawn(process.execPath, [resolve(root, 'apps/web/node_modules/next/dist/bin/next'), 'dev', '--port', String(port), '--hostname', 'localhost'], { cwd: resolve(root, 'apps/web'), env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-server.stdout.resume(); server.stderr.resume();
+// FULL_CYCLE_SERVER_LOG=<file> keeps the server output, to tell a slow compilation from a slow page.
+if (process.env.FULL_CYCLE_SERVER_LOG) {
+  const log = createWriteStream(process.env.FULL_CYCLE_SERVER_LOG);
+  server.stdout.pipe(log, { end: false }); server.stderr.pipe(log, { end: false });
+} else { server.stdout.resume(); server.stderr.resume(); }
 let exited = false; server.once('exit', () => { exited = true; });
 
 async function stopServer() {

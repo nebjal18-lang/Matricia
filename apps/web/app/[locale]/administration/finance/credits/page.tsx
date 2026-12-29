@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function AdminFinanceCreditsPage({
         <Link href={`/${locale}/administration/finance/offres${orgQuery}`}>{ar ? "عروض Box" : "Offres Box"}</Link>
       </p>
 
-      <FinanceAuditOrganizationSelector locale={locale} context={organizationContext} workshop="credits" />
+      <FinanceAuditOrganizationSelector testAccounts={await loadTestAccounts()} locale={locale} context={organizationContext} workshop="credits" />
 
       <section id="credits" className="admin-finance-block space-y-4" data-tone="sky">
         {catalog.status === "error" ? (

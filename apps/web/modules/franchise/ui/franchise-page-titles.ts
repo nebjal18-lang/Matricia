@@ -8,6 +8,7 @@ const SECTION_TITLES: Record<string, PageTitleCopy> = {
   actions: { fr: "À traiter", ar: "للمعالجة" },
   activite: { fr: "Activité récente", ar: "النشاط الأخير" },
   bibliotheque: { fr: "Ma bibliothèque", ar: "مكتبتي" },
+  besoin: { fr: "Questions de besoin", ar: "أسئلة الحاجة" },
   candidature: { fr: "Candidature franchise", ar: "طلب الامتياز" },
   clients: { fr: "Clients", ar: "العملاء" },
   demandes: { fr: "Demandes", ar: "الطلبات" },

@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { SignedScopePendingNotice } from "@/modules/shared/ui/signed-scope-pending-notice";
 import Link from "next/link";
 import { ArrowRight, Bell, Calendar, ChevronRight, FileText, MessageSquare, Scale } from "lucide-react";
@@ -22,9 +23,8 @@ function formatDue(value: string | null, locale: Locale, fallback: string) {
   if (!value) return fallback;
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed)) return fallback;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
-    timeZone: "Africa/Casablanca",
   }).format(new Date(parsed));
 }
 

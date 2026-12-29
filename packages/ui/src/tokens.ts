@@ -2,17 +2,17 @@ export const MATRICIA_BREAKPOINT_MIN_PX = 360;
 
 export const designTokens = Object.freeze({
   color: Object.freeze({
-    brand: "#121D58",
-    brandStrong: "#0B1240",
-    accent: "#1D4ED8",
-    accentMuted: "#EFF6FF",
-    canvas: "#F9FAFB",
+    brand: "#1A1446",
+    brandStrong: "#110C33",
+    accent: "#6340E8",
+    accentMuted: "#F1EDFE",
+    canvas: "#FBF9F6",
     surface: "#FFFFFF",
-    surfaceMuted: "#F1F3F8",
-    text: "#121D58",
-    textMuted: "#5E6A93",
-    border: "#E4E7F0",
-    focus: "#1D4ED8",
+    surfaceMuted: "#F5F2F7",
+    text: "#1A1446",
+    textMuted: "#5D5A7D",
+    border: "#EBE6EE",
+    focus: "#6340E8",
     success: "#1E7A5C",
     warning: "#805400",
     danger: "#A12828",
@@ -38,13 +38,13 @@ export const designTokens = Object.freeze({
   }),
   radius: Object.freeze({ small: "0.5rem", medium: "0.75rem", large: "1rem", pill: "9999px" }),
   shadow: Object.freeze({
-    small: "0 1px 2px rgb(18 29 88 / 8%)",
-    medium: "0 8px 24px rgb(18 29 88 / 12%)",
-    overlay: "0 24px 64px rgb(18 29 88 / 18%)",
+    small: "0 1px 2px rgb(26 20 70 / 8%)",
+    medium: "0 8px 24px rgb(26 20 70 / 12%)",
+    overlay: "0 24px 64px rgb(26 20 70 / 18%)",
   }),
   motion: Object.freeze({ fast: "120ms", standard: "200ms", deliberate: "320ms" }),
   breakpoint: Object.freeze({ compact: "360px", tablet: "768px", desktop: "1200px" }),
-  focusRing: "0 0 0 3px rgb(29 78 216 / 35%)",
+  focusRing: "0 0 0 3px rgb(99 64 232 / 35%)",
 } as const);
 
 export const designTokenCssVariables = Object.freeze({

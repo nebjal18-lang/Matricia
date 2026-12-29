@@ -1,3 +1,133 @@
+## 2026-12-29 — Notification du statut TVA au sous-traitant (local, non poussé)
+
+- `ProviderVatStatusDecidedV1` et `ProviderVatExemptionEndedV1` préviennent le seul sous-traitant déclarant (propriétaire, gestionnaire, comptabilité), en français ou en arabe. Migration `20261228160000`, test `0468` (20 contrôles). Détail : `docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`.
+- Vérifié en local : base neuve 702 migrations, 462 fichiers SQL, 10 852 contrôles (sans les tests de concurrence) ; tests du consommateur Outbox web (110) et du worker (187) ; typecheck web et worker. Non essayé dans l’application.
+- Reste : application en production (base, puis web, puis worker, avec autorisation).
+
+## 2026-12-28 — Accord à deux sur les obligations et TVA des services (local, non poussé)
+
+- Conditions et obligations d’un contrat : `record_contract_lifecycle_bundle_v41` enregistre désormais une **proposition** ; rien n’existe tant que l’autre partie n’a pas accepté exactement ce contenu (`decide_contract_lifecycle_bundle_v41` : accepter, refuser, retirer). Base : DOC, art. 19 (accord des parties). Suivi d’une obligation réservé au bon côté (le débiteur prouve, le bénéficiaire accepte ou refuse). Migration `20261228110000`, test `0463` (37 contrôles). **Aucun écran n’appelle encore ces commandes.**
+- TVA : CGI 2026 art. 87-1°, 89-I-12° et 99-A, taux normal 20 % pour ACC, COM et IT. Trois catégories de service et trois règles en **BROUILLON** (migration `20261228100000`) : aucune n’est utilisée sans validation saisie avec la référence de l’expert-comptable.
+- Classement : une bibliothèque entière se propose en un envoi et s’approuve par une autre personne (migration `20261228120000`, test `0464`, 16 contrôles, section « Classer toute une bibliothèque »). Écran « Fiscalité Maroc » : le niveau de validation n’a plus de valeur par défaut (« Démo » faisait toujours échouer l’activation) et la référence légale du brouillon est affichée.
+- Non traité : exonération des prestataires personnes physiques (CA ≤ 500 000 DH, art. 91-II-3°) : la TVA ne dépend aujourd’hui que du service.
+- Vérifié en local : base neuve 698 migrations, 458 fichiers SQL, 10 707 contrôles avec concurrence ; typecheck ; outillage 142/142 ; `verify:phase00` ; `release:structure` ; parcours navigateur `p18` et `p30` (ancien contrôle de redirection de `p18` mis à jour : `?next=`). Section de classement groupé cliquée en navigateur (proposer puis approuver, 360 px et bureau) avec réponses simulées, contrôle ponctuel non conservé.
+- Reste : validation de l’expert-comptable, deux personnes finance, application en production (base avant code, avec autorisation).
+
+## 2026-12-28 — Parcours navigateur rejoués, défaut 14, quatre commandes sans écran (local, non poussé)
+
+- Base : migration `20261227120000_unwired_commands_restored_v1.sql` répare quatre des cinq fonctions reliées à aucun écran (`confirm_goods_service_receipt`, `register_supplier_invoice_payable`, `create_platform_core_pot_rule`, `record_contract_authority_v41`). Test `0462` (17 contrôles) : chaque commande est exécutée jusqu’au bout ; lancé avant la réparation, il échouait.
+- **Décision attendue du fondateur** : `record_contract_lifecycle_bundle_v41` reste cassée volontairement. Réparée, un administrateur client pourrait fixer seul, et définitivement, des obligations qui engagent le sous-traitant.
+- Défaut 14 : pas un défaut du code. La règle de pré-diagnostic version 1 cite 140 services de sept bibliothèques absentes de la base locale (BTP, HR, INS, LEGAL, LOG, QHSE, SALES). Elles sont importées en brouillon, en local seulement (`import-baseline.ts --local`). Production non vérifiée : sans ces bibliothèques, la proposition d’une nouvelle version y serait refusée de la même façon.
+- Tests navigateur corrigés : le serveur de test local ouvre les fonctions gelées comme `playwright.config.ts` ; titre « Relances » ; l’essai « formulaires vides » envoie au plus trois formulaires identiques (129 formulaires accumulés par les essais sur Finance › Règle de commission dépassaient le délai) ; la page de signature d’un contrat est ajoutée à la matrice des pages à identifiant.
+- Preuves (local) : `local-workflows` 132 sur 132 ; cycle complet franchise 1 passed (13,7 min) ; `prediagnostic-rules-admin` 4 passed ; matrice FR/AR 360 et 1280 avec accessibilité, liens et actions : 23 sur 24, la combinaison restante rejouée seule sans signalement (liens sans réponse en 30 s au premier passage) ; matrice des pages à identifiant : 5 sur 6, l’espace commun rejoué avec la page de signature sans signalement ; 695 migrations, 456 fichiers et 10 654 assertions SQL avec concurrence sur base neuve ; typage et outillage (142/142) passés.
+- Observé une fois, non reproduit sur les passages suivants : une réponse serveur 500 pendant l’envoi à vide sur Administration › Confidentialité › Restrictions (arabe, ordinateur).
+- En développement uniquement : des pages de redirection peuvent signaler « cannot have a negative time stamp » (mesure de performance de React, absente de la version construite).
+- Mise en production (non faite) : migrations `20261227100000`, `20261227110000` puis `20261227120000` avant de déployer le code.
+- Reste : défaut 13 (catégorie fiscale des services, avis du comptable) ; décision sur les conditions de contrat ; confirmation du garde-fou des calendriers marketing.
+
+## 2026-12-27 — Défauts 1 à 12 de la campagne corrigés (local, non poussé)
+
+- Base : migration `20261227110000_broken_commands_restored_v1.sql` répare les huit fonctions, chacune par remplacement d’un fragment (droits inchangés, arrêt si le fragment manque). Test `0461` (24 contrôles) : chaque action est exécutée jusqu’au bout ; écrit avant la correction, il échouait sur les huit.
+- Trouvé pendant la correction : une seconde erreur dans les deux fonctions de calendrier (`scheduled_at` ambigu), corrigée. Précision sur le défaut 3 : il ne se produisait que si l’entreprise a une règle d’approbation interne active.
+- Garde-fou ajouté, **à confirmer par le fondateur** : la validation groupée d’un calendrier marketing approuve des campagnes sans passer par l’approbation interne. Devenue exécutable, elle est refusée (`APPROVED_BUSINESS_REQUEST_REQUIRED`) quand une telle règle est active.
+- Écrans : les offres d’exemple sont décidées par le serveur ; la cloche est retirée de l’administration (une notification appartient toujours à une organisation) ; `MATRICIA_PUBLIC_LIBRARIES` est recopié dans le navigateur par `next.config.ts` (figé à la construction : le changer demande un nouveau déploiement) ; titre ajouté à la fiche service indisponible.
+- Preuves (local) : 694 migrations, 455 fichiers et 10 637 assertions SQL avec concurrence sur base neuve ; 185 tests worker et 5 168 tests web passés (1 ignoré ; 1 a dépassé son délai machine chargée, puis passé seul) ; intégration 3/3 ; outillage 142/142 ; lint (0 erreur), typage, build, spec, traçabilité, structure de version ; vérification des écrans corrigés dans le navigateur ; cycle complet franchise 1 passed (14,2 min). Lint, typage et build repassés ensuite sur le dossier contenant aussi les corrections des pages publiques d’une autre session.
+- Mise en production (non faite) : migrations `20261227100000` puis `20261227110000` avant de déployer ce code.
+- Reste : défauts 13 et 14 ; les cinq fonctions reliées à aucun écran ; `local-workflows` et les matrices visuelles n’ont pas été rejoués après ces corrections.
+
+## 2026-12-27 — Campagne de test complète en local
+
+### Corrigé dans cette campagne
+
+- Cinq lectures qui échouaient en silence (revues et publications du catalogue, revues des questionnaires, validation des règles, accueil client, offres commerciales des entreprises) et les liens morts des fiches d’exemple en mode démo. Migration `20261227100000_read_paths_restored_v1.sql`, test `0460`. À appliquer en production avant le code, sur autorisation.
+
+### Preuves (local uniquement)
+
+- Lint, typage, tests unitaires, intégration, outillage, build, 693 migrations, 454 fichiers et 10 613 assertions SQL avec concurrence : passés.
+- Parcours navigateur : cycle complet franchise (français seulement), prédiagnostic (saisie) et caisse passés. `local-workflows` : 116 sur 132 ; les 16 échecs viennent des tests (titre « Relances » renommé, crédits et récompenses fermés au lancement). `prediagnostic-rules-admin` échoue (voir défaut 14).
+- Pages : matrice FR/AR en 360 et 1280 avec accessibilité, matrice des pages à identifiant, puis ouverture de toutes les pages par rôle avec les fonctions fermées ouvertes en local.
+- Base : contrôle statique `plpgsql_check` de toutes les fonctions (dans une transaction annulée), puis reproduction des erreurs. Les signalements sur les déclencheurs ont été écartés (lignes présentes dans les tables concernées).
+
+### Défauts trouvés (1 à 12 corrigés ensuite, voir la section précédente ; 13 et 14 ouverts)
+
+Fonctions qui échouent à chaque fois sur le chemin concerné :
+
+1. `load_organization_invitation_email_v1` lit `organizations.name`, qui n’existe pas : l’e-mail d’invitation d’un membre ne part jamais.
+2. `ingest_platform_core_pot_sources_v1` (`b.id` ambigu) : impossible d’ajouter un droit d’entrée à la caisse 50/50. Le test de l’écran de la caisse ne couvrait pas ce cas.
+3. `approve_marketing_campaign` (`payload_hash` ambigu) : approbation d’une campagne impossible.
+4. `approve_assisted_marketing_calendar_v1` et `generate_due_marketing_calendars_v1` (intervalle `1 month-1 day` invalide) : validation et génération des calendriers impossibles.
+5. `authorize_client_assistance_document` (`d.id` ambigu) : ouverture d’un document joint à une demande d’assistance impossible.
+6. `client_approval_command_source_v1` (`contract_policy_versions_v1.status` n’existe pas) : préparation d’un contrat soumise à approbation interne impossible.
+7. `list_admin_v41_overview` (`result` ambigu) : `/administration/v4-1/[module]` affiche toujours « La supervision est indisponible ».
+8. `open_franchise_application_invite_v1` (`application_id` ambigu) : ré-inviter un candidat franchisé avec la même adresse échoue.
+
+Défauts d’affichage :
+
+9. `comparison-panel.tsx` lit un réglage serveur dans le navigateur : en mode démo, les trois offres d’exemple disparaissent après chargement (erreur d’hydratation).
+10. La cloche de l’administration ouvre `/notifications`, qui exige une organisation : l’administrateur voit « Organisation à sélectionner ».
+11. `MATRICIA_PUBLIC_LIBRARIES` est lu dans le navigateur : avec `ALL`, la candidature franchise envoie 10 domaines puis n’en montre que 3. Sans effet avec le réglage de lancement actuel.
+12. La fiche d’un service indisponible n’a pas de titre.
+
+Données et contenu avant lancement :
+
+13. Catégorie fiscale absente pour 19/20 services ACC, 19/20 COM et 7/20 IT : ces devis ne peuvent pas être soumis (validation du comptable).
+14. Les règles de prédiagnostic citent 140 services absents du catalogue local : toute nouvelle proposition de règles est refusée. Production non vérifiée.
+
+Cassées en base mais reliées à aucun écran : `confirm_goods_service_receipt`, `register_supplier_invoice_payable`, `record_contract_authority_v41`, `record_contract_lifecycle_bundle_v41`, `create_platform_core_pot_rule`.
+
+### Non couvert
+
+- Environ 70 fichiers de parcours navigateur ne sont lancés par aucune commande ; plusieurs lanceurs spécialisés et les parcours publics n’ont pas été rejoués.
+- `plpgsql_check` ne contrôle ni les fonctions en SQL simple ni le SQL construit à l’exécution. Paiement et e-mail restent simulés. Production non touchée.
+- Une erreur 500 « Unexpected end of JSON input » apparaît parfois à la première compilation d’une page en mode développement ; elle n’a pas été revue au second chargement.
+
+## 2026-12-26 — Écran de la caisse 50/50 (local, non commité)
+
+- Nouvelle page Finance › Caisse 50/50 (`/administration/finance/caisse-partenaires`, FR/AR, depuis la section « Livres et clôture » de la page Finance) : ouvrir la caisse, ajouter les abonnements et droits d’entrée payés, saisir les dépenses, clôturer, noter puis confirmer les versements aux deux associés (deux personnes différentes).
+- Base : migration `20261226100000_core_pot_admin_screen_v1.sql` (lecture unique réservée aux rôles plateforme, dépense et versement en écritures équilibrées, confirmation limitée aux versements notés depuis la page), test `0459` (37 contrôles). Partage, clôture et confirmation existants inchangés.
+- Preuves : 692 migrations, 453 fichiers et 10 608 assertions SQL avec concurrence sur base neuve ; tests unitaires web et worker passés (deux tests web ont dépassé leur délai machine chargée, puis passé relancés seuls) ; typage, lint, frontières, spec, traçabilité, actions serveur ; parcours navigateur `core-pot-screen.spec.ts` avec deux comptes finance, accessibilité et largeur 360 px en arabe. Le cycle complet franchise n’a pas été rejoué (étapes non touchées).
+- Reste : validation du comptable (comptes utilisés) ; il faut une deuxième personne de la finance pour payer les associés.
+- Mise en production (non faite) : migrations `20261225160000` puis `20261226100000` avant de déployer ce code.
+
+## 2026-12-25 — Espace franchisé en une seule lecture, caisse 50/50 sur plusieurs clients (local, non commité)
+
+- Espace franchisé : toutes les listes de la bibliothèque mandatée viennent d’une seule lecture en base (`franchise_operations_snapshot_v1`, migration `20261225150000`), droits vérifiés une fois. Plus de plafond de 5 000 lignes sur les demandes, candidats, devis, diagnostics. Page Finances : 30 s au départ, 15 s après le premier correctif, 1,8 s maintenant. Comparaison avec les anciennes lectures sur la base locale : 39 comparaisons, 0 écart ; test `0457` (isolation entre franchisés, 6 000 demandes).
+- Caisse 50/50 : un produit prouvé par sa source (abonnement, droit d’entrée) est accepté depuis les comptes de l’organisation qui a payé ; une charge reste dans les comptes de la caisse ; une annulation dans les comptes de l’écriture annulée (migration `20261225160000`, test `0458` : deux clients, une charge, partage 50/50, remboursement). Répartition inchangée. **Validation du comptable requise avant la production.** Il n’existe toujours aucun écran pour la caisse.
+- Preuves : 691 migrations, 452 fichiers et 10 571 assertions SQL avec concurrence sur base neuve ; 5 141 tests web (1 ignoré) et 185 worker ; typage, lint (0 erreur), frontières, spec, traçabilité, actions serveur ; cycle complet navigateur réussi (8,6 min).
+- Reste : les historiques du CRM franchisé (activités, étapes) sont encore plafonnés à 5 000 lignes ; lecture des candidats côté client lente à grand volume.
+- Mise en production (non faite) : appliquer les migrations `20261225120000` et `20261225150000` AVANT de déployer ce code.
+
+## 2026-12-25 — Lenteurs, alertes, restauration et tests des actions d'argent (local, non commité)
+
+- Droits de lecture évalués une fois par requête au lieu d'une fois par ligne (migrations `20261225130000` et `140000`). Comparaison avant et après sur 213 tables et 9 comptes : mêmes lignes visibles. Lecture des analyses de documents : 260 ms à 2,5 ms.
+- Liste admin des sous-traitants : lectures groupées (migration `20261225120000`, à appliquer en production AVANT de déployer ce code).
+- Espace franchisé : candidats de mise en relation lus par groupes de 8 ; page Finances de 30 s à 15 s sur 1 091 candidats. Encore trop lent ; au-delà de 5 000 lignes liées, les pages de la franchise refusent de se charger (A-035, A-036).
+- Alerte par courriel sur erreur serveur, inactive sans `MATRICIA_ERROR_ALERT_EMAIL`, sans donnée personnelle.
+- Essai de restauration local réussi (`scripts/backup-restore-rehearsal.mjs`) : 900 tables, 180 707 lignes identiques.
+- Corrections : trois saisies de date décalées d'une heure ; mot de passe 12 caractères en local ; export des entreprises refusé sans double facteur.
+- Preuves : cycle complet navigateur réussi (9 min) ; 689 migrations / 10 548 assertions SQL avec concurrence sur base neuve ; 5 142 tests web (1 ignoré) et 185 worker ; typage, lint (0 erreur), frontières, spec, traçabilité, actions serveur.
+- Bloqué : le pot plateforme 50/50 n'accepte que les écritures d'une seule organisation, il ne peut pas cumuler les abonnements de plusieurs clients (A-005). Décision comptable avant tout écran.
+- Ouvert : commission, deux barèmes (20 % et 10 % dans l'application ; 12 %, 8 %, 5 % et 150 DH minimum décidés le 12/12), aucun validé par écrit par Mme Asma ; textes juridiques ; production non touchée.
+
+## 2026-12-24 — Cycle complet jusqu’à l’encaissement de la commission (commité en local, non poussé)
+
+- Répartition de la commission : le prix HT proposé vient du devis signé (part HT du montant payé), et non plus le montant TTC payé ; un prix supérieur au maximum permis par le contrat est refusé en base (`MISSION_COMMISSION_PRICE_ABOVE_CONTRACT`).
+- Encaissement : registre immuable `mission_commission_receipts_v1`, saisi par la finance (double facteur, idempotence, audit, outbox `MissionCommissionReceiptRecordedV1`), écran Finance › Règle de commission. Déclaration client : libellé du montant corrigé en TTC (FR/AR).
+- Migration `20261224120000` appliquée en local seulement.
+- Preuves : cycle complet navigateur réussi (12,6 min), trois commissions encaissées en entier ; 686 migrations / 10 525 assertions SQL avec concurrence sur base neuve ; 5 061 tests web (1 ignoré) et 185 tests worker ; 142 tests d’outillage ; types, lint, frontières de modules sans erreur ; paiement direct FR/AR à 360 et 1280 px, 4 répartitions vérifiées en base ; 748 pages rendues avec axe, les pages à identifiant n’étant pas incluses dans ce passage.
+- Deux défauts de test corrigés : règle de TVA du test expirée selon le jour ; lecture de la page pendant son chargement.
+- Constaté, cause non prouvée : au passage complet, les liens vers les fiches sous-traitant en arabe n’ont pas répondu en 30 s ; la même page relancée seule est passée.
+- Reste : la commission de mission n’est ni facturée avec TVA ni portée au résultat du franchisé (décision de Jalil-NEOXA, de Mme Asma et du comptable). Production non vérifiée ; appliquer `20261223140000`, `20261223150000` puis `20261224120000` sur autorisation.
+
+## 2026-12-23 — Défauts visibles et heure du Maroc (lot 2 du plan de correction)
+
+- Page « introuvable » de l’espace client lisible ; menu du catalogue sans clé en double ; sous-traitant informé quand sa disponibilité générale est en pause.
+- Comptes de test : case « compte de test » sur la fiche d’organisation (commande auditée, outbox, idempotente). Plus aucun masquage par le nom. Migration `20261223140000` appliquée en local seulement ; les listes d’administration en dépendent, donc l’appliquer en production avant ou avec le déploiement (autorisation requise).
+- Heure du Maroc : retour à GMT depuis le 20/09/2026. Toutes les dates du web passent par `casablancaDateFormat` (tzdb 2026e embarquée) ; un test interdit le fuseau de la machine.
+- Preuves : 684 migrations / 10 487 assertions SQL ; 5 052 tests unitaires ; tests d’outillage, lint et types sans erreur ; 960 captures FR/AR avec axe ; compilation de production locale.
+- Heure du Maroc côté base : migration `20261223150000` (`private.at_time_zone_v1`, fonctions et vue réécrites), appliquée en local seulement ; données enregistrées non modifiées. Test `0452` ; base rejouée avec 685 migrations / 10 506 assertions et concurrence.
+- Reste : production non vérifiée (version de PostgreSQL et fuseau) ; appliquer les migrations `20261223140000` puis `20261223150000` sur autorisation. La seconde s’arrête sans rien changer si une définition en production diffère.
+
 ## 2026-12-09 — Reste à développer avant production : vérification et finitions
 
 - Vérifié déjà livré (ligne « Reste » de PROJECT_STATE périmée) : carte métier Contrats côté client (titre, prestataire, statut lisible, échéance, prochaine étape, montant ; détail technique replié) ; invitation d'un client par un sous-traitant (`sous-traitant/inviter-client`, consommateur worker `PROVIDER_CLIENT_INVITATION`, page `invitation-prestataire`, pgTAP 0427) ; circuit des offres d'abonnement (proposition puis décision par un second administrateur). Publier les offres reste une action d'administration en production.
@@ -15,6 +145,38 @@
 - Journal d'audit : 3 variantes filtrées ajoutées à la matrice visuelle (`scripts/visual/route-inventory.mjs`) ; captures séparées par variante ; 4/4 rendues, axe 0 violation (FR, 1440 px).
 - Le contrôle `foreign-key-integrity.mjs` doit tourner sous un rôle propriétaire (sinon RLS filtre les comptes).
 - Reste ouvert : H1 des pages sous-traitant à onglets (décision UX).
+
+## 27 décembre 2026 — palette des maquettes et accueil client
+
+- Palette violet et corail dans les jetons partagés, titres en DM Serif Display, logo papillon et décors marocains. Décision et écart avec le Gold Master §9.1 : `docs/design/DECISION_PALETTE_2026-12-27.md`.
+- Accueil client refait d’après `docs/design/client-dashboard-mockups/00-accueil-client.png` : projet en cours, actions à traiter, points à examiner, avancement sur six mois et comparaison des offres. Toutes les valeurs viennent de la base.
+- Jeu de démonstration local complété par `scripts/seed-local-demo-journey.mjs`.
+- Contrôles : types sans erreur, 4 960 tests unitaires réussis et 1 ignoré ; accueil vérifié dans le navigateur en FR et AR à 1440 px et 360 px, sans débordement. Les suites SQL/RLS et E2E n’ont pas été relancées ; aucune migration modifiée.
+
+### 28 décembre 2026 — Demandes & devis, Projets & missions
+
+- Deux pages refaites d’après `02-demandes-devis.png` et `04-projets-missions.png`. Les règles d’affichage sont dans `requests-view.ts` et `missions-view.ts`, testées à part.
+- Corrigé : comparaison ouverte sur la première demande qui a vraiment des offres ; décision reliée à la page des jalons ; une seule validation par livrable remis ; choix du projet suivi ; liste des demandes en cartes sur téléphone.
+- Corrigé : la comparaison des offres annonçait « Hors taxes (TVA en sus) » à côté d’un total TVA comprise.
+- Connexion démo : seconde lecture quand l’API refuse une session toute neuve, et panne signalée comme une panne.
+- Contrôles : types, tests unitaires des espaces client, partagé et application ; axe WCAG 2.2 AA sans violation sur l’accueil et ces deux pages, FR/AR, 1440 et 360 px. SQL/RLS inchangés.
+
+### 28 décembre 2026 — Documents, Messages, Finances
+
+- Trois pages refaites d’après `06-documents.png`, `07-messages.png` et `08-finances.png`. Règles d’affichage des documents dans `documents-view.ts`, titres réels des dossiers dans `data/dossiers/titles.ts`.
+- Corrigé : formats annoncés (PDF, JPG, PNG, 10 Mo) alignés sur le contrôle réel ; un document en cours d’analyse n’est plus une tâche ; bouton « Voir mes crédits » retiré tant que la fonction est gelée (page 404) ; dossiers nommés au lieu de codes ; prestataires d’une même consultation distingués à l’ouverture d’une conversation.
+- Sur téléphone, Messages montre la liste ou la conversation, avec un lien de retour.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; envoi d’un message vérifié en base locale. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’onglet « Non lus » (aucun suivi de lecture en base), pas d’émojis, dépôt de fichier sur la page de dossier de l’organisation.
+- Démo locale : `scripts/seed-local-demo-records.mjs` ajoute cinq documents (deux téléchargeables), trois règlements de mission et une intention d’abonnement simulée. Pas d’abonnement actif, dont les quotas limiteraient la démo ; la partie factures d’abonnement reste donc vide.
+
+### 28 décembre 2026 — Bilan & priorités, Mon entreprise
+
+- Deux pages refaites d’après `01-priorites-diagnostic.png` et `09-mon-entreprise.png`. Règles d’affichage dans `diagnostics-view.ts` et `company-view.ts`, avec leurs tests. Anciens composants (`mes-diagnostics-hub`, `diagnostic-tools`) supprimés ; filtres, pagination, prédiagnostics en ligne et relance d’analyse conservés.
+- Mon entreprise montre la vraie fiche (raison sociale, adresse, activité, coordonnées, ICE), réservée au propriétaire et aux administrateurs, et les personnes avec leurs rôles. Seconde rangée d’onglets retirée. Accueil : la clé technique « OVERALL » n’est plus présentée comme une priorité.
+- Démo locale : `scripts/seed-local-demo-diagnostics.mjs` ajoute une fiche d’entreprise et deux bilans fictifs.
+- Contrôles : types, eslint, tests unitaires ; axe WCAG 2.2 AA sans violation, FR/AR, 1440 et 360 px ; liens des deux pages ouverts. E2E authentifiés adaptés aux nouveaux titres, non exécutés. SQL/RLS inchangés, non relancés.
+- Écarts avec les maquettes : pas d’objectifs déclarés ni de bouton « Valider » (aucune donnée ni action réelle derrière), noms des autres membres non affichés (non lisibles), préférences de communication ouvertes dans la page Notifications.
 
 ## 2026-12-09 — Résolution audit prod, étape 6 : RLS/pgTAP et audit indépendant (en cours)
 
@@ -2378,3 +2540,80 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Clavier : `tests/e2e/keyboard-public-paths.spec.ts` couvre l'accueil, la connexion, le diagnostic et les mentions légales en FR et AR, à 360/768/1440 px (Tab, indicateur de focus, absence de piège, débordement, axe). Exécuté le 2026-12-19 sur Docker local : 24/24 (FR/AR × 4 pages × 360/768/1440 px). Il a révélé un contraste insuffisant (4,16:1 et 4,35:1) sur le panneau d'accès démo de `/connexion` (`text-blue-800/70`, `text-blue-900/70`), corrigé en couleur pleine dans `demo-access.tsx`. L'overlay de dev Next.js est ignoré par le test.
 - Deux violations de clé étrangère : non identifiées, non reproductibles dans les journaux locaux actuels.
 - Prochaine étape : pousser et déployer, relire la CI de la PR #61, étendre le clavier aux parcours connectés.
+
+## 2026-12-22 — Cycle complet franchise IT, trois services (E2E local)
+
+- Résultat : `node scripts/run-local-spaces-e2e.mjs --franchise-full-cycle` passe (1 passed, 9,6 min, Docker local, `chromium-desktop`, FR).
+- Parcouru : candidature et activation du franchisé, trois sous-traitants IT et deux clients invités ; client A (prédiagnostic guidé, trois devis comparés, litige) ; client B (demande en texte libre jusqu'à la commission) ; sous-traitant devenu client, comptabilité (prédiagnostic) et communication (texte libre).
+- Fait à l'écran : demande, consultation, devis, comparaison, contrat, préparation de signature, mission, livraison, jalon, réception, notation, paiement direct, répartition de commission, Mode Client, litige (ouverture, réponse, décision).
+- Fait par commandes en arrière-plan : réglages administrateur (TVA, modèle de contrat, règle de commission, correspondance fiscale, liste de contrôle, politique de signature), conformité des clients, questionnaire de qualification et capacité des prestataires, revue de leurs pièces, levée des restrictions d'entrée.
+- Simulé : e-mail (DEMO), paiement (déclaré puis confirmé, aucun flux), prestataire de signature (`MATRICIA_DEV_MOCK`), verdicts antivirus (aucun moteur local).
+- Dépendances non commitées : écrans `/signatures/contrat/{id}` et migration `20261222130000_contract_signature_setup_v1.sql`.
+- Non joué : avoir (il porte sur une facture Matricia au sous-traitant, émise seulement par la clôture périodique) ; parcours arabe et 360 px de ce cycle.
+- Constats à traiter :
+  - une mission hors IT liée à la franchise IT est répartie en cas E (part Mme Asma à 0 %) : règle à confirmer ;
+  - l'écran des modèles de contrat n'a pas de champ pour la règle de litige : un modèle publié à l'écran rend tout litige impossible ;
+  - l'écran de répartition ne compare pas le prix HT saisi au contrat ;
+  - aucun écran ne lève les restrictions FINANCIAL/QUALITY d'un nouveau sous-traitant ;
+  - un sous-traitant devenu client doit repasser la conformité client avec trois pièces ;
+  - la commission répartie n'alimente pas le P&L franchise.
+- Film : le même cycle passe en mode visible dans Google Chrome (`FULL_CYCLE_HEADED=1 FULL_CYCLE_FILM=1 FULL_CYCLE_CHANNEL=chrome`), 54 étapes, 1 passed en 59,7 min, avec les corrections d’affichage non commitées de `apps/web`.
+- Prochaine étape : traiter les constats.
+
+## 2026-12-22 — Note sur 100 du prédiagnostic affichée
+
+- Écran du résultat (`/fr/diagnostic`, `/ar/diagnostic`) : note globale, cote, fiabilité et détail des sept domaines ; « À confirmer » sous 50 % de fiabilité, « Non évalué » sans réponse, nombre de réponses écrit par domaine.
+- Calcul : côté serveur dans `packages/prediagnostic-engine` (`scorePrediagnostic`). Les réponses du bilan général comptent dans leur domaine ; les questions d'aiguillage ne comptent pas.
+- Questions des franchisés : `scored: false` (migration `20261222140000_franchise_need_questions_unscored_v1.sql`, appliquée en local, pgTAP 0445 29/29). À appliquer en production.
+- Vérifié : types et lint sans erreur ; tests unitaires verts sauf 2 délais dépassés en exécution parallèle (préexistants) ; parcours bilan général en local, FR, et AR à 360 px sans défilement horizontal.
+- Pas fait : la note n'est pas enregistrée avec le prédiagnostic ni reprise dans l'espace client ; pas d'écran administrateur pour les seuils et poids (valeurs par défaut du moteur).
+- Limite du barème v1 : « Aucun projet de ce type » compte comme une réponse saine (100) ; à traiter dans une nouvelle version des règles.
+
+## 2026-12-23 — Levée des restrictions et règle de litige à l’écran
+
+- `/administration/providers` : section « Restrictions à lever » (revue financière, revue qualité). Justificatif, règle appliquée et motif obligatoires ; commande gouvernée `decide_provider_restriction`, sans nouvelle migration.
+- `/administration/politiques-contrats` : un nouveau modèle de contrat exige la version de la règle de litige et ses cinq délais, sans valeur préremplie. La liste signale un modèle sans règle.
+- 360 px, FR et AR : le formulaire des politiques utilise les composants partagés (ses champs étaient invisibles) ; le panneau des prestataires tient dans la largeur de l’écran (il faisait 823 px).
+- Vérifié : `pnpm -r typecheck` sans erreur ; lint sans erreur (7 avertissements) ; tests `modules/admin` 167 fichiers, 1014 tests ; `--franchise-full-cycle` 1 passed (9,6 min) avec les deux écrans à la place des commandes en arrière-plan ; contrôle à 360 px par un test temporaire, supprimé ensuite.
+- Limites : un modèle déjà publié sans règle de litige reste sans règle, il faut publier une nouvelle version ; les contrats déjà créés avec lui ne permettent pas de litige. Aucun écran n’impose une restriction.
+- Constats du 2026-12-22 encore ouverts : répartition en cas E (part Mme Asma à 0 %) sur ACC/COM, prix HT saisi non comparé au contrat, conformité client à refaire pour un sous-traitant devenu client, commission absente du P&L franchise.
+
+## 2026-12-23 — Appel direct de création de mission fermé
+
+- Faille : `create_mission` restait exécutable par un responsable client en double authentification et enregistrait les livrables fournis, sans les comparer au contrat signé (livrable inventé, preuve non exigée). Prouvé en local dans une transaction annulée.
+- Correction : migration `20261223090000_mission_creation_direct_call_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `create_client_prepared_mission_v1`, qui reste ouverte. **À appliquer en production.**
+- Vérifié : pgTAP 0448 7/7, 0165 11/11, 0210 31/31, 0250 26/26 ; 0104 29/29 et 0137 146/146 avec les données de développement en conflit supprimées dans la transaction annulée ; `--franchise-full-cycle` 1 passed (14,7 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Non fait : suite pgTAP complète non rejouée ; état de la production non vérifié.
+- Restent appelables directement : `accept_delivery` (saute le contrôle de version de la livraison) et `open_mission_dispute` (accepte un litige sans document).
+
+## 2026-12-23 — Réception et ouverture de litige : appels directs fermés
+
+- Faille : `accept_delivery` restait appelable directement (sans contrôle de la version de la livraison) et `open_mission_dispute` aussi (litige accepté sans document).
+- Correction : migration `20261223100000_delivery_dispute_direct_calls_closed_v1.sql`, retrait du droit d’exécution. L’application passe par `accept_delivery_version_v1` et `open_client_contract_dispute_v1`, qui restent ouvertes. **À appliquer en production, avec `20261223090000`.**
+- Tests adaptés : 0045 (aussi cassé par la migration précédente, non détecté alors), 0048, 0134, 0137, 0338, 0348, 0351, 0352, 0354, 0355 ; nouveau 0449 ; recette commerciale locale (réception par la commande versionnée).
+- Vérifié sur base vide (`validate-local-migration-replay.mjs --with-sql`, 667 migrations) : 429 fichiers SQL sur 431 ; `--franchise-full-cycle` 1 passed (10,3 min) ; `local-client-journey-run.mjs --linked-commercial` 8/8.
+- Restent en échec, sans lien avec ces migrations : `0106_client_project_contract_calendar_completeness` (date en dur 2026-12-15 dépassée) et `prediagnostic_rules_v1` (le rôle `anon` du test n’a pas le droit d’exécuter la fonction d’assertion pgTAP).
+- La base de développement garde les données des cycles précédents : la suite SQL y échoue sur des dizaines de fichiers. Utiliser la base vide ci-dessus.
+- Non fait : tests de concurrence non inclus ; état de la production non vérifié.
+
+## 2026-12-23 — Deux tests SQL réparés
+
+- `0106_client_project_contract_calendar_completeness` : les trois échéances en dur (appel d’offres, document, facture) sont remplacées par des dates relatives à la transaction.
+- `prediagnostic_rules_v1` : les rôles `anon` et `authenticated` reçoivent, dans la transaction annulée du test, le droit d’exécuter les fonctions pgTAP.
+- Vérifié sur base vide (667 migrations) : 431 fichiers SQL sur 431, 10246 assertions, statut `passed`. Tests de concurrence non inclus.
+- Sur la base de développement, l’assertion 5 de `prediagnostic_rules_v1` échoue encore : le catalogue y est partiel (204 services) et ne contient pas 140 services cités par les règles version 1.
+
+## 2026-12-28 — Statut TVA : délai de l'option, clôture par la finance, version du seuil (local)
+
+- Migration `20261228130000` complétée avant toute mise en production : date de dépôt de l'option et délai porté par la règle, table et commande de clôture d'une exonération, lecture de la fin effective partout.
+- Écran finance : clôture d'une exonération et proposition d'une nouvelle version de la règle ; Fiscalité Maroc renvoie vers cet écran pour cette règle. Bouton sans style de l'identité sous-traitant corrigé.
+- Vérifications : test SQL `0465` (54 assertions), parcours navigateur `provider-vat-status` (déclaration, validation, devis à 0 % envoyé au client, arabe à 360 px, clôture, nouvelle version), vitest web (850 fichiers, 2 dépassements de délai verts au rejeu), types et lint.
+
+## 2026-12-28 — Statut TVA du sous-traitant (CGI art. 91-II-3°), local, non poussé
+
+- Migration `20261228130000_provider_vat_status_v1.sql` : déclaration avec justificatif, validation finance datée et versionnée, règle d’exonération versionnée en brouillon, application aux devis à la date de début proposée. Un brouillon préparé sous un ancien régime ne peut plus être envoyé ; les devis émis ne changent pas.
+- Écrans français et arabe : `/sous-traitant/statut-tva` et `/administration/statuts-tva`.
+- Vérifié en local : base neuve 699 migrations, 459 fichiers SQL, 10 752 contrôles sans les tests de concurrence (dont 45 dans `0465`) ; tests web 3 738 réussis, 1 ignoré ; types, lint, frontières, validateurs des migrations et des actions serveur. Écran sous-traitant vu en français et en arabe à 360 px, page finance vue en français.
+- Parcours navigateur local réussi (`tests/e2e/provider-vat-status.spec.ts`) : déclaration, validation finance, statut en arabe à 360 px, devis enregistré à 0 %. L’envoi du devis au client reste couvert par le test SQL seulement.
+- Reste : validation de l’expert-comptable (`docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`), retenue à la source de l’art. 117 non codée, production non touchée.
+

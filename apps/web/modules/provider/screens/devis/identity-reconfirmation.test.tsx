@@ -17,7 +17,7 @@ describe("Provider legal reconfirmation form",()=>{
   });
   it("blocks proposal when authoritative eligibility checks are unresolved and translates Arabic labels",()=>{
     const html=renderToStaticMarkup(<ReconfirmationProposalForm context={{...context,blocked_reasons:["PROVIDER_IDENTITY_REVIEW_REQUIRED"]}} locale="ar" busy={false} loading={false} onSubmit={()=>undefined}/>);
-    expect(html).toContain('disabled=""');expect(html).toContain("اقتراح هذه الهويات على العميل");
+    expect(html).toContain('disabled=""');expect(html).toContain("الإرسال إلى العميل للموافقة");
   });
   it("presents both business identifiers and exact legal address without a fake identity",()=>{
     const html=renderToStaticMarkup(<ReconfirmationPartyCard party={party} locale="fr" label="Prestataire"/>);
@@ -25,6 +25,6 @@ describe("Provider legal reconfirmation form",()=>{
     expect(renderToStaticMarkup(<ReconfirmationPartyCard party={null} locale="fr" label="Client"/>)).toContain("actuellement indisponible");
   });
   it("makes concurrency rejection actionable without saying the proposal succeeded",()=>{
-    expect(reconfirmationError("STALE_QUOTE_IDENTITY_CONTEXT","fr")).toContain("confirmez à nouveau");expect(reconfirmationError("PROVIDER_CANONICAL_ADDRESS_REQUIRED","ar")).toContain("الهوية القانونية المعتمدة");
+    expect(reconfirmationError("STALE_QUOTE_IDENTITY_CONTEXT","fr")).toContain("confirmez de nouveau");expect(reconfirmationError("PROVIDER_CANONICAL_ADDRESS_REQUIRED","ar")).toContain("الهوية القانونية المعتمدة");
   });
 });

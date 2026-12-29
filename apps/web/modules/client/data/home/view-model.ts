@@ -132,6 +132,10 @@ export function inferClientSituation(item: UserActionItem): ClientPrioritySituat
   return "GENERIC";
 }
 
+export function countClientSituation(items: readonly UserActionItem[], situation: ClientPrioritySituation): number {
+  return items.filter((item) => inferClientSituation(item) === situation).length;
+}
+
 export function proposedActionLabel(situation: ClientPrioritySituation, locale: "fr" | "ar"): string {
   const fr: Record<ClientPrioritySituation, string> = {
     DIAGNOSTIC: "Reprendre un bilan",
@@ -224,7 +228,8 @@ export function toClientPriorityRows(items: readonly UserActionItem[], locale: "
       id: item.id,
       situation,
       title: proposedActionLabel(situation, locale),
-      dossier: item.detail || item.title,
+      // A conversation is named by its subject: its detail is only an alias and a counter.
+      dossier: situation === "MESSAGE" ? item.title : item.detail || item.title,
       cta: actionCtaLabel(situation, locale),
       tone: actionTone(situation),
       dueAt: item.dueAt,
@@ -262,6 +267,60 @@ export function buildClientHomePriorityRows(input: {
   };
   const rest = fromActions.filter((row) => !row.href.includes(input.featured!.requestId));
   return [featuredRow, ...rest].slice(0, limit);
+}
+
+/**
+ * "À traiter maintenant": the live request, then the inbox by urgency. Deliverables awaiting the
+ * client have no inbox item, so the count of pending decisions adds the line that opens them.
+ */
+export function buildClientHomeTodoRows(input: {
+  items: readonly UserActionItem[];
+  featured: ClientFeaturedProject | null;
+  pendingDecisions: number;
+  locale: "fr" | "ar";
+  organizationQuery: string;
+  nextStepLabel: string;
+  decisionsLabel: string;
+}): ClientPriorityRow[] {
+  const rows = buildClientHomePriorityRows({ ...input, limit: Number.POSITIVE_INFINITY });
+  const covered = rows.some((row) => ["DELIVERABLE", "CONTRACT", "APPROVAL"].includes(row.situation));
+  if (input.pendingDecisions > 0 && !covered) {
+    rows.splice(input.featured ? 1 : 0, 0, {
+      id: "pending-decisions",
+      situation: "DELIVERABLE",
+      title: proposedActionLabel("DELIVERABLE", input.locale),
+      dossier: input.decisionsLabel,
+      cta: actionCtaLabel("DELIVERABLE", input.locale),
+      tone: actionTone("DELIVERABLE"),
+      dueAt: null,
+      owner: input.locale === "ar" ? "أنت" : "Vous",
+      href: `/${input.locale}/client/missions${input.organizationQuery}`,
+      priority: "HIGH",
+    });
+  }
+  return rows;
+}
+
+/** A need is free text: its first clause makes the title, the rest the subtitle. */
+export function splitProjectTitle(description: string): { title: string; detail: string | null } {
+  const text = description.trim();
+  const colon = text.search(/\s*[:：]\s/u);
+  if (colon > 0 && colon <= 70) {
+    const detail = text.slice(colon).replace(/^\s*[:：]\s*/u, "");
+    return { title: text.slice(0, colon), detail: detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : null };
+  }
+  if (text.length <= 70) return { title: text.replace(/[.。]$/u, ""), detail: null };
+  const cut = text.lastIndexOf(" ", 60);
+  return { title: `${text.slice(0, cut > 20 ? cut : 60)}…`, detail: text };
+}
+
+export type ClientHomeStep = { id: "need" | "offers" | "choice" | "mission"; state: "done" | "current" | "todo" };
+
+/** Four readable steps of the mockup, folded from the six stages of a request. */
+export function clientHomeSteps(steps: ClientFeaturedProject["steps"]): ClientHomeStep[] {
+  const fold: Record<ClientJourneyStepId, number> = { need: 0, consultation: 1, quotes: 1, contract: 2, mission: 3, delivery: 3 };
+  const current = fold[steps.find((step) => step.current)?.id ?? "need"];
+  return (["need", "offers", "choice", "mission"] as const).map((id, index) => ({ id, state: index < current ? "done" : index === current ? "current" : "todo" }));
 }
 
 export function filterClientFacingActions(items: readonly UserActionItem[], hasPlatformRole: boolean): UserActionItem[] {

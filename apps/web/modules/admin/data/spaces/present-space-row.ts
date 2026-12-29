@@ -1,7 +1,8 @@
+import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { formatAdminDateTime } from "@/modules/admin/data/command-center/view-model";
-import { formatMinorAmount } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { actorOrganizationLabel, isAdminOrgDirectoryFixture } from "./actor-presentation";
+import { actorOrganizationLabel } from "./actor-presentation";
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/u;
 
@@ -23,9 +24,8 @@ export function presentDateOnly(value: string | null | undefined, locale: Locale
   if (!value?.trim()) return empty;
   const date = new Date(value.length <= 10 ? `${value}T12:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
-    timeZone: "Africa/Casablanca",
   }).format(date);
 }
 
@@ -59,6 +59,7 @@ export function presentObligation(key: string, locale: Locale): string {
   return key.replaceAll("_", " ").toLowerCase().replace(/^\w/u, (char) => char.toUpperCase());
 }
 
-export function isOperationalFixtureName(...names: Array<string | null | undefined>): boolean {
-  return names.some((value) => typeof value === "string" && isAdminOrgDirectoryFixture(value));
+/** Rows without an organization identifier: matched on names only a marked test account bears. */
+export function isOperationalFixtureName(testAccounts: TestAccounts | undefined, ...names: Array<string | null | undefined>): boolean {
+  return isTestAccount(testAccounts, { names });
 }

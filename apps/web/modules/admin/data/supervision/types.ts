@@ -1,3 +1,4 @@
+import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { z } from "zod";
 
 const uuid = z.string().uuid();
@@ -227,7 +228,7 @@ export const ficheSchema = z.object({
   })),
 }).passthrough();
 
-export type AdminSupervisionDashboard = z.infer<typeof supervisionSchema>;
+export type AdminSupervisionDashboard = z.infer<typeof supervisionSchema> & { testAccounts?: TestAccounts };
 export type AdminOrganizationFiche = z.infer<typeof ficheSchema>;
 export type AdminSupervisionResult<T> =
   | { status: "success"; value: T }

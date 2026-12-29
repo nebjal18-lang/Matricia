@@ -3,8 +3,10 @@ import {
   domainIds,
   evaluatePrediagnostic,
   PrediagnosticInputError,
+  scorePrediagnostic,
   type DomainId,
   type EvaluationResult,
+  type MaturityScore,
   type PrediagnosticRules,
   type PrediagnosticState,
 } from "@matricia/prediagnostic-engine";
@@ -40,7 +42,7 @@ export type PrediagnosticStepInput = z.input<typeof prediagnosticStepSchema>;
 export type PrediagnosticServiceLabel = { code: string; name: string; library: string; libraryName: string };
 
 export type PrediagnosticStepResponse =
-  | { ok: true; evaluation: EvaluationResult; services: Record<string, PrediagnosticServiceLabel> }
+  | { ok: true; evaluation: EvaluationResult; services: Record<string, PrediagnosticServiceLabel>; score: MaturityScore | null }
   | { ok: false; code: "RULES_UNAVAILABLE" | "RULES_CHANGED" | "INVALID_STATE" };
 
 /** Catalogue library of each service code, as known by the public service projection. */
@@ -107,7 +109,7 @@ export function evaluatePrediagnosticStep(rules: PrediagnosticRules | null, inpu
     const label = serviceLabel(code, [...preferred, ...libraries], locale);
     if (label) services[code] = label;
   }
-  return { ok: true, evaluation, services };
+  return { ok: true, evaluation, services, score: evaluation.kind === "result" ? scorePrediagnostic(rules, run.state) : null };
 }
 
 export function isDomainId(value: unknown): value is DomainId {

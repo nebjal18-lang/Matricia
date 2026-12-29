@@ -9,16 +9,14 @@ describe("Version A scene hero on identity hubs", () => {
     expect(hero).toContain("/scenes/arch-city.png");
   });
 
-  it("réserve le héros photo aux pages d’accueil et aux fiches identité", async () => {
+  it("réserve le héros photo à l’accueil franchise et aux fiches identité", async () => {
     const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
     const withHero = await Promise.all([
       read("../../../app/[locale]/franchise/accueil/page.tsx"),
-      read("../../client/screens/dashboard.tsx"),
       read("../../../app/[locale]/administration/providers/[organizationId]/identite/page.tsx"),
       read("../../../app/[locale]/administration/conformite-clients/[caseId]/identite/page.tsx"),
     ]);
     for (const source of withHero) expect(source).toMatch(/sceneHero|SpaceSceneHero/);
-    expect(withHero[1]).toContain("client-home-scene-hero");
     // Working pages share the standard header so every space reads the same way.
     const standard = await Promise.all([
       read("../../../app/[locale]/organisation/page.tsx"),

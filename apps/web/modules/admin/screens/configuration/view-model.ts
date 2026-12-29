@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 export type ConfigurationSection = "COMPANY" | "RESEND" | "PAYPAL" | "YOUSIGN" | "SCANNER";
 export type ConfigurationProbe = { status: "PASS" | "FAIL"; code: string; checked_at: string; valid_until: string };
 export type ConfigurationRevision = {
@@ -36,9 +37,8 @@ export function clearSecretFields(form: HTMLFormElement | null) {
 export function displayTimestamp(value: string, locale: "fr" | "ar" = "fr") {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return "—";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "Africa/Casablanca",
   }).format(parsed);
 }

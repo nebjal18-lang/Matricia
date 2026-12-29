@@ -24,8 +24,8 @@ const copy = {
     openMoney: "Voir mon argent",
     unknown: "—",
     week: "Ma semaine",
-    weekLead: "Ce qui arrive à échéance dans vos consultations et vos missions.",
-    weekConsultations: (n: number) => (n === 0 ? "Aucune réponse attendue" : `${n} consultation${n > 1 ? "s" : ""} à répondre`),
+    weekLead: "Ce qui arrive à échéance dans vos demandes et vos missions.",
+    weekConsultations: (n: number) => (n === 0 ? "Aucune réponse attendue" : `${n} demande${n > 1 ? "s" : ""} à répondre`),
     weekDeliverables: (n: number) => (n === 0 ? "Aucun livrable attendu" : `${n} livrable${n > 1 ? "s" : ""} à remettre`),
     openPlanning: "Ouvrir mon planning",
     matricia: "À payer à Matricia",
@@ -36,7 +36,7 @@ const copy = {
     matriciaUnavailable: "Montant indisponible pour le moment.",
     unlocks: "Ce que la qualification vous ouvre",
     unlockItems: [
-      "Recevoir les consultations compatibles avec vos services et vos zones.",
+      "Recevoir les demandes compatibles avec vos services et vos zones.",
       "Envoyer des devis et signer des contrats avec les clients.",
       "Être payé et construire votre réputation sur des missions vérifiées.",
     ],
@@ -46,10 +46,10 @@ const copy = {
     blockedOrganization: "Toute votre activité",
     why: "Pourquoi",
     how: "Comment demander un réexamen",
-    howLead: "Régularisez les points indiqués, puis écrivez à Matricia depuis vos messages pour demander le réexamen.",
+    howLead: "Régularisez les points indiqués, puis écrivez à Matricia depuis la page Contact pour demander le réexamen.",
     openQualification: "Régulariser mon dossier",
     askReview: "Écrire à Matricia",
-    noBlocker: "Matricia vous indiquera dans vos messages les points à régulariser.",
+    noBlocker: "Écrivez à Matricia pour connaître les points à régulariser.",
   },
   ar: {
     kpis: "عملي",
@@ -66,7 +66,7 @@ const copy = {
     openMoney: "عرض مالي",
     unknown: "—",
     week: "أسبوعي",
-    weekLead: "ما يحل أجله في استشاراتكم ومهامكم.",
+    weekLead: "ما يحل أجله في طلباتكم ومهامكم.",
     weekConsultations: (n: number) => (n === 0 ? "لا رد منتظر" : `${n} استشارة للرد`),
     weekDeliverables: (n: number) => (n === 0 ? "لا مخرجات منتظرة" : `${n} مخرجات للتسليم`),
     openPlanning: "فتح جدولي",
@@ -78,7 +78,7 @@ const copy = {
     matriciaUnavailable: "المبلغ غير متاح حاليا.",
     unlocks: "ما يتيحه لكم التأهيل",
     unlockItems: [
-      "تلقي الاستشارات المتوافقة مع خدماتكم ومناطقكم.",
+      "تلقي الطلبات المتوافقة مع خدماتكم ومناطقكم.",
       "إرسال العروض وتوقيع العقود مع العملاء.",
       "تحصيل مستحقاتكم وبناء سمعتكم عبر مهام موثقة.",
     ],
@@ -88,10 +88,10 @@ const copy = {
     blockedOrganization: "كامل نشاطكم",
     why: "السبب",
     how: "كيف تطلبون إعادة الفحص",
-    howLead: "سووا النقاط المشار إليها، ثم راسلوا ماتريسيا من رسائلكم لطلب إعادة الفحص.",
+    howLead: "سووا النقاط المشار إليها، ثم راسلوا ماتريسيا من صفحة الاتصال لطلب إعادة الفحص.",
     openQualification: "تسوية ملفي",
     askReview: "مراسلة ماتريسيا",
-    noBlocker: "ستبين لكم ماتريسيا في رسائلكم النقاط الواجب تسويتها.",
+    noBlocker: "راسلوا ماتريسيا لمعرفة النقاط الواجب تسويتها.",
   },
 } as const;
 
@@ -211,7 +211,7 @@ export function ProviderHomeRestricted({ locale, query, blockers }: { locale: Lo
       <p>{c.howLead}</p>
       <div className="provider-home-actions">
         <Link href={`/${locale}/sous-traitant/qualification${query}#qualification`} className="client-cta">{c.openQualification}</Link>
-        <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-ghost-link">{c.askReview}</Link>
+        <Link href={`/${locale}/contact`} className="client-ghost-link">{c.askReview}</Link>
       </div>
     </section>
   );
@@ -235,7 +235,7 @@ export function ProviderHomeAdvice({ locale, advice }: { locale: Locale; advice:
               <strong>{item.title}</strong>
               <small>{item.why}</small>
             </span>
-            <Link href={item.href} className="client-text-link">{item.actionLabel} →</Link>
+            <Link href={item.href} className="client-text-link">{item.actionLabel} {ar ? "←" : "→"}</Link>
           </li>
         ))}
       </ul>

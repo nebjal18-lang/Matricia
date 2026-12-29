@@ -27,7 +27,7 @@ describe("provider page objective", () => {
 
   it("counts the remaining steps, contract included, for a newcomer", () => {
     const status = providerObjectiveStatus("home", { ...facts, profileStatus: "PROFILE_INCOMPLETE", qualification: newcomer }, "fr", q);
-    expect(status?.status).toBe("Dossier complété à 33 % — 4 étapes restantes");
+    expect(status?.status).toBe("Dossier complété à 17 % — 5 étapes restantes");
     expect(status?.action?.href).toBe("/fr/sous-traitant/services?organizationId=x");
   });
 
@@ -78,6 +78,8 @@ describe("provider page objective", () => {
     const restriction = providerRestriction({ ...facts, profileStatus: "FINANCIAL_RESTRICTED" }, "fr", q);
     expect(restriction?.title).toBe("Compte restreint : facture Matricia impayée");
     expect(restriction?.why).toContain("missions en cours");
+    expect(providerRestriction({ ...facts, profileStatus: "SUSPENDED" }, "fr", q)?.action.href).toBe("/fr/contact");
+    expect(providerRestriction({ ...facts, profileStatus: "TERMINATED" }, "ar", q)?.action.href).toBe("/ar/contact");
     expect(providerRestriction(facts, "fr", q)).toBeNull();
   });
 });
@@ -85,7 +87,7 @@ describe("provider page objective", () => {
 describe("why no request arrives", () => {
   const ready = { ...facts, consultationsDue: 0 };
   it("names the matching blocker in priority order", () => {
-    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 0 }, "fr", q)?.status).toContain("aucune région");
+    expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 0 }, "fr", q)?.status).toBe("Pas de nouvelle demande : aucune région d’intervention déclarée.");
     expect(providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "FULL" }, "fr", q)?.status).toContain("Complet");
     const open = providerObjectiveStatus("opportunities", { ...ready, regionCount: 2, capacityStatus: "AVAILABLE" }, "fr", q);
     expect(open?.status).toContain("Aucune nouvelle demande");

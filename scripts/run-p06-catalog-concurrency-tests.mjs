@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 function parseEnv(source) {
   return Object.fromEntries(source.split(/\r?\n/).flatMap((line) => {
@@ -59,6 +60,7 @@ const root = resolve(import.meta.dirname, '..');
 const fileEnv = parseEnv(await readFile(resolve(root, '.env.local'), 'utf8'));
 const env = { ...fileEnv, ...process.env };
 const metadata = JSON.parse(await readFile(resolve(root, 'supabase', 'project-metadata.json'), 'utf8'));
+assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
 if (env.APP_ENV !== 'development' || metadata.environment !== 'development') throw new Error('P06 concurrency tests are development-only');
 const publicUrl = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
 if (publicUrl.hostname !== `${metadata.project_ref}.supabase.co`) throw new Error('Supabase project mismatch');

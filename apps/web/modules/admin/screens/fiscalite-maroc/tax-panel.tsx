@@ -3,6 +3,7 @@
 import { useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
 import { Badge } from "@/modules/shared/ui/badge";
+import Link from "next/link";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Label } from "@/modules/shared/ui/label";
@@ -152,9 +153,15 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
-                      {changeFor === rule.id ? m.cancelChange : m.change}
-                    </Button>
+                    {RULES_WITH_CONDITIONS.includes(rule.categoryCode) ? (
+                      <Link className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium" href={`/${locale}/administration/statuts-tva`}>
+                        {m.change}
+                      </Link>
+                    ) : (
+                      <Button type="button" variant="outline" onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
+                        {changeFor === rule.id ? m.cancelChange : m.change}
+                      </Button>
+                    )}
                   </div>
                 </div>
                 {changeFor === rule.id ? (
@@ -191,6 +198,9 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                     </p>
                     <p className="text-xl font-semibold tabular-nums">
                       <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
+                    </p>
+                    <p className="text-sm">
+                      <bdi>{rule.legalReference}</bdi>
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {m.from} {formatDate(rule.effectiveFrom, locale)} · <Badge variant="secondary">{label(m.codes.statuses, rule.status, m.codes.unknown)}</Badge>
@@ -326,11 +336,17 @@ function DecisionForm({
         </Field>
       )}
       <Field id={`${prefix}-validation`} label={m.validation}>
-        <select id={`${prefix}-validation`} name="professionalValidationStatus" className={control} defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : "DEMO"}>
+        <select id={`${prefix}-validation`} name="professionalValidationStatus" className={control} required aria-describedby={mode === "draft" ? `${prefix}-activation` : undefined} defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : ""}>
+          <option value="" disabled>{m.chooseValidation}</option>
           <option value="DEMO">{m.codes.validations.DEMO}</option>
           <option value="VALIDATED">{m.codes.validations.VALIDATED}</option>
         </select>
       </Field>
+      {mode === "draft" && (
+        <p id={`${prefix}-activation`} className="text-sm text-muted-foreground sm:col-span-2">
+          {m.activationRule}
+        </p>
+      )}
       <Field id={`${prefix}-reference`} label={m.validationReference}>
         <Input id={`${prefix}-reference`} name="validationReference" minLength={3} defaultValue="REVUE-ADMIN" required />
       </Field>
@@ -347,6 +363,8 @@ function DecisionForm({
   );
 }
 
+/** The exemption rule carries a turnover ceiling and durations: it is versioned on the VAT status screen. */
+const RULES_WITH_CONDITIONS = ["PROVIDER_SMALL_BUSINESS_EXEMPTION"];
 function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoTaxDashboard; locale: "fr" | "ar"; m: MoroccoTaxMessages; commandKey: string }) {
   const prefix = useId();
   const [state, action, pending] = useActionState(proposeTaxRule, initial);
@@ -357,7 +375,7 @@ function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoT
       <input type="hidden" name="idempotencyKey" value={commandKey} />
       <Field id={`${prefix}-category`} label={m.category}>
         <select id={`${prefix}-category`} name="categoryCode" className={control} required>
-          {dashboard.categories.map((value) => (
+          {dashboard.categories.filter((value) => !RULES_WITH_CONDITIONS.includes(value.code)).map((value) => (
             <option key={value.code} value={value.code}>
               {locale === "ar" ? value.nameAr : value.nameFr}
             </option>

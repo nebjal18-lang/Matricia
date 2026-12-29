@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const search = new URL(request.url).searchParams;
   const includeFixtures = search.get("fixtures") === "1" || search.get("fixtures") === "true";
   const filtered = directory.users.filter((row) => {
-    if (!includeFixtures && isAdminDirectoryFixture(row)) return false;
+    if (!includeFixtures && isAdminDirectoryFixture(row, directory.testAccounts)) return false;
     return matchesActorUser(row, {
       org: search.get("org") ?? undefined,
       role: search.get("role") ?? undefined,

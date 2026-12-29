@@ -2,9 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({ default: ({ children, href, ...props }: React.ComponentPropsWithoutRef<"a"> & { href: string }) => <a href={href} {...props}>{children}</a> }));
-vi.mock("@/app/[locale]/notifications/notification-forms", () => ({
-  PreferenceForm: () => <div data-testid="pref-form">pref</div>,
-}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/app/[locale]/notifications/actions", () => ({ saveNotificationPreference: vi.fn() }));
 vi.mock("@/app/[locale]/notifications/messages", () => ({
   getNotificationMessages: () => ({
     mandatory: "Critique",

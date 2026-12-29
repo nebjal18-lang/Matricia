@@ -53,7 +53,7 @@ describe("provider dashboard mockups", () => {
     expect(css).toContain("provider-mast-tip");
   });
 
-  it("aligne buildProviderNav sur le menu à 9 entrées", () => {
+  it("aligne buildProviderNav sur le menu à 6 entrées", () => {
     const nav = buildProviderNav("fr", "");
     expect(nav.map((item) => item.label)).toEqual(["Accueil", "Demandes & devis", "Missions", "Facturation", "Messages", "Mon entreprise"]);
     expect(nav.find((item) => item.key === "opportunities")?.href).toContain("/sous-traitant/consultations");

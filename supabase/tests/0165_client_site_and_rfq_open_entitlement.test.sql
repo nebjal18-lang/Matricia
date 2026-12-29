@@ -32,7 +32,7 @@ select ok(
   'mission creation still requires the published checklist snapshot'
 );
 select ok(has_function_privilege('authenticated','public.open_service_request_rfq(uuid,uuid,timestamptz,text,uuid)','EXECUTE'),'authenticated clients keep RFQ open execute');
-select ok(has_function_privilege('authenticated','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE'),'authenticated clients keep create_mission execute');
+select ok(not has_function_privilege('authenticated','public.create_mission(uuid,uuid,jsonb,jsonb,jsonb,text,uuid)','EXECUTE'),'clients create a mission only through the prepared command');
 select ok(
   not exists (
     select 1 from pg_proc p

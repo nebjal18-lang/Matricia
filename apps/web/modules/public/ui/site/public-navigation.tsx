@@ -1,6 +1,7 @@
 "use client";
 import { Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/modules/shared/ui/button";
@@ -77,7 +78,7 @@ export function PublicNavigation({ locale, sessionNavigation }: { locale: Locale
         </nav> : null}
       </div>
       <Link href={`/${locale}`} aria-label={copy.brandLabel} className="premium-nav-brand flex min-h-11 items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-        <svg className="premium-nav-mark" aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="none"><path d="M8 28 20 8l12 20M14 28l6-12 6 12" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="20" cy="30" r="2.2" fill="currentColor"/></svg>
+        <MatriciaMark className="premium-nav-mark h-8 w-9" />
         <span className="premium-nav-brand-text">
           <span className="premium-nav-brand-name">Matricia</span>
           <small className="premium-nav-tagline">{copy.tagline}</small>

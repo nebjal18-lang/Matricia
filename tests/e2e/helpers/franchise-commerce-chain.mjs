@@ -24,10 +24,11 @@ export function commerceFixture({ sql, service, config, run, userIds, organizati
 }
 
 /** Client compliance through the public commands; the scanner port records CLEAN only for the known bytes. */
-export async function activateClient({ sql, service, actor, reviewerA, reviewerB, run }) {
+// `identifiers` is given when the organisation already holds verified IF and RC (a sous-traitant that also buys).
+export async function activateClient({ sql, service, actor, reviewerA, reviewerB, run, identifiers }) {
   const token = randomUUID();
-  const fiscal = (BigInt(`0x${sha(`${token}:if`).slice(0, 10)}`) % 100_000_000n).toString().padStart(8, '0');
-  const registration = `FFC${token.replaceAll('-', '').slice(0, 14).toUpperCase()}`;
+  const fiscal = identifiers?.fiscal ?? (BigInt(`0x${sha(`${token}:if`).slice(0, 10)}`) % 100_000_000n).toString().padStart(8, '0');
+  const registration = identifiers?.registration ?? `FFC${token.replaceAll('-', '').slice(0, 14).toUpperCase()}`;
   const profile = { legal_form: 'SARL', incorporation_date: '2020-01-01', activity: 'Client du réseau IT (test local)', sector: 'Services', employee_count: 5, registered_city: 'Casablanca', registered_address: { line1: 'Adresse de test local — non officielle', country_code: 'MA' }, contact: { phone: '+212600000002', email: actor.email }, representative: { first_name: 'Jalil', last_name: 'Client test', title: 'Gérant', email: actor.email, phone: '+212600000002', power: 'Mandat déclaré pour le test local uniquement' }, declarations: { accuracy_confirmed: true, representation_authorized: true }, if_number: fiscal, rc_number: registration };
   const saved = await call(actor.client, 'save_client_profile_draft', { p_organization_id: actor.organizationId, p_profile: profile, p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
   const caseId = saved.compliance_case_id;
@@ -113,17 +114,10 @@ export async function prepareProviderQualification({ sql, provider, serviceId, q
   return { requested, sessionId: started.session_id, answers: answers.length, qualificationId: qualification?.id };
 }
 
-/** Central side: lift the default FINANCIAL and QUALITY review restrictions (governed human decisions). */
-export async function liftProviderOnboardingRestrictions({ reviewer, provider, evidence }) {
-  for (const type of ['FINANCIAL', 'QUALITY']) {
-    await call(reviewer.client, 'decide_provider_restriction', { p_provider_organization_id: provider.organizationId, p_service_id: null, p_restriction_type: type, p_action: 'LIFTED', p_reason: `Levée humaine de la revue ${type} d’entrée pour le test local`, p_evidence_refs: evidence, p_rule_version: 'FFC-LOCAL', p_idempotency_key: randomUUID(), p_correlation_id: randomUUID() });
-  }
-}
-
 /** VAT reference for the service tax category: four-eyes proposal/decision, reused if it still covers the
- * proposed start date (tomorrow); otherwise a new version starts the day after the active one ends. */
+ * proposed start date (in two days, see answerWithQuote); otherwise a new version starts the day after the active one ends. */
 export async function ensureServiceTaxRule({ sql, author, reviewer, categoryCode }) {
-  const [existing] = await sql`select id::text from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and professional_validation_status='VALIDATED' and effective_from<=current_date and (effective_to is null or effective_to>=current_date+1) order by version desc limit 1`;
+  const [existing] = await sql`select id::text from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and professional_validation_status='VALIDATED' and effective_from<=current_date and (effective_to is null or effective_to>=current_date+2) order by version desc limit 1`;
   if (existing) return { taxRuleVersionId: existing.id, reused: true };
   const [window] = await sql`select greatest(current_date, coalesce(max(effective_to)+1, current_date))::text as start_on from public.tax_rule_versions where jurisdiction_code='MA' and category_code=${categoryCode} and rule_type='VAT' and status='ACTIVE' and effective_to is not null and effective_to>=current_date`;
   const today = window.start_on;

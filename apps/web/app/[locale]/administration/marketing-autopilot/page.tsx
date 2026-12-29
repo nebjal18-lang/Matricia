@@ -1,3 +1,4 @@
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -53,7 +54,7 @@ export default async function MarketingAutopilotPage({ params }: { params: Promi
       {result.status === "error" ? (
         <Alert variant="destructive">
           <AlertTitle>{result.reason === "FORBIDDEN" ? m.accessDenied : m.loadFailed}</AlertTitle>
-          <AlertDescription>{result.reason}</AlertDescription>
+          <AlertDescription>{errorReasonLabel(result.reason,locale)}</AlertDescription>
         </Alert>
       ) : (
         <>

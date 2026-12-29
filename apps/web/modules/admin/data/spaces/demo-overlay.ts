@@ -13,6 +13,7 @@ import type { SafeComplianceCase } from "@/modules/admin/screens/conformite-clie
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { mapAdminOrgRows, type AdminOrgRow } from "./view-model";
 import { buildDemoOrganizationFiche, buildDemoSupervisionOrganizations } from "./demo-supervision";
+import { demoExampleUuid } from "./demo-records";
 
 export function canApplyAdminDemo() {
   return isDemoClientHomeEnabled();
@@ -118,7 +119,7 @@ export function demoClientOrganizations(locale: Locale) {
 
 export function demoClientCases(): AdminClientCase[] {
   return demoClientOrganizations("fr").map((org, index) => ({
-    id: `c000000${index + 1}-0000-4000-8000-00000000000${index + 1}`,
+    id: demoExampleUuid("c", index + 1),
     organizationName: org.display_name,
     status: index === 0 ? "UNDER_REVIEW" : "VERIFIED",
     profileVersion: 1,
@@ -133,7 +134,7 @@ export function demoClientCases(): AdminClientCase[] {
 
 export function demoComplianceCases(): SafeComplianceCase[] {
   return demoClientOrganizations("fr").map((org, index) => ({
-    id: `e000000${index + 1}-0000-4000-8000-00000000000${index + 1}`,
+    id: demoExampleUuid("e", index + 1),
     organizationName: org.display_name,
     status: index === 0 ? "UNDER_REVIEW" : "QUESTION_REQUIRED",
     profileVersion: 1,

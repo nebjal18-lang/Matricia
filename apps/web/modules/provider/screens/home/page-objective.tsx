@@ -28,18 +28,20 @@ export function objectiveFacts(snapshot: Extract<ProviderHomeSnapshot, { status:
  * "Où vous en êtes · Prochaine action" under the page objective, plus the account
  * restriction banner. Reads real facts; renders nothing when they are unavailable.
  */
-export async function ProviderObjectiveStatusBar({ section, locale, organizationId, query, override = null }: {
+export async function ProviderObjectiveStatusBar({ section, locale, organizationId, query, override = null, restrictionOnly = false }: {
   section: ProviderSectionKey;
   locale: Locale;
   organizationId: string;
   query: string;
   override?: ProviderObjectiveStatus | null;
+  /** Optional commercial pages show an account restriction, but no company progress. */
+  restrictionOnly?: boolean;
 }) {
   const snapshot = await loadProviderSnapshotOnce(organizationId, locale);
   if (snapshot.status !== "success") return null;
   const facts = objectiveFacts(snapshot);
   const restriction = providerRestriction(facts, locale, query);
-  const status = override ?? providerObjectiveStatus(section, facts, locale, query);
+  const status = restrictionOnly ? null : override ?? providerObjectiveStatus(section, facts, locale, query);
   const ar = locale === "ar";
   return (
     <>

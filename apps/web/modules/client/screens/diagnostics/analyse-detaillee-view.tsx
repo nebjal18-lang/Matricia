@@ -1,10 +1,11 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, Lightbulb, Share2, Sparkles, Target } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { formatExactScore, type DiagnosticDetail } from "@/modules/shared/lib/diagnostics-opportunities/model";
 import { formatDimensionKey, labelSolutionLevel } from "./journey";
 import type { Messages } from "./messages";
-import {labelDiagnosticPriority,labelDiagnosticSeverity}from"./journey";
+import {labelDiagnosticPriority,labelDiagnosticSeverity,publishedFindingText}from"./journey";
 import { OpportunityActions } from "./opportunity-actions";
 import { DiagnosticSnapshot,OpportunityContext } from "./diagnostic-snapshot";
 import "./diagnostic-connected.css";
@@ -36,7 +37,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
   const findingHref=(id:string)=>`?${new URLSearchParams({organizationId:detail.organizationId,anomalyId:id})}`;
   const reportHref=`/api/client/diagnostics/${detail.id}/report?${new URLSearchParams({locale,organizationId:detail.organizationId})}`;
   const sourceLabel=detail.scoringPolicySnapshot.score_source==="FINAL_PUBLISHED_RULE_EVALUATION"?(locale==="fr"?"Règle publiée":"قاعدة منشورة"):(locale==="fr"?"Méthode conservée":"منهجية محفوظة");
-  const publishedText=(item:DiagnosticDetail["anomalies"][number])=>{const metadata=item.explanation.metadata;const text=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?(metadata as Record<string,unknown>)[locale==="fr"?"client_text_fr":"client_text_ar"]:null;return typeof text==="string"?text:typeof item.explanation.summary==="string"?item.explanation.summary:"";};
+  const publishedText=(item:DiagnosticDetail["anomalies"][number])=>publishedFindingText(item,locale);
   const opportunityTitle=(item:DiagnosticDetail["opportunities"][number])=>{const metadata=item.knownData.published_opportunity;const title=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?(metadata as Record<string,unknown>)[locale==="fr"?"title_fr":"title_ar"]:null;return typeof title==="string"&&title.trim()?title:(locale==="ar"?item.serviceNameAr:item.serviceNameFr)??`${m.priority} ${labelDiagnosticPriority(locale,item.priority)}`;};
   const t = locale === "fr"
     ? {
@@ -160,7 +161,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
                 <span className="diag-conn-badge" data-tone={focused.severity === "CRITICAL" || focused.severity === "HIGH" ? "coral" : "amber"}>
                   {labelDiagnosticSeverity(locale,focused.severity)}{focused.blocking ? ` · ${m.blocking}` : ""}
                 </span>
-                <time dateTime={detail.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium",timeZone:"Africa/Casablanca" }).format(new Date(detail.completedAt))}</time>
+                <time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time>
               </div>
               <h2 style={{ marginTop: 12 }}>{locale === "ar" ? focused.titleAr : focused.titleFr}</h2>
             </section>
@@ -251,7 +252,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
           <p style={{ marginTop: 6, color: "var(--diag-muted)", fontSize: "0.9rem" }}>{t.scoreNote}</p>
           <div className="diag-conn-meta">
             <div><small>{t.scope}</small><strong>{scopeName??(locale==="fr"?"Nom du questionnaire indisponible":"اسم الاستبيان غير متاح")}</strong></div>
-            <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium",timeZone:"Africa/Casablanca" }).format(new Date(detail.completedAt))}</time></strong></div>
+            <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time></strong></div>
             <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)", textDecoration: "underline" }}>{t.understand}</a></strong></div>
           </div>
         </div>

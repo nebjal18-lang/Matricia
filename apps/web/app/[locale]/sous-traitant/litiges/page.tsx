@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
@@ -9,6 +10,10 @@ import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { DisputesBoard } from "@/modules/client/screens/spaces/disputes-board";
 import { createServerDisputesRepository } from "@/modules/shared/lib/disputes/server-repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Litiges", ar: "النزاعات" });
+}
 
 export default async function ProviderDisputesPage({
   params,
@@ -42,6 +47,7 @@ export default async function ProviderDisputesPage({
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={m.title} lead={m.intro}>
       {selected.status === "error" ? <ProviderReadState locale={locale} state="unavailable" retryHref={retryHref} /> : null}
       <DisputesBoard
+        viewer="provider"
         locale={locale}
         query={space.selectedQuery}
         organizationName={space.organizationName}

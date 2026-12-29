@@ -1,4 +1,5 @@
 "use client";
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
 import{ProductionReference}from"./production-reference";
 import { organizationRoleGates } from "@/modules/admin/data/spaces/role-preview";
@@ -44,7 +45,7 @@ function Feedback({ state, locale, success }: { state: { status: string; reason?
   if (state.status === "success") return <p className="admin-banner" data-tone="ok" role="status">{success}</p>;
   if (state.status !== "error") return null;
   if (state.reason === "CONFLICT") return <p className="admin-banner" data-tone="danger" role="alert">{a.tooMany}</p>;
-  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason ?? a.tooMany}</p>;
+  return <p className="admin-banner" data-tone="danger" role="alert">{state.reason?errorReasonLabel(state.reason,locale):a.tooMany}</p>;
 }
 
 export function InviteUserForm({

@@ -81,9 +81,9 @@ sélectionne explicitement le runtime requis et lance les quatre espaces :
 corepack pnpm --use-node-version=22.23.5 test:e2e:local-spaces
 ```
 
-Ajouter `--all-workflows` pour les 64 tests des espaces et workflows,
+Ajouter `--all-workflows` pour les 100 tests des espaces et workflows,
 `--marketing-only` pour les 8 tests Marketing, `--business-spaces-only` pour
-les 40 tests métier complémentaires, ou `--local-auth-ui-only` pour les 4 tests
+les 76 tests métier complémentaires, ou `--local-auth-ui-only` pour les 4 tests
 de connexion réelle. `--configuration-only` ne crée aucune fixture.
 `--marketing-spaces-only` rejoue 24 tests combinant mutations Marketing et
 accès aux espaces, afin de détecter notamment les erreurs de rendu après
@@ -138,7 +138,7 @@ node tests/e2e/helpers/p24-p26-completion-run.mjs --local-auth-ui-only
 node tests/e2e/helpers/p24-p26-completion-run.mjs
 ```
 
-La première commande prouve uniquement les préconditions et l’isolation ; son résultat indique explicitement **aucune recette navigateur exécutée**. La deuxième exige16 tests navigateur sans skip/retry ; la troisième exige4 tests OTP/consentement/MFA desktop FR/AR ; la quatrième exige64 tests métier/FR-AR/360px et desktop sans skip/retry. Chaque commande reprovisionne et nettoie ses propres comptes. Les assertions ne sont pas affaiblies si une interface ou un workflow ne correspond plus : l’échec doit être corrigé dans le produit ou dans une attente obsolète justifiée.
+La première commande prouve uniquement les préconditions et l’isolation ; son résultat indique explicitement **aucune recette navigateur exécutée**. La deuxième exige16 tests navigateur sans skip/retry ; la troisième exige4 tests OTP/consentement/MFA desktop FR/AR ; la quatrième exige76 tests métier/FR-AR/360px et desktop sans skip/retry. Chaque commande reprovisionne et nettoie ses propres comptes. Les assertions ne sont pas affaiblies si une interface ou un workflow ne correspond plus : l’échec doit être corrigé dans le produit ou dans une attente obsolète justifiée.
 
 Les identités sont créées dans GoTrue réel. En local, chaque session utilise un challenge OTP magic-link produit par l’API admin puis consommé par `verifyOtp`, jamais un JWT fabriqué. Le compte central COMPLIANCE_MANAGER n’a aucune organisation ; son vrai TOTP est inscrit/challengé et le niveau aal2 vérifié. Les états navigateur conservent aussi un central aal1 pour les refus. Le compte fournisseur/franchisé possède deux organisations et deux mandats actifs distincts ; une session étrangère réelle doit n’en voir aucun. Les comptes ClientA/ClientB, les dossiers, le document et les workflows sont persistés, avec preuve des commandes/audit/outbox et refus intertenant. Le mode local prépare aussi son propre petit catalogue FR/AR aux identifiants uniques (bibliothèque, catégorie, sous-catégorie, service), sans dépendre du catalogue client ni charger les 6 000 questions. Le nettoyage retire ses versions et archive ses identités. La préparation des références publiées et de certaines fixtures contractuelles historiques est un bootstrap privilégié ; elle ne prouve ni le parcours de publication du catalogue ni le parcours commercial de création d’un contrat.
 

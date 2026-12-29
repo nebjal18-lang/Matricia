@@ -1,7 +1,7 @@
 import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, networkStateTone, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
-import { formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowRight, Bell, Briefcase, CheckCircle2, FileText, LineChart, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -37,9 +37,8 @@ function formatBoardDate(value: string | null | undefined, locale: Locale): stri
   if (!value || value === "—") return "—";
   const ms = Date.parse(value);
   if (!Number.isFinite(ms)) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
+  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
     dateStyle: "medium",
-    timeZone: "Africa/Casablanca",
   }).format(new Date(ms));
 }
 
@@ -1525,9 +1524,6 @@ export function DocumentsBoard({ locale, query, view, search, page, board }: Spa
           <label><span className="sr-only">{c.search}</span><input name="q" defaultValue={search} placeholder={c.search} /></label>
           <button type="submit" className="franchise-scope-chip">{c.searchAction}</button>
         </form>
-        <span className="franchise-sort-chip">{c.documentType}</span>
-        <span className="franchise-sort-chip">{c.sensitivity}</span>
-        <span className="franchise-sort-chip">{locale === "ar" ? "الحالة" : "État"}</span>
         <Link href={`/${locale}/franchise/documents${query}`} className="franchise-tool">{c.resetFilters}</Link>
       </div>
       <section className="franchise-docs-layout">

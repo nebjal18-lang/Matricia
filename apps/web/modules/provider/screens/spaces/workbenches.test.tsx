@@ -43,7 +43,7 @@ describe("provider nested workbenches 09-15", () => {
     expect(html).toContain("Facture et règlement");
     expect(html).toContain("Messages et notifications");
     expect(html).toContain("Authentification à deux facteurs");
-    expect(html).toContain("Aucun devis d’un autre prestataire n’est visible");
+    expect(html).toContain("Aucun devis d’un autre sous-traitant n’est visible");
     expect(html).toContain("Aucun montant de tiers");
     expect(html).toContain("calculés et sécurisés par le serveur");
     expect(html).toContain("MAD");

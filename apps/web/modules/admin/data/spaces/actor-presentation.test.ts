@@ -8,7 +8,6 @@ import {
   actorRolesLabel,
   actorScopeLabels,
   isAdminDirectoryFixture,
-  isAdminOrgDirectoryFixture,
 } from "./actor-presentation";
 import { groupActorAccounts, type ActorUserRow } from "./actor-user-model";
 
@@ -35,8 +34,13 @@ describe("admin actor presentation", () => {
       displayName: "Sara Kadiri",
       organizationName: "Atlas Client Services",
     })).toBe(false);
-    expect(isAdminOrgDirectoryFixture("Prestataire - Bibliothèque concurrence")).toBe(true);
-    expect(isAdminOrgDirectoryFixture("Atlas Franchise Conseil", "Atlas Franchise Conseil SARL")).toBe(false);
+  });
+
+  it("hides an account of a marked test organization, never because of its name", () => {
+    const row = { email: "contact@societe.ma", displayName: "Sara Kadiri", organizationId: orgA, organizationName: "Prestataire - Bibliothèque concurrence" };
+    expect(isAdminDirectoryFixture(row)).toBe(false);
+    expect(isAdminDirectoryFixture(row, { ids: [orgB], names: [] })).toBe(false);
+    expect(isAdminDirectoryFixture(row, { ids: [orgA], names: [] })).toBe(true);
   });
 
   it("prefers real person names and never surfaces UUID@email blobs as the primary title", () => {

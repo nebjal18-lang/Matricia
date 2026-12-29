@@ -11,12 +11,12 @@ export async function GET(request: Request, context: { params: Promise<{ locale:
   if (!isLocale(locale)) return new Response(null, { status: 404 });
   const access = await loadMyPlatformAccess();
   if (access.status === "error") return new Response(null, { status: access.reason === "UNAUTHENTICATED" ? 401 : 403 });
-  if (!hasPlatformRole(access.roles, exportRoles)) return new Response(null, { status: 403 });
+  if (!access.requirementSatisfied || !hasPlatformRole(access.roles, exportRoles)) return new Response(null, { status: 403 });
   const result = await loadAdminSupervisionDashboard(500,true);
   if (result.status !== "success") return new Response(null, { status: result.reason === "FORBIDDEN" ? 403 : 503 });
   const header = ["id", "display_name", "legal_name", "status", "created_at", "member_count", "open_requests", "open_disputes"];
   const params=new URL(request.url).searchParams;
-  const allowed=new Set(filterAdminOrgRows(mapAdminOrgRows(result.value.organizations,locale),{type:params.get("type")??undefined,status:params.get("status")??undefined,compliance:params.get("compliance")??undefined,plan:params.get("plan")??undefined},params.get("q")??undefined,params.get("archives")==="1").map(row=>row.id));
+  const allowed=new Set(filterAdminOrgRows(mapAdminOrgRows(result.value.organizations,locale,result.value.testAccounts),{type:params.get("type")??undefined,status:params.get("status")??undefined,compliance:params.get("compliance")??undefined,plan:params.get("plan")??undefined},params.get("q")??undefined,params.get("archives")==="1").map(row=>row.id));
   const lines = result.value.organizations.filter(org=>allowed.has(org.id)).map((org) => [
     org.id,
     org.display_name,

@@ -11,7 +11,7 @@ type Surface = {
 
 const surfaces: Record<Role, readonly Surface[]> = {
   client: [
-    { route: "client/diagnostics", heading: { fr: "Mes diagnostics", ar: "تشخيصاتي" } },
+    { route: "client/diagnostics", heading: { fr: "Comprendre vos priorités", ar: "فهم أولوياتكم" } },
     { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" } },
     { route: "client/demandes", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
     { route: "client/missions", heading: { fr: "Projets & missions", ar: "المشاريع والمهام" } },
@@ -25,12 +25,12 @@ const surfaces: Record<Role, readonly Surface[]> = {
     { route: "sous-traitant/devis", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
     { route: "sous-traitant/missions", heading: { fr: "Missions", ar: "المهام" } },
     { route: "sous-traitant/facturation", heading: { fr: "Facturation", ar: "الفوترة" } },
-    { route: "sous-traitant/marketing", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
+    { route: "sous-traitant/marketing", heading: { fr: "Développer mon activité", ar: "تطوير نشاطي" } },
     { route: "tableau-de-bord?workspace=provider", heading: { fr: "Accueil", ar: "الرئيسية" } },
   ],
   franchise: [
     { route: "franchise/performance", heading: { fr: "Performance de votre bibliothèque", ar: "أداء مكتبتكم" } },
-    { route: "franchise/relances", heading: { fr: "Relances et pipeline", ar: "المتابعات والمسار" } },
+    { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" } },
     { route: "franchise/questionnaires", heading: { fr: "Questions et questionnaires", ar: "الأسئلة والاستبيانات" } },
     { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" } },
     { route: "franchise/marketing", heading: { fr: "Marketing", ar: "التسويق" } },

@@ -8,8 +8,8 @@ const messages = {
   fr: {
     unavailable: ["Chargement indisponible", "Les données n’ont pas pu être chargées. Réessayez dans quelques instants."],
     forbidden: ["Accès non autorisé", "Votre rôle ne permet pas de consulter ce dossier dans l’organisation demandée. Vérifiez l’organisation sélectionnée ou contactez son responsable."],
-    "choose-organization": ["Choisissez une organisation", "Sélectionnez l’organisation prestataire dont vous voulez consulter le dossier."],
-    "no-organization": ["Aucune organisation prestataire autorisée", "Aucune organisation prestataire n’est associée à vos habilitations actuelles. Contactez le responsable de votre organisation pour vérifier votre rattachement."],
+    "choose-organization": ["Choisissez une organisation", "Sélectionnez l’organisation sous-traitante dont vous voulez consulter le dossier."],
+    "no-organization": ["Aucune organisation sous-traitante autorisée", "Aucune organisation sous-traitante n’est associée à vos habilitations actuelles. Contactez le responsable de votre organisation pour vérifier votre rattachement."],
     retry: "Réessayer",
     choose: "Choisir une organisation",
     open: "Ouvrir ce dossier",

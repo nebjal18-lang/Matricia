@@ -26,7 +26,8 @@ function p25Workflows() {
   }
 }
 
-test("FR provider submits a milestone and client accepts it", async ({ browser }) => {
+test("FR provider submits a milestone and client cannot accept it before the delivery", async ({ browser }, testInfo) => {
+  test.setTimeout(180_000);
   const providerState = process.env.E2E_PROVIDER_STORAGE_STATE;
   const clientState = process.env.E2E_CLIENT_STORAGE_STATE;
   const workflows = p25Workflows();
@@ -35,17 +36,16 @@ test("FR provider submits a milestone and client accepts it", async ({ browser }
     "authenticated P25 workflow fixture is required (E2E_PROVIDER_STORAGE_STATE, E2E_CLIENT_STORAGE_STATE, E2E_P25_WORKFLOWS)",
   );
 
+  // Each project consumes its own milestone: submitting one is irreversible.
+  const workflow = workflows[testInfo.project.name.includes("mobile") ? 0 : 1] ?? workflows[0]!;
   const provider = await openMatFuncSession(browser, providerState!, "fr", false);
   try {
-    await provider.page.goto("/fr/sous-traitant/missions");
-    const operations = provider.page.locator("#missions-operation");
-    if ((await operations.count()) && !(await operations.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await operations.locator("summary").click();
-    }
+    await provider.page.goto(`/fr/sous-traitant/missions/${workflow.missionId}`);
     const submit = provider.page.getByRole("button", { name: fr.providerMilestones }).first();
     await expect(submit, "deterministic tenant must expose a pending provider milestone").toBeVisible();
     await submit.click();
-    await expect(provider.page.getByRole("status").filter({ hasText: "Opération enregistrée et auditée" })).toBeVisible();
+    // Once sent, the form gives way to the milestone status.
+    await expect(provider.page.locator("#jalons li").first()).toContainText("Soumis", { timeout: 45_000 });
   } finally {
     await provider.context.close();
   }
@@ -53,11 +53,17 @@ test("FR provider submits a milestone and client accepts it", async ({ browser }
   const client = await openMatFuncSession(browser, clientState!, "fr", false);
   try {
     await client.page.goto("/fr/client/missions");
+    await client.page.locator("details.client-ops > summary").click();
     await expect(client.page.getByRole("heading", { name: fr.clientPending })).toBeVisible();
-    const form = client.page.getByRole("button", { name: fr.acceptMilestone }).first().locator("xpath=ancestor::form");
+    const form = client.page.locator("form").filter({ has: client.page.locator(`input[name="milestoneId"][value="${workflow.milestoneId}"]`) });
     await form.getByLabel("Motif de la décision").fill("Jalon MAT-FUNC-022 validé par le parcours E2E");
     await form.getByRole("button", { name: fr.acceptMilestone }).click();
-    await expect(form.getByRole("status")).toContainText(fr.success);
+    // Rule: a milestone is only accepted once its deliverable has been received. The accepted
+    // path (delivery, reception, milestone) is proved by p25-client-provider-completion.
+    await expect(form.getByRole("alert").or(form.getByRole("status")).filter({ hasText: /livrable/i }).first()).toBeVisible({ timeout: 45_000 });
+    await client.page.reload();
+    await client.page.locator("details.client-ops > summary").click();
+    await expect(form).toHaveCount(1);
   } finally {
     await client.context.close();
   }
@@ -90,7 +96,7 @@ test("AR client sees submitted milestone decision controls", async ({ browser },
       await expect(accept).toBeVisible();
       await expect(reject).toBeVisible();
     } else {
-      await expect(client.page.getByRole("heading", { level: 1, name: "العقود والمهام" })).toBeVisible();
+      await expect(client.page.getByRole("heading", { level: 1, name: /المهام/u })).toBeVisible();
     }
   } finally {
     await client.context.close();

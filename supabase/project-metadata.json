@@ -1,5 +1,6 @@
 {
   "project_ref": "nbqtuybebrhkqmtonhsd",
   "region": "us-west-2",
-  "environment": "development"
+  "environment": "development",
+  "holds_production_data": true
 }

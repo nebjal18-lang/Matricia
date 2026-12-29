@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import postgres from "postgres";
 import { parseEnv, resolveExpectedDatabaseUrl } from "./p05-e2e/environment.mjs";
+import { assertProductionWriteAllowed } from './production-write-guard.mjs';
 
 const root = resolve(import.meta.dirname, "..");
 const requireFromWeb = createRequire(resolve(root, "apps", "web", "package.json"));
@@ -122,6 +123,7 @@ async function provision() {
   ]);
   const env = { ...parseEnv(envSource), ...process.env };
   const metadata = JSON.parse(metadataSource);
+  assertProductionWriteAllowed(metadata, [env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_DB_POOLER_URL, env.DIRECT_URL]);
   if (!new Set(["development", "staging"]).has(metadata.environment) || env.APP_ENV !== metadata.environment) {
     throw new Error("Validation logins are restricted to the configured development/staging Supabase project");
   }

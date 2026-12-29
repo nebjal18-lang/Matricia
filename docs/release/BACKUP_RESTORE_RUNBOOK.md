@@ -21,3 +21,9 @@ Restaurer les objets Storage et leurs métadonnées à partir de la sauvegarde a
 Enregistrer début/fin, volumes, hashes, versions, classes des cibles, exclusions explicites et résultats de contrôles ; mesurer RPO et RTO effectifs par rapport aux objectifs. Faire revoir les preuves par un autre acteur, corriger/retester les écarts et ne marquer PASSED qu’après l’ensemble DB+Storage+files+recette. Supprimer uniquement la cible jetable identifiée après conservation des preuves ; garder la source intacte.
 
 Le parent d’implémentation a effectué un exercice local DB distinct ; son résultat doit être consigné comme local et son périmètre conservé. Il ne remplit pas automatiquement le check staging `backupRestore` du manifeste.
+
+## Essai local automatisé
+
+`node scripts/backup-restore-rehearsal.mjs` sauvegarde la base Docker locale, la restaure dans un conteneur jetable sans réseau, compare le contenu de chaque table (empreinte), les fonctions, politiques RLS, déclencheurs, contraintes, index et droits, puis supprime le conteneur et la sauvegarde. Le rapport reste dans `work/restore-rehearsal/`.
+
+Résultat du 2026-12-25 : réussi, 900 tables et 180 707 lignes identiques, aucune erreur de restauration, restauration en 20 secondes. Ce résultat vaut pour la base locale seulement : il ne couvre ni les fichiers privés (Storage), ni la sauvegarde de production, ni un objectif de reprise (RPO/RTO), qui restent à vérifier sur l'hébergement.

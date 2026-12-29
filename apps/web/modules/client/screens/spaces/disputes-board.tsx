@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Info, LifeBuoy, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
@@ -10,7 +11,7 @@ import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 
 function formatDate(value: string | null, locale: Locale) {
-  return value ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value)) : "—";
+  return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value)) : "—";
 }
 
 function statusTone(status: DisputeSummary["status"]): "violet" | "mint" | "sky" | "peach" {
@@ -28,6 +29,7 @@ export function DisputesBoard({
   messages,
   canOpen,
   hrefPrefix,
+  viewer = "client",
   children,
 }: {
   locale: Locale;
@@ -37,6 +39,7 @@ export function DisputesBoard({
   selected: DisputeDetail | null;
   messages: DisputeMessages;
   canOpen: boolean;
+  viewer?: "client" | "provider";
   hrefPrefix?: string;
   children?: ReactNode;
 }) {
@@ -54,7 +57,7 @@ export function DisputesBoard({
   if (cases.length === 0) {
     return (
       <main className="client-page">
-        {providerSpace ? <><p className="client-card">{messages.empty}</p>{canOpen ? <Link href={newHref} className="client-cta">{messages.newCase}</Link> : null}</> : <section className="client-card" aria-labelledby="dispute-process-title">
+        {providerSpace ? <><section className="client-card"><p>{messages.empty}</p><p>{locale === "ar" ? "للإبلاغ بأنفسكم عن مشكلة، تواصلوا مع مساعدة ماتريسيا." : "Pour signaler vous-même un problème, contactez l’assistance Matricia."}</p><Link href={helpHref} className="client-text-link">{locale === "ar" ? "التواصل مع المساعدة" : "Contacter l’assistance"}</Link></section>{canOpen ? <Link href={newHref} className="client-cta">{messages.newCase}</Link> : null}</> : <section className="client-card" aria-labelledby="dispute-process-title">
           <h2 id="dispute-process-title">{locale === "ar" ? "لا يوجد نزاع جارٍ" : "Aucun litige en cours"}</h2>
           <p>{locale === "ar"
             ? "إذا لم تحترم مهمة أو تسليم ما تم الاتفاق عليه، افتحوا نزاعاً من الزر أعلاه. نتبع المسار التالي:"
@@ -97,7 +100,7 @@ export function DisputesBoard({
         </article>
         <div className="client-stack" id="litige-detail">
           {selected ? (
-            <LiveDisputeDetail locale={locale} query={query} selected={selected} messages={messages} actions={children} docsHref={`${docsBase}${query}`} messagesHref={messagesHref} evidenceApiBase={providerSpace ? "/api/provider/disputes/evidence" : "/api/client/disputes/evidence"} />
+            <LiveDisputeDetail viewer={viewer} locale={locale} query={query} selected={selected} messages={messages} actions={children} docsHref={`${docsBase}${query}`} messagesHref={messagesHref} evidenceApiBase={providerSpace ? "/api/provider/disputes/evidence" : "/api/client/disputes/evidence"} />
           ) : (
             <article className="client-card">
               <p>{messages.selectCase}</p>
@@ -139,6 +142,7 @@ function LiveDisputeDetail({
   docsHref,
   messagesHref,
   evidenceApiBase,
+  viewer,
 }: {
   locale: Locale;
   query: string;
@@ -148,6 +152,7 @@ function LiveDisputeDetail({
   docsHref: string;
   messagesHref: string;
   evidenceApiBase: string;
+  viewer: "client" | "provider";
 }) {
   const c = spaceCopy(locale);
   const visible = selected.evidence.filter((item) => item.visibility !== "MEDIATOR_ONLY");
@@ -176,11 +181,11 @@ function LiveDisputeDetail({
         </section>
         <section className="client-dispute-split">
           <article>
-            <h3>{c.clientPosition}</h3>
+            <h3>{viewer === "provider" ? (locale === "ar" ? "موقف العميل" : "Position du client") : c.clientPosition}</h3>
             <p>{locale === "ar" ? "الطلب المسجل أعلاه يمثل موقف العميل." : "La réclamation ci-dessus constitue la position du client."}</p>
           </article>
           <article>
-            <h3>{c.providerReply}</h3>
+            <h3>{viewer === "provider" ? (locale === "ar" ? "ردكم" : "Votre réponse") : c.providerReply}</h3>
             <p>{selected.response ? selected.response.statement : c.awaitingProvider}</p>
           </article>
         </section>

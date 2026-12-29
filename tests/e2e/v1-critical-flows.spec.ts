@@ -162,7 +162,7 @@ for (const locale of ["fr", "ar"] as const) {
         await expect(async () => {
           if (new URL(page.url()).pathname.replace(/\/$/u, "") === `/${locale}/${route}`) {
             const noMandate=locale==="fr"?"Aucun mandat de bibliothèque actif accessible":"لا يوجد تكليف نشط بمكتبة متاح لهذا الحساب";
-            const noProvider=locale==="fr"?"Aucune organisation prestataire autorisée":"لا توجد مؤسسة مقدم خدمة مخولة";
+            const noProvider=locale==="fr"?"Aucune organisation sous-traitante autorisée":"لا توجد مؤسسة مقدم خدمة مخولة";
             await expect(page.locator('[data-workspace-failure="FORBIDDEN"], [data-error-reason="FORBIDDEN"], [data-error-reason="NO_PROVIDER_ORGANIZATION"]').or(page.getByText(noMandate,{exact:true})).or(page.getByRole("heading",{level:2,name:noProvider,exact:true})).first(),`Access denial on ${route}`).toBeVisible({ timeout: 500 });
           } else {
             await expect(page).toHaveURL(new RegExp(`/${locale}/(tableau-de-bord|connexion|organisation)(?:[/?#]|$)`), { timeout: 500 });

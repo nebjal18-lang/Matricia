@@ -1,8 +1,7 @@
 import {casablancaLocalToIso} from "@/modules/shared/lib/geo/casablanca-time";
+import {casablancaWallClock} from "@/modules/shared/lib/format/display";
 function localLabel(instant:number){
- const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Casablanca",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(instant);
- const value=(type:string)=>parts.find(part=>part.type===type)?.value??"";
- return`${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}`;
+ return casablancaWallClock(instant)?.toISOString().slice(0,16)??"";
 }
 /** Refuse a non-existent or ambiguous Moroccan wall-clock time. */
 export function parseBenefitSchedule(value:string):string|null{

@@ -8,7 +8,7 @@ describe("client home extras", () => {
     const health = toHomeHealth({
       locale: "ar",
       run: { id: "r", score: "61.50", rating: "ATTENTION", completedAt: "2026-11-01T00:00:00Z" },
-      subscores: [{ key: "finance", score: "80" }, { key: "rh", score: "40" }, { key: "it", score: "55" }, { key: "legal", score: "30" }],
+      subscores: [{ key: "OVERALL", score: "10" }, { key: "finance", score: "80" }, { key: "rh", score: "40" }, { key: "it", score: "55" }, { key: "legal", score: "30" }],
       recommendations: [{ id: "a", priority: 1, titleFr: "A", titleAr: "أ" }, { id: "b", priority: 9, titleFr: "B", titleAr: "ب" }],
     });
     expect(health.status).toBe("ready");

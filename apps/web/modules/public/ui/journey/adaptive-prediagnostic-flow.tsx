@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Lock, Monitor, ShieldCheck } from "lucide-react";
-import type { Bilingual, DomainId, EvaluationResult, PresentedQuestion } from "@matricia/prediagnostic-engine";
+import type { Bilingual, DomainId, EvaluationResult, MaturityScore, PresentedQuestion } from "@matricia/prediagnostic-engine";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getPublicJourneyCopy } from "@/modules/public/data/journey/copy";
 import { getDiagnosticDomainCopy } from "@/modules/public/data/journey/diagnostic-domain-copy";
@@ -23,6 +23,7 @@ import {
 } from "./adaptive-prediagnostic-storage";
 import { PrediagnosticSaveBlock, type PrediagnosticAccount, type SavePrediagnosticAction } from "./adaptive-prediagnostic-save";
 import { Choices } from "./prediagnostic-choices";
+import { PrediagnosticScore } from "./prediagnostic-score";
 import styles from "./diagnostic-premium.module.css";
 
 export type PrediagnosticSetup = { version: number; sectors: readonly (Bilingual & { code: string })[]; sizes: readonly (Bilingual & { code: string })[] };
@@ -31,7 +32,7 @@ type Phase = "loading" | "resume" | "domain" | "sector" | "size" | "flow";
 type ErrorCode = "RULES_UNAVAILABLE" | "RULES_CHANGED" | "INVALID_STATE" | "NETWORK";
 type Evaluation =
   | { status: "pending"; key: string }
-  | { status: "ready"; key: string; evaluation: EvaluationResult; services: Record<string, PrediagnosticServiceLabel> }
+  | { status: "ready"; key: string; evaluation: EvaluationResult; services: Record<string, PrediagnosticServiceLabel>; score: MaturityScore | null }
   | { status: "error"; key: string; code: ErrorCode };
 type ResultEvaluation = Extract<EvaluationResult, { kind: "result" }>;
 
@@ -124,7 +125,7 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction, accou
         .then((response) => {
           if (!active) return;
           setEvaluation(response.ok
-            ? { status: "ready", key, evaluation: response.evaluation, services: response.services }
+            ? { status: "ready", key, evaluation: response.evaluation, services: response.services, score: response.score }
             : { status: "error", key, code: response.code });
         })
         .catch(() => { if (active) setEvaluation({ status: "error", key, code: "NETWORK" }); });
@@ -365,6 +366,7 @@ export function AdaptivePrediagnosticFlow({ locale, setup, evaluateAction, accou
       locale={locale}
       result={result}
       services={current.services}
+      score={current.score}
       draft={draft}
       headingRef={headingRef}
       domainName={domainName}
@@ -410,8 +412,8 @@ function QuestionCard({ locale, question, asked, maxQuestions, eyebrow, headingR
   );
 }
 
-function ResultView({ locale, result, services, draft, headingRef, domainName, onExplore, onBack, onChangeTopic, onRestart, save }: {
-  locale: Locale; result: ResultEvaluation; services: Record<string, PrediagnosticServiceLabel>; draft: AdaptiveDraft;
+function ResultView({ locale, result, services, score, draft, headingRef, domainName, onExplore, onBack, onChangeTopic, onRestart, save }: {
+  locale: Locale; result: ResultEvaluation; services: Record<string, PrediagnosticServiceLabel>; score: MaturityScore | null; draft: AdaptiveDraft;
   headingRef: RefObject<HTMLHeadingElement | null>; domainName: (id: DiagnosticDomainId) => string;
   onExplore: (domain: DomainId) => void; onBack: () => void; onChangeTopic: () => void; onRestart: () => void; save: ReactNode;
 }) {
@@ -434,6 +436,8 @@ function ResultView({ locale, result, services, draft, headingRef, domainName, o
           {needs.length ? copy.title : general && result.otherDomains.length ? copy.generalTitle : copy.emptyTitle}
         </h1>
         <p className={styles.questionHelp}>{needs.length ? copy.intro : general && result.otherDomains.length ? copy.generalIntro : copy.emptyIntro}</p>
+
+        {score?.dimensions.length ? <PrediagnosticScore locale={locale} score={score} domainName={domainName} /> : null}
 
         {needs.length ? (
           <ol className={styles.adaptiveNeeds} aria-label={copy.title}>

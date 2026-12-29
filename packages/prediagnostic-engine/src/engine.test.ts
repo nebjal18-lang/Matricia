@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluatePrediagnostic, explainPrediagnostic, PrediagnosticInputError } from "./engine";
 import { rulesV1 } from "./fixtures";
-import { NONE, UNKNOWN, domainIds, type Answer, type EvaluationResult, type PrediagnosticState } from "./types";
+import { NONE, UNKNOWN, domainIds, type Answer, type EvaluationResult, type PrediagnosticRules, type PrediagnosticState, type RuleOption, type RuleQuestion } from "./types";
 
 const base = (domain: PrediagnosticState["domain"], answers: Answer[] = [], sector = "COMM", size = "PE"): PrediagnosticState => ({ domain, sector, size, answers });
 const evaluate = (state: PrediagnosticState) => evaluatePrediagnostic(rulesV1, state);
@@ -199,5 +199,62 @@ describe("explainPrediagnostic", () => {
     expect(explained.scores).toEqual([]);
     expect(explained.domainPoints).toHaveLength(1);
     expect(explained.domainPoints[0]!.points).toBe(1);
+  });
+});
+
+// Small rule set built to pin single conditions the published rules never isolate.
+describe("prediagnostic engine — conditions isolated on a minimal rule set", () => {
+  const text = (fr: string) => ({ fr, ar: fr });
+  const option = (id: string, effects: readonly [string, number][] = [], extra: Partial<RuleOption> = {}): RuleOption => ({
+    ...text(id), id, effects: effects.map(([service, delta]) => ({ service, delta })), exclude: [], urgent: false, closesCategory: false, ...extra,
+  });
+  const question = (id: string, options: readonly RuleOption[], kind: "S" | "G" = "S"): RuleQuestion => ({ ...text(id), id, kind, options });
+  const minimal = (questions: readonly RuleQuestion[], general: readonly RuleQuestion[] = [], exclude: readonly string[] = []): PrediagnosticRules => ({
+    schema: "matricia.prediagnostic.rules", version: 1, source: "test",
+    thresholds: { netScore: 5, netMargin: 2, probableMin: 2, minQuestions: 1, maxQuestions: 10, maxNeeds: 5, generalDomainThreshold: 3 },
+    labels: { none: text("none"), unknown: text("unknown"), generalNone: text("general none") },
+    sectors: [{ code: "COMM", ...text("commerce") }], sizes: [{ code: "PE", ...text("small") }],
+    domains: [{ id: "finance", libraries: [], priors: exclude.length ? [{ when: {}, exclude }] : [], questions, rootCauses: [], crossLinks: [], orders: { DEFAULT: questions.map((entry) => entry.id) } }],
+    general: { domainCodes: { A: "finance", B: "digital" }, questions: general, orders: { AUTRE: general.map((entry) => entry.id.replace(/^G-/, "")) } },
+  });
+  const state = (answers: Answer[] = [], extra: Partial<PrediagnosticState> = {}): PrediagnosticState => ({ domain: "finance", sector: "COMM", size: "PE", answers, ...extra });
+
+  it("shows an option that points nowhere, starts a path or carries domain points, and hides one that only targets excluded services", () => {
+    const rules = minimal([question("F-S1", [
+      option("plain"),
+      option("excluded-only", [["X", 3]]),
+      option("partly-excluded", [["X", 3], ["Y", 1]]),
+      option("starts", [["X", 3]], { start: "path" }),
+      option("points", [["X", 3]], { domainPoints: { domain: "finance", points: 1 } }),
+    ])], [], ["X"]);
+    expect(questionOf(evaluatePrediagnostic(rules, state())).options.map((entry) => entry.id)).toEqual(["plain", "partly-excluded", "starts", "points", NONE, UNKNOWN]);
+  });
+
+  it("does not keep a domain with no point among the domains to verify", () => {
+    const rules = minimal([], [
+      question("G-A", [option("one", [], { domainPoints: { domain: "finance", points: 1 } })], "G"),
+      question("G-B", [option("zero", [], { domainPoints: { domain: "digital", points: 0 } })], "G"),
+    ]);
+    const step = resultOf(evaluatePrediagnostic(rules, state([a("G-A", "one"), a("G-B", "zero")], { domain: "general" })));
+    expect(step.otherDomains).toEqual([{ domain: "finance", points: 1 }]);
+  });
+
+  it("carries the effects of a general answer into the domain scores", () => {
+    const rules = minimal(
+      [question("F-S1", [option("yes", [["Y", 1]])])],
+      [question("G-A", [option("hint", [["Y", 2]], { domainPoints: { domain: "finance", points: 1 } })], "G")],
+    );
+    const { scores } = explainPrediagnostic(rules, state([], { generalAnswers: [a("G-A", "hint")] }));
+    expect(scores).toContainEqual({ service: "Y", score: 2, urgent: false, excluded: false });
+  });
+
+  it("orders needs by urgency, then by score, even when the best score was revealed later", () => {
+    const rules = minimal([
+      question("F-S1", [option("first", [["EARLY", 2]])]),
+      question("F-S2", [option("second", [["STRONG", 3]])]),
+      question("F-S3", [option("third", [["URGENT", 2]], { urgent: true })]),
+    ]);
+    const step = resultOf(evaluatePrediagnostic(rules, state([a("F-S1", "first"), a("F-S2", "second"), a("F-S3", "third")])));
+    expect(step.needs.map((need) => need.service)).toEqual(["URGENT", "STRONG", "EARLY"]);
   });
 });

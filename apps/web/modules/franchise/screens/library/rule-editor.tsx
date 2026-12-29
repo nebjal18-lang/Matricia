@@ -1,4 +1,5 @@
 "use client";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { editorialFailureMessage } from "./command-errors";
 import{useDraftAutosave,DraftAutosaveControl}from"./use-draft-autosave";
 import{CatalogBankSearch}from"./bank-search";
@@ -35,6 +36,6 @@ export function FranchiseRuleEditor({locale,workspace,selected,organizationId}:{
    <button className="franchise-tool franchise-tool-primary" type="submit">{pending?(ar?"جارٍ الحفظ…":"Enregistrement…"):(ar?"حفظ المسودة":"Enregistrer le brouillon")}</button>
   </fieldset>
   <p role={state.status==="error"?"alert":"status"}>{state.status==="error"?editorialFailureMessage(state.reason,locale):dirty?(ar?"تغييرات غير محفوظة":"Modifications non enregistrées"):state.status==="success"?(ar?"تم حفظ مسودة مستقلة في الخادم":"Un nouveau brouillon a été enregistré sur le serveur"):null}</p>
- {savedAt&&!dirty?<time dateTime={savedAt}>{new Intl.DateTimeFormat(ar?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}
+ {savedAt&&!dirty?<time dateTime={savedAt}>{casablancaDateFormat(ar?"ar-MA":"fr-MA",{timeStyle:"medium"}).format(new Date(savedAt))}</time>:null}
  </form>;
 }

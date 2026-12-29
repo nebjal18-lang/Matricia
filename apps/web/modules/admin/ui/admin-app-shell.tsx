@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
+import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Activity, Bell, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
+import { Activity, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { type AdminNavKey } from "@/modules/admin/ui/admin-nav";
@@ -109,19 +110,14 @@ export function AdminAppShell({
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace admin-workspace">
       <aside className="client-side">
         <Link href={`${p}/administration/command-center${q}`} className="client-brand">
-          <span className="client-brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M5 28V16a11 11 0 0 1 22 0v12" />
-              <path d="M12 28V18a4 4 0 0 1 8 0v10" />
-            </svg>
-          </span>
+          <span className="client-brand-mark" aria-hidden><MatriciaMark /></span>
           <span>
             <strong>Matricia</strong>
             <small>{c.space}</small>
           </span>
         </Link>
         {sideNav}
-        <p className="client-side-foot"><span aria-hidden>◆</span>{locale === "ar" ? "منصة لريادة الأعمال معاً" : "Une plateforme pour entreprendre demain, ensemble."}</p>
+        <p className="client-side-script">{locale === "ar" ? "منصة لريادة الأعمال معاً" : "Une plateforme pour entreprendre demain, ensemble."}</p>
       </aside>
       <Frame className="client-frame">
         <div className="client-scene" aria-hidden>
@@ -151,7 +147,7 @@ export function AdminAppShell({
             <span aria-hidden>|</span>
             <span data-active={locale === "ar" ? "true" : undefined}>{c.langAr}</span>
           </Link>
-          <Link href={`${p}/notifications${q}`} className="client-icon-btn" aria-label={locale === "ar" ? "الإشعارات" : "Notifications"}><Bell className="size-4" /></Link>
+          {/* Pas de cloche ici : une notification appartient à une organisation, l’administration n’en a pas. */}
           <Link href={`${p}/administration/operations${q}`} className="client-icon-btn" aria-label={locale === "ar" ? "الإشراف على العمليات" : "Supervision des opérations"} title={locale === "ar" ? "الإشراف على العمليات" : "Supervision des opérations"}><Activity className="size-4" /></Link>
           <WorkspaceAccountMenu
             locale={locale}

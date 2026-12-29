@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Home,
   Landmark,
+  Megaphone,
   MessageSquare,
   Wallet,
 } from "lucide-react";
@@ -33,7 +34,7 @@ export type ProviderNavKey =
   | "company"
   | "settings";
 
-/** Menu-level key: the six entries of the provider menu. */
+/** Menu-level key: the seven entries of the provider menu. */
 export type ProviderSectionKey =
   | "home"
   | "opportunities"
@@ -122,9 +123,11 @@ const labels = {
       identity: "Identité juridique",
       reputation: "Réputation",
       company: "Équipe et sécurité",
-      settings: "Préférences et notifications",
+      settings: "Préférences",
       partner: "Contrat partenaire",
       modeClient: "Acheter des services",
+      billingClients: "Mes encaissements",
+      billingMatricia: "Ce que je dois à Matricia",
     },
   },
   ar: {
@@ -150,12 +153,28 @@ const labels = {
       identity: "الهوية القانونية",
       reputation: "السمعة",
       company: "الفريق والأمان",
-      settings: "التفضيلات والإشعارات",
+      settings: "التفضيلات",
       partner: "عقد الشراكة",
       modeClient: "شراء خدمات",
+      billingClients: "تحصيلاتي",
+      billingMatricia: "ما أدين به لماتريسيا",
     },
   },
 } as const;
+
+const growthLabel = { fr: "Développer mon activité", ar: "تطوير نشاطي" } as const;
+/** Optional commercial pages: outside the company dossier, one group of their own. */
+const growthPages = ["marketing", "inviteClient", "modeClient"] as const;
+
+export function isProviderGrowthPage(active: ProviderNavKey): boolean {
+  return active === "purchases" || (growthPages as readonly ProviderNavKey[]).includes(active);
+}
+
+/** Secondary menu group, under the six main entries. */
+export function buildProviderGrowthNav(locale: Locale, selectedQuery: string): { label: string; items: { key: (typeof growthPages)[number]; href: string; label: string }[] } {
+  const t = labels[locale].tabs;
+  return { label: growthLabel[locale], items: growthPages.map((key) => ({ key, href: providerPageHref(locale, selectedQuery, key), label: t[key] })) };
+}
 
 export function providerPageHref(locale: Locale, selectedQuery: string, key: ProviderNavKey): string {
   if (key === "home") return withDashboardWorkspaceHint(`/${locale}/tableau-de-bord${selectedQuery}`, locale, "provider");
@@ -189,6 +208,13 @@ export function buildProviderSectionTabs(
   const q = selectedQuery;
   const p = (path: string) => `/${locale}/sous-traitant/${path}${q}`;
   const section = providerSectionOf[active];
+  if (isProviderGrowthPage(active)) {
+    return { label: growthLabel[locale], tabs: [
+      { path: "sous-traitant/marketing", href: p("marketing"), label: t.marketing },
+      { path: "sous-traitant/inviter-client", href: p("inviter-client"), label: t.inviteClient },
+      { path: "sous-traitant/mode-client", href: p("mode-client"), label: t.modeClient },
+    ] };
+  }
   switch (section) {
     case "opportunities":
       return { label: l.opportunities, tabs: [
@@ -208,21 +234,28 @@ export function buildProviderSectionTabs(
         { path: "sous-traitant/services", href: p("services"), label: t.services },
         { path: "sous-traitant/documents", href: p("documents"), label: t.documents },
         { path: "sous-traitant/reputation", href: p("reputation"), label: t.reputation },
-        { path: "sous-traitant/marketing", href: p("marketing"), label: t.marketing },
-        { path: "sous-traitant/inviter-client", href: p("inviter-client"), label: t.inviteClient },
         { path: "sous-traitant/entreprise", href: p("entreprise"), label: t.company },
         { path: "sous-traitant/parametres", href: p("parametres"), label: t.settings },
-        { path: "sous-traitant/mode-client", href: p("mode-client"), label: t.modeClient },
+      ] };
+    case "billing":
+      return { label: l.billing, tabs: [
+        { path: "sous-traitant/facturation", href: p("facturation"), label: t.billingClients },
+        { path: LEDGER_TAB_PATH, href: p("facturation/pre-releve"), label: t.billingMatricia },
       ] };
     default:
       return { label: "", tabs: [] };
   }
 }
 
+/** The four Matricia ledger pages (statement, invoices, schedule, commissions) share one billing tab. */
+const LEDGER_PATHS = ["sous-traitant/facturation/pre-releve", "sous-traitant/facturation/factures-matricia", "sous-traitant/facturation/echeancier", "sous-traitant/facturation/commissions"];
+const LEDGER_TAB_PATH = "sous-traitant/facturation/pre-releve";
+
 /** Picks the tab of the rendered page: exact path first, then the page's own route. */
 export function currentProviderTabPath(tabs: readonly ProviderSectionTab[], active: ProviderNavKey, currentPath: string | undefined): string | null {
   const bare = (currentPath ?? "").split(/[?#]/)[0]?.replace(/^\/(fr|ar)\//, "") ?? "";
   const dossier = ["sous-traitant/identite", "sous-traitant/entreprise/contrat"];
+  if (LEDGER_PATHS.some((path) => bare === path || bare.startsWith(`${path}/`)) && tabs.some((tab) => tab.path === LEDGER_TAB_PATH)) return LEDGER_TAB_PATH;
   if (dossier.some((path) => bare === path || bare.startsWith(`${path}/`)) && tabs.some((tab) => tab.path === "sous-traitant/qualification")) return "sous-traitant/qualification";
   const byPath = [...tabs].sort((a, b) => b.path.length - a.path.length).find((tab) => bare === tab.path || bare.startsWith(`${tab.path}/`));
   if (byPath) return byPath.path;

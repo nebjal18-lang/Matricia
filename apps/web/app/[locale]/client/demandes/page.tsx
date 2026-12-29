@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -5,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { createServerClientRfqRepository } from "@/modules/client/data/rfq/server-repository";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
+import { buildRequestRow } from "@/modules/client/data/spaces/requests-view";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { getClientRfqMessages } from "@/modules/client/screens/demandes/messages";
 import { RequestsBoard, SpaceActions, SpaceFilters } from "@/modules/client/screens/spaces/boards";
@@ -29,27 +31,19 @@ export default async function RequestsPage({ params, searchParams }: { params: P
   const c = spaceCopy(locale);
   const selected = space.selectedOrganizationId;
   const rows = result.status === "success"
-    ? result.value.requests.slice(0,20).filter((request) => !selected || request.organizationId === selected).map((request) => ({
-      id: request.id,
-      title: request.description,
-      status: messages.statuses[request.status],
-      last: new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(request.createdAt)),
-      next: request.quoteCount > 0 ? c.compareCta : request.status === "DRAFT" || request.status === "INFORMATION_REQUIRED" ? (locale === "fr" ? "Compléter pour recevoir des devis" : "استكمال لاستلام العروض") : c.open,
-      href: `/${locale}/client/demandes/${request.id}${space.selectedQuery}`,
-      tone: (request.quoteCount > 0 ? "mint" : request.status === "DRAFT" ? "violet" : "sky") as "violet" | "sky" | "mint" | "peach",
-    }))
+    ? result.value.requests.slice(0,20).filter((request) => !selected || request.organizationId === selected).map((request) => buildRequestRow(request, { locale, query: space.selectedQuery, statusLabel: messages.statuses[request.status] }))
     : [];
-  const compareHref = rows[0] ? rows[0].href : `/${locale}/client/demandes${space.selectedQuery}`;
+  const hasMore = result.status === "success" && result.value.requests.length > 20;
   const listError = result.status === "error";
   return (
     <ClientAppShell languagePath={`/${locale}/client/demandes?${new URLSearchParams({organizationId:space.selectedOrganizationId,q:query.q??"",statut:query.statut??"",page:String(page)})}`} locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="requests" title={c.reqTitle} lead={c.reqLead} kicker={c.kicker} actions={<><SpaceActions href={`/${locale}/besoin${space.selectedQuery}`} label={c.newNeed} /><SpaceActions href={`/${locale}/client/demandes/recurrence${space.selectedQuery}`} label={c.cloneRequest} variant="soft" /><SpaceFilters href="#filtres" label={c.filters} /></>}>
       {listError ? <p role="alert" className="client-card">{result.reason === "FORBIDDEN" ? (locale === "fr" ? "Votre rôle ne permet pas de consulter ces demandes." : "دوركم لا يسمح بعرض هذه الطلبات.") : (locale === "fr" ? "Les demandes sont momentanément indisponibles. Réessayez." : "الطلبات غير متاحة مؤقتاً. حاولوا مجدداً.")}</p> : null}
       {!listError ? (totalResult.error || total === null ? <p role="alert">{locale === "fr" ? "Le total est momentanément indisponible. Les résultats chargés restent consultables." : "العدد الإجمالي غير متاح مؤقتاً. يمكن عرض النتائج المحملة."}</p> : Number(total) === 0 ? null : <p className="client-result-count">{(() => { const n = Number(total); if (locale === "ar") return `${total} ${n === 1 ? "طلب مطابق" : "طلبات مطابقة"}`; return n === 0 ? "Aucune demande correspondante" : n === 1 ? "1 demande correspondante" : `${total} demandes correspondantes`; })()}</p>) : null}
-      <RequestsBoard {...(query.q === undefined ? {} : {searchQuery:query.q})} {...(query.statut === undefined ? {} : {statusFilter:query.statut})} locale={locale} query={space.selectedQuery} compareHref={compareHref} rows={rows} organizationName={space.organizationName} />
-      {!listError ? (
-        <nav className="flex gap-4" aria-label={locale === "fr" ? "Pages des demandes" : "صفحات الطلبات"}>
-          {page > 1 ? <Link href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page - 1) })}`}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}
-          {result.value.requests.length > 20 ? <Link href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page + 1) })}`}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}
+      <RequestsBoard {...(query.q === undefined ? {} : {searchQuery:query.q})} {...(query.statut === undefined ? {} : {statusFilter:query.statut})} locale={locale} query={space.selectedQuery} partial={page > 1 || hasMore} rows={rows} organizationName={space.organizationName} />
+      {!listError && (page > 1 || hasMore) ? (
+        <nav className="client-rq-pages" aria-label={locale === "fr" ? "Pages des demandes" : "صفحات الطلبات"}>
+          {page > 1 ? <Link className="client-rq-open" href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page - 1) })}`}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}
+          {hasMore ? <Link className="client-rq-open" href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page + 1) })}`}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}
         </nav>
       ) : null}
     </ClientAppShell>

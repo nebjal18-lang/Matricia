@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -98,7 +100,7 @@ export default async function AdminEnterpriseFichePage({
           {current === "client" ? (
             <ClientFicheBoard locale={locale} query={space.selectedQuery} fiche={fiche} />
           ) : (
-            <OrganizationFicheBoard locale={locale} query={space.selectedQuery} fiche={fiche} />
+            <OrganizationFicheBoard locale={locale} query={space.selectedQuery} fiche={fiche} testAccount={{ isTestAccount: (await loadTestAccounts()).ids.includes(organizationId), idempotencyKey: randomUUID() }} />
           )}
         </>
       )}

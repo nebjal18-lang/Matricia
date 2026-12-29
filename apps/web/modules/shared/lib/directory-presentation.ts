@@ -11,13 +11,6 @@ export type DirectoryPersonInput = {
   familyName?: string | null;
 };
 
-/** Short phase-lab labels after UUID/E2E cleanup: P05, P05 A, Client test A, … */
-const PHASE_LAB_NAME_RE = /^(?:p\d{2}(?:\s+[\p{L}\p{N}]+)?|client\s+test(?:\s+[\p{L}\p{N}]+)?|عميل\s+اختبار(?:\s+[\p{L}\p{N}]+)?)$/iu;
-
-function isPhaseLabOrganizationName(value: string): boolean {
-  return PHASE_LAB_NAME_RE.test(value.trim());
-}
-
 function phaseLabDisplayLabel(slot: string | undefined, locale: Locale): string {
   if (locale === "ar") return slot ? `عميل اختبار ${slot}` : "عميل اختبار";
   return slot ? `Client test ${slot}` : "Client test";
@@ -27,31 +20,12 @@ function phaseLabDisplayLabel(slot: string | undefined, locale: Locale): string 
 export function isDirectoryFixture(row: DirectoryPersonInput): boolean {
   const email = (row.email ?? "").toLowerCase();
   const local = email.split("@")[0] ?? "";
-  const name = `${row.displayName ?? ""} ${row.givenName ?? ""} ${row.familyName ?? ""}`.toLowerCase();
-  const org = (row.organizationName ?? "").toLowerCase();
+  const personName = `${row.givenName ?? ""} ${row.familyName ?? ""}`;
   if (email.endsWith("@example.invalid") || email.endsWith("@example.com") || email.includes(".invalid")) return true;
-  if (/\be2e\b/u.test(email) || /\be2e\b/u.test(name) || /\be2e\b/u.test(org)) return true;
-  if (/p0\d[\s_-]?e2e/iu.test(name) || /p0\d[\s_-]?e2e/iu.test(org)) return true;
-  if (isPhaseLabOrganizationName(row.displayName ?? "") || isPhaseLabOrganizationName(row.organizationName ?? "")) return true;
+  if (/\be2e\b/u.test(email)) return true;
   if (local.startsWith("demo.") || local.startsWith("demo_") || local.includes(".demo.")) return true;
-  if (DEMO_NAME_RE.test(name) || DEMO_NAME_RE.test(org)) return true;
-  return false;
-}
-
-/** Lab / E2E organizations whose technical names stay out of default directories. */
-export function isDirectoryOrgFixture(name: string, legalName = ""): boolean {
-  const blob = `${name} ${legalName}`;
-  if (isDirectoryFixture({ email: "", displayName: name, organizationName: legalName || name })) return true;
-  UUID_RE.lastIndex = 0;
-  if (UUID_RE.test(blob)) {
-    UUID_RE.lastIndex = 0;
-    return true;
-  }
-  if (isPhaseLabOrganizationName(name) || isPhaseLabOrganizationName(legalName)) return true;
-  if (/^p\d{2}\b/iu.test(name.trim()) && /provider\s+cible|cible\s+provider|fixture|seed/iu.test(blob)) return true;
-  if (/^prestataire\s*[-–]\s*biblioth/iu.test(name.trim())) return true;
-  if (/\bbiblioth[eè]que concurrence\b/iu.test(blob)) return true;
-  return false;
+  // Une organisation n’est jamais jugée sur son nom : voir test-accounts (case « compte de test »).
+  return DEMO_NAME_RE.test(personName) || /p0\d[\s_-]?e2e/iu.test(personName);
 }
 
 export function fixturesHiddenLabel(count: number, locale: Locale): string {
@@ -82,17 +56,19 @@ function titleCaseWords(value: string): string {
 export function organizationDisplayLabel(name: string | null | undefined, locale: Locale): string {
   if (!name?.trim()) return locale === "ar" ? "بدون مؤسسة" : "Sans organisation";
   const trimmed = name.trim();
-  const directPhase = trimmed.match(/^P(\d{2})(?:\s+([\p{L}\p{N}]+))?$/u);
+  const directPhase = trimmed.match(/^P(\d{2})(?:\s+([A-Z]))?$/u);
   if (directPhase) return phaseLabDisplayLabel(directPhase[2], locale);
   if (/^(?:client\s+test|عميل\s+اختبار)(?:\s+[\p{L}\p{N}]+)?$/iu.test(trimmed)) return trimmed;
-  if (!looksLikeTechnicalIdentity(name) && !/\be2e\b/iu.test(name) && !/^p\d{2}\b/iu.test(trimmed)) return trimmed;
+  // Un nom commercial (« E2E Logistics », « P12 Logistique ») reste intact : seuls les libellés techniques sont nettoyés.
+  const hasIdentifier = new RegExp(UUID_RE.source, "iu").test(name) || name.includes("@");
+  if (!hasIdentifier && !/^p\d{2}\s+(?:e2e|r[oô]les)\b/iu.test(trimmed)) return trimmed;
   const cleaned = name
     .replace(UUID_RE, " ")
     .replace(/\be2e\b/giu, " ")
     .replace(/\b(SUPERSEDED|COMPLETED|ARCHIVED|ACTIVE|DRAFT|PENDING|IN_PROGRESS|IN_REVIEW|RETIRED|TERMINATED)\b/giu, " ")
     .replace(/\s+/gu, " ")
     .trim();
-  const cleanedPhase = cleaned.match(/^P(\d{2})(?:\s+([\p{L}\p{N}]+))?$/u);
+  const cleanedPhase = cleaned.match(/^P(\d{2})(?:\s+([A-Z]))?$/u);
   if (cleanedPhase) return phaseLabDisplayLabel(cleanedPhase[2], locale);
   return cleaned.length >= 2 ? cleaned : (locale === "ar" ? "بدون مؤسسة" : "Sans organisation");
 }

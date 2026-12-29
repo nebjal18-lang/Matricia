@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { Badge } from "@/modules/shared/ui/badge";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -5,7 +6,7 @@ import type { UserActionCenter } from "@/modules/shared/lib/action-center/model"
 import type { ActionCenterMessages } from "./messages";
 
 export function ActionsPanel({ center, locale, m }: { center: UserActionCenter; locale: Locale; m: ActionCenterMessages }) {
-  const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
+  const date = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
   const mandatory = center.items.filter((item) => item.mandatory).length;
   const human = center.items.filter((item) => item.requiresHumanReview).length;
   return <div className="space-y-6">

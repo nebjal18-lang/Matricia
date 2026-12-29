@@ -1,3 +1,4 @@
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { z } from "zod";
@@ -65,7 +66,7 @@ export default async function ProviderFinanceAdminPage({
     return <p role="alert">{tr("Dossiers financiers indisponibles.", "الملفات المالية غير متاحة.")}</p>;
   }
   const c = parsed.data;
-  const providerOptions = selectAdminOrganizations(c.organizations, { id: (row) => row.id, name: (row) => row.name, selectedId: org, includeFixtures: q.fixtures === "1" }).visible.map((row) => ({ id: row.id, label: row.name }));
+  const providerOptions = selectAdminOrganizations(c.organizations, { id: (row) => row.id, testAccounts: await loadTestAccounts(), selectedId: org, includeFixtures: q.fixtures === "1" }).visible.map((row) => ({ id: row.id, label: row.name }));
   const workspace = org ? await loadBillingWorkspace(org) : null;
   const account = (name: string, label: string, type: string) => (
     <label>

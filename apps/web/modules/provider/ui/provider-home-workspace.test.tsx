@@ -41,7 +41,7 @@ describe("Provider dashboard entry remains explicit for a dual-role member",()=>
   mocks.path=`/${locale}/sous-traitant/mode-client`;mocks.query=query.slice(1);
   const html=renderToStaticMarkup(await ModePage({params:Promise.resolve({locale}),searchParams:Promise.resolve({organizationId:org})}));
   const entries=links(html);
-  const provider=entries.find(({label})=>label.includes(locale==="ar"?"البقاء في فضاء مقدم الخدمات":"Rester dans l’espace prestataire"))!.url;
+  const provider=entries.find(({label})=>label.includes(locale==="ar"?"البقاء في فضاء مقدم الخدمات":"Rester dans l’espace sous-traitant"))!.url;
   const client=entries.find(({label})=>label.includes(locale==="ar"?"فتح وضع العميل":"Ouvrir le Mode Client"))!.url;
   expect(provider.searchParams.getAll("workspace")).toEqual(["provider"]);expect(client.searchParams.getAll("workspace")).toEqual(["client"]);
   for(const url of [provider,client]){expect(url.pathname).toBe(`/${locale}/tableau-de-bord`);expect(url.searchParams.get("organizationId")).toBe(org);expect(url.searchParams.get("q")).toBe("mission");expect(url.searchParams.get("page")).toBe("4");}

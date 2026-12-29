@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -13,10 +14,9 @@ import { RoleDecisionForm } from "./role-decision-form";
 import { RoleRequestForm } from "./role-request-form";
 
 function dateLabel(value: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
+  return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
     dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+    timeStyle: "short" }).format(new Date(value));
 }
 
 export default async function OrganizationRolesPage({

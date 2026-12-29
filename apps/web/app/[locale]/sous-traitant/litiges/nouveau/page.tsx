@@ -1,3 +1,4 @@
+import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -7,6 +8,10 @@ import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { getProviderDisputeMessages } from "@/modules/provider/screens/litiges/messages";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
+
+export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return pageTitleMetadata(params, { fr: "Nouveau litige", ar: "نزاع جديد" });
+}
 
 export default async function ProviderNewDisputePage({ params, searchParams }: {
   params: Promise<{ locale: string }>;

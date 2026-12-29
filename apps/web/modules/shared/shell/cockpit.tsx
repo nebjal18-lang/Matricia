@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -72,7 +73,7 @@ export function CockpitHero({
           <p className="admin-hero-lead">{lead}</p>
           <div className="cockpit-hero-meta">
             <time dateTime={date}>
-              {new Intl.DateTimeFormat(dateLocale, { dateStyle: "full" }).format(new Date(date))}
+              {casablancaDateFormat(dateLocale, { dateStyle: "full" }).format(new Date(date))}
             </time>
             {contextLine ? <span>{contextLine}</span> : null}
             {statusLine ? <span>{statusLine}</span> : null}
@@ -218,7 +219,7 @@ export function CockpitFeed({
               </div>
               <p className="text-sm text-[var(--ad-muted)]">
                 {item.dueAt
-                  ? new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.dueAt))
+                  ? casablancaDateFormat(dateLocale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.dueAt))
                   : "—"}
               </p>
               <p className="text-sm">{item.owner}</p>

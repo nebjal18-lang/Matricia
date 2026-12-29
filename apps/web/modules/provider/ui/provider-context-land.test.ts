@@ -6,8 +6,8 @@ describe("providerContextLandHash", () => {
     expect(providerContextLandHash("home")).toBe("#provider-treat-now");
     expect(providerContextLandHash("qualify")).toBe("#qualification");
     expect(providerContextLandHash("consult")).toBe("#consult-overview");
-    expect(providerContextLandHash("quotes")).toBe("#devis-operation");
-    expect(providerContextLandHash("missions")).toBe("#missions-operation");
+    expect(providerContextLandHash("quotes")).toBe("#devis");
+    expect(providerContextLandHash("missions")).toBe("#missions");
     expect(providerContextLandHash("documents")).toBe("#docs");
     expect(providerContextLandHash("billing")).toBe("#facturation-operation");
     expect(providerContextLandHash("messages")).toBe("#messages");

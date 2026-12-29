@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
@@ -38,8 +39,8 @@ export function PlanningWeekBoard({
   todayHref: string;
 }) {
   const ar = locale === "ar";
-  const range = new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-MA", { day: "numeric", month: "long", year: "numeric" });
-  const weekday = new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-MA", { weekday: "long", day: "numeric", month: "short" });
+  const range = casablancaDateFormat(ar ? "ar-MA" : "fr-MA", { day: "numeric", month: "long", year: "numeric" });
+  const weekday = casablancaDateFormat(ar ? "ar-MA" : "fr-MA", { weekday: "long", day: "numeric", month: "short" });
   const first = days[0]!;
   const last = days[6]!;
   const weekEvents = days.flatMap((day) => eventsForDay(events, day));

@@ -11,6 +11,7 @@ vi.mock("@/modules/client/screens/spaces/follow-board",()=>({FollowBoard:(props:
 vi.mock("@/modules/client/screens/missions/mission-panel",()=>({MissionPanel:()=>null}));
 vi.mock("@/modules/client/screens/missions/milestone-decisions",()=>({MilestoneDecisions:()=>null}));
 vi.mock("@/modules/client/screens/missions/amendment-panel",()=>({AmendmentPanel:()=>null}));
+vi.mock("@/modules/shared/lib/finance/direct-payment-data",()=>({loadMissionPayments:async()=>[]}));
 import Page from "./page";
 const organizationId="a9700000-0000-4000-8000-000000000001",missionId="a9700000-0000-4000-8000-000000000002";
 const input=(locale="fr",id=missionId)=>({params:Promise.resolve({locale,missionId:id}),searchParams:Promise.resolve({organizationId})});

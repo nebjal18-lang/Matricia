@@ -1,3 +1,4 @@
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import{FranchiseReviewDiff}from"./review-diff";
 import{CatalogServerPagination}from"./server-pagination";
@@ -65,7 +66,7 @@ export function FranchiseValidationsWorkbench({
   const rows = (workspace.serverPage?all:filterRows(all, activeBucket)).filter((item)=>(!filters?.type||filters.type==="all"||item.kind===filters.type)&&(!filters?.category||filters.category==="all"||item.category===filters.category||workspace.categories.some(category=>category.id===filters.category&&category.children.some(child=>child.id===item.subcategoryId)))&&(!needle||`${item.title} ${item.code} ${item.reviewEvents?.[0]?.comment??""}`.toLocaleLowerCase().includes(needle)));
   const selected = rows.find((item)=>item.id===filters?.selected)??rows[0]??null;
   const selectionHref=(id:string)=>{const params=new URLSearchParams(query.replace(/^\?/,""));for(const[key,value]of Object.entries(filters??{}))if(value)params.set(key,value);params.set("selected",id);return`/${locale}/franchise/validations/${activeBucket}?${params}`;};
-  const date=(value:string|null|undefined)=>value?new Intl.DateTimeFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium",timeZone:"Africa/Casablanca"}).format(new Date(value)):"—";
+  const date=(value:string|null|undefined)=>value?casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium"}).format(new Date(value)):"—";
   const bucketKeys = Object.keys(FRANCHISE_VALIDATION_BUCKETS);
   const paginationQuery = new URLSearchParams(query.replace(/^\?/, ""));
   for (const [key, value] of Object.entries(filters ?? {})) if (value && key !== "page") paginationQuery.set(key, value);
