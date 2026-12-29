@@ -2,6 +2,7 @@ import type { ContractMissionDashboard } from "@/modules/shared/lib/contracts-mi
 import { splitProjectTitle } from "@/modules/client/data/home/view-model";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 
 type Mission = ContractMissionDashboard["missions"][number];
 export type StepState = "done" | "current" | "todo" | "upcoming";
@@ -30,7 +31,7 @@ export function buildMissionsView({ missions, amendments, locale, query, selecte
   selectedId?: string | undefined;
 }): MissionBoardView {
   const fr = locale === "fr";
-  const date = (value: string) => new Intl.DateTimeFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium", timeZone: "Africa/Casablanca" }).format(new Date(value));
+  const date = (value: string) => casablancaDateFormat(fr ? "fr-MA" : "ar-MA", { dateStyle: "medium" }).format(new Date(value));
   const reviewHref = (mission: Mission) => `/${locale}/client/missions/${mission.id}/jalons${query}`;
   const name = (mission: Mission, index: number) => (mission.title?.trim() ? splitProjectTitle(mission.title).title : null) ?? (fr ? `Projet ${index + 1}` : `المشروع ${index + 1}`);
   const milestonesOf = (mission: Mission) => mission.milestones.filter((item) => !item.retired);

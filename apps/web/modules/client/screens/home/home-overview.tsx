@@ -9,6 +9,7 @@ import { CLIENT_HOME_INBOX_ANCHOR } from "@/modules/client/ui/client-legacy-rout
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { homeOverviewCopy } from "./home-overview-copy";
 import { HomeProgressChart } from "./home-progress-chart";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 
 const ROW_ICONS: Partial<Record<ClientPrioritySituation, typeof FileText>> = {
   QUOTES: ListChecks,
@@ -181,7 +182,7 @@ export function HomeCompareCard({ locale, query, comparison, project }: { locale
 export function HomeTiles({ locale, query, insights }: { locale: Locale; query: string; insights: ClientHomeInsights }) {
   const t = homeOverviewCopy[locale];
   const due = insights.nextMilestoneDue
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "Africa/Casablanca" }).format(new Date(insights.nextMilestoneDue))
+    ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long" }).format(new Date(insights.nextMilestoneDue))
     : null;
   const tiles = [
     { id: "documents", tone: "violet", Icon: FileText, label: t.tileDocuments, value: insights.documentsToReview === null ? t.unavailable : t.documents(insights.documentsToReview), note: t.tileDocumentsNote, href: `/${locale}/client/documents${query}` },

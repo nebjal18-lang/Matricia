@@ -190,7 +190,7 @@ describe("Client onboarding mutations", () => {
     await expect(saveClientProfile(profileIdle, profileForm({ ice: " " }))).resolves.toMatchObject({ status: "error", reason: "VALIDATION", fields: ["ice"] });
     expect(mocks.rpc).not.toHaveBeenCalled();
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "ORGANIZATION_ICE_ALREADY_EXISTS" } });
-    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001234567890123" }))).resolves.toEqual({ status: "error", reason: "ICE_TAKEN" });
+    await expect(saveClientProfile(profileIdle, profileForm({ ice: "001234567890123" }))).resolves.toMatchObject({ status: "error", reason: "ICE_TAKEN", fields: ["ice"], values: { ice: "001234567890123" } });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
 
