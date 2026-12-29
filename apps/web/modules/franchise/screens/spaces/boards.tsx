@@ -1,7 +1,7 @@
 import { matchesFranchiseNetwork, networkFilterOptions, networkStateLabel, providerFolderStatus, type FranchiseNetworkFilters } from "@/modules/franchise/data/network/filters";
 import{renewalCivilDate,renewalCalendarCounts}from"@/modules/franchise/data/spaces/calendar";
 import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { formatDateCasablanca, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { ArrowRight, Bell, Briefcase, CheckCircle2, FileText, LineChart, Lock, MapPin, ShieldCheck, Users } from "lucide-react";
 import type { ReactNode } from "react";
@@ -400,7 +400,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
           </div>
           <dl className="franchise-props franchise-provider-meta">
             <div><dt>{c.providerType}</dt><dd>{c.serviceTypeLabel}</dd></div>
-            <div><dt>{c.relationSince}</dt><dd dir="ltr">{selected.createdAt ? selected.createdAt.slice(0, 10) : "—"}</dd></div>
+            <div><dt>{c.relationSince}</dt><dd>{selected.createdAt ? formatDateCasablanca(selected.createdAt, locale) : "—"}</dd></div>
             <div><dt>{c.globalStatus}</dt><dd><span className="client-status-chip" data-tone={folderStatus.tone}>{folderStatus.label}</span></dd></div>
             <div><dt>{c.services}</dt><dd>{selected.services || "—"}</dd></div>
             <div><dt>{c.capacityLevel}</dt><dd>{dossier?.teamSize??unknown}</dd></div>
@@ -730,7 +730,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
           ) : selected && view === "suivi" ? (
             <>
               <FranchiseFolderTimeline locale={locale} events={selected.pipelineEvents} activities={selected.activities} />
-              <p>{selected.nextFollowupAt ? selected.nextFollowupAt.slice(0, 10) : c.suiviEmpty}</p>
+              <p>{selected.nextFollowupAt ? formatDateCasablanca(selected.nextFollowupAt, locale) : c.suiviEmpty}</p>
               {canMutateFranchiseFolder(selected.id, demo.canWrite&&Boolean(selected.rowVersion)) && selected.rowVersion && selected.stageCode ? (
                 <FranchiseFolderAdvanceForm locale={locale} organizationId={org || null} prospectId={selected.id} stage={selected.stageCode} rowVersion={selected.rowVersion} />
               ) : null}
@@ -915,7 +915,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                   <h3>{c.requiredProofs}</h3>
                   {selectedReview.evidence?.length?<ul className="client-feed">{selectedReview.evidence.map(reference=><li key={reference}><bdi dir="auto">{reference}</bdi></li>)}</ul>:<p>{locale==="ar"?"لا تتضمن هذه القراءة إثباتات تحقق موثقة لهذا التنبيه.":"Cette lecture ne contient pas de preuves de contrôle documentées pour ce signalement."}</p>}
                   <h3>{locale==="ar"?"خطط التصحيح في نطاق التفويض":"Plans correctifs du mandat"}</h3>
-                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{plan.due}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
+                  {demo.corrective.length?<ul className="client-feed">{demo.corrective.map(plan=><li key={plan.id}><strong>{plan.title}</strong><span>{networkStateLabel(plan.status,locale)} · <time dateTime={plan.due}>{humanizeIsoDatesInText(plan.due, locale)}</time></span></li>)}</ul>:<p>{locale==="ar"?"لا توجد خطة تصحيح مسجلة في هذا النطاق.":"Aucun plan correctif enregistré dans ce périmètre."}</p>}
                   <Link className="client-soft-link" href={`/${locale}/franchise/messages${query}`}>{locale==="ar"?"متابعة المعالجة عبر المراسلة":"Poursuivre l’instruction dans la messagerie"}</Link>
 
                 </>

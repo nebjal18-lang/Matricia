@@ -15,7 +15,7 @@ describe("franchise page goals", () => {
   });
 
   it("library: archived items are not counted", () => {
-    expect(libraryPageGoal("services", workspace({ services: [item("ARCHIVED"), item("DRAFT")] }), "fr", "").status).toBe("1 service(s) dans votre bibliothèque");
+    expect(libraryPageGoal("services", workspace({ services: [item("ARCHIVED"), item("DRAFT")] }), "fr", "").status).toBe("1 service dans votre bibliothèque");
   });
 
   it("validations: only an empty queue points back to the library", () => {
@@ -25,7 +25,7 @@ describe("franchise page goals", () => {
 
   it("requests: empty state unblocks with a client invitation", () => {
     expect(spacePageGoal("requests", board(), "fr", "")?.nextAction?.href).toBe("/fr/franchise/clients/inviter");
-    expect(spacePageGoal("requests", board({ requests: [{}, {}] }), "fr", "")?.status).toBe("2 demande(s) client suivie(s)");
+    expect(spacePageGoal("requests", board({ requests: [{}, {}] }), "fr", "")?.status).toBe("2 demandes client suivies");
   });
 
   it("hides the status when its source is unavailable", () => {
@@ -35,6 +35,6 @@ describe("franchise page goals", () => {
   it("network leaves the invitation to its header; finance counts only statements", () => {
     expect(spacePageGoal("network", board(), "fr", "")?.nextAction).toBeUndefined();
     expect(spacePageGoal("network", board({ unavailableSections: ["OPERATIONS"] }), "fr", "")).toBeNull();
-    expect(spacePageGoal("finance", board({ finance: [{ kind: "statement" }, { kind: "payout" }] }), "fr", "")?.status).toBe("1 relevé(s) émis");
+    expect(spacePageGoal("finance", board({ finance: [{ kind: "statement" }, { kind: "payout" }] }), "fr", "")?.status).toBe("1 relevé émis");
   });
 });

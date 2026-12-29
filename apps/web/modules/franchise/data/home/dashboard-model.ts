@@ -1,4 +1,6 @@
 import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
+import { humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { plural } from "@/modules/shared/lib/format/plural";
 import { franchiseeAllocation, type FranchiseDashboard } from "@/modules/franchise/data/governance/model";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import { isOverdueFollowup } from "@/modules/franchise/data/followups/model";
@@ -291,7 +293,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       title: t("Dossier de gouvernance complet", "ملف الحوكمة مكتمل"),
       detail: pendingApprovals.length === 0
         ? t("Aucune décision en attente.", "لا قرار معلّق.")
-        : t(`${pendingApprovals.length} décision(s) en attente de Matricia.`, `${pendingApprovals.length} قرار(ات) في انتظار Matricia.`),
+        : plural(pendingApprovals.length, locale, { one: "{n} décision en attente de Matricia.", other: "{n} décisions en attente de Matricia." }, { one: "قرار واحد في انتظار Matricia.", two: "قراران في انتظار Matricia.", few: "{n} قرارات في انتظار Matricia.", other: "{n} قرار في انتظار Matricia." }),
       action: pendingApprovals.length === 0 ? null : {
         label: t("Suivre les décisions", "متابعة القرارات"),
         href: governanceHref,
@@ -314,7 +316,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   if (rules.length === 0) missing.push(t("Aucune règle : les anomalies et recommandations ne seront pas détectées.", "لا توجد قاعدة: لن تُكتشف الملاحظات والتوصيات."));
   if (services.length > 0 && questionnaires.length < services.length) {
     const gap = services.length - questionnaires.length;
-    missing.push(t(`${gap} service(s) sans questionnaire associé.`, `${gap} خدمة(ات) دون استبيان مرتبط.`));
+    missing.push(plural(gap, locale, { one: "{n} service sans questionnaire associé.", other: "{n} services sans questionnaire associé." }, { one: "خدمة واحدة دون استبيان مرتبط.", two: "خدمتان دون استبيان مرتبط.", few: "{n} خدمات دون استبيان مرتبط.", other: "{n} خدمة دون استبيان مرتبط." }));
   }
 
   // ---------- Score & corrective plan ----------
@@ -335,7 +337,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
     globalPercent: percentFromBps(latest.globalScoreBps),
     health: (HEALTH[latest.healthSuggestion] ?? HEALTH.ATTENTION!)[ar ? 1 : 0],
     healthTone: (HEALTH[latest.healthSuggestion] ?? HEALTH.ATTENTION!)[2],
-    period: `${latest.periodStart} – ${latest.periodEnd}`,
+    period: `${humanizeIsoDatesInText(latest.periodStart, locale)} – ${humanizeIsoDatesInText(latest.periodEnd, locale)}`,
     axes: Object.entries(latest.axisScores).map(([axis, bps]) => ({ label: metricLabel.get(axis) ?? axis.replace(/_/gu, " ").toLowerCase(), percent: percentFromBps(bps), tone: scoreTone(bps) })),
     openAlerts: openAlerts.length,
     objectives: objectives.map((item) => ({
@@ -402,7 +404,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       };
     }
     finance = {
-      period: closure ? `${closure.periodStart} – ${closure.periodEnd}` : null,
+      period: closure ? `${humanizeIsoDatesInText(closure.periodStart, locale)} – ${humanizeIsoDatesInText(closure.periodEnd, locale)}` : null,
       distributable: closure && book ? formatMinorAmount(closure.profitMinor, book.currency, locale) : null,
       franchiseeShare: share && book && "amountMinor" in share ? formatMinorAmount(share.amountMinor, book.currency, locale) : null,
       sharePercent: share ? percentFromBps(share.shareBps) : null,
@@ -437,14 +439,14 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   if (overduePlans.length > 0) priorities.push({
     key: "plans",
     tone: "critical",
-    title: t(`${overduePlans.length} action(s) du plan correctif en retard`, `${overduePlans.length} إجراء(ات) متأخرة في الخطة التصحيحية`),
+    title: plural(overduePlans.length, locale, { one: "{n} action du plan correctif en retard", other: "{n} actions du plan correctif en retard" }, { one: "إجراء واحد متأخر في الخطة التصحيحية", two: "إجراءان متأخران في الخطة التصحيحية", few: "{n} إجراءات متأخرة في الخطة التصحيحية", other: "{n} إجراءً متأخرًا في الخطة التصحيحية" }),
     detail: t("Réalisez l'action ou expliquez le retard avec une preuve.", "نفِّذوا الإجراء أو برِّروا التأخير بدليل."),
     action: qualityAction,
   });
   if (library.counts.returns > 0) priorities.push({
     key: "returns",
     tone: "action",
-    title: t(`${library.counts.returns} élément(s) renvoyé(s) en correction par Matricia`, `${library.counts.returns} عنصر(عناصر) أعادته Matricia للتصحيح`),
+    title: plural(library.counts.returns, locale, { one: "{n} élément renvoyé en correction par Matricia", other: "{n} éléments renvoyés en correction par Matricia" }, { one: "عنصر واحد أعادته Matricia للتصحيح", two: "عنصران أعادتهما Matricia للتصحيح", few: "{n} عناصر أعادتها Matricia للتصحيح", other: "{n} عنصرًا أعادتها Matricia للتصحيح" }),
     detail: t("Lisez le commentaire, corrigez puis soumettez de nouveau.", "اقرؤوا التعليق وصحِّحوا ثم أعيدوا التقديم."),
     action: fixReturns,
   });
@@ -452,8 +454,8 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   if (criticalAlerts.length > 0) priorities.push({
     key: "alerts",
     tone: "critical",
-    title: t(`${criticalAlerts.length} alerte(s) critique(s) de qualité`, `${criticalAlerts.length} تنبيه(ات) جودة حرجة`),
-    detail: ar ? criticalAlerts[0]!.explanationAr : criticalAlerts[0]!.explanationFr,
+    title: plural(criticalAlerts.length, locale, { one: "{n} alerte critique de qualité", other: "{n} alertes critiques de qualité" }, { one: "تنبيه جودة حرج واحد", two: "تنبيها جودة حرجان", few: "{n} تنبيهات جودة حرجة", other: "{n} تنبيه جودة حرج" }),
+    detail: humanizeIsoDatesInText(ar ? criticalAlerts[0]!.explanationAr : criticalAlerts[0]!.explanationFr, locale),
     action: qualityAction,
   });
   if (services.length === 0) priorities.push({ key: "start", tone: "action", title: t("Créez votre premier service", "أنشئوا خدمتكم الأولى"), detail: createService.help, action: createService });
@@ -461,21 +463,21 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   if (library.counts.drafts > 0) priorities.push({
     key: "drafts",
     tone: "action",
-    title: t(`${library.counts.drafts} brouillon(s) à finaliser`, `${library.counts.drafts} مسودة(ات) للإكمال`),
+    title: plural(library.counts.drafts, locale, { one: "{n} brouillon à finaliser", other: "{n} brouillons à finaliser" }, { one: "مسودة واحدة للإكمال", two: "مسودتان للإكمال", few: "{n} مسودات للإكمال", other: "{n} مسودة للإكمال" }),
     detail: t("Complétez en français et en arabe, puis soumettez à Matricia.", "أكملوا بالفرنسية والعربية ثم قدّموا إلى Matricia."),
     action: submitDrafts,
   });
   if (overdueFollowups > 0) priorities.push({
     key: "followups",
     tone: "action",
-    title: t(`${overdueFollowups} relance(s) en retard`, `${overdueFollowups} متابعة(ات) متأخرة`),
+    title: plural(overdueFollowups, locale, { one: "{n} relance en retard", other: "{n} relances en retard" }, { one: "متابعة واحدة متأخرة", two: "متابعتان متأخرتان", few: "{n} متابعات متأخرة", other: "{n} متابعة متأخرة" }),
     detail: t("Vos contacts attendent un suivi.", "جهات اتصالكم تنتظر المتابعة."),
     action: followupsAction,
   });
   if (staleInvites.length > 0) priorities.push({
     key: "invitations",
     tone: "info",
-    title: t(`${staleInvites.length} invitation(s) sans réponse depuis plus de 7 jours`, `${staleInvites.length} دعوة(ات) دون رد منذ أكثر من 7 أيام`),
+    title: plural(staleInvites.length, locale, { one: "{n} invitation sans réponse depuis plus de 7 jours", other: "{n} invitations sans réponse depuis plus de 7 jours" }, { one: "دعوة واحدة دون رد منذ أكثر من 7 أيام", two: "دعوتان دون رد منذ أكثر من 7 أيام", few: "{n} دعوات دون رد منذ أكثر من 7 أيام", other: "{n} دعوة دون رد منذ أكثر من 7 أيام" }),
     detail: t("Une relance augmente nettement le taux d'inscription.", "المتابعة ترفع نسبة التسجيل بوضوح."),
     action: followupsAction,
   });
@@ -495,7 +497,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       key: "library",
       label: t("Questionnaires publiés", "الاستبيانات المنشورة"),
       value: `${publishedQuestionnaires} / ${questionnaires.length}`,
-      hint: t(`${services.length} service(s) actif(s)`, `${services.length} خدمة نشطة`),
+      hint: plural(services.length, locale, { one: "{n} service actif", other: "{n} services actifs" }, { one: "خدمة نشطة واحدة", two: "خدمتان نشطتان", few: "{n} خدمات نشطة", other: "{n} خدمة نشطة" }),
       href: `${base}/questionnaires${query}`,
       tone: questionnaires.length === 0 ? "action" : "info",
     },
@@ -511,7 +513,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       key: "network",
       label: t("Réseau", "الشبكة"),
       value: network ? String(network.registered) : "—",
-      hint: network ? t(`${network.pendingInvitations} invitation(s) en attente`, `${network.pendingInvitations} دعوة معلّقة`) : t("Données indisponibles", "بيانات غير متاحة"),
+      hint: network ? plural(network.pendingInvitations, locale, { one: "{n} invitation en attente", other: "{n} invitations en attente" }, { one: "دعوة واحدة معلّقة", two: "دعوتان معلّقتان", few: "{n} دعوات معلّقة", other: "{n} دعوة معلّقة" }) : t("Données indisponibles", "بيانات غير متاحة"),
       href: `${base}/fournisseurs${query}`,
       tone: "info",
     },

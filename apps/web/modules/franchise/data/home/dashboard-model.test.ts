@@ -120,7 +120,7 @@ describe("buildFranchiseDashboardModel — library", () => {
       rules: [row("RULE", "DRAFT", "r1")],
     }) });
     expect(model.library).toMatchObject({ services: 2, questionnaires: 1, publishedQuestionnaires: 1, rules: 1 });
-    expect(model.library.missing).toEqual(["1 service(s) sans questionnaire associé."]);
+    expect(model.library.missing).toEqual(["1 service sans questionnaire associé."]);
     expect(model.priorities.map((item) => item.key)).not.toContain("start");
   });
 
@@ -189,7 +189,7 @@ describe("buildFranchiseDashboardModel — finance", () => {
       distributable: "4 000,00 MAD",
       franchiseeShare: "2 000,00 MAD",
       sharePercent: "50 %",
-      period: "2026-11-01 – 2026-11-30",
+      period: "1 nov. 2026 – 30 nov. 2026",
       entryFee: { mode: "Retenue sur votre part", remaining: "7 000,00 MAD", dueOn: "2026-06-30" },
     });
   });

@@ -1,5 +1,6 @@
 import{CatalogServerPagination}from"./server-pagination";
 import Link from "next/link";
+import { franchiseAnswerTypeLabel } from "@/modules/franchise/data/labels/codes";
 import { Beaker, ClipboardList, Eye, GitBranch, ListOrdered, Lock, Plus, RotateCcw, Send, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { getFranchiseBuilderMessages } from "@/modules/franchise/data/library/builder-messages";
@@ -29,9 +30,7 @@ function completeness(item: FranchiseCatalogRow) {
 }
 
 function answerTypeLabel(type: string | null, locale: Locale) {
-  const fr: Record<string, string> = { YES_NO: "Choix unique", SINGLE_CHOICE: "Choix unique", INTEGER: "Nombre exact", SHORT_TEXT: "Document", LONG_TEXT: "Texte", DATE: "Date", MONEY: "Montant" };
-  const ar: Record<string, string> = { YES_NO: "اختيار واحد", SINGLE_CHOICE: "اختيار واحد", INTEGER: "عدد دقيق", SHORT_TEXT: "وثيقة", LONG_TEXT: "نص", DATE: "تاريخ", MONEY: "مبلغ" };
-  return (locale === "ar" ? ar : fr)[type ?? ""] ?? type ?? "—";
+  return franchiseAnswerTypeLabel(type, locale);
 }
 
 export function FranchiseServicesWorkbench({

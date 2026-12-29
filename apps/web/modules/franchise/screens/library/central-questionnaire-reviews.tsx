@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { pluralFr } from "@/modules/shared/lib/format/plural";
 import { z } from "zod";
 import Link from "next/link";
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
@@ -59,7 +60,7 @@ export async function CentralQuestionnaireReviews({ locale, page }: { locale: Lo
   return (
     <section className="client-stack">
       <p role="status">
-        {ar ? `${queue.total} طلب مراجعة في الانتظار` : `${queue.total} demande(s) de revue en attente`}
+        {ar ? `${queue.total} طلب مراجعة في الانتظار` : pluralFr(queue.total, { one: "{n} demande de revue en attente", other: "{n} demandes de revue en attente" })}
       </p>
       {queue.items.map((item) => (
         <CentralQuestionnaireReviewCard key={item.id} item={item} locale={locale} requestKey={randomUUID()} actorId={auth.user.id} />

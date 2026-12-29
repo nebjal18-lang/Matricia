@@ -153,7 +153,7 @@ describe("franchise space live board", () => {
     expect(board.recommendations[0]?.meta).toContain("IT_BACKUP");
     expect(board.opportunities[0]?.status).toBe("ASSISTED");
     expect(board.volume.map((item) => item.title)).toEqual(expect.arrayContaining(["Sauvegarde", "IT_BACKUP_SKU"]));
-    expect(board.users[0]?.title).toBe("FRANCHISE_MANAGER");
+    expect(board.users[0]?.title).toBe("Responsable de la franchise");
     expect(board.definitions.map((item) => item.title)).toEqual(expect.arrayContaining(["Score critique défini", "HEALTH_SCORE_CRITICAL"]));
     expect(board.risks.map((item) => item.title)).toEqual(expect.arrayContaining(["Couverture", "COVERAGE_GAP", "Score critique"]));
     expect(board.recommendations.map((item) => item.title)).toEqual(expect.arrayContaining(["Renforcer la couverture", "Sauvegarde managée"]));
