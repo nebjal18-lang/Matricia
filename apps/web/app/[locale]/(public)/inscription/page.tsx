@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { configuredEmailOtpLength } from "@/modules/shared/lib/auth/otp-config";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
+import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { notFound } from "next/navigation";
 import { Building2, Store, Landmark } from "lucide-react";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -36,6 +37,13 @@ export default async function PublicInscriptionPage({
       : role === "franchise"
         ? `/${locale}/franchise/candidature`
         : `/${locale}/organisation`);
+  const languageQuery = (code: "fr" | "ar") => {
+    const params = new URLSearchParams();
+    params.set("role", role);
+    if (plan) params.set("plan", plan);
+    if (safeNext) params.set("next", code === locale ? safeNext : translateLocalPath(safeNext, locale, code));
+    return `?${params}`;
+  };
   const profiles = [
     { id: "client", href: withQuery(`/${locale}/inscription`, { role: "client", next: safeNext, plan }), title: locale === "ar" ? "مؤسسة" : "Entreprise", text: locale === "ar" ? "أبحث عن مرافقة أو مهني" : "Je cherche un accompagnement ou un professionnel", icon: Building2 },
     { id: "fournisseur", href: withQuery(`/${locale}/inscription`, { role: "fournisseur", next: safeNext, plan }), title: locale === "ar" ? "مهني" : "Professionnel", text: locale === "ar" ? "أقترح كفاءاتي وخدماتي" : "Je propose mes compétences et mes services", icon: Store, alias: chrome.providerAccount },
@@ -70,7 +78,7 @@ export default async function PublicInscriptionPage({
           <h1 className="mt-3 text-2xl font-semibold text-[var(--mat-navy)]">{locale === "ar" ? "لنبدأ بملفك" : "Commençons par votre profil"}</h1>
           <div className="mt-6 grid gap-3 sm:grid-cols-3" aria-label={chrome.signupTitle}>
             {profiles.map((profile) => (
-              <Link key={profile.id} href={profile.href} aria-current={role === profile.id ? "page" : undefined} className={`rounded-2xl border p-4 no-underline ${role === profile.id ? "border-[var(--mat-violet)] bg-[var(--mat-violet-soft)]" : "border-[var(--mat-border)] bg-white"}`}>
+              <Link key={profile.id} href={profile.href} replace scroll={false} aria-current={role === profile.id ? "page" : undefined} className={`rounded-2xl border p-4 no-underline ${role === profile.id ? "border-[var(--mat-violet)] bg-[var(--mat-violet-soft)]" : "border-[var(--mat-border)] bg-white"}`}>
                 <profile.icon aria-hidden="true" className="text-[var(--mat-violet)]" size={22} />
                 <strong className="mt-3 block text-[var(--mat-navy)]">{profile.title}</strong>
                 <span className="mt-1 block text-sm text-slate-600">{profile.text}</span>
@@ -79,7 +87,21 @@ export default async function PublicInscriptionPage({
             ))}
           </div>
           {plan ? <p role="status" className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm">{chrome.planIntent} : <span dir="ltr">{plan}</span>. {chrome.planNote}</p> : null}
-          <p className="mt-5 text-sm font-medium">{locale === "ar" ? "لغة التواصل المفضلة" : "Langue de communication préférée"} : {locale === "ar" ? "العربية" : "Français"}</p>
+          <p className="mt-5 flex flex-wrap items-center gap-2 text-sm font-medium">
+            <span>{locale === "ar" ? "لغة التواصل المفضلة" : "Langue de communication préférée"} :</span>
+            {(["fr", "ar"] as const).map((code) => (
+              <Link
+                key={code}
+                href={`/${code}/inscription${languageQuery(code)}`}
+                hrefLang={code}
+                lang={code}
+                aria-current={locale === code ? "true" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 no-underline ${locale === code ? "border-[var(--mat-violet)] bg-[var(--mat-violet-soft)] text-[var(--mat-navy)]" : "border-[var(--mat-border)] bg-white text-slate-700"}`}
+              >
+                {code === "fr" ? "Français" : "العربية"}
+              </Link>
+            ))}
+          </p>
           <InscriptionConsent otpLength={configuredEmailOtpLength()} locale={locale} nextPath={nextPath} />
           <p className="mt-6 text-sm text-slate-600">{chrome.loginTitle} <Link className="font-semibold text-[var(--mat-violet)] underline-offset-4 hover:underline" href={`/${locale}/connexion`}>{chrome.loginAction}</Link></p>
           <div className="mt-8 grid gap-3 sm:grid-cols-3">

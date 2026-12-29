@@ -20,8 +20,8 @@ const copy = {
     ],
     where: "Où en êtes-vous ?",
     options: [
-      ["Je ne sais pas par quoi commencer", "diagnostic", "Lancer le diagnostic"],
-      ["Je connais mon besoin", "besoin", "Décrire mon besoin"],
+      ["Je ne sais pas par quoi commencer", "diagnostic", "Analyser mon entreprise"],
+      ["Je connais mon besoin", "besoin", "Décrire un besoin précis"],
       ["Je veux découvrir les offres Matricia", "abonnements", "Voir les offres"],
       ["J’ai déjà un compte", "connexion", "Me connecter"],
     ] as const,
@@ -40,8 +40,8 @@ const copy = {
     ],
     where: "أين أنتم الآن؟",
     options: [
-      ["لا أعرف من أين أبدأ", "diagnostic", "بدء التقييم"],
-      ["أعرف احتياجي", "besoin", "وصف احتياجي"],
+      ["لا أعرف من أين أبدأ", "diagnostic", "تحليل مؤسستي"],
+      ["أعرف احتياجي", "besoin", "وصف احتياج محدد"],
       ["أريد اكتشاف عروض ماتريسيا", "abonnements", "عرض العروض"],
       ["لدي حساب بالفعل", "connexion", "تسجيل الدخول"],
     ] as const,

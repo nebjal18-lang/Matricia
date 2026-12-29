@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { EmailOtpLength } from "@/modules/shared/lib/auth/otp-config";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -13,7 +13,12 @@ import { legalConsent } from "@/modules/shared/lib/auth/legal-consent";
 import { requestOtp, completeEmailLogin, completePasswordLogin } from "./actions";
 import { getLoginMessages } from "./messages";
 
-export function OtpForm({ locale, nextPath, intent = "login", consentAccepted = false, otpLength = 6 }: { locale: Locale; nextPath?: string; intent?: "login" | "registration"; consentAccepted?: boolean; otpLength?: EmailOtpLength }) {
+/**
+ * `consent`, when given, renders a required terms checkbox inside the email
+ * form, so the address field is visible from the first screen and the code is
+ * only requested once the terms are accepted.
+ */
+export function OtpForm({ locale, nextPath, intent = "login", consentAccepted = false, consent, otpLength = 6 }: { locale: Locale; nextPath?: string; intent?: "login" | "registration"; consentAccepted?: boolean; consent?: ReactNode; otpLength?: EmailOtpLength }) {
   const authMessages = getDictionary(locale).auth;
   const messages = { ...authMessages, codeLabel: authMessages.codeLabel.replace("{length}",String(otpLength)), invalidCode: authMessages.invalidCode.replace("{length}",String(otpLength)) };
   const local = getLoginMessages(locale);
@@ -25,15 +30,25 @@ export function OtpForm({ locale, nextPath, intent = "login", consentAccepted = 
   const [step, setStep] = useState<"email" | "code">("email");
   const [status, setStatus] = useState<"idle" | "pending" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsMissing, setTermsMissing] = useState(false);
+  const accepted = consentAccepted || (consent !== undefined && termsAccepted);
 
   async function requestCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalizedEmail = normalizeEmail(email);
     if (!normalizedEmail) { setMessage(messages.invalidEmail); return; }
+    if (consent !== undefined && !termsAccepted) {
+      setTermsMissing(true);
+      setStatus("error");
+      setMessage(locale === "ar" ? "اقبلوا الشروط لتلقي رمزكم." : "Acceptez les conditions pour recevoir votre code.");
+      document.getElementById("otp-terms")?.focus();
+      return;
+    }
     setStatus("pending"); setMessage("");
     let result;
     try {
-      result = await requestOtp(normalizedEmail, locale, nextPath, intent, consentAccepted ? legalConsent : undefined);
+      result = await requestOtp(normalizedEmail, locale, nextPath, intent, accepted ? legalConsent : undefined);
     } catch {
       setStatus("error"); setMessage(messages.genericError); return;
     }
@@ -71,7 +86,7 @@ export function OtpForm({ locale, nextPath, intent = "login", consentAccepted = 
   async function resendCode() {
     setStatus("pending"); setMessage("");
     try {
-      const result = await requestOtp(email, locale, nextPath, intent, consentAccepted ? legalConsent : undefined);
+      const result = await requestOtp(email, locale, nextPath, intent, accepted ? legalConsent : undefined);
       if (!result.accepted) {
         setStatus("error");
         setMessage(result.reason === "RATE_LIMITED" ? messages.rateLimited : messages.genericError);
@@ -129,6 +144,12 @@ export function OtpForm({ locale, nextPath, intent = "login", consentAccepted = 
       </div> : null}
       <form onSubmit={requestCode} className="space-y-5" noValidate aria-busy={status === "pending"}>
       <div className="space-y-2"><Label className="text-sm font-semibold text-slate-700" htmlFor="email">{messages.emailLabel}</Label><Input className="min-h-12 rounded-xl border-slate-400 bg-white px-4 text-base" id="email" name="email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={messages.emailPlaceholder} aria-describedby="auth-status" aria-invalid={status === "error"} aria-errormessage={status === "error" ? "auth-status" : undefined} required /></div>
+      {consent !== undefined ? (
+        <label className="flex items-start gap-3 text-sm leading-6" htmlFor="otp-terms">
+          <input id="otp-terms" name="terms" type="checkbox" className="mt-1 size-5 shrink-0" checked={termsAccepted} required aria-invalid={termsMissing && !termsAccepted} aria-describedby="auth-status" onChange={(event) => { setTermsAccepted(event.target.checked); if (event.target.checked) { setTermsMissing(false); setStatus("idle"); setMessage(""); } }} />
+          <span>{consent}</span>
+        </label>
+      ) : null}
       <Button className="min-h-12 w-full rounded-xl bg-blue-700 text-base hover:bg-blue-800" disabled={status === "pending"} type="submit">{status === "pending" ? messages.pending : messages.requestCode}</Button>
       <p id="auth-status" role={status === "error" ? "alert" : "status"} aria-live="polite" className={status === "error" ? "text-sm font-medium text-destructive" : "text-sm text-slate-600"}>{message}</p>
       </form>

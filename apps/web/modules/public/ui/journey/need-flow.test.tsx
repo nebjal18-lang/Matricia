@@ -13,19 +13,19 @@ describe("NeedFlow continuity", () => {
   });
 
   it("exposes a real stage progress bar, not a decorative strip", () => {
-    expect(needProgressPercent(1, 5)).toBe(20);
-    expect(needProgressPercent(5, 5)).toBe(100);
+    expect(needProgressPercent(1, 4)).toBe(25);
+    expect(needProgressPercent(4, 4)).toBe(100);
     const html = renderToStaticMarkup(<NeedFlow locale="fr" />);
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-valuenow="1"');
-    expect(html).toContain('aria-valuemax="5"');
+    expect(html).toContain('aria-valuemax="4"');
   });
 
   it("migrates a valid v2 draft without inventing confirmation", () => {
     const future = Date.now() + 10_000;
     const result = parseNeedDraft(JSON.stringify({ version: 2, step: 4, need: "Audit du réseau interne", location: "", timing: "", constraints: "", expiresAt: future }), "fr");
     expect(result.status).toBe("valid");
-    expect(result.draft).toMatchObject({ version: 3, step: 4, confirmed: false, answers: {} });
+    expect(result.draft).toMatchObject({ version: 3, step: 3, confirmed: false, answers: {} });
   });
 
   it("rejects expired drafts and preserves canonical codes", () => {
@@ -35,17 +35,17 @@ describe("NeedFlow continuity", () => {
     expect(valid.draft?.classification?.serviceCode).toBe("IT-AUDIT-SI");
   });
 
-  it("plafonne le récapitulatif à l’étape 4", () => {
+  it("plafonne le récapitulatif à l’étape 3 (quatrième écran)", () => {
     const future = Date.now() + 10_000;
     const result = parseNeedDraft(JSON.stringify({ version: 3, step: 9, need: "Audit du réseau interne", location: "", timing: "", constraints: "", expiresAt: future }), "fr");
-    expect(result.draft?.step).toBe(4);
+    expect(result.draft?.step).toBe(3);
   });
 
   it("découpe le parcours en une section visible à la fois", () => {
     expect(needComposerSection(0)).toBe("describe");
     expect(needComposerSection(1)).toBe("understand");
     expect(needComposerSection(2)).toBe("questions");
-    expect(needComposerSection(3)).toBe("complete");
+    expect(needComposerSection(3)).toBe("recap");
     expect(needComposerSection(4)).toBe("recap");
     expect(needComposerSection(9)).toBe("recap");
   });
@@ -61,18 +61,19 @@ describe("NeedFlow continuity", () => {
 describe.each(["fr", "ar"] as const)("need stages in %s", (locale) => {
   const draft = (step: number) => parseNeedDraft(JSON.stringify({ version: 3, step, need: "Rénover mon chantier — نصي الأصلي", location: "Casablanca", timing: "Trois mois", constraints: "Accès en journée", tags: [], answers: {}, expiresAt: Date.now() + 100_000 }), locale).draft!;
 
-  it("keeps complements and documents within the same fourth stage", () => {
-    const html = renderToStaticMarkup(<NeedComposer locale={locale} draft={draft(3)} setDraft={() => undefined} storageNotice={null} storageAvailable invalidSelection={false} authenticated={false} goRecap={() => undefined} />);
-    expect(html).toContain('aria-valuenow="4"');
-    expect(html).toContain('aria-valuemax="5"');
+  it("keeps the optional complements inside the third stage, without a separate documents step", () => {
+    const html = renderToStaticMarkup(<NeedComposer locale={locale} draft={draft(2)} setDraft={() => undefined} storageNotice={null} storageAvailable invalidSelection={false} authenticated={false} goRecap={() => undefined} />);
+    expect(html).toContain('aria-valuenow="3"');
+    expect(html).toContain('aria-valuemax="4"');
     expect(html).toContain('aria-current="step"');
-    expect(html).not.toContain("<h2>5.");
+    expect(html).toContain("journey-need-extras");
+    expect(html).not.toContain("<h2>4.");
   });
 
-  it("marks the recap as the fifth stage and preserves the original input", () => {
+  it("marks the recap as the fourth stage and preserves the original input", () => {
     const html = renderToStaticMarkup(<NeedResult locale={locale} draft={draft(4)} authenticated={false} organizations={[]} storageAvailable storageNotice={null} invalidSelection={false} erase={() => undefined} edit={() => undefined} confirm={() => undefined} updateClassification={() => undefined} updateOrganizationId={() => undefined} />);
-    expect(html).toContain('aria-valuenow="5"');
-    expect(html).toContain('aria-valuemax="5"');
+    expect(html).toContain('aria-valuenow="4"');
+    expect(html).toContain('aria-valuemax="4"');
     expect(html).toContain("Rénover mon chantier — نصي الأصلي");
     expect(html).toContain("Casablanca");
     expect(html).toContain("Trois mois");

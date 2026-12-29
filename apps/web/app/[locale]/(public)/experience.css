@@ -500,3 +500,24 @@
 @media(max-width:1080px){.public-contact-layout .public-contact-photo{order:2;min-height:240px}.public-contact-layout .public-contact-photo img{min-height:240px}}
 @media(max-width:1080px){.journey-steps li:not(:last-child)::after{display:none}}
 @media(max-width:700px){.public-domain-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.public-domain-grid>.public-card{padding:14px}.public-domain-grid>.public-card h3{font-size:.92rem;line-height:1.3}.public-domain-grid>.public-card p{display:none}}
+
+.journey-need-extras {
+  margin-top: 1rem;
+  border: 1px solid var(--mat-border);
+  border-radius: 0.875rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+}
+
+.journey-need-extras > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mat-navy);
+}
+
+.journey-need-extras[open] > summary {
+  margin-bottom: 0.75rem;
+}
