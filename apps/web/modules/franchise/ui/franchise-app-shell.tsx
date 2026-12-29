@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import { isDemoAccountEmail } from "@/modules/shared/lib/demo-account";
+import Link from "next/link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, BookOpen, Lock, Search } from "lucide-react";
@@ -103,6 +104,12 @@ export function FranchiseAppShell({
           <div className="client-scene-palms" />
           <div className="client-scene-pattern" />
         </div>
+        {isDemoAccountEmail(userEmail) ? (
+          <p className="franchise-demo-notice" role="note">
+            <strong>{locale === "ar" ? "فضاء تجريبي" : "Espace de démonstration"}</strong>{" "}
+            {locale === "ar" ? "الأسماء والأرقام والوثائق المعروضة وهمية ولا تخص أي امتياز حقيقي." : "Les noms, chiffres et documents affichés sont fictifs et n'appartiennent à aucune franchise réelle."}
+          </p>
+        ) : null}
         <div className="client-topbar franchise-topbar">
           <Link href={`/${locale}/franchise/accueil${selectedQuery}`} className="franchise-mobile-brand" aria-label="Matricia">
             <strong>Matricia</strong>

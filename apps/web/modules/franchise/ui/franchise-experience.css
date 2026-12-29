@@ -364,9 +364,19 @@
     align-items: start;
   }
 
+  /* Main content and an explanatory aside: the content always takes the wide column. */
   .franchise-workbench {
-    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(18rem, 22rem);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
     align-items: start;
+  }
+
+  /* Rail, content and aside only when the workbench really has three blocks. */
+  .franchise-workbench:has(> :nth-child(3)) {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(18rem, 22rem);
+  }
+
+  .franchise-workbench:not(:has(> :nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2692,6 +2702,7 @@
 .franchise-dash-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .franchise-dash-more { font-size: 0.875rem; text-decoration: underline; }
 .franchise-dash-lead, .franchise-dash-note, .franchise-dash-empty { margin: 0; font-size: 0.875rem; color: #475569; }
+.franchise-dash-figure-line { margin: 0; font-size: 0.9rem; color: #0f172a; }
 .franchise-dash-ok { margin: 0; color: #166534; font-weight: 600; }
 .franchise-checklist, .franchise-dash-priorities { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
 .franchise-checklist li, .franchise-dash-priorities li { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.75rem; align-items: start; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; }
@@ -2821,3 +2832,16 @@
 .franchise-wizard-help, .franchise-wizard-kicker { overflow-wrap: anywhere; }
 .franchise-wizard-field select { font: inherit; font-weight: 400; padding: 0.5rem 0.625rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; background: #fff; width: 100%; max-width: 100%; }
 .franchise-wizard-field select:focus-visible { outline: 2px solid var(--client-cta, #b8373e); outline-offset: 1px; }
+
+/* Demo accounts: a persistent, readable notice that the data is fictitious. */
+.franchise-demo-notice {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #f5d0a9;
+  background: #fff7ed;
+  color: #7c2d12;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

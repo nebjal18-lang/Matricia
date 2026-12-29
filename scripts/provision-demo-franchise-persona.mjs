@@ -175,10 +175,8 @@ async function main() {
       values(${id(`${projectRef}:demo:franchise:objective:prospects:v1`)}::uuid,${franchise}::uuid,'PROSPECTS_QUALIFIES',1,'Qualifier 20 prospects territoriaux','تأهيل 20 عميلاً محتملاً في المجال',20,7,'COUNT','ACTIVE',${user.id}::uuid,'2026-09-01','2026-12-31','demo-v1','[]'::jsonb,${user.id}::uuid)
       on conflict(id) do nothing`;
 
-    const demoMetric = id(`${projectRef}:demo:franchise:metric:client-network:v1`);
-    await database`insert into public.franchise_performance_metric_versions(id,metric_code,version,axis_code,label_fr,label_ar,weight_basis_points,warning_below_basis_points,status,source_contract,effective_from,content_hash,created_by)
-      values(${demoMetric}::uuid,'DEMO_CLIENT_NETWORK',1,'CLIENT_NETWORK','Réseau clients (démo)','شبكة العملاء (تجريبي)',10000,7000,'ACTIVE',${database.json({ origin: "demo", note: "Seeded demo metric for the franchise persona smoke" })},${new Date(now - 30 * dayMs).toISOString()},${digest(`${projectRef}:demo:metric:client-network:v1`)},${user.id}::uuid)
-      on conflict(id) do nothing`;
+    // Metric definitions are global: a demo account must never add one, or every franchise would be scored on it.
+    // The demo score uses the metrics already published by Matricia.
     const metrics = await database`select id, metric_code from public.franchise_performance_metric_versions where status='ACTIVE' order by metric_code limit 2`;
     let alertsSeeded = 0;
     if (metrics.length > 0) {

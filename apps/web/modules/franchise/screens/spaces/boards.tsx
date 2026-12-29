@@ -24,6 +24,7 @@ import {
   FranchiseVolumeProposeForm,
 } from "@/modules/franchise/screens/spaces/command-forms";
 import { FranchiseMatchingPanel } from "@/modules/franchise/screens/spaces/matching-basket";
+import { CommissionSharesSection, type FranchiseCommissionShares } from "@/modules/franchise/screens/spaces/commission-shares-section";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 function formatQualityBps(value: number): string {
@@ -1358,7 +1359,7 @@ export function GovernanceBoard({ locale, query, mandateName, view, board }: Spa
   );
 }
 
-export function FranchiseFinanceBoard({ locale, query, mandateName, view, board, libraryId, organizationId }: SpaceBoardProps) {
+export function FranchiseFinanceBoard({ locale, query, mandateName, view, board, libraryId, organizationId, commissions }: SpaceBoardProps & { commissions?: FranchiseCommissionShares | undefined }) {
   const c = franchiseCopy(locale);
   const demo = resolveBoard({ locale, query, board });
   if(sourceUnavailable(demo,view==='volume'?['OPERATIONS']:['GOVERNANCE']))return <UnavailableSection locale={locale} query={query}/>;
@@ -1401,6 +1402,7 @@ export function FranchiseFinanceBoard({ locale, query, mandateName, view, board,
           <span><strong dir="ltr">{bindingReview?"—":payouts.length}</strong><small>{c.payments}</small></span>
         </article>
       </section>
+      {!view && commissions ? <CommissionSharesSection locale={locale} shares={commissions} /> : null}
       <section className="franchise-workbench">
         <article className="client-card">
           <header><h2>{heading}</h2></header>

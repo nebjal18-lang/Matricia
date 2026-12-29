@@ -188,17 +188,21 @@ export function FranchiseDashboardBoard({ locale, model, libraryName }: { locale
         {unavailableNote("GOVERNANCE")}
         {model.finance ? (
           <>
-            <dl className="franchise-dash-figures">
-              <div><dt>{t("Base distribuable", "الأساس القابل للتوزيع")}</dt><dd dir="ltr">{model.finance.distributable ?? "—"}</dd></div>
-              <div><dt>{t("Votre part", "حصتكم")}</dt><dd dir="ltr">{model.finance.franchiseeShare ?? "—"}{model.finance.sharePercent ? ` (${model.finance.sharePercent})` : ""}</dd></div>
-              <div><dt>{t("Période", "الفترة")}</dt><dd>{model.finance.period ?? "—"}</dd></div>
-              <div>
-                <dt>{t("Droit d'entrée restant", "المتبقي من رسم الدخول")}</dt>
-                <dd>{model.finance.exempt ? t("Non applicable (franchise IT)", "غير مطبَّق (امتياز تقنية المعلومات)") : model.finance.entryFee ? <><span dir="ltr">{model.finance.entryFee.remaining}</span> · {model.finance.entryFee.mode} <small className="franchise-dash-note">{t("Montant provisoire, calcul à valider par la Finance.", "مبلغ مؤقت، الحساب في انتظار مصادقة المالية.")}</small></> : "—"}</dd>
-              </div>
-            </dl>
-            {model.finance.period === null ? <p className="franchise-dash-empty">{t("Aucune période clôturée pour l'instant : votre part apparaîtra après la première clôture.", "لا توجد فترة مُغلقة بعد: ستظهر حصتكم بعد أول إغلاق.")}</p> : null}
+            {model.finance.period !== null ? (
+              <dl className="franchise-dash-figures">
+                <div><dt>{t("Base distribuable", "الأساس القابل للتوزيع")}</dt><dd dir="ltr">{model.finance.distributable ?? t("Non calculée", "غير محتسبة")}</dd></div>
+                <div><dt>{t("Votre part", "حصتكم")}</dt><dd dir="ltr">{model.finance.franchiseeShare ?? t("Non calculée", "غير محتسبة")}{model.finance.sharePercent ? ` (${model.finance.sharePercent})` : ""}</dd></div>
+                <div><dt>{t("Période", "الفترة")}</dt><dd>{model.finance.period}</dd></div>
+              </dl>
+            ) : (
+              <p className="franchise-dash-empty">{t("Aucune période clôturée pour l'instant : votre part apparaîtra après la première clôture. Les commissions de vos missions payées sont détaillées dans Finance dès leur répartition.", "لا توجد فترة مُغلقة بعد: ستظهر حصتكم بعد أول إغلاق. تُفصَّل عمولات مهامكم المؤداة في المالية فور توزيعها.")}</p>
+            )}
+            <p className="franchise-dash-figure-line">
+              <strong>{t("Droit d'entrée", "رسم الدخول")}</strong>{" "}
+              {model.finance.exempt ? t("non applicable (franchise IT)", "غير مطبَّق (امتياز تقنية المعلومات)") : model.finance.entryFee ? <><bdi dir="ltr">{model.finance.entryFee.remaining}</bdi> {t("restant", "متبقٍّ")} · {model.finance.entryFee.mode} <small className="franchise-dash-note">{t("Montant provisoire, calcul à valider par la Finance.", "مبلغ مؤقت، الحساب في انتظار مصادقة المالية.")}</small></> : t("aucun échéancier ouvert", "لا جدول أقساط مفتوح")}
+            </p>
             <p className="franchise-dash-note">{t("Montants calculés par le moteur financier versionné de Matricia ; lecture seule.", "مبالغ يحتسبها المحرك المالي المُرقَّم لـ Matricia؛ للاطلاع فقط.")}</p>
+            <Link href={model.finance.href} className="franchise-dash-more">{t("Ouvrir la finance", "فتح المالية")}</Link>
           </>
         ) : null}
       </section>

@@ -87,6 +87,8 @@ export type FranchiseDashboardModel = {
     sharePercent: string | null;
     entryFee: null | { mode: string; remaining: string; dueOn: string };
     exempt: boolean;
+    /** Finance page, where statements and the commission shares are detailed. */
+    href: string;
   };
   recent: Array<{ id: string; title: string; detail: string; at: string }>;
   unavailable: Array<"CRM" | "GOVERNANCE" | "QUALITY">;
@@ -410,6 +412,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
       sharePercent: share ? percentFromBps(share.shareBps) : null,
       entryFee,
       exempt: isIt,
+      href: `${base}/finance${query}`,
     };
   }
 
