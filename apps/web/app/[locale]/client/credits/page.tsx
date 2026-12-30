@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { formatDateCasablanca, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { randomUUID } from "node:crypto";
@@ -30,7 +31,7 @@ export default async function Credits({ params, searchParams }: { params: Promis
   const { locale } = await params;
   const { organizationId } = await searchParams;
   if (!isLocale(locale)) notFound();
-  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  if (!isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv())) notFound();
   
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/credits` }));

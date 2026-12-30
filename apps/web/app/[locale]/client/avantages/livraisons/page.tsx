@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import{randomUUID}from"node:crypto";
 import Link from"next/link";
@@ -11,7 +12,7 @@ import{BenefitFulfillmentCard}from"@/modules/shared/lib/benefit-fulfillment/pane
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 export default async function BenefitReceipts({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;organizationId?:string}>}){
  const{locale}=await params,q=await searchParams;if(!isLocale(locale))notFound();
-  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  if (!isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv())) notFound();
   
  const parsed=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),organizationId:z.string().uuid().optional()}).safeParse(q);if(!parsed.success)notFound();
  const space=await resolveClientSpace({locale,organizationId:parsed.data.organizationId});if(space.status==="unauthenticated")redirect(connexionHref(locale,{next:`/${locale}/client/avantages/livraisons`}));

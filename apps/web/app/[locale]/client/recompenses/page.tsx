@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -22,7 +23,7 @@ export default async function RewardsPage({
   const { locale } = await params;
   const { organizationId } = await searchParams;
   if (!isLocale(locale)) notFound();
-  if (!isLaunchFeatureOpen("REWARDS")) notFound();
+  if (!isLaunchFeatureOpen("REWARDS", await loadLaunchFeatureEnv())) notFound();
   
 
   const space = await resolveClientSpace({ locale, organizationId });

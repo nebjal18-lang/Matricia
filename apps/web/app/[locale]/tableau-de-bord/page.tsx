@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2 } from "lucide-react";
@@ -122,6 +123,7 @@ export default async function DashboardPage({
   const query = await searchParams;
   if (!isLocale(locale)) notFound();
 
+  await loadLaunchFeatureEnv();
   const access = await loadMyPlatformAccess();
   if (access.status === "error" && access.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/tableau-de-bord` }));
   if (access.status === "error") return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto max-w-3xl p-6"><WorkspaceFailure locale={locale} reason={access.reason} returnPath={`/${locale}/tableau-de-bord`} /></main>;

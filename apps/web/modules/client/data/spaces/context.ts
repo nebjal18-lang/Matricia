@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { notFound, redirect } from "next/navigation";
 import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -36,6 +37,9 @@ export async function resolveClientSpace(input: { locale: Locale; organizationId
   const selectedQuery = selectedOrganizationId ? `?organizationId=${encodeURIComponent(selectedOrganizationId)}` : "";
   const organizationName = organizations.find((organization) => organization.id === selectedOrganizationId)?.name ?? null;
   if (!organizationName) throw new Error("CLIENT_CONTEXT_UNAVAILABLE");
+
+  // Menus, tabs and links of the client space read this setting while rendering.
+  await loadLaunchFeatureEnv();
 
   return {
     status: "success" as const,

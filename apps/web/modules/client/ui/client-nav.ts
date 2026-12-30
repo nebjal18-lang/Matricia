@@ -84,7 +84,7 @@ const NAV_FEATURE: Partial<Record<ClientNavKey, LaunchFeature>> = {
   favorites: "FAVORITES",
 };
 type FeatureEnv = Record<string, string | undefined>;
-export function isClientNavKeyOpen(key: ClientNavKey, env: FeatureEnv = process.env): boolean {
+export function isClientNavKeyOpen(key: ClientNavKey, env?: FeatureEnv): boolean {
   const feature = NAV_FEATURE[key];
   return feature === undefined || isLaunchFeatureOpen(feature, env);
 }
