@@ -42,6 +42,11 @@ const CASE_COPY: Record<CommissionCase, { fr: string; ar: string }> = {
   PRIME_FRANCHISE: { fr: "Prime d'apport versée au sous-traitant qui a invité le client ; votre franchise a amené le réalisateur.", ar: "منحة جلب للمقاول الذي دعا العميل؛ امتيازكم جلب المنفِّذ." },
 };
 
+const IT_INVITATION_COPY = {
+  fr: "Mission IT avec un client invité par un sous-traitant : partage à parts égales avec Jalil-NEOXA, après la prime d'apport éventuelle.",
+  ar: "مهمة تقنية معلومات مع عميل دعاه مقاول من الباطن: تقاسم بالتساوي مع Jalil-NEOXA بعد منحة الجلب إن وُجدت.",
+};
+
 export function commissionCaseExplanation(code: CommissionCase, locale: Locale): string {
   return CASE_COPY[code][locale === "ar" ? "ar" : "fr"];
 }
@@ -76,7 +81,10 @@ export function commissionShareModel(rows: readonly CommissionAllocationRow[], l
       id: row.id,
       paidOn: formatDateCasablanca(row.paid_at, locale),
       caseCode: row.case_code,
-      explanation: commissionCaseExplanation(row.case_code, locale),
+      // Only an IT mission gives the franchise a share of a plain invitation case (F or PRIME).
+      explanation: (row.case_code === "F" || row.case_code === "PRIME") && franchisee && franchisee.numerator > 0
+        ? IT_INVITATION_COPY[locale === "ar" ? "ar" : "fr"]
+        : commissionCaseExplanation(row.case_code, locale),
       price: formatMinorAmount(row.price_ex_tax_minor, row.currency, locale),
       fees: row.fees_minor > BigInt(0) ? formatMinorAmount(row.fees_minor, row.currency, locale) : null,
       net: formatMinorAmount(row.net_commission_minor, row.currency, locale),

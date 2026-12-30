@@ -541,7 +541,16 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     const [base] = await sql`select a.price_ex_tax_minor::text from public.mission_commission_allocations a join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference}`;
     expect(base!.price_ex_tax_minor, "commission computed on the price without VAT").toBe(proof!.price_ex_tax_minor);
     test.info().annotations.push({ type: "commission-mission", description: JSON.stringify(allocation) });
-    if (!catalog.code!.startsWith("IT-") && allocation!.case_code === "E") recordGap("Une mission hors IT (comptabilité, communication) liée à la franchise IT est répartie en cas E : part de Mme Asma à 0 %. Règle à confirmer.");
+    // Règle : Mme Asma ne reçoit rien sur une mission IT, et reçoit une part sur toutes les autres.
+    const [asma] = await sql`select l.amount_minor::text from public.mission_commission_ledger_entries l join public.mission_commission_allocations a on a.id=l.allocation_id
+      join public.direct_client_provider_payments p on p.id=a.payment_evidence_id where p.provider_reference=${paymentReference} and l.beneficiary_code='ASMA_MATRICIA'`;
+    if (catalog.code!.startsWith("IT-")) {
+      expect(allocation!.case_code, "mission IT : cas E").toBe("E");
+      expect(Number(asma!.amount_minor), "mission IT : aucune part pour Mme Asma").toBe(0);
+    } else {
+      expect(allocation!.case_code, "mission hors IT : jamais le cas IT").not.toBe("E");
+      expect(Number(asma!.amount_minor), "mission hors IT : une part pour Mme Asma").toBeGreaterThan(0);
+    }
     recordGap("La commission répartie n'alimente pas encore le P&L franchise.");
   });
   };

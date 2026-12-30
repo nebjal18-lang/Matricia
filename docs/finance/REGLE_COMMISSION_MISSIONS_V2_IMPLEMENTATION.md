@@ -37,6 +37,15 @@ Le même partage existe en TypeScript (`splitMissionCommissionNet`, `packages/le
 | `invite_provider_client_v1` / `accept_provider_client_invitation_v1` | PROVIDER_OWNER ou PROVIDER_MANAGER / CLIENT_OWNER ou CLIENT_ADMIN, AAL2 | Invitation et acceptation, idempotentes, audit + Outbox (`ProviderClientInvitationQueuedV1`). |
 | `get_mission_commission_rules_v2` | rôles de lecture finance | Version active, historique, exemple chiffré calculé par la base. |
 
+## Mission IT ou hors IT (migration `20261229100000_mission_commission_it_by_mission_v1.sql`)
+
+Règle confirmée par le propriétaire le 29/12/2026 : **Mme Asma ne reçoit rien sur une mission IT, et reçoit une part sur toutes les autres**. Le métier est celui de la mission (bibliothèque de la demande d'origine), pas celui de la franchise choisie.
+
+- Mission IT : la franchise IT est obligatoire (cas E) ; sinon la répartition est refusée.
+- Mission hors IT rattachée à la franchise IT : cas C, A, B ou D. Le franchisé IT touche sa part s'il a amené le client ou le sous-traitant (hypothèse annoncée au propriétaire, non encore confirmée).
+- Cas F et PRIME sur une mission IT (confirmé par le propriétaire le 30/12/2026) : Mme Asma ne reçoit rien non plus. La franchise IT est obligatoire. Le taux de commission (10 % en F) et la prime d'apport (1/6) restent inchangés ; le reste est partagé comme le cas E, Hatim Ahmitech / Jalil-NEOXA à parts égales. Le partage à parts égales de la part retirée à Mme Asma est confirmé par le propriétaire le 30/12/2026.
+- Les répartitions déjà enregistrées sont immuables et ne sont pas recalculées.
+
 ## Seed
 
 Version 1 : commission 20 %, cas F 10 % ; frais `PAYMENT_FEE`, `MISSION_REFUND`, `MISSION_CREDIT_NOTE` ; cas A 1/3·1/3·1/3, B et C 2/12·5/12·5/12, D 0·1/2·1/2, E 1/2·1/2·0 ; F 0·1/2·1/2 ; F_FRANCHISE 2/12·5/12·5/12 ; PRIME 0·5/12·5/12 + 2/12 apporteur ; PRIME_FRANCHISE 2/12·4/12·4/12 + 2/12 apporteur ; en vigueur le 2026-12-06 à 00:00 (heure de Casablanca).
