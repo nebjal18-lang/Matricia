@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
@@ -19,7 +20,7 @@ export default async function FavoritesPage({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  if (!isLaunchFeatureOpen("FAVORITES")) notFound();
+  if (!isLaunchFeatureOpen("FAVORITES", await loadLaunchFeatureEnv())) notFound();
   
   const space = await resolveClientSpace({ locale, organizationId: query.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/favoris` }));

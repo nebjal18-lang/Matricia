@@ -55,11 +55,11 @@ export function SubscriptionBoard({
         <article className="client-card">
           <header className="client-priority-head">
             <h2>{c.mySub}</h2>
-            {subscription ? <span className="client-status-chip" data-tone="mint">{workflowStatusLabel(subscription.status,locale)}</span> : null}
+            {subscription ? <span className="client-status-chip" data-tone="mint">{workflowStatusLabel(subscription.status,locale)}</span> : <span className="client-status-chip">{c.noSubYet}</span>}
           </header>
           <h3>{plan ? `${plan.code} · v${plan.version}` : dashboard.organizationName}</h3>
           {subscription?.currentPeriodEnd ? <p>{locale === "ar" ? "التجديد" : "Renouvellement"}: {subscriptionDateLabel(subscription.currentPeriodEnd,locale)}</p> : null}
-          <HashAwareLink href="#plans" className="client-cta">{c.manageSub}</HashAwareLink>
+          <HashAwareLink href="#plans" className="client-cta">{subscription ? c.manageSub : c.seePlans}</HashAwareLink>
         </article>
         <article className="client-card">
           <header><h2>{c.inBrief}</h2></header>

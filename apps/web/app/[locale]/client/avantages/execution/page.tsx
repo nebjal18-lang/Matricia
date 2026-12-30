@@ -10,10 +10,11 @@ import{WorkspaceFailure}from"@/modules/shared/ui/workspace-failure";
 import{BenefitLifecyclePanel}from"@/modules/client/screens/boxes/lifecycle/panel";
 import{lifecycleSchema}from"@/modules/client/screens/boxes/lifecycle/model";
 import{lifecycleMessages}from"@/modules/client/screens/boxes/lifecycle/messages";
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 export default async function BenefitLifecyclePage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{organizationId?:string;after?:string;waitAfter?:string;offerAfter?:string}>}){
  const[{locale},query]=await Promise.all([params,searchParams]);if(!isLocale(locale))notFound();
-  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  if (!isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv())) notFound();
   const p=z.object({organizationId:z.string().uuid().optional(),after:z.string().uuid().optional(),waitAfter:z.string().uuid().optional(),offerAfter:z.string().uuid().optional()}).safeParse(query);if(!p.success)notFound();
  const space=await resolveClientSpace({locale,organizationId:p.data.organizationId}),next=`/${locale}/client/avantages/execution${space.selectedQuery}`;if(space.status==="unauthenticated")redirect(connexionHref(locale,{next}));
  const c=await getSupabaseServerClient(),r=await c.rpc("get_client_benefit_lifecycle_v1",{p_organization_id:space.selectedOrganizationId,p_after:p.data.after??null,p_wait_after:p.data.waitAfter??null,p_offer_after:p.data.offerAfter??null}),data=lifecycleSchema.safeParse(r.data),m=lifecycleMessages(locale);

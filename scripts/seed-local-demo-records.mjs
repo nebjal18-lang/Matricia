@@ -119,6 +119,8 @@ async function seedPayments(tx, { client, key }) {
   const [receipt] = await tx`select 1 from public.provider_payable_events where client_organization_id=${org}::uuid limit 1`;
   const [intent] = await tx`select 1 from public.subscription_payment_intents where organization_id=${org}::uuid limit 1`;
   await withoutGuards(tx, async () => {
+    // On every start, so that a database seeded earlier also gets the offers.
+    await ensureDemoPlans(tx, client.user_id);
     if (!receipt) {
       const [tax] = await tx`select id, rate_basis_points from public.tax_rule_versions where category_code='PROVIDER_COMMISSION' order by version desc limit 1`;
       if (!tax) throw new Error("règle fiscale de démonstration absente");
@@ -134,18 +136,34 @@ async function seedPayments(tx, { client, key }) {
     // Still waiting for its confirmation: a confirmed one would need an active subscription, whose quotas would limit the demo.
     if (!intent) await tx`insert into public.subscription_payment_intents(id,organization_id,plan_version_id,billing_interval,gateway,provider_intent_id,amount_minor,currency,idempotency_key,request_hash,correlation_id,created_by,created_at,provider_environment,deployment_environment)
       select ${key("intent")}::uuid,${org}::uuid,v.id,'MONTHLY','DEMO',${`DEMO-ABO-${org.slice(0, 8).toUpperCase()}`},v.monthly_price_minor,v.currency,${`local-demo-${org}`},${digest(`intent:${org}`)},${key("intent-correlation")}::uuid,${client.user_id}::uuid,${daysFromNow(-2)},'DEMO','DEVELOPMENT'
-      from public.subscription_plan_versions v where v.id=${await resolvePlanVersion(tx, client.user_id)}::uuid`;
+      from public.subscription_plan_versions v where v.id=${await resolvePlanVersion(tx)}::uuid`;
   });
 }
 
-/** Any existing Premium version, or a draft with the demo price of the Gold Master §12.1. A draft is never offered for sale. */
-async function resolvePlanVersion(tx, createdBy) {
+// Gold Master §12.1 demo prices, in centimes. Administrable data, for the local database only.
+const DEMO_PLANS = [
+  { code: "PREMIUM", monthly: 49000, annual: 490000, credits: 250 },
+  { code: "GOLD", monthly: 99000, annual: 990000, credits: 700 },
+  { code: "PLATINUM", monthly: 199000, annual: 1990000, credits: 1600 },
+];
+
+/** Gives each plan without an offer on sale an active demo version. Existing versions are never modified. */
+async function ensureDemoPlans(tx, createdBy) {
+  for (const { code, monthly, annual, credits } of DEMO_PLANS) {
+    await tx`insert into public.subscription_plans(id,code,status,created_by) values(${demoUuid(`plan:${code}`)}::uuid,${code},'ACTIVE',${createdBy}::uuid) on conflict (code) do nothing`;
+    const [plan] = await tx`select p.id, coalesce(max(v.version), 0) + 1 as next, coalesce(bool_or(v.status='ACTIVE'), false) as on_sale
+      from public.subscription_plans p left join public.subscription_plan_versions v on v.plan_id=p.id where p.code=${code} group by p.id`;
+    // A plan is only readable by a client once the plan itself is active.
+    await tx`update public.subscription_plans set status='ACTIVE' where id=${plan.id}::uuid and status='DRAFT'`;
+    if (plan.on_sale) continue;
+    await tx`insert into public.subscription_plan_versions(id,plan_id,version,status,currency,monthly_price_minor,annual_price_minor,monthly_credit_grant,core_allocation_basis_points,benefit_pool_allocation_basis_points,limits_snapshot,valid_from,content_hash,created_by)
+      values(${demoUuid(`plan-version:${code}:${plan.next}`)}::uuid,${plan.id}::uuid,${plan.next},'ACTIVE','MAD',${monthly},${annual},${credits},10000,0,'{}'::jsonb,${DAY(0)},${digest(`${code}:${plan.next}`)},${createdBy}::uuid)`;
+  }
+}
+
+/** The Premium version the demo payment refers to. */
+async function resolvePlanVersion(tx) {
   const [known] = await tx`select v.id from public.subscription_plan_versions v join public.subscription_plans p on p.id=v.plan_id
     where p.code='PREMIUM' order by (v.status='ACTIVE') desc, v.version desc limit 1`;
-  if (known) return known.id;
-  const version = demoUuid("plan-version:PREMIUM");
-  await tx`insert into public.subscription_plans(id,code,status,created_by) values(${demoUuid("plan:PREMIUM")}::uuid,'PREMIUM','DRAFT',${createdBy}::uuid) on conflict (code) do nothing`;
-  await tx`insert into public.subscription_plan_versions(id,plan_id,version,status,currency,monthly_price_minor,annual_price_minor,monthly_credit_grant,core_allocation_basis_points,benefit_pool_allocation_basis_points,limits_snapshot,valid_from,content_hash,created_by)
-    select ${version}::uuid,id,1,'DRAFT','MAD',49000,490000,250,10000,0,'{}'::jsonb,${DAY(0)},${digest("PREMIUM:1")},${createdBy}::uuid from public.subscription_plans where code='PREMIUM'`;
-  return version;
+  return known.id;
 }

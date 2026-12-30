@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
@@ -12,7 +13,7 @@ export default async function ClientBoxesIndexPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  if (!isLaunchFeatureOpen("CREDITS")) notFound();
+  if (!isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv())) notFound();
   
   const query = await searchParams;
   const paramsOut = new URLSearchParams();

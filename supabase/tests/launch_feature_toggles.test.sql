@@ -1,0 +1,16 @@
+begin;
+set local search_path=public,extensions;
+select plan(8);
+select ok(not has_function_privilege('anon','public.set_launch_feature_v1(text,boolean,text)','execute'),'anonymous cannot switch a feature');
+select ok(not has_function_privilege('anon','public.get_launch_feature_settings_v1()','execute'),'anonymous cannot read the settings');
+select ok(has_function_privilege('authenticated','public.get_launch_feature_settings_v1()','execute'),'signed-in users can read the settings');
+select ok(not has_table_privilege('authenticated','private.launch_feature_decisions_v1','select,insert,update,delete'),'no direct table access');
+insert into auth.users(id,email) values('00000000-0000-4000-8000-0000000fea01','toggle-test@matricia.test');
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-0000000fea01","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.set_launch_feature_v1('CREDITS',true,'launch-test-0001')$$,'42501','LAUNCH_FEATURE_DENIED','a user without platform role is refused');
+insert into public.platform_user_roles(user_id,role_code) values('00000000-0000-4000-8000-0000000fea01','MATRICIA_ADMIN');
+select is(public.set_launch_feature_v1('CREDITS',true,'launch-test-0002')->>'outcome','LAUNCH_FEATURE_SET','an administrator with AAL2 opens a feature');
+select is(public.get_launch_feature_settings_v1()->>'CREDITS','true','the latest decision is returned');
+select is((select count(*) from public.audit_events where action='platform.launch_feature.set' and actor_user_id='00000000-0000-4000-8000-0000000fea01'),1::bigint,'the decision is audited');
+select * from finish();
+rollback;

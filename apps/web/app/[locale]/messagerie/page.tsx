@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -90,6 +91,7 @@ export default async function MessagingPage({ params, searchParams }: { params: 
   if (!isLocale(locale)) notFound();
   const space = await resolveConnectedSpace({ locale, ...(query.organizationId !== undefined && { organizationId: query.organizationId }) });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/messagerie` }));
+  await loadLaunchFeatureEnv();
   const repository=await createInternalMessagingRepository(),page=Math.min(100000,Math.max(1,Number.parseInt(query.page??"1",10)||1)),needle=(query.q??"").trim().slice(0,200);
   const cursor=parseMessageCursor(query);if(!cursor.valid)notFound();
   const organizationId = space.selectedOrganizationId ?? undefined;

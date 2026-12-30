@@ -187,7 +187,7 @@ export function FranchiseQuestionnairesWorkbench({
 
       <Toolbar>
         <ToolLink href={`/${locale}/franchise/questionnaires/nouveau${query}`} label={c.createQuestionnaire} tone="primary" icon={<Plus className="size-4" aria-hidden />} />
-        <ToolLink href={selected ? `${selected.href}${query}` : `/${locale}/franchise/questionnaires/nouveau${query}`} label={c.reorder} tone="peach" icon={<ListOrdered className="size-4" aria-hidden />} />
+        <ToolLink href={selected ? selected.href : `/${locale}/franchise/questionnaires/nouveau${query}`} label={c.reorder} tone="peach" icon={<ListOrdered className="size-4" aria-hidden />} />
         <ToolLink href={selected ? `/${locale}/franchise/questionnaires/${selected.id}/apercu${query}` : `/${locale}/franchise/questionnaires${query}`} label={c.previewClient} icon={<Eye className="size-4" aria-hidden />} />
         <ToolLink href={selected ? `/${locale}/franchise/questionnaires/${selected.id}/simulation${query}` : `/${locale}/franchise/regles${query}#simulation`} label={c.testBranches} icon={<GitBranch className="size-4" aria-hidden />} />
         <ToolLink href={`/${locale}/franchise/validations${query}`} label={c.submitValidation} tone="mint" icon={<Send className="size-4" aria-hidden />} />

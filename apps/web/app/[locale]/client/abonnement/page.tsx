@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import {SubscriptionUpgradeOptions} from "@/modules/client/screens/abonnement/upgrade-options";
 import { randomUUID } from "node:crypto";
@@ -31,7 +32,7 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   if (!isLocale(locale)) notFound();
   const space = await resolveClientSpace({ locale, organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/abonnement` }));
-  const creditsOpen = isLaunchFeatureOpen("CREDITS");
+  const creditsOpen = isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv());
   const [result, creditsResult, roles, gateways] = await Promise.all([
     loadSubscriptionDashboard(space.selectedOrganizationId),
     creditsOpen ? createServerCreditsRepository(space.selectedOrganizationId).then((repository) => repository.load()) : Promise.resolve(null),
@@ -43,7 +44,7 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   const c = spaceCopy(locale);
   if (result.status === "error") {
     return (
-      <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={c.subPageTitle} lead={c.subPageLead} kicker={c.kicker}>
+      <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={creditsOpen ? c.subPageTitle : c.subOnlyTitle} lead={creditsOpen ? c.subPageLead : c.subOnlyLead} kicker={c.kicker}>
         <p role="alert" className="client-card">{messages.error}</p>
       </ClientAppShell>
     );
@@ -56,7 +57,7 @@ export default async function SubscriptionPage({ params, searchParams }: { param
   const catalog = creditsResult?.status === "success" ? creditsResult.value.boxes : [];
   const redemptions = creditsResult?.status === "success" ? creditsResult.value.redemptions.filter((item) => item.organizationId === selectedId) : [];
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={c.subPageTitle} lead={c.subPageLead} kicker={result.dashboard.organizationName}>
+    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={creditsOpen ? c.subPageTitle : c.subOnlyTitle} lead={creditsOpen ? c.subPageLead : c.subOnlyLead} kicker={result.dashboard.organizationName}>
       {creditsResult?.status === "success" && creditsResult.value.catalogUnavailable ? <p role="alert" className="client-card">{locale === "fr" ? "Les versions des Boxes n’ont pas pu être chargées. Les quantités de crédits restent consultables." : "تعذر تحميل نسخ الصناديق. يمكن الاطلاع على كميات الأرصدة."}</p> : null}
       <SubscriptionBoard
         locale={locale}
@@ -85,13 +86,12 @@ export default async function SubscriptionPage({ params, searchParams }: { param
           })),
         }}
       >
-        <details className="client-ops" open>
-          <summary>{messages.plans}</summary>
+        <div className="space-y-6">
           <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} />
-        </details>
+          <SubscriptionFundingNotice funding={funding} locale={locale} organizationId={selectedId} />
+          <SubscriptionUpgradeOptions locale={locale} organizationId={selectedId}/>
+        </div>
       </SubscriptionBoard>
-      <SubscriptionFundingNotice funding={funding} locale={locale} organizationId={selectedId} />
-      <SubscriptionUpgradeOptions locale={locale} organizationId={selectedId}/>
     </ClientAppShell>
   );
 }

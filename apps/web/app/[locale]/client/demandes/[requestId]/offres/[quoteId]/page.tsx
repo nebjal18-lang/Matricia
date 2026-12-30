@@ -1,3 +1,4 @@
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { ClientOfferDetailView } from "@/modules/client/screens/demandes/offer-detail";
@@ -22,6 +23,7 @@ export default async function OfferDetailPage({
   if (selectedOrganizationId) contextQuery.set("organizationId", selectedOrganizationId);
   if (versionId) contextQuery.set("versionId", versionId);
   const languagePath = `/${locale}/client/demandes/${encodeURIComponent(requestId)}/offres/${encodeURIComponent(quoteId)}${contextQuery.size ? `?${contextQuery}` : ""}`;
+  await loadLaunchFeatureEnv();
   const client = await getSupabaseServerClient();
   const { data: auth } = await client.auth.getUser();
   const organizationName = selectedOrganizationId
