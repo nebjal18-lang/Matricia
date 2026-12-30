@@ -41,6 +41,14 @@ describe("franchise library workbenches", () => {
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
+  it("does not repeat the context parameters in the reorder link",()=>{
+    const query="?organizationId=o1";
+    const scoped={...workspace,questionnaires:[{...workspace.questionnaires[0]!,href:`/fr/franchise/questionnaires/q1${query}`}]};
+    const html=renderToStaticMarkup(<FranchiseQuestionnairesWorkbench locale="fr" query={query} workspace={scoped} selectedId={null} createMode={false} commandIdentity={command}/>);
+    expect(html).toContain(`href="/fr/franchise/questionnaires/q1${query}"`);
+    expect(html).not.toContain(`${query}${query}`);
+  });
+
   it("keeps the selected mandate in a new service form",()=>{
     const html=renderToStaticMarkup(<FranchiseServicesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode organizationId={null} commandIdentity={command}/>);
     expect(html).toContain(`name="franchiseId" value="${workspace.mandate.franchiseId}"`);
