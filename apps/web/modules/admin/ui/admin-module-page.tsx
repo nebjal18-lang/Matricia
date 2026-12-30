@@ -20,7 +20,6 @@ export async function AdminModulePage({
   hubMode = "board",
   actorCurrent,
   parcoursCurrent,
-  sceneHero = false,
   children,
 }: {
   locale: Locale;
@@ -35,8 +34,6 @@ export async function AdminModulePage({
   hubMode?: "board" | "strip";
   actorCurrent?: string;
   parcoursCurrent?: string;
-  /** Photo hero mast — actor identity fiches only. */
-  sceneHero?: boolean;
   children: ReactNode;
 }) {
   const useBoard = Boolean(hubGroup) && hubMode === "board";
@@ -49,7 +46,6 @@ export async function AdminModulePage({
     title: useBoard ? undefined : title,
     lead: useBoard ? undefined : lead,
     kicker: useBoard ? undefined : kicker,
-    sceneHero: useBoard ? false : sceneHero,
     actorCurrent,
     parcoursCurrent,
   });

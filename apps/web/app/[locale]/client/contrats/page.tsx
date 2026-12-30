@@ -24,6 +24,12 @@ import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { toContractCard } from "@/modules/client/data/contracts/card-model";
 import { serializedDateLabel } from "@/modules/client/screens/missions/serialized-date";
 
+function contractTone(status: string) {
+  if (status === "ACTIVE" || status === "SIGNED" || status === "COMPLETED") return "mint";
+  if (status === "PENDING_SIGNATURE" || status === "DISPUTED" || status === "SUSPENDED") return "peach";
+  return status === "DRAFT" ? "violet" : "sky";
+}
+
 export default async function ClientContractsPage({
   params,
   searchParams,
@@ -86,9 +92,9 @@ export default async function ClientContractsPage({
                   <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-semibold">{card.title}</h2>
-                      <p className="mt-1 text-sm">
-                        {card.providerName ? <>{locale === "fr" ? "Prestataire : " : "مقدم الخدمة: "}<strong>{card.providerName}</strong> · </> : null}
-                        {workflowStatusLabel(contract.status, locale)}
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                        <span className="client-status-chip" data-tone={contractTone(contract.status)}>{workflowStatusLabel(contract.status, locale)}</span>
+                        {card.providerName ? <span>{locale === "fr" ? "Prestataire : " : "مقدم الخدمة: "}<strong>{card.providerName}</strong></span> : null}
                       </p>
                       {card.nextDue ? <p className="mt-1 text-sm">{locale === "fr" ? "Prochaine échéance : " : "الاستحقاق القادم: "}{card.nextDue.title} — {serializedDateLabel(card.nextDue.dueAt, undefined, locale)}</p> : null}
                       <p className="mt-1 text-sm text-muted-foreground">{card.nextStep}</p>

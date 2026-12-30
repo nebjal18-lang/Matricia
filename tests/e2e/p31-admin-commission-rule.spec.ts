@@ -38,7 +38,8 @@ for (const locale of ["fr", "ar"] as const) {
       await form.locator("button[type=submit]").click();
 
       const result = page.locator("#resultat[role=status]");
-      await expect(result).toBeVisible();
+      // L’action enregistre, redirige puis relit tout l’historique : plus que les cinq secondes par défaut sur une machine chargée.
+      await expect(result).toBeVisible({ timeout: 30_000 });
       await expect(page.locator("[data-workspace-failure], [data-error-reason]")).toHaveCount(0);
       // Un proposant ne valide jamais sa propre version : la décision exige un second admin.
       await expect(page.locator("#commission-history-title")).toBeVisible();

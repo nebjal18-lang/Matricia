@@ -106,12 +106,14 @@ export default async function ProviderIdentityPage({
                 </span>
               ) : null}
             </div>
-            <Link href={`${qualification}#documents`} className="client-text-link min-h-11">
-              {m.documents}
-            </Link>
-            <Link href={`/${locale}/sous-traitant/statut-tva${queryString}`} className="client-text-link min-h-11">
-              {providerVatMessages(locale).title}
-            </Link>
+            <nav className="mt-3 flex flex-wrap gap-3">
+              <Link href={`${qualification}#documents`} className="client-soft-link">
+                {m.documents}
+              </Link>
+              <Link href={`/${locale}/sous-traitant/statut-tva${queryString}`} className="client-soft-link">
+                {providerVatMessages(locale).title}
+              </Link>
+            </nav>
           </header>
 
           {data.profile ? (

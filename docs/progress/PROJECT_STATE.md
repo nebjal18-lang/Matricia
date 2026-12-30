@@ -1,3 +1,48 @@
+## 2026-12-30 — Toutes les pages des quatre espaces au niveau des accueils de référence (local, commité sur la branche `claude/pages-niveau-accueils`, non poussé)
+
+- Demande : amener toutes les pages client, sous-traitant, franchisé et administration au niveau visuel et de finition des accueils. 297 pages relues une par une sur photo.
+- Un seul modèle de page : `apps/web/modules/shared/ui/workspace-standard.css`, chargé en dernier par les quatre espaces (titres, cartes blanches, tableaux, formulaires, boutons, pastilles, blocs repliés). Les feuilles `provider-page-standard.css` et `franchise-page-standard.css` sont supprimées, celles du client et de l’administration sont réduites à ce qui leur est propre. Bordure par défaut claire (plus de cadres noirs), page mission client en fond clair, un seul en-tête par page en administration (bannières photo retirées).
+- Listes longues : pagination commune (`modules/shared/ui/paged-rows.tsx`, FR et AR). Des pages de 5 000 à 12 000 px (règle de commission, finance, clôtures, fiscalité, signatures) reviennent à une hauteur lisible.
+- Mots au lieu de codes : services, bibliothèques, documents, statuts, motifs, obligations de litige, rôles et régions (`library-names.ts`, `rule-names.ts`, `provider-documents/label.ts`, `obligation-label.ts`, `code-labels.ts`). Les références propres à un pack, une règle ou un contrat-cadre restent affichées telles quelles.
+- Défauts réels trouvés et corrigés pendant la reprise :
+  - administration › Catalogue › Publications « momentanément indisponible » dès qu’il existe plus de dix bibliothèques ;
+  - administration › Documents › Réutilisation : « Taille » affichait la sensibilité et « Dernière mise à jour » affichait l’état du document ;
+  - règles de relance (administration) : les libellés « Début » et « Fin » passaient par le formateur de dates ;
+  - franchisé › Catalogue : case à cocher de rattachement de catégorie sans texte ; franchisé › Validations : tableau mal formé (erreur d’hydratation) ;
+  - sous-traitant : onglet de devis et question de questionnaire sans type de fichier ;
+  - litiges : identifiant complet de contrat et code d’obligation affichés en clair ;
+  - langue : une adresse sans langue (fichier, API) repassait un visiteur arabophone en français.
+  - environ 35 pages : textes coupés sur mobile (360 px), alors que la page ne défilait pas ; cartes sans marge intérieure ; étapes qui se chevauchaient ;
+  - arabe : bibliothèques affichées en français quand le champ arabe contient une copie du texte français (`publishedLibraryName`) ; chiffres mal alignés ; chiffres orientaux dans le pilotage marketing ;
+  - dates seules (échéance, validité, identité) affichées au format technique `AAAA-MM-JJ` ;
+  - accessibilité : tableaux défilants inaccessibles au clavier (règle de commission, prédiagnostic) ; bouton « Ajouter une question » du franchisé au contraste insuffisant.
+  - administration › Prédiagnostic : au-delà d’environ 207 questions proposées par les franchises, toutes les questions déjà décidées réapparaissaient « à décider » (liste d’identifiants trop longue dans l’adresse, réponse 414 ignorée). La décision est maintenant lue avec sa question et une lecture en échec est annoncée ; accepter un retrait n’affiche plus « Question mise en ligne » ;
+  - badge « offre recommandée » du comparateur client illisible (gris sur rouge).
+- Passe de finition :
+  - dates : plus de date technique dans les écrans relus, une seule liste de mois français, heure de Casablanca sur les pages de détail des litiges ;
+  - « Parcours & dossiers » en cartes d’étape ; statuts de contrat en pastille ; onglets qualité du franchisé alignés ; journal d’audit et questionnaires nommés en mots ;
+  - ouverture d’un litige : la liste affiche le nom de la mission au lieu de « Non disponible » ;
+  - un formulaire imbriqué dans un autre corrigé ; libellés visibles dans le pilotage marketing ;
+  - boutons principaux : la couleur s’éclaircissait au survol (contraste 4,4 pour 4,5 exigé), elle fonce désormais (`button.tsx`, `badge.tsx`) ;
+  - administration › Confidentialité : un export personnel refusé ouvrait une page de données brutes, le refus est maintenant expliqué sous le bouton (`privacy/export-download.tsx`).
+- Tests navigateur ajustés : listes paginées (`helpers/paged-list.ts`), attente du message de résultat de la règle de commission (30 s), attente de l’écran de chargement franchisé dans la matrice des fiches.
+- Vérifié en local : 297 pages photographiées en français et en arabe, à 1440 et 360 px, sans erreur ni débordement ; cycle franchise complet ; 132 parcours navigateur joués, un seul en échec (contraste du bouton au survol), corrigé puis rejoué avec succès ; matrice visuelle avec accessibilité, liens et actions : pages en échec corrigées et rejouées avec succès, sauf Statuts TVA (documents d’essai sans fichier, voir ci-dessous) ; matrice des fiches détaillées réussie au second passage (deux liens non trouvés au premier, présents dans les pages) ; typecheck ; lint (0 erreur, 4 avertissements antérieurs) ; build de production avec les clés distantes neutralisées. Tests web : 5 332 réussis, 1 dépassement de délai (`quote-panel`, qui lance un vrai navigateur) passé seul (11/11).
+- Restes d’essais dans la base locale, sans effet sur le code : trois documents TVA sans fichier (réponse 503), signalés par la matrice, et une demande de confidentialité sans personne liée (export refusé, message affiché).
+- Reste : revue et fusion de la branche ; en production, la migration `20261229120000` puis le web, avec autorisation.
+
+## 2026-12-29 — Accueils sous-traitant, franchisé et administration, données de démonstration locales (local, non commité)
+
+- Accueils refaits d’après leurs maquettes, au niveau de l’accueil client, avec les mêmes briques (`apps/web/modules/shared/ui/home/`) : dossiers urgents, chiffres cliquables, parcours, courbe d’activité. Administration : la file de décision reste en place, l’annuaire « Toutes les pages d’administration » et les actions sensibles sont visibles au lieu d’être repliés, « Prêt à lancer ? » devient une carte.
+- Données de démonstration : `scripts/seed-local-demo-provider.mjs`, `seed-local-demo-franchise.mjs` et `seed-local-demo-admin.mjs`, enchaînés par `seed-local-demo.mjs` (lancé par `pnpm dev:local`). Base Docker locale seulement, ajout unique, aucune ligne existante modifiée. Offres, box, packs, récompenses et campagnes restent en brouillon ou en revue ; approbations et revues de droits restent à décider. Non ajoutés volontairement : règles fiscales, identité légale, statuts TVA et avoirs (ils demandent une validation comptable réelle), lots de crédits attribués.
+- Défauts trouvés et corrigés :
+  - files « Qualification » et « Capacité et documents » de l’administration **toujours vides** : elles joignaient `organizations`, que la RLS cache à un administrateur non membre. Migration `20261229120000`, test `0469` (13 contrôles) ; RLS inchangée ;
+  - quatre motifs d’inéligibilité et le statut « Non demandé » s’affichaient en code brut (FR et AR) ;
+  - droit d’entrée restant du franchisé mal calculé sur son accueil ;
+  - « Facture sous-traitant » était lu comme un nom d’entreprise dans la file de décision ; les noms réels des entreprises manquaient quand le mode démonstration est actif.
+- Vérifié en local : base neuve 704 migrations, 464 fichiers SQL, 10 878 contrôles (sans les tests de concurrence) ; typecheck ; lint (0 erreur) ; tests web des espaces administration (1 134), franchise (652), client, sous-traitant et partagé (2 499 ; un test a dépassé son délai machine chargée, puis passé seul) ; outillage 142/142 ; `verify:phase00`. Écrans regardés en français et en arabe, ordinateur et 360 px, sans défilement horizontal.
+- Parcours navigateur, matrices visuelles et build de production : lancés ensuite, voir l’entrée du 2026-12-30.
+- Reste : commit ; en production, la migration `20261229120000` (indépendante du code) puis le web, avec autorisation.
+
 ## 2026-12-29 — Notification du statut TVA au sous-traitant (local, non poussé)
 
 - `ProviderVatStatusDecidedV1` et `ProviderVatExemptionEndedV1` préviennent le seul sous-traitant déclarant (propriétaire, gestionnaire, comptabilité), en français ou en arabe. Migration `20261228160000`, test `0468` (20 contrôles). Détail : `docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`.

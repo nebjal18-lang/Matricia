@@ -36,11 +36,12 @@
 }
 
 .diag-conn-hero h1 {
-  margin-top: 8px;
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
-  font-size: clamp(1.7rem, 2.8vw, 2.3rem);
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  margin-top: 4px;
+  font-family: var(--mat-font-display);
+  font-size: clamp(1.9rem, 2.9vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
 }
 
 .diag-conn-hero p {
@@ -54,7 +55,7 @@
   justify-self: end;
   max-width: 13rem;
   color: var(--diag-ink);
-  font-family: "Iowan Old Style", Palatino, serif;
+  font-family: var(--mat-font-display);
   font-style: italic;
   font-size: 1.05rem;
   text-align: end;
@@ -125,7 +126,7 @@
   font-size: 0.78rem;
 }
 
-.diag-conn-dim span {
+.diag-conn-dim > span {
   display: block;
   height: 7px;
   border-radius: 999px;
@@ -133,7 +134,7 @@
   overflow: hidden;
 }
 
-.diag-conn-dim span > i {
+.diag-conn-dim > span > i {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -203,15 +204,14 @@
 .diag-conn-btn-grad,
 .diag-conn a.diag-conn-btn-grad {
   border: 0;
-  background: var(--diag-grad);
+  background: var(--diag-grad, var(--mat-violet));
   color: #fff;
-  box-shadow: 0 12px 24px rgb(190 32 140 / 0.2);
 }
 
-.diag-conn-grid4 {
+.diag-conn-grid3 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
   align-items: start;
 }
 
@@ -253,6 +253,16 @@
   background: rgb(255 255 255 / 0.7);
   font-size: 0.75rem;
   font-weight: 800;
+}
+
+.diag-conn-count[data-tone="amber"] { background: var(--diag-amber); color: var(--diag-amber-ink); }
+.diag-conn-card-lead { margin-top: 6px; color: var(--diag-muted); font-size: 0.9rem; }
+.diag-conn-opps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 14px;
+  align-items: start;
+  margin-top: 14px;
 }
 
 .diag-conn-item {
@@ -586,7 +596,7 @@
 }
 
 @media (max-width: 1100px) {
-  .diag-conn-grid4,
+  .diag-conn-grid3,
   .diag-conn-honest,
   .diag-conn-err-grid,
   .diag-conn-evo-summary,
@@ -600,7 +610,7 @@
 }
 
 @media (max-width: 720px) {
-  .diag-conn-grid4,
+  .diag-conn-grid3,
   .diag-conn-honest,
   .diag-conn-err-grid,
   .diag-conn-evo-summary,

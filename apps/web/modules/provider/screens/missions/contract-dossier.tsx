@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ProviderContractList } from "@/modules/provider/data/missions/contracts";
 import { SignatureReadinessNotice } from "@/modules/shared/ui/signature-readiness-notice";
-import { casablancaDateFormat, shortReference } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, shortReference, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { formatSignedMinorLocalized } from "@/modules/shared/lib/commercial-documents/money";
 import { ProviderAmendmentForm } from "./provider-amendment-form";
@@ -12,7 +12,7 @@ const labels:Record<string,readonly[string,string]>={legal_name:["Dénomination 
 export function ContractSnapshot({value,locale}:{value:unknown;locale:"fr"|"ar"}){
  const ar=locale==="ar";
  if(value===null||value===undefined)return <span>{ar?"غير محدد في هذه النسخة":"Non renseigné dans cette version"}</span>;
- if(typeof value==="string"||typeof value==="number")return <span className="whitespace-pre-wrap break-words">{String(value)}</span>;
+ if(typeof value==="string"||typeof value==="number"){const text=typeof value==="string"&&/^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/u.test(value)?humanizeIsoDatesInText(value,locale):String(value);return <span className="whitespace-pre-wrap break-words" title={text===String(value)?undefined:String(value)}>{text}</span>;}
  if(typeof value==="boolean")return <span>{value?ar?"نعم":"Oui":ar?"لا":"Non"}</span>;
  if(Array.isArray(value))return value.length?<ul className="list-inside list-disc space-y-2">{value.map((item,index)=><li key={index}><ContractSnapshot value={item} locale={locale}/></li>)}</ul>:<span>{ar?"لا توجد عناصر مسجلة في هذه النسخة":"Aucun élément enregistré dans cette version"}</span>;
  if(typeof value==="object"){
@@ -29,7 +29,7 @@ function contractTone(status:string){return ["ACTIVE","AMENDED","COMPLETED"].inc
 function ContractBusinessCard({card,locale,organizationId}:{card:ReturnType<typeof buildContractCard>;locale:"fr"|"ar";organizationId:string}){
  const ar=locale==="ar",none=ar?"غير محدد":"Non précisé",q=`?organizationId=${organizationId}`;
  const due=card.nextDueAt?`${casablancaDateFormat(ar?"ar-MA":"fr-MA",{dateStyle:"medium"}).format(new Date(card.nextDueAt))}${card.nextDueLabel?` · ${card.nextDueLabel}`:""}`:none;
- return <dl className="provider-contract-facts"><div><dt>{ar?"العميل":"Client"}</dt><dd>{card.client??none}</dd></div><div><dt>{ar?"الموضوع":"Objet"}</dt><dd>{card.subject??none}</dd></div><div><dt>{ar?"المبلغ":"Montant"}</dt><dd><bdi dir="ltr">{card.priceMinor&&card.currency?formatSignedMinorLocalized(card.priceMinor,card.currency,locale):none}</bdi></dd></div><div><dt>{ar?"الاستحقاق القادم":"Prochaine échéance"}</dt><dd>{due}</dd></div><div><dt>{ar?"المهمة":"Mission"}</dt><dd>{card.missionId?<Link href={`/${locale}/sous-traitant/missions/${card.missionId}${q}`} className="client-text-link">{ar?"فتح المهمة":"Ouvrir la mission"}</Link>:(ar?"لم تبدأ بعد":"Pas encore démarrée")}</dd></div></dl>;
+ return <dl className="provider-contract-facts">{card.client?<div><dt>{ar?"العميل":"Client"}</dt><dd>{card.client}</dd></div>:null}<div><dt>{ar?"المبلغ":"Montant"}</dt><dd><bdi dir="ltr">{card.priceMinor&&card.currency?formatSignedMinorLocalized(card.priceMinor,card.currency,locale):none}</bdi></dd></div><div><dt>{ar?"الاستحقاق القادم":"Prochaine échéance"}</dt><dd>{due}</dd></div><div><dt>{ar?"المهمة":"Mission"}</dt><dd>{card.missionId?<Link href={`/${locale}/sous-traitant/missions/${card.missionId}${q}`} className="client-text-link">{ar?"فتح المهمة":"Ouvrir la mission"}</Link>:(ar?"لم تبدأ بعد":"Pas encore démarrée")}</dd></div></dl>;
 }
 export function ProviderContractDossiers({value,locale,missions=[]}:{value:ProviderContractList;locale:"fr"|"ar";missions?:readonly ContractCardMission[]}){
  const ar=locale==="ar";

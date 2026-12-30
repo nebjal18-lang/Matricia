@@ -47,7 +47,6 @@ export default async function ClientIdentityPage({
       path={`conformite-clients/${caseId}/identite`}
       title={messages.title}
       lead={messages.lead}
-      sceneHero
     >
       <AdminStep5Gate locale={locale} current="conformite" />
       {result.error || !parsed.success ? (

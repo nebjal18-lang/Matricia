@@ -285,7 +285,7 @@ export function FranchiseQuestionnairesWorkbench({
               <label className="franchise-field">{c.helpAr}
                 <textarea readOnly rows={2} dir="rtl" lang="ar" value={selectedQuestion.helpAr ?? (locale === "ar" ? selectedQuestion.help : "")} />
               </label>
-              <p className="client-access-note">{c.requiredAnswer}: {selectedQuestion.required ? "Oui" : "Non"}</p>
+              <p className="client-access-note">{c.requiredAnswer}: {selectedQuestion.required ? (locale === "ar" ? "نعم" : "Oui") : (locale === "ar" ? "لا" : "Non")}</p>
               {firstService ? (
                 <label className="franchise-field">{c.associateService}
                   <input readOnly value={firstService.title} />

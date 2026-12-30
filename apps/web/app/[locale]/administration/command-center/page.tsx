@@ -7,24 +7,26 @@ import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
 import { loadAdminCommandCenter } from "@/modules/admin/data/command-center/repository";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
-import { buildHubMetrics } from "@/modules/admin/data/spaces/hub-metrics";
 import { loadAdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
 import { CommandCenterPanel } from "@/modules/admin/screens/command-center/command-center-panel";
 import { getCommandCenterMessages } from "@/modules/admin/screens/command-center/messages";
 import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
 import { loadAdminWorkMetrics } from "@/modules/admin/data/command-center/work-metrics-repository";
-import { WorkMetricsPanel } from "@/modules/admin/screens/command-center/work-metrics-panel";
 import { loadAdminNetworkReadinessCounts } from "@/modules/admin/data/command-center/network-readiness-repository";
 import { adminGlobalState, buildLaunchReadiness, buildNetworkReadiness, withNetworkReadiness } from "@/modules/admin/data/command-center/home-state";
-import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
+import { adminHomeCopy } from "@/modules/admin/data/command-center/home-copy";
+import { adminHomeWork } from "@/modules/admin/data/command-center/home-overview";
+import { dossierHref } from "@/modules/admin/data/command-center/view-model";
 import { availableRoleViews, filterByRoleView, resolveRoleView, roleViewLabel } from "@/modules/admin/data/command-center/role-views";
 import { filterWorkItemsByKind, parseWorkKindFilter, workKindFilterLabel } from "@/modules/admin/data/command-center/work-kind-filter";
 import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
-import { AdminLaunchReadiness, AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
+import { AdminHomePace, AdminHomeWorkCards, AdminLaunchReadiness } from "@/modules/admin/screens/command-center/home-overview";
+import { AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
 import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { PLATFORM_ADMIN_ROLES } from "@/modules/shared/lib/connected-space/workspace-landing";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { HomeHello } from "@/modules/shared/ui/home/home-parts";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -72,7 +74,12 @@ export default async function AdminCommandCenterPage({
   const nowIso = new Date().toISOString();
   const workMetrics = result.status === "success" ? await loadAdminWorkMetrics(nowIso) : null;
   const visibleItems = result.status === "success" ? filterByRoleView(result.dashboard.workItems, roleView) : [];
-  const globalState = result.status === "success" ? adminGlobalState(summarizeAdminWork(visibleItems, nowIso)) : null;
+  const work = result.status === "success" ? adminHomeWork(visibleItems, result.dashboard.workItems.length, nowIso) : null;
+  const globalState = work ? adminGlobalState(work.summary) : null;
+  // The filtered lists (exceptions, reports, search) keep the queue alone.
+  const showHome = !kindFilter && !query.q?.trim();
+  const t = adminHomeCopy[locale];
+  const title = m.title ?? "", lead = fr ? "Retrouvez ici tous les dossiers qui attendent une décision de Matricia, classés par priorité." : "تجدون هنا جميع الملفات التي تنتظر قرار ماتريسيا، مرتبة حسب الأولوية.";
   const viewHref = (view: string) => {
     const params = new URLSearchParams(space.selectedQuery.startsWith("?") ? space.selectedQuery.slice(1) : space.selectedQuery);
     if (kindFilter) params.set("type", kindFilter);
@@ -87,7 +94,6 @@ export default async function AdminCommandCenterPage({
   const readiness = baseReadiness && networkCounts
     ? withNetworkReadiness(baseReadiness, buildNetworkReadiness(networkCounts, locale, space.selectedQuery))
     : baseReadiness;
-  const metrics = buildHubMetrics("home", supervision.status === "success" ? supervision.value : null, locale);
 
   return (
     <AdminAppShell
@@ -97,9 +103,7 @@ export default async function AdminCommandCenterPage({
       userEmail={space.userEmail}
       active="home"
       alternateHref={`/${alternate}/administration/command-center${currentQuery}`}
-      title={m.title}
-      lead={fr ? "Retrouvez ici tous les dossiers qui attendent une décision de Matricia, classés par priorité." : "تجدون هنا جميع الملفات التي تنتظر قرار ماتريسيا، مرتبة حسب الأولوية."}
-      kicker={c.kicker}
+      {...(showHome ? {} : { title, lead, kicker: c.kicker })}
     >
       {query.q?.trim() ? (
         <AdminSearchResults
@@ -111,6 +115,7 @@ export default async function AdminCommandCenterPage({
       ) : null}
 
       <div className="client-page admin-command-home">
+        {showHome ? <HomeHello title={title} lead={lead} action={work?.first ? { label: t.first, href: dossierHref(locale, work.first, space.selectedQuery) } : { label: t.allPages, href: "#admin-directory" }} /> : null}
         {globalState ? <AdminStateBand state={globalState} locale={locale} /> : null}
         {roleViews.length > 1 ? (
           <nav className="client-tabs admin-role-views mb-4" aria-label={fr ? "Vue par métier" : "العرض حسب المهنة"}>
@@ -121,8 +126,22 @@ export default async function AdminCommandCenterPage({
             ))}
           </nav>
         ) : null}
-        {readiness && !kindFilter ? <AdminLaunchReadiness readiness={readiness} locale={locale} /> : null}
-        {workMetrics && !kindFilter ? <WorkMetricsPanel metrics={workMetrics.status === "success" ? workMetrics.metrics : null} truncated={workMetrics.status === "success" && workMetrics.truncated} locale={locale} /> : null}
+        {showHome && work && result.status === "success" ? (
+          <AdminHomeWorkCards
+            locale={locale}
+            query={space.selectedQuery}
+            work={work}
+            approvals={result.dashboard.actions.filter((action) => action.status === "PENDING_APPROVAL").length}
+            organizationNames={enrichment}
+            now={nowIso}
+          />
+        ) : null}
+        {showHome && workMetrics ? (
+          <div className="client-ov-row" data-row={readiness ? "insight" : undefined}>
+            <AdminHomePace metrics={workMetrics.status === "success" ? workMetrics.metrics : null} truncated={workMetrics.status === "success" && workMetrics.truncated} locale={locale} />
+            {readiness ? <AdminLaunchReadiness readiness={readiness} query={space.selectedQuery} locale={locale} /> : null}
+          </div>
+        ) : null}
         {kindFilter ? (
           <p className="client-card admin-kind-filter mb-4 p-4">
             {workKindFilterLabel(kindFilter, locale)}{" "}
@@ -154,12 +173,9 @@ export default async function AdminCommandCenterPage({
           />
         )}
 
-        <details id="admin-directory" className="client-card admin-command-directory p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Répertoire plateforme" : "دليل المنصة"}</summary>
-          <div className="mt-4">
-            <AdminDirectoryBoard locale={locale} query={space.selectedQuery} metrics={metrics} embedded compact />
-          </div>
-        </details>
+        <section id="admin-directory" aria-label={t.pages}>
+          <AdminDirectoryBoard locale={locale} query={space.selectedQuery} embedded />
+        </section>
       </div>
     </AdminAppShell>
   );

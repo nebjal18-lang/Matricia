@@ -166,7 +166,7 @@ export async function renderAdminSpacePage({
   } else if (reserved === "preferences" || action === "preferences") {
     body = <NotificationPreferencesBoard locale={locale} query={uiQuery} templates={snapshot.supervision?.templates ?? []} />;
   } else if (reserved === "reutilisation" || action === "reutilisation") {
-    body = row ? <DocumentReuseBoard locale={locale} query={uiQuery} row={row} /> : <DocumentSharePreparation locale={locale} query={uiQuery} snapshot={snapshot} />;
+    body = row ? <DocumentReuseBoard locale={locale} query={uiQuery} row={row} facts={spaceSpec(space).columns(locale).slice(0, row.cells.length).map((label, index) => ({ label, value: row.cells[index] ?? "" }))} /> : <DocumentSharePreparation locale={locale} query={uiQuery} snapshot={snapshot} />;
   } else if (action === "modifier") {
     body = governedPreparationSpaces.has(space)
       ? <CreationPreparation locale={locale} query={uiQuery} space={space} snapshot={snapshot} />
@@ -219,7 +219,7 @@ export async function renderAdminSpacePage({
       lead={special?.lead ?? spec.lead(locale)}
       kicker={row ? localizeStatus(row.status, locale) : undefined}
       kickerTone={row ? statusTone(row.status) : undefined}
-      actions={snapshot.reason && snapshot.reason !== "OK" ? undefined : specialKind ? <SpecialBoardActions locale={locale} kind={specialKind} /> : <SpaceHeaderActions locale={locale} query={uiQuery} spec={spec} mode={row && view !== "queue" ? "detail" : "queue"} />}
+      actions={snapshot.reason && snapshot.reason !== "OK" ? undefined : specialKind ? <SpecialBoardActions locale={locale} kind={specialKind} /> : <SpaceHeaderActions locale={locale} query={uiQuery} spec={spec} mode={view === "queue" ? "queue" : "detail"} />}
     >
       {failureReason && failureReason !== "OK" ? (
         <div className="client-page">

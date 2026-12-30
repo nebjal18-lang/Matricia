@@ -122,7 +122,7 @@ describe("ClientIdentityPanel", () => {
     expect(html).toContain("Identifiants canoniques");
     expect(html).toContain("Représentant autorisé");
     expect(html).toContain("SARL");
-    expect(html).toContain("2020-02-20");
+    expect(html).toContain("20 févr. 2020");
     expect(html).toContain("10 rue Exemple, 20000, Casablanca");
     expect(html).toContain("Amal");
     expect(html).toContain("Gérante statutaire");

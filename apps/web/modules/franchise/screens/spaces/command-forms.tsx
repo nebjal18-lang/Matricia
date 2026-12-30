@@ -73,6 +73,23 @@ function HiddenScope({
   );
 }
 
+const OPTION_LABELS: Record<string, [string, string]> = {
+  INFO: ["Information", "معلومة"],
+  MINOR: ["Mineure", "بسيطة"],
+  IMPORTANT: ["Importante", "مهمة"],
+  CRITICAL: ["Critique", "حرجة"],
+  LOW: ["Faible", "ضعيف"],
+  MEDIUM: ["Moyen", "متوسط"],
+  HIGH: ["Élevé", "مرتفع"],
+  ESSENTIAL: ["Essentiel", "أساسي"],
+  STANDARD: ["Standard", "قياسي"],
+  ADVANCED: ["Avancé", "متقدم"],
+};
+
+function optionLabel(code: string, locale: Locale): string {
+  return OPTION_LABELS[code]?.[locale === "ar" ? 1 : 0] ?? code;
+}
+
 export function FranchiseAnomalyDefinitionForm({ locale, libraryId, organizationId }: { locale: Locale; libraryId: string; organizationId?: string | null | undefined }) {
   const c = franchiseCopy(locale);
   const prefix = useId();
@@ -82,7 +99,7 @@ export function FranchiseAnomalyDefinitionForm({ locale, libraryId, organization
     <form action={action} className="franchise-props-form">
       <HiddenScope locale={locale} libraryId={libraryId} organizationId={organizationId} keys={keys} />
       <div><Label htmlFor={`${prefix}-key`}>{c.definitionKey}</Label><Input id={`${prefix}-key`} name="definitionKey" required pattern="[A-Z][A-Z0-9_.-]{1,119}" dir="ltr" className="min-h-11 font-mono" /></div>
-      <div><Label htmlFor={`${prefix}-sev`}>{c.severity}</Label><select id={`${prefix}-sev`} name="severity" className={control}><option value="INFO">INFO</option><option value="MINOR">MINOR</option><option value="IMPORTANT">IMPORTANT</option><option value="CRITICAL">CRITICAL</option></select></div>
+      <div><Label htmlFor={`${prefix}-sev`}>{c.severity}</Label><select id={`${prefix}-sev`} name="severity" className={control}><option value="INFO">{optionLabel("INFO", locale)}</option><option value="MINOR">{optionLabel("MINOR", locale)}</option><option value="IMPORTANT">{optionLabel("IMPORTANT", locale)}</option><option value="CRITICAL">{optionLabel("CRITICAL", locale)}</option></select></div>
       <div><Label htmlFor={`${prefix}-fr`}>{c.titleFr}</Label><Input id={`${prefix}-fr`} name="titleFr" required minLength={2} maxLength={240} /></div>
       <div><Label htmlFor={`${prefix}-ar`}>{c.titleAr}</Label><Input id={`${prefix}-ar`} name="titleAr" required minLength={2} maxLength={240} /></div>
       <div><Label htmlFor={`${prefix}-dfr`}>{c.descriptionFr}</Label><textarea id={`${prefix}-dfr`} name="descriptionFr" required minLength={3} maxLength={4000} className={control} /></div>
@@ -107,8 +124,8 @@ export function FranchiseRiskDefinitionForm({ locale, libraryId, organizationId 
     <form action={action} className="franchise-props-form">
       <HiddenScope locale={locale} libraryId={libraryId} organizationId={organizationId} keys={keys} />
       <div><Label htmlFor={`${prefix}-key`}>{c.definitionKey}</Label><Input id={`${prefix}-key`} name="definitionKey" required pattern="[A-Z][A-Z0-9_.-]{1,119}" dir="ltr" className="min-h-11 font-mono" /></div>
-      <div><Label htmlFor={`${prefix}-imp`}>{c.impact}</Label><select id={`${prefix}-imp`} name="impact" className={control}><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option></select></div>
-      <div><Label htmlFor={`${prefix}-pro`}>{c.probability}</Label><select id={`${prefix}-pro`} name="probability" className={control}><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option></select></div>
+      <div><Label htmlFor={`${prefix}-imp`}>{c.impact}</Label><select id={`${prefix}-imp`} name="impact" className={control}><option value="LOW">{optionLabel("LOW", locale)}</option><option value="MEDIUM">{optionLabel("MEDIUM", locale)}</option><option value="HIGH">{optionLabel("HIGH", locale)}</option></select></div>
+      <div><Label htmlFor={`${prefix}-pro`}>{c.probability}</Label><select id={`${prefix}-pro`} name="probability" className={control}><option value="LOW">{optionLabel("LOW", locale)}</option><option value="MEDIUM">{optionLabel("MEDIUM", locale)}</option><option value="HIGH">{optionLabel("HIGH", locale)}</option></select></div>
       <div><Label htmlFor={`${prefix}-fr`}>{c.titleFr}</Label><Input id={`${prefix}-fr`} name="titleFr" required minLength={2} maxLength={240} /></div>
       <div><Label htmlFor={`${prefix}-ar`}>{c.titleAr}</Label><Input id={`${prefix}-ar`} name="titleAr" required minLength={2} maxLength={240} /></div>
       <div><Label htmlFor={`${prefix}-dfr`}>{c.descriptionFr}</Label><textarea id={`${prefix}-dfr`} name="descriptionFr" required minLength={3} maxLength={4000} className={control} /></div>
@@ -149,7 +166,7 @@ export function FranchiseRecommendationDefinitionForm({
           {anomalyRows.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select>
       </div>
-      <div><Label htmlFor={`${prefix}-lvl`}>{c.solutionLevel}</Label><select id={`${prefix}-lvl`} name="solutionLevel" className={control}><option value="ESSENTIAL">ESSENTIAL</option><option value="STANDARD">STANDARD</option><option value="ADVANCED">ADVANCED</option></select></div>
+      <div><Label htmlFor={`${prefix}-lvl`}>{c.solutionLevel}</Label><select id={`${prefix}-lvl`} name="solutionLevel" className={control}><option value="ESSENTIAL">{optionLabel("ESSENTIAL", locale)}</option><option value="STANDARD">{optionLabel("STANDARD", locale)}</option><option value="ADVANCED">{optionLabel("ADVANCED", locale)}</option></select></div>
       <div><Label htmlFor={`${prefix}-prio`}>{c.priority}</Label><Input id={`${prefix}-prio`} name="priority" type="number" min={1} max={100} defaultValue={10} required /></div>
       <div><Label htmlFor={`${prefix}-fr`}>{c.titleFr}</Label><Input id={`${prefix}-fr`} name="titleFr" required minLength={2} maxLength={240} /></div>
       <div><Label htmlFor={`${prefix}-ar`}>{c.titleAr}</Label><Input id={`${prefix}-ar`} name="titleAr" required minLength={2} maxLength={240} /></div>
@@ -177,6 +194,7 @@ export function FranchiseIncidentInstructForm({
   if (open.length === 0) return <p className="client-access-note">{c.openingClientOnly}</p>;
   return (
     <form action={action} className="franchise-props-form">
+      <p className="client-access-note">{c.openingClientOnly}</p>
       <HiddenScope locale={locale} organizationId={organizationId} keys={keys} />
       <div>
         <Label htmlFor={`${prefix}-case`}>{c.incidents}</Label>

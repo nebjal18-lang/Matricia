@@ -30,6 +30,7 @@ for(const locale of ['fr','ar'] as const)test(`MAT-FUNC-038 ${locale} ${manifest
    }
    for(const item of manifest.items.filter((i:{locale:string;device:string;type:string})=>i.locale===locale&&i.device===device&&(manifest.phase==='configure'||i.type==='PROVIDER'))){
     const form=page.locator('form').filter({has:page.locator(`[name="prospectId"][value="${item.prospectId}"]`)});
+    await form.evaluate(node=>{const folded=node.closest('details');if(folded)folded.open=true;});
     await expect(form).toBeVisible();
     await form.locator('[name="emailAllowed"]').setChecked(manifest.phase==='configure');await form.locator('[name="contactAllowed"]').setChecked(manifest.phase==='configure');
     await form.locator('[name="timeZone"]').selectOption('UTC');await form.locator('[name="quietHoursStart"]').fill(manifest.quietStart);await form.locator('[name="quietHoursEnd"]').fill(manifest.quietEnd);

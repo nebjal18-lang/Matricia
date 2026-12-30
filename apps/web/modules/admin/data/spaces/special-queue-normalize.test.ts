@@ -17,6 +17,17 @@ describe("normalizeSpecialQueueRow", () => {
     expect(row.cells[6]).toBe("2029-11-08");
   });
 
+  it("shows words instead of codes for documents and qualification decisions", () => {
+    const base = { id, href: "", title: "Atelier", tone: "sky" as const };
+    const document = normalizeSpecialQueueRow("fr", "capacite", "", { ...base, status: "VERIFIED", cells: ["Atelier", "RC_PRO", "VERIFIED", "—", "—", "INSURANCE v2", "—"] });
+    expect(document.cells[5]).toBe("Assurance v2");
+    for (const locale of ["fr", "ar"] as const) {
+      const row = normalizeSpecialQueueRow(locale, "qualification", "", { ...base, status: "NOT_REQUESTED", cells: ["Atelier", "COM-PHOTO", "—", "non éligible", "NOT_REQUESTED", "QUALIFICATION_NOT_DECIDED"] });
+      expect(row.cells.slice(4).join(" ")).not.toMatch(/[A-Z]+_[A-Z]+/);
+      expect(row.cells[1]).toBe("COM-PHOTO");
+    }
+  });
+
   it("repairs gouvernance so Risque is empty and État keeps status", () => {
     const row = normalizeSpecialQueueRow("fr", "gouvernance", "", {
       id,

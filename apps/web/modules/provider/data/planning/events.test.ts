@@ -66,7 +66,7 @@ describe("planning calendar", () => {
     expect(events.map((event) => event.kind)).toEqual(["consultation", "quote", "document"]);
     expect(events.find(event=>event.kind==="quote")?.dueAt).toBe("2025-05-15T14:00:00Z");
     expect(events[0]?.href).toContain("/sous-traitant/consultations/");
-    expect(eventsForDay(events, "2025-05-16")[0]?.label).toContain("RC_2026");
+    expect(eventsForDay(events, "2025-05-16")[0]?.label).toContain("RC 2026");
   });
 });
 

@@ -1,3 +1,4 @@
+import { franchiseQualityMeta } from "@/modules/franchise/data/spaces/severity-label";
 import { isDemoClientHomeEnabled } from "@/modules/client/data/home/demo-scenario";
 import type { FranchiseSupervisionMetrics } from "./metrics";
 import type { ProviderDossier } from "../network/provider-dossier";
@@ -25,6 +26,8 @@ export function demoFranchiseSpaces(locale: Locale, query: string) {
   const fr = locale === "fr";
   const q = query;
   return {
+    /** Localized service names by code, for screens that only hold a code. */
+    serviceNames: {} as Record<string, string>,
     treat: [
       { id: "t1", title: fr ? "Examiner un dossier" : "مراجعة ملف", detail: fr ? "Un nouveau dossier attend votre analyse." : "ملف جديد ينتظر تحليللكم.", href: `/${locale}/franchise/demandes${q}`, tone: "sky" as const },
       { id: "t2", title: fr ? "Relancer un professionnel" : "متابعة مهني", detail: fr ? "Une relance est à effectuer prochainement." : "متابعة مطلوبة قريباً.", href: `/${locale}/franchise/relances${q}`, tone: "peach" as const },
@@ -129,7 +132,7 @@ export function demoFranchiseSpaces(locale: Locale, query: string) {
       { id: "m3", title: fr ? "Nadia Farouk" : "نادية فاروق", meta: fr ? "Qualité · Plan correctif ouvert" : "جودة · خطة تصحيحية مفتوحة", href: `/${locale}/franchise/qualite${q}`, tone: "peach" as const },
     ] as MessageRow[],
     notifications: [
-      { id: "n1", title: fr ? "Conformité à vérifier" : "امتثال للمراجعة", meta: "WARNING", href: `/${locale}/franchise/qualite${q}` },
+      { id: "n1", title: fr ? "Conformité à vérifier" : "امتثال للمراجعة", meta: franchiseQualityMeta({ severity: "WARNING" }, locale), href: `/${locale}/franchise/qualite${q}` },
       { id: "n2", title: fr ? "Conseil Anfa" : "استشارة أنفا", meta: fr ? "Aujourd’hui" : "اليوم", href: `/${locale}/franchise/relances${q}` },
     ] as NoticeRow[],
     quality: [

@@ -6,7 +6,6 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Badge } from "@/modules/shared/ui/badge";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { formatMinorExact } from "@/modules/client/data/rfq/model";
@@ -52,6 +51,8 @@ export default async function RequestDetailPage({
     : `/${locale}/client/demandes/${q.id}/offres${space.selectedQuery}`;
 
   const showConsultationBlocks = !editable;
+  // Past these statuses the client has no step left to launch here: an empty card would only add noise.
+  const hasWorkflowStep = editable || ["READY", "MATCHING", "NO_PROVIDER_AVAILABLE"].includes(q.status);
   const pendingProposals = proposals.success ? proposals.data.proposals.filter((proposal) => proposal.status !== "DRAFT") : [];
 
   return (
@@ -71,14 +72,13 @@ export default async function RequestDetailPage({
         <article className="client-card">
           <header className="client-priority-head">
             <h2>{q.description}</h2>
-            <Badge>{messages.statuses[q.status]}</Badge>
+            <span className="client-status-chip" data-tone="violet">{messages.statuses[q.status]}</span>
           </header>
           <dl className="client-fact-grid">
             <div><dt>{messages.budget}</dt><dd dir="ltr">{q.budgetMinor === null ? messages.unavailable : formatMinorExact(q.budgetMinor, q.currency, locale)}</dd></div>
-            <div><dt>{messages.deadline}</dt><dd>{q.rfqDeadline ?? messages.unavailable}</dd></div>
+            <div><dt>{messages.deadline}</dt><dd>{q.rfqDeadline ? casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", { dateStyle: "long", timeStyle: "short" }).format(new Date(q.rfqDeadline)) : messages.unavailable}</dd></div>
             <div><dt>{messages.quotes}</dt><dd>{q.quoteCount}</dd></div>
           </dl>
-          {q.rfqId ? <Link href={compareHref} className="client-cta mt-4 inline-flex">{messages.comparison}</Link> : null}
         </article>
         {q.canManage && editable ? (
           <section className="client-card" aria-labelledby="complete-information">
@@ -91,7 +91,7 @@ export default async function RequestDetailPage({
             )}
           </section>
         ) : null}
-        {q.canManage ? (
+        {q.canManage && !hasWorkflowStep ? null : q.canManage ? (
           <section className="client-card" aria-labelledby="workflow">
             <h2 id="workflow">{messages.workflow}</h2>
             <WorkflowActions organizationId={q.organizationId} locale={locale} requestId={q.id} rowVersion={information?.rowVersion ?? q.rowVersion} status={q.status} canMarkReady={information ? Boolean(information.complete && information.regionCode) : editable} matchingRunId={q.status === "MATCHING" ? q.matchingRunId : null} messages={messages} keys={{ ready: randomUUID(), match: randomUUID(), open: randomUUID() }} />

@@ -1,9 +1,11 @@
 import { casablancaDayKey } from "@/modules/shared/lib/format/display";
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import {interventionModeLabel} from "@/modules/provider/data/qualification/intervention-modes";
+import type { HomeProgress } from "@/modules/client/data/home/extras-model";
+import { loadProviderHomeActivity } from "./activity";
 import { countDocumentExpiry, type ProviderAdviceInput } from "./advice";
 import { loadProviderGlobalAvailability } from "@/modules/provider/data/availability/repository";
-import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
+import { moroccoRegionName } from "@/modules/shared/lib/geo/morocco-regions";
 import { loadProviderQuotes } from "@/modules/provider/data/quotes/repository";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
@@ -19,6 +21,7 @@ import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
 import {
   buildProviderBlockers,
   buildProviderDomainActionItems,
+  buildProviderMissionActionItems,
   computeProviderHomeCounts,
   resolveProviderHomeStage,
   type ProviderBlocker,
@@ -36,9 +39,15 @@ export type ProviderHomeSnapshot =
       organizationName: string | null;
       organizationId: string | null;
       treatItems: readonly UserActionItem[];
-      consultations: Array<{ id: string; title: string; status: string; href: string; tone: "sky" | "peach" | "mint" | "violet" }>;
+      /** `answerBy` is empty once the answer date is past. */
+      consultations: Array<{ id: string; title: string; region?: string; answerBy?: string | null; status: string; href: string; tone: "sky" | "peach" | "mint" | "violet" }>;
       capacity: { status: string; domains: string; zones: string; modalities?:string };
-      reputation: { published: number | null; latest: string | null };
+      /** `overallBasisPoints` and `badge` come from the latest calculated evaluation; null before the first one. */
+      reputation: { published: number | null; latest: string | null; overallBasisPoints?: number | null; badge?: string | null };
+      /** Requests, offers and missions over six months. */
+      activity?: HomeProgress;
+      /** Services Matricia accepted; null when the folder is unreadable. */
+      acceptedServices?: number | null;
       /** Qualification progress (5 steps) computed in the data layer; null when unavailable. */
       qualification?: ProviderQualificationProgress | null;
       /** Amount owed to Matricia; null when billing is unavailable. */
@@ -57,6 +66,14 @@ export type ProviderHomeSnapshot =
 const MISSION_DONE = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
 
 const casablancaDate = (iso: string): string => casablancaDayKey(iso);
+
+/** Latest calculated evaluation and the badge Matricia published, never an estimate. */
+function latestEvaluation(result: Awaited<ReturnType<typeof loadProviderReputation>>, locale: "fr" | "ar"): { overallBasisPoints: number | null; badge: string | null } {
+  if (result.status !== "success") return { overallBasisPoints: null, badge: null };
+  const latest = [...(result.dashboard.snapshots ?? [])].sort((a, b) => Date.parse(b.calculatedAt) - Date.parse(a.calculatedAt))[0];
+  const badge = (result.dashboard.badges ?? []).find((item) => item.decision === "PUBLISHED");
+  return { overallBasisPoints: latest?.scores.overall ?? null, badge: badge ? (locale === "ar" ? badge.labelAr : badge.labelFr) : null };
+}
 
 const emptyUnavailable: ProviderHomeCounts = {
   consultationsDue: null,
@@ -87,7 +104,7 @@ export async function loadProviderHomeSnapshot(input: {
       }
     };
 
-    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire, receivables, reviewSlaBusinessDays] = await Promise.all([
+    const [quotes, qualification, missions, billing, reputation, globalAvailability, questionnaire, receivables, reviewSlaBusinessDays, activity] = await Promise.all([
       loadProviderQuotes(input.organizationId ?? undefined, { mode: "consultations", tab: "answer", page: 1 }),
       loadProviderDashboard(input.organizationId ?? undefined),
       loadProviderMissions(input.locale, input.organizationId ?? undefined),
@@ -98,6 +115,7 @@ export async function loadProviderHomeSnapshot(input: {
       input.organizationId ? withSoftBudget(loadProviderQualificationQuestionnaire(input.organizationId), null, 800) : Promise.resolve(null),
       input.organizationId ? withSoftBudget(loadProviderClientReceivables(input.organizationId, input.locale), null, 800) : Promise.resolve(null),
       withSoftBudget(loadProviderReviewSlaBusinessDays(), null, 800),
+      input.organizationId ? withSoftBudget<HomeProgress>(loadProviderHomeActivity(input.organizationId, input.now), { status: "unavailable" }, 800) : Promise.resolve<HomeProgress>({ status: "unavailable" }),
     ]);
 
     if (quotes.status === "error" && quotes.reason === "UNAUTHENTICATED") {
@@ -173,16 +191,22 @@ export async function loadProviderHomeSnapshot(input: {
     });
 
     const organizationQuery = input.organizationId ? `?organizationId=${encodeURIComponent(input.organizationId)}` : "";
+    const invitationById = new Map(quotesOk ? quotes.dashboard.invitations.map((item) => [item.id, item]) : []);
     const consultations = quotesOk
       ? consultationRowsFromInvitations(quotes.dashboard.invitations, input.locale, organizationQuery).slice(0, 4).map((row) => ({
           id: row.id,
           title: row.title,
+          region: moroccoRegionName(invitationById.get(row.id)?.regionCode ?? "", input.locale),
+          answerBy: Date.parse(invitationById.get(row.id)?.deadline ?? "") > Date.parse(input.now) ? invitationById.get(row.id)?.deadline ?? null : null,
           status: row.status,
           href: row.href,
           tone: row.tone,
         }))
       : [];
-    const treatItems = quotesOk
+    const missionItems = missionsOk
+      ? buildProviderMissionActionItems({ missions: missions.dashboard.missions, locale: input.locale, organizationId: orgId, now: input.now })
+      : [];
+    const invitationItems = quotesOk
       ? buildProviderDomainActionItems({
           invitations: quotes.dashboard.invitations.map((item) => ({
             id: item.id,
@@ -196,13 +220,15 @@ export async function loadProviderHomeSnapshot(input: {
           organizationName: orgName,
         })
       : [];
+    // Work already signed first: a late correction costs more than a late answer.
+    const treatItems = [...missionItems, ...invitationItems];
     const capacityServices = qualOk ? qualification.dashboard.services : [];
     const capacity = {
       // The organization-wide declaration drives matching; per-service capacity is the fallback summary.
       status: globalAvailability ?? (qualOk ? capacitySummaryStatus(capacityServices) : "UNAVAILABLE"),
       modalities:qualOk?qualification.dashboard.interventionModes?.map(mode=>interventionModeLabel(mode,input.locale)).join(" · ")||"—":"—",
       domains: [...new Set(capacityServices.map((service) => input.locale === "ar" ? service.libraryLabel.ar : service.libraryLabel.fr))].filter(Boolean).join(" · ") || "—",
-      zones: qualOk ? qualification.dashboard.regionCodes?.map((code) => moroccoRegionLabel(code, input.locale)).join(" · ") || "—" : "—",
+      zones: qualOk ? qualification.dashboard.regionCodes?.map((code) => moroccoRegionName(code, input.locale)).join(" · ") || "—" : "—",
     };
     const publishedFeedback = reputation.status === "success" ? reputation.dashboard.feedback : [];
     const latestFeedback = publishedFeedback[0];
@@ -211,6 +237,7 @@ export async function loadProviderHomeSnapshot(input: {
       latest: latestFeedback
         ? (input.locale === "ar" ? (latestFeedback.axes[0]?.messageAr ?? null) : (latestFeedback.axes[0]?.messageFr ?? null))
         : null,
+      ...latestEvaluation(reputation, input.locale),
     };
     const profileStatus = qualOk ? qualification.dashboard.profile?.overallStatus ?? null : null;
     const profileComplete = Boolean(profileStatus && profileStatus !== "PROFILE_INCOMPLETE" && profileStatus !== "NOT_REQUESTED");
@@ -260,6 +287,8 @@ export async function loadProviderHomeSnapshot(input: {
       consultations,
       capacity,
       reputation: reputationPreview,
+      activity,
+      acceptedServices: qualOk ? services.filter((service) => service.eligible).length : null,
     };
   } catch {
     return { status: "error", reason: "UNAVAILABLE", counts: emptyUnavailable, blockers: [] };

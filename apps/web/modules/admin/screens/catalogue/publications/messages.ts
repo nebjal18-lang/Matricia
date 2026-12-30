@@ -4,12 +4,12 @@ const fr = {
   nav: "Navigation des publications", back: "Retour au catalogue", language: "العربية", eyebrow: "Catalogue gouverné", title: "Publications et versions",
   description: "Consultez les dernières publications et préparez, si besoin, le retour à une version précédente. Aucun contenu de question n’est chargé sur cet écran.",
   unavailable: "Publications indisponibles. Vérifiez la bibliothèque, vos droits de revue et l’authentification renforcée si exigée.", forbidden: "Ce module est réservé aux gestionnaires du catalogue.", retry: "Réessayer", noLibraries: "Aucune bibliothèque accessible.",
-  releases: "releases visibles", current: "Version active", history: "Historique des versions", noReleases: "Aucune release visible pour cette bibliothèque.",
-  truncated: "L’historique est limité aux 200 releases les plus récentes. Affinez par bibliothèque si nécessaire.", snapshot: "Empreinte", effective: "Prise d’effet", approval: "Approbation centrale",
-  rollbackTitle: "Planifier un retour arrière", rollbackDescription: "Cette commande crée une nouvelle release planifiée depuis un snapshot publié ou retiré. Elle ne modifie jamais l’historique.",
-  target: "Snapshot cible", releaseKey: "Clé de la nouvelle release", confirm: "Je confirme le snapshot cible et la création d’une nouvelle version gouvernée.", rollback: "Planifier le rollback", rollingBack: "Planification…",
-  aal2: "Une authentification renforcée AAL2 est obligatoire pour le rollback.", noRollback: "Aucun snapshot antérieur éligible.", success: "Rollback planifié et audité.", result: "Nouvelle release",
-  errors: { VALIDATION: "Vérifiez la cible, la clé de release et la confirmation.", UNAUTHENTICATED: "Votre session a expiré.", FORBIDDEN: "Vous n’avez pas la capacité serveur requise.", AAL2_REQUIRED: "Activez une session AAL2 avant cette action.", CONFLICT: "La version a changé ou cette commande existe déjà. Actualisez la page.", FAILED: "La commande n’a pas abouti." },
+  releases: "version(s) visible(s)", current: "Version active", history: "Historique des versions", noReleases: "Aucune version visible pour cette bibliothèque.",
+  truncated: "L’historique est limité aux 200 versions les plus récentes. Affinez par bibliothèque si nécessaire.", snapshot: "Empreinte", effective: "Prise d’effet", approval: "Approbation centrale",
+  rollbackTitle: "Planifier un retour arrière", rollbackDescription: "Cette commande planifie une nouvelle version à partir d’une version déjà publiée ou retirée. Elle ne modifie jamais l’historique.",
+  target: "Version à reprendre", releaseKey: "Clé de la nouvelle version", confirm: "Je confirme la version à reprendre et la création d’une nouvelle version gouvernée.", rollback: "Planifier le retour arrière", rollingBack: "Planification…",
+  aal2: "Une authentification renforcée AAL2 est obligatoire pour ce retour arrière.", noRollback: "Aucune version antérieure à reprendre.", success: "Retour arrière planifié et enregistré au journal.", result: "Nouvelle version",
+  errors: { VALIDATION: "Vérifiez la cible, la clé de version et la confirmation.", UNAUTHENTICATED: "Votre session a expiré.", FORBIDDEN: "Vous n’avez pas la capacité serveur requise.", AAL2_REQUIRED: "Activez une session AAL2 avant cette action.", CONFLICT: "La version a changé ou cette commande existe déjà. Actualisez la page.", FAILED: "La commande n’a pas abouti." },
   statuses: { DRAFT: "Brouillon", IN_REVIEW: "En revue", APPROVED: "Approuvée", SCHEDULED: "Planifiée", PUBLISHING: "Publication", PUBLISHED: "Publiée", FAILED: "Échec", DEAD_LETTER: "Intervention requise", CANCELLED: "Annulée", RETIRED: "Retirée", ARCHIVED: "Archivée" },
 };
 const ar: typeof fr = {

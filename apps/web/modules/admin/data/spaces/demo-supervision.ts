@@ -126,8 +126,12 @@ export function buildDemoSupervisionDashboard(): AdminSupervisionDashboard {
 /**
  * Mode démo ON = catalogue démo exclusif (remplace l’ancien volume DB résiduel).
  * Mode démo OFF = données DB inchangées (appelant ne doit pas invoquer ceci).
+ * The work queue is always read from the database: its company and assignee names are kept.
  */
-export const replaceWithDemoSupervisionDashboard: (value?: AdminSupervisionDashboard) => AdminSupervisionDashboard = buildDemoSupervisionDashboard;
+export function replaceWithDemoSupervisionDashboard(value?: AdminSupervisionDashboard): AdminSupervisionDashboard {
+  const demo = buildDemoSupervisionDashboard();
+  return { ...demo, work_enrichment: { ...demo.work_enrichment, ...value?.work_enrichment } };
+}
 
 /** @deprecated Prefer replaceWithDemoSupervisionDashboard — plus de merge. */
 export function mergeDemoSupervisionDashboard(

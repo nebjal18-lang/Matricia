@@ -1,9 +1,9 @@
 "use client";
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { formatMinorAmount } from "@/modules/shared/lib/format/display";
 import { commerceIdle } from "@/modules/admin/screens/finance/commerce-state";
 
 import { useActionState, useState, type ReactNode } from "react";
-import { Badge } from "@/modules/shared/ui/badge";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import type { AdminCommerceCatalog } from "@/modules/admin/data/catalog/model";
@@ -174,10 +174,9 @@ export function CommerceCatalogPanel({
                 <article key={item.id} className="admin-finance-row text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
                     <strong>{name(item.name_fr, item.name_ar)}</strong>
-                    <Badge>{localizeStatus(item.status, locale)} · v{item.version}</Badge>
+                    <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)} · v{item.version}</span>
                   </div>
-                  <p><strong>{locale === "ar" ? item.name_ar : item.name_fr}</strong></p>
-                  <p dir="ltr">{item.quantity} cr · {formatMinorAmount(item.price_minor, item.currency, locale)} · {item.validity_days}j · <span className="text-muted-foreground">{item.code}</span></p>
+                  <p>{item.quantity} {locale === "ar" ? "رصيداً" : "crédits"} · {formatMinorAmount(item.price_minor, item.currency, locale)} · {item.validity_days} {locale === "ar" ? "يوماً" : "jours"} · <span className="text-muted-foreground">{item.code}</span></p>
                 </article>
               ))}
             </CatalogBlock>
@@ -191,9 +190,9 @@ export function CommerceCatalogPanel({
                 <article key={item.id} className="admin-finance-row text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
                     <strong>{name(item.name_fr, item.name_ar)}</strong>
-                    <Badge>{localizeStatus(item.status, locale)} · v{item.version}</Badge>
+                    <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)} · v{item.version}</span>
                   </div>
-                  <p dir="ltr">{item.code} · {item.bonus_credits} cr</p>
+                  <p>{item.code} · {item.bonus_credits} {locale === "ar" ? "رصيداً" : "crédits"}</p>
                 </article>
               ))}
             </CatalogBlock>
@@ -203,8 +202,8 @@ export function CommerceCatalogPanel({
               {catalog.parameters.map((item) => (
                 <article key={item.id} className="admin-finance-row text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <strong dir="ltr">{item.parameter_key}</strong>
-                    <Badge>{localizeStatus(item.status, locale)} · v{item.version}</Badge>
+                    <strong>{localizeStatus(item.parameter_key, locale)}</strong>
+                    <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)} · v{item.version}</span>
                   </div>
                   <p dir="ltr">{item.value_integer}</p>
                 </article>

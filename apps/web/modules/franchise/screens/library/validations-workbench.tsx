@@ -1,3 +1,5 @@
+import { catalogStatusTone } from "@/modules/franchise/data/library/workspace-model";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { FranchiseHowItWorks } from "@/modules/franchise/ui/franchise-page-goal";
 import{FranchiseReviewDiff}from"./review-diff";
@@ -118,43 +120,34 @@ export function FranchiseValidationsWorkbench({
               <Link href={`/${locale}/franchise/services${query}`} className="franchise-tool franchise-tool-primary">{c.emptyQueueAction}</Link>
             </div>
           ) : (
-            <div tabIndex={0} className="client-table-wrap client-compare">
-              <table className="client-space-table">
-                <thead>
+            <PagedTable locale={locale} label={c.queueItems} head={<thead>
                   <tr>
                     <th>{c.kind}</th>
                     <th>{c.element}</th>
-                    <th>{c.version}</th>
                     <th>{c.languages}</th>
                     <th>{c.modifiedOn}</th>
                     <th>{c.reviewStatus}</th>
                     <th>{c.lastComment}</th>
                     <th>{c.next}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((item) => (
+                  </tr></thead>
+                } rows={rows.map((item) => (
                     <tr key={`${item.kind}-${item.id}`} data-selected={item.id === selected?.id ? "true" : undefined}>
                       <td><KindChip kind={item.kind} locale={locale} /></td>
                       <td>
-                        <Link href={selectionHref(item.id)} className="client-soft-link"><strong>{item.title}</strong></Link>
-                        <small>{item.subcategory ?? item.category ?? workspace.mandate.libraryName}</small>
+                        <Link href={selectionHref(item.id)} className="client-text-link"><strong>{item.title}</strong></Link>
+                        <small>{item.subcategory ?? item.category ?? workspace.mandate.libraryName} · <bdi dir="ltr">{item.versionLabel ?? "v1.0"}</bdi></small>
                       </td>
-                      <td><span className="franchise-version-chip" dir="ltr">{item.versionLabel ?? "v1.0"}</span></td>
                       <td><LanguageMarks item={item} /></td>
                       <td>{date(item.reviewEvents?.[0]?.reviewedAt??item.reviewEvents?.[0]?.requestedAt)}</td>
-                      <td><em className="client-status-chip" data-tone={item.status === "DRAFT" ? "sky" : "peach"}>{reviewStatus(item.status, locale)}</em></td>
+                      <td><em className="client-status-chip" data-tone={catalogStatusTone(item.status)}>{reviewStatus(item.status, locale)}</em></td>
                       <td>{item.reviewEvents?.[0]?.comment??c.noComment}</td>
                       <td>
-                        <Link href={item.href} className="franchise-tool franchise-tool-primary">
+                        <Link href={item.href} className="franchise-tool">
                           {item.status === "DRAFT" ? c.submitRow : nextAction(item.status, locale)}
                         </Link>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))} />
           )}
           <CatalogServerPagination page={workspace.serverPage} locale={locale} query={`?${paginationQuery}`}/>
           <p className="client-access-note">{c.clientsNote}</p>

@@ -166,7 +166,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
   diagnostics: {
     id: "diagnostics", nav: "parcours", current: "diagnostics", source: "diagnostics", resourceType: "DIAGNOSTIC",
     title: (l) => t(l, "Diagnostics", "التشخيصات"),
-    lead: (l) => t(l, "Supervisez les diagnostics : scores, priorités et dossiers à reprendre. En mode Film démo, la file affiche le scénario régional déterministe.", "أشرفوا على التشخيصات: الدرجات والأولويات والملفات للمراجعة. في وضع فيلم العرض تُعرض السيناريوهات الإقليمية المحددة."),
+    lead: (l) => t(l, "Supervisez les diagnostics : scores, priorités et dossiers à reprendre.", "أشرفوا على التشخيصات: الدرجات والأولويات والملفات للمراجعة."),
     search: (l) => t(l, "Rechercher un diagnostic…", "ابحث عن تشخيص…"),
     columns: (l) => t(l, "Organisation,Diagnostic,Version du questionnaire,Score,Priorités détectées,Dernière activité,État", "المؤسسة,التشخيص,نسخة الاستبيان,النتيجة,الأولويات,آخر نشاط,الحالة").split(","),
     pills: (l) => t(l, "Brouillons,En cours,Terminés,À revoir,Archivés", "مسودات,جارٍ,منتهية,للمراجعة,مؤرشفة").split(","),
@@ -179,7 +179,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Conversion", "التحويل"), hint: t(l, "Besoin", "الحاجة"), tone: "violet" },
     ],
     tabs: (l) => t(l, "Synthèse,Priorités,Recommandations,Historique", "ملخص,الأولويات,التوصيات,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — diagnostic", "فتح مسار الفاعل — التشخيص"),
+    createLabel: (l) => t(l, "Préparer un diagnostic", "تحضير تشخيص"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -204,7 +204,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Mission", "المهمة"), hint: t(l, "Lancement", "الانطلاق"), tone: "mint" },
     ],
     tabs: (l) => t(l, "Synthèse,Classification,Consultation,Offres,Historique", "ملخص,التصنيف,الاستشارة,العروض,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — demande", "فتح مسار الفاعل — الطلب"),
+    createLabel: (l) => t(l, "Préparer une demande", "تحضير طلب"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -228,7 +228,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Suivi", "المتابعة"), hint: t(l, "Réponses", "الردود"), tone: "sky" },
     ],
     tabs: (l) => t(l, "Demande,Candidats,Exclusions,Historique", "الطلب,المرشحون,الاستبعادات,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — matching", "فتح مسار الفاعل — المطابقة"),
+    createLabel: (l) => t(l, "Préparer une mise en relation", "تحضير مطابقة"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -250,7 +250,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Sélection", "الاختيار"), hint: t(l, "Client", "العميل"), tone: "peach" },
     ],
     tabs: (l) => t(l, "Synthèse,Montants,Conformité,Historique", "ملخص,المبالغ,الامتثال,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — devis", "فتح مسار الفاعل — العرض"),
+    createLabel: (l) => t(l, "Préparer un devis", "تحضير عرض"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -273,7 +273,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Activation", "التفعيل"), hint: t(l, "Mission", "المهمة"), tone: "violet" },
     ],
     tabs: (l) => t(l, "Synthèse,Parties,Signatures,Historique", "ملخص,الأطراف,التوقيعات,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — contrat", "فتح مسار الفاعل — العقد"),
+    createLabel: (l) => t(l, "Préparer un contrat", "تحضير عقد"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "Signatures en attente", "توقيعات معلّقة"),
@@ -283,9 +283,9 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
   avenants: {
     id: "avenants", nav: "parcours", current: "avenants", source: "missions", resourceType: "AMENDMENT",
     title: (l) => t(l, "Avenants", "الملاحق"),
-    lead: (l) => t(l, "Supervisez les avenants et le delta de prix — rédaction côté Client.", "أشرفوا على الملاحق وفرق السعر — الصياغة لدى العميل."),
+    lead: (l) => t(l, "Suivez les avenants et leur effet sur le prix. Le client les rédige.", "أشرفوا على الملاحق وفرق السعر — الصياغة لدى العميل."),
     search: (l) => t(l, "Rechercher un avenant…", "ابحث عن ملحق…"),
-    columns: (l) => t(l, "Avenant,Contrat source,Objet,Delta prix,N°,Signataires,Signature,Activation,État", "الملحق,العقد المصدر,الموضوع,فرق السعر,الرقم,الموقعون,التوقيع,التفعيل,الحالة").split(","),
+    columns: (l) => t(l, "Avenant,Contrat,Objet,Écart de prix,N°,Signataires,Signature,Activation,État", "الملحق,العقد المصدر,الموضوع,فرق السعر,الرقم,الموقعون,التوقيع,التفعيل,الحالة").split(","),
     pills: (l) => t(l, "Brouillons,En revue,À signer,Signés,À activer,Activés,Refusés,Archivés", "مسودات,قيد المراجعة,للتوقيع,موقعة,للتفعيل,مفعلة,مرفوضة,مؤرشفة").split(","),
     filters: (l) => t(l, "Contrat,Mission,Client,Prestataire,Type de modification,Statut,Période", "العقد,المهمة,العميل,مقدم الخدمة,نوع التعديل,الحالة,الفترة").split(","),
     pipeline: (l) => [
@@ -297,7 +297,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Activation", "التفعيل"), hint: t(l, "Nouvelle version", "نسخة جديدة"), tone: "sky" },
     ],
     tabs: (l) => t(l, "Motif,Impacts,Signature,Historique", "السبب,الآثار,التوقيع,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — avenant", "فتح مسار الفاعل — الملحق"),
+    createLabel: (l) => t(l, "Préparer un avenant", "تحضير ملحق"),
     createView: "preparer",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -322,7 +322,7 @@ const specs: Record<AdminSpaceId, SpaceSpec> = {
       { label: t(l, "Clôture", "الإغلاق"), hint: t(l, "Audit", "التدقيق"), tone: "sky" },
     ],
     tabs: (l) => t(l, "Synthèse,Jalons,Livrables,Historique", "ملخص,المعالم,التسليمات,التاريخ").split(","),
-    createLabel: (l) => t(l, "Ouvrir le parcours acteur — mission", "فتح مسار الفاعل — المهمة"),
+    createLabel: (l) => t(l, "Préparer une mission", "تحضير مهمة"),
     createView: "nouvelle",
     exportable: true,
     treatTitle: (l) => t(l, "À revoir", "للمراجعة"),
@@ -434,6 +434,8 @@ export function spaceCreateHref(locale: Locale, spec: SpaceSpec, query: string):
 
 export function statusTone(status: string): SpaceTone {
   const key = status.toUpperCase();
+  // Read the refusals first: « INACTIVE » contains « ACTIVE », « DISQUALIFIED » contains « QUALIFI ».
+  if (/(INACTI|DISQUALIF|UNQUALIF|UNVERIFIED|NOT_VERIFIED|NOT_ELIGIBLE|NON_COMPLIANT)/.test(key)) return "peach";
   if (/(ACTIVE|ACTIF|VERIFIED|TERMINE|DONE|SIGNED|APPROVED|QUALIFI|CLOS|ACCEPTE|CONFORME|MINT)/.test(key)) return "mint";
   if (/(PENDING|REVIEW|COURS|INSTRUCTION|CANDIDAT|BROUILLON|VIOLET)/.test(key)) return "violet";
   if (/(SUSPEND|REJECT|REFUS|INACTIVE|EXPIR|BLOQU|RETARD|URGENT|DANGER)/.test(key)) return "peach";

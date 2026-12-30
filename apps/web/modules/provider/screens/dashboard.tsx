@@ -5,7 +5,7 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
-import { ProviderHomeBoard } from "@/modules/provider/screens/spaces/boards";
+import { ProviderHomeBoard } from "@/modules/provider/screens/home/home-board";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 
 export function ProviderDashboardHome({
@@ -39,6 +39,7 @@ export function ProviderDashboardHome({
       selectedOrganizationId={selectedOrganizationId}
       userEmail={userEmail}
       active="home"
+      ownHeader
       title={c.homeTitle}
       lead={c.homeLead}
       organizations={selectedOrganizationId && organizationName ? [{ id: selectedOrganizationId, name: organizationName }] : []}

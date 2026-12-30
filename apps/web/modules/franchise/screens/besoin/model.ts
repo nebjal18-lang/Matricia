@@ -94,6 +94,7 @@ export function needCopy(locale: Locale) {
     submit: t("Envoyer à Matricia pour validation", "إرسال إلى ماتريسيا للمراجعة"),
     listTitle: t("Mes questions", "أسئلتي"),
     empty: t("Aucune question proposée pour le moment. Le prédiagnostic de vos clients utilise les questions communes.", "لا توجد أسئلة مقترحة حالياً. يستعمل التشخيص المسبق لعملائك الأسئلة المشتركة."),
+    unreadable: t("Les questions n’ont pas pu être lues. Rechargez la page ; rien n’a été modifié.", "تعذّرت قراءة الأسئلة. أعيدوا تحميل الصفحة؛ لم يتغير أي شيء."),
     version: (n: number) => t(`Version ${n}`, `النسخة ${n}`),
     status: {
       PENDING: t("En attente de validation", "في انتظار المراجعة"),

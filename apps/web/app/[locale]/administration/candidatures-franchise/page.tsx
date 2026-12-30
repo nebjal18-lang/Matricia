@@ -237,22 +237,20 @@ export default async function FranchiseApplicationsPage({
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/command-center${space.selectedQuery}`, label: c.crumbAdmin }, { href: `/${locale}/administration/acteurs${space.selectedQuery}`, label: c.navActors }, { label: fr ? "Candidatures franchise" : "ترشيحات الامتياز" }]} />}
     >
       <div className="client-page admin-franchise-applications">
-        <AdminStep2Gate locale={locale} query={space.selectedQuery} current="candidatures" />
         <header className="admin-section-head admin-franchise-applications__head">
           <div>
             <p className="admin-franchise-applications__kicker">{fr ? "Acteurs" : "الفاعلون"}</p>
             <h1>{fr ? "Candidatures franchise" : "ترشيحات الامتياز"}</h1>
             <p>
               {fr
-                ? "Ici on crée et instruit les dossiers. L’annuaire Franchisés liste seulement les actifs. Après revue société et pièces : mandat, double validation, puis activation par le candidat."
+                ? "Créez et instruisez les dossiers ici ; l’annuaire des franchisés ne liste que les actifs. Après la revue de la société et des pièces : mandat, double validation, puis activation par le candidat."
                 : "هنا تُنشأ الملفات وتُدرس. دليل أصحاب الامتياز يعرض النشطين فقط. بعد مراجعة الشركة والوثائق: التفويض، تحقق مزدوج، ثم التفعيل من المترشح."}
             </p>
             <div className="admin-franchise-applications__toolbar">
               <FranchiseApplicationInviteForm locale={locale} query={space.selectedQuery} idempotencyKey={inviteKey} open={inviteOpen} />
               <p className="client-actions">
-                <Link href={`/${locale}/franchise/candidature`}>{fr ? "Formulaire public candidat" : "استمارة المترشح العامة"}</Link>
-                {" · "}
-                <Link href={`/${locale}/administration/franchises${space.selectedQuery}`}>{fr ? "Annuaire franchisés (actifs)" : "دليل أصحاب الامتياز (نشطون)"}</Link>
+                <Link className="client-ghost-link" href={`/${locale}/franchise/candidature`}>{fr ? "Formulaire public candidat" : "استمارة المترشح العامة"}</Link>
+                <Link className="client-ghost-link" href={`/${locale}/administration/franchises${space.selectedQuery}`}>{fr ? "Annuaire franchisés (actifs)" : "دليل أصحاب الامتياز (نشطون)"}</Link>
               </p>
             </div>
           </div>
@@ -269,6 +267,7 @@ export default async function FranchiseApplicationsPage({
             </div>
           ) : null}
         </header>
+        <AdminStep2Gate locale={locale} query={space.selectedQuery} current="candidatures" />
         {listReady ? (
           <nav className="admin-pills admin-franchise-applications__pills" aria-label={fr ? "Filtres candidatures" : "مرشحات الترشيحات"}>
             {pills.map((pill) => (
@@ -286,7 +285,7 @@ export default async function FranchiseApplicationsPage({
             </Link>
           </p>
         ) : null}
-        {listReady ? <nav aria-label={fr ? "Pages des candidatures" : "صفحات الترشيحات"}>
+        {listReady ? <nav className="workspace-pager" aria-label={fr ? "Pages des candidatures" : "صفحات الترشيحات"}>
           <p>{fr ? `Page ${page} — compteurs et filtres sur cette page` : `الصفحة ${page} — الأعداد والمرشحات تخص هذه الصفحة`}</p>
           {page > 1 ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page - 1 })}>{fr ? "Précédente" : "السابق"}</Link> : null}
           {loaded.nextOffset !== null ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page + 1 })}>{fr ? "Suivante" : "التالي"}</Link> : null}
@@ -360,7 +359,7 @@ export default async function FranchiseApplicationsPage({
                       <div>
                         <dt>{fr ? "Organisation" : "المؤسسة"}</dt>
                         <dd data-linked={organization.linked ? "true" : "false"}>
-                          <span>{organization.label}</span>
+                          {organization.linked ? <span>{organization.label}</span> : null}
                           <span className="admin-franchise-card__link-chip" data-linked={organization.linked ? "true" : "false"}>
                             {organization.linked ? (fr ? "Liée" : "مرتبطة") : (fr ? "Non liée" : "غير مرتبطة")}
                           </span>

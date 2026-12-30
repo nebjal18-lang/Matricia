@@ -269,20 +269,20 @@ export function adminFilmForSpace(locale: Locale, space: AdminSpaceId, query: st
   };
 }
 
-export function filmHubChain(locale: Locale): Array<{ id: string; hrefSuffix: string; label: string; step: FilmStepNumber }> {
+export function filmHubChain(locale: Locale): Array<{ id: string; hrefSuffix: string; label: string; lead: string; step: FilmStepNumber }> {
   const fr = locale === "fr";
   return [
-    { id: "preparation", hrefSuffix: "preparation", label: fr ? "1. Préparer" : "1. التجهيز", step: 1 },
-    { id: "candidatures-franchise", hrefSuffix: "candidatures-franchise", label: fr ? "2. Franchise" : "2. الامتياز", step: 2 },
-    { id: "invitations-reseau", hrefSuffix: "invitations-reseau", label: fr ? "3. Inviter le réseau" : "3. دعوة الشبكة", step: 3 },
-    { id: "entreprises", hrefSuffix: "entreprises", label: fr ? "4. Inscriptions" : "4. التسجيلات", step: 4 },
-    { id: "conformite-clients", hrefSuffix: "conformite-clients", label: fr ? "5. Confirmation" : "5. التأكيد", step: 5 },
-    { id: "diagnostics", hrefSuffix: "diagnostics", label: fr ? "6. Besoin" : "6. الحاجة", step: 6 },
-    { id: "matching", hrefSuffix: "matching", label: fr ? "7. Mise en relation" : "7. الربط", step: 7 },
-    { id: "devis", hrefSuffix: "devis", label: fr ? "8. Devis" : "8. العروض", step: 8 },
-    { id: "contrats", hrefSuffix: "contrats", label: fr ? "9. Contrat" : "9. العقد", step: 9 },
-    { id: "missions", hrefSuffix: "missions", label: fr ? "10. Mission" : "10. المهمة", step: 10 },
-    { id: "facturation-clients", hrefSuffix: "facturation-clients", label: fr ? "11. Argent" : "11. المال", step: 11 },
+    { id: "preparation", hrefSuffix: "preparation", label: fr ? "1. Préparer" : "1. التجهيز", lead: fr ? "Réglages, catalogue et règles avant l’ouverture." : "الإعدادات والفهرس والقواعد قبل الافتتاح.", step: 1 },
+    { id: "candidatures-franchise", hrefSuffix: "candidatures-franchise", label: fr ? "2. Franchise" : "2. الامتياز", lead: fr ? "Instruire les candidatures et valider les mandats." : "دراسة الترشيحات واعتماد التفويضات.", step: 2 },
+    { id: "invitations-reseau", hrefSuffix: "invitations-reseau", label: fr ? "3. Inviter le réseau" : "3. دعوة الشبكة", lead: fr ? "Suivre les invitations envoyées par les franchisés." : "متابعة الدعوات التي يرسلها أصحاب الامتياز.", step: 3 },
+    { id: "entreprises", hrefSuffix: "entreprises", label: fr ? "4. Inscriptions" : "4. التسجيلات", lead: fr ? "Voir les entreprises qui rejoignent le réseau." : "الاطلاع على المؤسسات المنضمة إلى الشبكة.", step: 4 },
+    { id: "conformite-clients", hrefSuffix: "conformite-clients", label: fr ? "5. Confirmation" : "5. التأكيد", lead: fr ? "Vérifier l’identité des clients et des prestataires." : "التحقق من هوية العملاء ومقدمي الخدمات.", step: 5 },
+    { id: "diagnostics", hrefSuffix: "diagnostics", label: fr ? "6. Besoin" : "6. الحاجة", lead: fr ? "Suivre les diagnostics et les demandes des clients." : "متابعة التشخيصات وطلبات العملاء.", step: 6 },
+    { id: "matching", hrefSuffix: "matching", label: fr ? "7. Mise en relation" : "7. الربط", lead: fr ? "Contrôler les prestataires proposés pour chaque besoin." : "مراقبة مقدمي الخدمات المقترحين لكل حاجة.", step: 7 },
+    { id: "devis", hrefSuffix: "devis", label: fr ? "8. Devis" : "8. العروض", lead: fr ? "Superviser les devis reçus et le devis retenu." : "الإشراف على العروض المستلمة والعرض المختار.", step: 8 },
+    { id: "contrats", hrefSuffix: "contrats", label: fr ? "9. Contrat" : "9. العقد", lead: fr ? "Suivre la signature et l’activation des contrats." : "متابعة توقيع العقود وتفعيلها.", step: 9 },
+    { id: "missions", hrefSuffix: "missions", label: fr ? "10. Mission" : "10. المهمة", lead: fr ? "Suivre les jalons, les livrables et les preuves." : "متابعة المراحل والتسليمات والإثباتات.", step: 10 },
+    { id: "facturation-clients", hrefSuffix: "facturation-clients", label: fr ? "11. Argent" : "11. المال", lead: fr ? "Facturer, encaisser et payer les prestataires." : "الفوترة والتحصيل ودفع مستحقات مقدمي الخدمات.", step: 11 },
   ];
 }
 

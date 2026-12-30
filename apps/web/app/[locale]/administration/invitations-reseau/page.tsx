@@ -1,3 +1,4 @@
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -91,19 +92,15 @@ export default async function AdminNetworkInvitationsPage({
             : "لا دعوات شبكة ظاهرة حالياً. ينشئها صاحب الامتياز من مساحته."}
         </p>
       ) : (
-        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={fr ? "Invitations réseau" : "دعوات الشبكة"}>
-          <table className="admin-table w-full text-sm">
-            <thead>
+        <section className="client-card"><PagedTable locale={locale} label={fr ? "Invitations réseau" : "دعوات الشبكة"} className="client-space-table" head={<thead>
               <tr>
                 <th>{fr ? "Franchise" : "الامتياز"}</th>
                 <th>{fr ? "Type" : "النوع"}</th>
                 <th>{fr ? "Contact" : "جهة الاتصال"}</th>
                 <th>{fr ? "État" : "الحالة"}</th>
-                <th>{fr ? "Org liée" : "المؤسسة المرتبطة"}</th>
+                <th>{fr ? "Organisation liée" : "المؤسسة المرتبطة"}</th>
               </tr>
-            </thead>
-            <tbody>
-              {loaded.rows.map((row) => (
+            </thead>} rows={loaded.rows.map((row) => (
                 <tr key={row.id}>
                   <td>{row.operatorLabel}</td>
                   <td>{row.prospectType === "CLIENT" ? (fr ? "Client" : "عميل") : fr ? "Prestataire" : "مقدّم خدمة"}</td>
@@ -111,7 +108,7 @@ export default async function AdminNetworkInvitationsPage({
                   <td>{row.statusLabel}</td>
                   <td>
                     {row.referralOrganizationId ? (
-                      <Link href={`/${locale}/administration/entreprises/${row.referralOrganizationId}${q}`}>
+                      <Link className="client-text-link" href={`/${locale}/administration/entreprises/${row.referralOrganizationId}${q}`}>
                         {fr ? "Voir l’organisation" : "عرض المؤسسة"}
                       </Link>
                     ) : (
@@ -119,10 +116,7 @@ export default async function AdminNetworkInvitationsPage({
                     )}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              ))} /></section>
       )}
     </AdminAppShell>
   );

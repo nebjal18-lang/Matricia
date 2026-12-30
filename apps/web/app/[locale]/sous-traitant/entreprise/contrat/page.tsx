@@ -1,3 +1,4 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderHowItWorks } from "@/modules/provider/screens/home/how-it-works";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export default async function ProviderPartnerContractPage({
                   <li key={document.id}>
                     <span>
                       <strong>{copy.proofs}</strong>
-                      <small>{getProviderStatusLabel(locale, document.status)}{document.expiresOn ? ` · ${document.expiresOn}` : ""}</small>
+                      <small>{getProviderStatusLabel(locale, document.status)}{document.expiresOn ? ` · ${readableDate(document.expiresOn, locale)}` : ""}</small>
                     </span>
                   </li>
                 ))}

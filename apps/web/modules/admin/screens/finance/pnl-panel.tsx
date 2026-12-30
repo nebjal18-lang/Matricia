@@ -1,8 +1,9 @@
 "use client";
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
 import {commerceIdle}from"@/modules/admin/screens/finance/commerce-state";
 
 import { useActionState } from "react";
-import { Badge } from "@/modules/shared/ui/badge";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import type { AdminPnlDashboard } from "@/modules/admin/data/pnl/model";
@@ -24,12 +25,11 @@ export function PnlPanel({ locale, dashboard, m, keyValue }: { locale: Locale; d
       <h2 className="text-xl font-semibold">{m.pnl}</h2>
       <p className="text-sm leading-6 text-muted-foreground">{m.pnlHint}</p>
       {dashboard.books.length === 0 ? <p>{m.empty}</p> : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {dashboard.books.map((book) => (
+        <PagedList as="div" className="grid gap-3 lg:grid-cols-2" pageSize={8} locale={locale} label={m.pnl} items={dashboard.books.map((book) => (
             <article key={book.id} className="admin-panel p-4">
               <div className="flex flex-wrap justify-between gap-2">
                 <h3 className="font-semibold">{book.library_code} · {presentOrgName(book.organization_name, locale)}</h3>
-                <Badge>{localizeStatus(book.franchise_type, locale)} · {localizeStatus(book.status, locale)}</Badge>
+                <span className="client-status-chip" data-tone={statusTone(book.status)}>{localizeStatus(book.franchise_type, locale)} · {localizeStatus(book.status, locale)}</span>
               </div>
               <p className="mt-2 text-sm">{book.operator_code} · {book.currency}</p>
               {book.latest_closure ? (
@@ -42,8 +42,7 @@ export function PnlPanel({ locale, dashboard, m, keyValue }: { locale: Locale; d
               ) : <p className="mt-2 text-sm text-muted-foreground">{m.empty}</p>}
               <ul className="mt-2 text-sm">{book.allocations.map((item) => <li key={item.beneficiary_code}>{beneficiaryCodeLabel(item.beneficiary_code, locale)}: <span dir="ltr">{formatMinor(item.amount_minor, book.currency, locale)}</span></li>)}</ul>
             </article>
-          ))}
-        </div>
+          ))} />
       )}
       {dashboard.capabilities.can_close && openBooks.length > 0 ? (
         <form action={action} className="grid gap-3 admin-panel p-4 md:grid-cols-2">

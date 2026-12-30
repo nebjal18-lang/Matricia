@@ -1,4 +1,4 @@
-import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { domainIds, type PrediagnosticRules, type StartDomainId } from "@matricia/prediagnostic-engine";
@@ -123,7 +123,7 @@ function Scores({ locale, step }: { locale: Locale; step: SimulationStep }) {
   }
   if (!step.scores.length) return <p className="text-sm">{c.noScore}</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label={c.scoresCaption} tabIndex={0}>
       <table className="client-table w-full" data-scores>
         <caption className="sr-only">{c.scoresCaption}</caption>
         <thead><tr><th scope="col">{c.service}</th><th scope="col">{c.score}</th><th scope="col">{c.urgent}</th><th scope="col">{c.excluded}</th></tr></thead>
@@ -267,7 +267,7 @@ function Measure({ locale, measure, rules }: { locale: Locale; measure: MeasureV
       {!data ? <p role="alert">{c.measureUnavailable}</p> : data.saved === 0 ? <p data-measure-empty>{c.measureEmpty}</p> : (
         <>
           <p data-measure-saved={data.saved}>{c.measureSaved(data.saved)}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" role="region" aria-label={c.measureNeeds} tabIndex={0}>
             <table className="client-table w-full">
               <caption className="text-start font-medium">{c.measureNeeds}</caption>
               <thead><tr><th scope="col">{c.service}</th><th scope="col">{c.detected}</th><th scope="col">{c.sameService}</th><th scope="col">{c.otherService}</th><th scope="col">{c.noRequest}</th></tr></thead>
@@ -282,7 +282,7 @@ function Measure({ locale, measure, rules }: { locale: Locale; measure: MeasureV
             </table>
           </div>
           {data.questions.length ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" role="region" aria-label={c.measureQuestions} tabIndex={0}>
               <table className="client-table w-full">
                 <caption className="text-start font-medium">{c.measureQuestions}</caption>
                 <thead><tr><th scope="col">{c.question}</th><th scope="col">{c.answered}</th><th scope="col">{c.unknownAnswers}</th><th scope="col">{c.noneAnswers}</th></tr></thead>
@@ -354,7 +354,7 @@ export function PrediagnosticRulesScreen({ locale, dashboard, result, issues, si
 
       <section className="client-card space-y-3 p-4" aria-labelledby="prediag-history-title">
         <h2 id="prediag-history-title" className="text-lg font-semibold">{c.historyTitle}</h2>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" role="region" aria-label={c.historyTitle} tabIndex={0}>
           <table className="client-table w-full">
             <caption className="sr-only">{c.historyTitle}</caption>
             <thead><tr><th scope="col">{c.version}</th><th scope="col">{c.status}</th><th scope="col">{c.effective}</th><th scope="col">{c.reasonLabel}</th></tr></thead>
@@ -364,7 +364,7 @@ export function PrediagnosticRulesScreen({ locale, dashboard, result, issues, si
                   <td dir="ltr">{row.version}</td>
                   <td>{c.statuses[row.status]}</td>
                   <td>{row.decision?.effectiveAt ? date(row.decision.effectiveAt, locale) : "—"}</td>
-                  <td>{row.decision ? `${c.decision} : ${row.decision.reason}` : row.reason}</td>
+                  <td>{humanizeIsoDatesInText(row.decision ? `${c.decision} : ${row.decision.reason}` : row.reason ?? "", locale)}</td>
                 </tr>
               ))}
             </tbody>

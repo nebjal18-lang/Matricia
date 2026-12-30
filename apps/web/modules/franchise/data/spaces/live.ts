@@ -1,3 +1,5 @@
+import { stageLabel } from "@/modules/franchise/data/home/dashboard-model";
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { franchiseQualityMeta } from "@/modules/franchise/data/spaces/severity-label";
 import { franchiseMandateCapabilities } from "@/modules/franchise/data/spaces/mandate-capabilities";
@@ -15,7 +17,7 @@ import { demoFranchiseSpaces, type FinanceRow, type FranchiseSpaceBoardData, typ
 import { isDirectoryFixture, organizationDisplayLabel, personDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { franchiseAlertTypeLabel, franchiseCorrectivePlanTitle, franchiseMandateRoleLabel, franchiseProspectSourceLabel, franchiseRequestCodeLabel } from "@/modules/franchise/data/labels/codes";
-import { formatDateCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { formatDateCasablanca, humanizeIsoDatesInText, formatCivilDay } from "@/modules/shared/lib/format/display";
 
 
 function evidenceLabels(refs: unknown[]): string[] {
@@ -140,6 +142,9 @@ export function buildFranchiseSpaceBoard(input: {
   const c = franchiseCopy(input.locale);
   const q = input.query;
   const locale = input.locale;
+  const serviceNames = Object.fromEntries(Object.entries(input.operations?.serviceNames ?? {}).map(([code, name]) => [code, locale === "ar" ? name.ar : name.fr]));
+  const serviceName = (code: string) => serviceNames[code] ?? code;
+  const requestTitles = new Map((input.operations?.requests ?? []).map((item) => [item.id, serviceName(item.title)]));
   const withItem = (path: string, id: string) => {
     const params = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
     params.set("itemId", id);
@@ -179,7 +184,7 @@ export function buildFranchiseSpaceBoard(input: {
     linkedOrganizationId:item.linkedOrganizationId,
     createdAt:item.createdAt,
     dossier,
-    services:dossier?.qualifications.map((q)=>q.serviceCode).join(", ")??(locale==="ar"?"خدمات غير موثقة":"Services non renseignés"),
+    services:dossier?.qualifications.map((q)=>serviceName(q.serviceCode)).join(", ")??(locale==="ar"?"خدمات غير موثقة":"Services non renseignés"),
     status: [dossier?networkStateLabel(dossier.status,locale):franchiseStageLabel(item.stage, locale),franchiseInvitationLabel(item.invitation,locale)].filter(Boolean).join(" · "),
     next: item.nextFollowupAt ? formatDateCasablanca(item.nextFollowupAt, locale) : franchiseStageLabel(item.stage, locale),
     tone: providerTone(item.stage),
@@ -194,12 +199,12 @@ export function buildFranchiseSpaceBoard(input: {
   for(const dossier of input.operations?.providerDossiers??[]){
     if(isTestAccount(input.testAccounts,{id:dossier.organizationId}))continue;
     if(people.some(row=>row.linkedOrganizationId===dossier.organizationId))continue;
-    people.push({id:dossier.organizationId,linkedOrganizationId:dossier.organizationId,createdAt:dossier.createdAt,dossier,name:organizationDisplayLabel(dossier.name, locale),services:dossier.qualifications.map(q=>q.serviceCode).join(", "),status:networkStateLabel(dossier.status,locale),next:locale==="ar"?"ملف مقدم الخدمة":"Dossier prestataire",tone:dossier.status==="ACTIVE"?"mint":"sky",stage:dossier.status,source:"PROVIDER_PROFILE",activities:[],pipelineEvents:[]});
+    people.push({id:dossier.organizationId,linkedOrganizationId:dossier.organizationId,createdAt:dossier.createdAt,dossier,name:organizationDisplayLabel(dossier.name, locale),services:dossier.qualifications.map(q=>serviceName(q.serviceCode)).join(", "),status:networkStateLabel(dossier.status,locale),next:locale==="ar"?"ملف مقدم الخدمة":"Dossier prestataire",tone:dossier.status==="ACTIVE"?"mint":"sky",stage:dossier.status,source:"PROVIDER_PROFILE",activities:[],pipelineEvents:[]});
   }
   const operationalMatching = (input.operations?.matching ?? []).map((item) => ({
     id: item.id,
     name: item.eligible
-      ? (locale === "ar" ? `مرشح مؤهل · ${item.scoreBps}` : `Candidat éligible · ${item.scoreBps} bps`)
+      ? (locale === "ar" ? `مرشح مؤهل · ملاءمة ${Math.round(item.scoreBps / 100)} %` : `Candidat éligible · adéquation ${Math.round(item.scoreBps / 100)} %`)
       : (locale === "ar" ? "مرشح غير مؤهل" : "Candidat non éligible"),
     status: item.eligible ? (locale === "ar" ? "مؤهل" : "Éligible") : (locale === "ar" ? "مستبعد" : "Exclu"),
     href: `/${locale}/franchise/demandes/${item.requestId}/matching${q}`,
@@ -232,10 +237,10 @@ export function buildFranchiseSpaceBoard(input: {
   }));
   const operationalRequests = (input.operations?.requests ?? []).map((item) => ({
     id: item.id,
-    title: item.title,
+    title: requestTitles.get(item.id) ?? item.title,
     stage: networkStateLabel(item.status, locale),
     owner: c.reqTitle,
-    flag: item.urgency ? franchiseRequestCodeLabel(item.urgency, locale) : networkStateLabel(item.status, locale),
+    flag: item.urgency ? franchiseRequestCodeLabel(item.urgency, locale) : "—",
     tone: "sky" as const,
     stageCode: item.status,
     matching: operationalMatching.filter((row) => row.requestId === item.id).map((row) => ({ id: row.id, name: row.name, status: row.status, href: row.href, tone: row.tone })),
@@ -243,9 +248,9 @@ export function buildFranchiseSpaceBoard(input: {
   const requests = [...operationalRequests, ...crmRequests];
   const documents = [
     // CRM references remain in the folder timeline; only native documents enter the private vault.
-    ...(input.operations?.providerDossiers??[]).flatMap((provider)=>provider.documents.map((item)=>({id:item.id,title:item.code,owner:provider.name,status:item.expiresOn&&item.expiresOn<new Date().toISOString().slice(0,10)?"EXPIRED":item.status,href:`/${locale}/franchise/documents/${item.id}${q}`,kind:"evidence"as const,due:item.expiresOn??undefined}))),
+    ...(input.operations?.providerDossiers??[]).flatMap((provider)=>provider.documents.map((item)=>({id:item.id,title:providerDocumentLabel(item.code,locale),owner:provider.name,status:item.expiresOn&&item.expiresOn<new Date().toISOString().slice(0,10)?"EXPIRED":item.status,href:`/${locale}/franchise/documents/${item.id}${q}`,kind:"evidence"as const,due:item.expiresOn??undefined}))),
   ];
-  const renewals: FranchiseSpaceBoardData["renewals"] = (input.operations?.providerDossiers??[]).flatMap((provider)=>[...provider.documents.filter((d)=>d.expiresOn).map((d)=>({id:d.id,title:d.code,owner:provider.name,status:d.expiresOn!<new Date().toISOString().slice(0,10)?"EXPIRED":d.status,href:`/${locale}/franchise/documents/${d.id}${q}`,kind:"renewal"as const,due:d.expiresOn!})),...(provider.partnerContract?.expiresAt?[{id:provider.partnerContract.id,title:locale==="ar"?"عقد الشراكة · نسخة "+provider.partnerContract.version:"Contrat partenaire · v"+provider.partnerContract.version,owner:provider.name,status:provider.partnerContract.status,href:`/${locale}/franchise/fournisseurs/contrats/${provider.partnerContract.id}${q}`,kind:"renewal"as const,due:provider.partnerContract.expiresAt}]:[])]).sort((a,b)=>a.due.localeCompare(b.due));
+  const renewals: FranchiseSpaceBoardData["renewals"] = (input.operations?.providerDossiers??[]).flatMap((provider)=>[...provider.documents.filter((d)=>d.expiresOn).map((d)=>({id:d.id,title:providerDocumentLabel(d.code,locale),owner:provider.name,status:d.expiresOn!<new Date().toISOString().slice(0,10)?"EXPIRED":d.status,href:`/${locale}/franchise/documents/${d.id}${q}`,kind:"renewal"as const,due:d.expiresOn!})),...(provider.partnerContract?.expiresAt?[{id:provider.partnerContract.id,title:locale==="ar"?"عقد الشراكة · نسخة "+provider.partnerContract.version:"Contrat partenaire · v"+provider.partnerContract.version,owner:provider.name,status:provider.partnerContract.status,href:`/${locale}/franchise/fournisseurs/contrats/${provider.partnerContract.id}${q}`,kind:"renewal"as const,due:provider.partnerContract.expiresAt}]:[])]).sort((a,b)=>a.due.localeCompare(b.due));
   const messages = [
     ...(input.operations?.threads ?? []).map((item) => ({
       id: item.id,
@@ -259,7 +264,7 @@ export function buildFranchiseSpaceBoard(input: {
     ...alerts.map((item) => ({
       id: item.id,
       title: locale === "ar" ? item.explanationAr : item.explanationFr,
-      meta: item.severity,
+      meta: franchiseQualityMeta({ severity: item.severity }, locale),
       href: `/${locale}/franchise/qualite${q}`,
     })),
     ...followupRows
@@ -286,7 +291,7 @@ export function buildFranchiseSpaceBoard(input: {
     .flatMap((item) => item.pipelineEvents.map((event) => ({
     id: event.id,
     date: formatDateCasablanca(event.occurredAt, locale),
-    event: `${event.from ?? "—"} → ${event.to}`,
+    event: event.from ? `${stageLabel(event.from, locale)} → ${stageLabel(event.to, locale)}` : stageLabel(event.to, locale),
     doc: organizationDisplayLabel(item.organizationName, locale) !== (locale === "ar" ? "بدون مؤسسة" : "Sans organisation")
       ? organizationDisplayLabel(item.organizationName, locale)
       : personDisplayLabel({ displayName: item.displayName, email: item.contactEmail }, locale),
@@ -363,6 +368,9 @@ export function buildFranchiseSpaceBoard(input: {
   });
   const presentApprovalType = (code: string) => {
     const known: Record<string, [string, string]> = {
+      INITIAL_ACTIVATION: ["Activation initiale", "التفعيل الأولي"],
+      MANDATE_REVISION: ["Révision du mandat", "مراجعة التفويض"],
+      TERRITORY_REVISION: ["Révision du territoire", "مراجعة الإقليم"],
       MANDATE_CHANGE: ["Changement de mandat", "تغيير التفويض"],
       TERRITORY_CHANGE: ["Changement de territoire", "تغيير الإقليم"],
       FINANCE_RELEASE: ["Libération financière", "تحرير مالي"],
@@ -384,7 +392,7 @@ export function buildFranchiseSpaceBoard(input: {
   const govHistory = approvals.filter((item) => item.decidedAt).map((item) => ({
     id: item.id,
     title: presentApprovalType(item.requestType),
-    actor: item.decision?.decision ?? item.status,
+    actor: networkStateLabel(item.decision?.decision ?? item.status, locale),
   }));
   const governanceBinding=input.governance&&"bookBindingReviewRequired"in input.governance?input.governance.bookBindingReviewRequired:null;
   const financeBindingStatus:FranchiseSpaceBoardData["financeBindingStatus"]=governanceBinding!==true&&governanceBinding!==false?"UNAVAILABLE":governanceBinding===true?"REVIEW_REQUIRED":(input.governance?.books??[]).some(book=>!("bindingReviewRequired"in book)||book.bindingReviewRequired!==false)?"UNAVAILABLE":"READY";
@@ -399,7 +407,7 @@ export function buildFranchiseSpaceBoard(input: {
         ? [{
           id: `${book.id}-entry`,
           title: c.entryFee,
-          object: book.entryFee.mode,
+          object: networkStateLabel(book.entryFee.mode, locale),
           status: book.entryFee.mode,
           auth: formatMinor(book.entryFee.principalMinor, book.currency, locale),
           tone: "sky" as const,
@@ -411,7 +419,7 @@ export function buildFranchiseSpaceBoard(input: {
       const feeLedger = (book.entryFeeLedger ?? []).map((entry) => ({
         id: `${book.id}-fee-${entry.id}`,
         title: c.entryFee,
-        object: entry.entryType,
+        object: networkStateLabel(entry.entryType, locale),
         status: entry.entryType,
         auth: formatMinor(entry.amountMinor, book.currency, locale),
         tone: entry.entryType === "PAYMENT" ? "mint" as const : "sky" as const,
@@ -425,7 +433,7 @@ export function buildFranchiseSpaceBoard(input: {
         return [{
           id: closure.id,
           href:`/${locale}/franchise/finance/releves/${closure.id}${q}`,
-          title: (locale === "ar" ? `كشف ${closure.periodStart} — ${closure.periodEnd}` : `Relevé ${closure.periodStart} — ${closure.periodEnd}`),
+          title: (locale === "ar" ? `كشف ${formatCivilDay(closure.periodStart, locale)} — ${formatCivilDay(closure.periodEnd, locale)}` : `Relevé du ${formatCivilDay(closure.periodStart, locale)} au ${formatCivilDay(closure.periodEnd, locale)}`),
           object: c.yourShare,
           status: c.periodClosed,
           auth: formatMinor(share.amountMinor, book.currency, locale),
@@ -457,16 +465,16 @@ export function buildFranchiseSpaceBoard(input: {
   }));
   const quotes: SupervisionRow[] = (input.operations?.quotes ?? []).map((item) => ({
     id: item.id,
-    title: networkStateLabel(item.status, locale),
+    title: requestTitles.get(item.requestId) ?? (locale === "ar" ? "عرض سعر" : "Devis"),
     status: item.status,
-    meta: item.totalMinor && item.currency ? formatMinor(item.totalMinor, item.currency, locale) : item.status,
+    meta: item.totalMinor && item.currency ? formatMinor(item.totalMinor, item.currency, locale) : "—",
     href: `/${locale}/franchise/demandes/${item.requestId}${q}`,
   }));
   const missions: SupervisionRow[] = (input.operations?.missions ?? []).map((item) => ({
     id: item.id,
-    title: networkStateLabel(item.status, locale),
+    title: `${locale === "ar" ? "مهمة" : "Mission"} ${item.id.slice(0, 8).toUpperCase()}`,
     status: item.status,
-    meta: item.startedAt ? formatDateCasablanca(item.startedAt, locale) : networkStateLabel(item.status, locale),
+    meta: item.startedAt ? formatDateCasablanca(item.startedAt, locale) : locale === "ar" ? "لم تبدأ" : "Non démarrée",
     href: `/${locale}/franchise/demandes/missions${q}`,
   }));
   const users: SupervisionRow[] = [
@@ -519,7 +527,7 @@ export function buildFranchiseSpaceBoard(input: {
       id: item.id,
       title: locale === "ar" ? item.titleAr : item.titleFr,
       status: item.solutionLevel,
-      meta: [item.solutionLevel, item.serviceCode].filter(Boolean).join(" · ") || item.solutionLevel,
+      meta: item.serviceCode ? serviceName(item.serviceCode) : "",
       href: `/${locale}/franchise/qualite/recommandations${q}`,
     })),
     ...(input.operations?.recommendationDefinitions ?? []).map((item) => ({
@@ -532,9 +540,9 @@ export function buildFranchiseSpaceBoard(input: {
   ];
   const opportunities: SupervisionRow[] = (input.operations?.opportunities ?? []).map((item) => ({
     id: item.id,
-    title: item.status,
+    title: networkStateLabel(item.status, locale),
     status: item.solutionLevel,
-    meta: [item.solutionLevel, item.serviceCode, String(item.priority)].filter(Boolean).join(" · ") || String(item.priority),
+    meta: item.serviceCode ? serviceName(item.serviceCode) : "",
     href: `/${locale}/franchise/qualite/opportunites${q}`,
   }));
   const definitions: SupervisionRow[] = [
@@ -542,7 +550,7 @@ export function buildFranchiseSpaceBoard(input: {
       id: item.id,
       title: locale === "ar" ? item.titleAr : item.titleFr,
       status: item.status,
-      meta: item.severity,
+      meta: franchiseQualityMeta({ severity: item.severity }, locale),
       href: `/${locale}/franchise/qualite/definitions${q}`,
     })),
     ...(input.catalogRules ?? []).map((item) => ({
@@ -597,7 +605,7 @@ export function buildFranchiseSpaceBoard(input: {
   const qualifications: SupervisionRow[] = [
     ...(input.operations?.qualifications ?? []).map((item) => ({
       id: item.id,
-      title: item.serviceCode ?? item.serviceId,
+      title: item.serviceCode ? serviceName(item.serviceCode) : item.serviceId,
       status: item.status,
       rowVersion: item.rowVersion,
       href: `/${locale}/franchise/fournisseurs${q}`,
@@ -672,6 +680,7 @@ export function buildFranchiseSpaceBoard(input: {
     definitions,
     risks,
     incidents,
+    serviceNames,
   };
   return live;
 }

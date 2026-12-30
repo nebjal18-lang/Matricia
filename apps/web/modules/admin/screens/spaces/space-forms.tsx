@@ -112,6 +112,7 @@ export function QualificationDecisionForm({
   const ar = locale === "ar";
   const needsEvidence = status === "APPROVED" || status === "CONDITIONAL";
   return (
+    <div className="client-stack">
     <form action={action} className="client-stack">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="qualificationId" value={qualificationId} />
@@ -155,9 +156,6 @@ export function QualificationDecisionForm({
           <strong>{ar ? "تحقق بتحقق مزدوج" : "Contrôle à double validation"}</strong>
           <p>{ar ? "لا يمكن للمستخدم أن يصادق على ملفه. تتطلب الموافقة مراجعة الاستبيان." : "Un utilisateur ne peut pas approuver son propre dossier. L’approbation exige la revue du questionnaire."}</p>
         </article>
-        {organizationId ? (
-          <ActorIntentForm locale={locale} organizationId={organizationId} resourceId={qualificationId} resourceType="PROVIDER_QUALIFICATION" intent="RESTRICT_ENTITY" reason="Mode auditeur demandé depuis la décision de qualification." label={ar ? "وضع المدقق" : "Mode auditeur"} />
-        ) : null}
       </aside>
       <div className="admin-form-foot">
         <Link href={`/${locale}/administration/qualification${query}`} className="client-ghost-link">{ar ? "إلغاء" : "Annuler"}</Link>
@@ -166,6 +164,10 @@ export function QualificationDecisionForm({
       </div>
       <Feedback state={state} locale={locale} />
     </form>
+    {organizationId ? (
+      <ActorIntentForm locale={locale} organizationId={organizationId} resourceId={qualificationId} resourceType="PROVIDER_QUALIFICATION" intent="RESTRICT_ENTITY" reason="Mode auditeur demandé depuis la décision de qualification." label={ar ? "وضع المدقق" : "Mode auditeur"} />
+    ) : null}
+    </div>
   );
 }
 

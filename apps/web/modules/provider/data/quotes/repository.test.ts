@@ -55,3 +55,13 @@ describe("provider consultation shared documents", () => {
 describe("shared consultation original load states",()=>{
  it("separates a failed query from a real empty document pack",async()=>{const rpc=vi.fn().mockResolvedValueOnce({data:null,error:{code:"UNAVAILABLE"}}).mockResolvedValueOnce({data:[],error:null}).mockResolvedValueOnce({data:[{document_id:"invalid"}],error:null});vi.mocked(getSupabaseServerClient).mockResolvedValue({rpc}as never);expect(await loadConsultationSharedDocuments("55555555-5555-4555-8555-555555555555")).toBeNull();expect(await loadConsultationSharedDocuments("55555555-5555-4555-8555-555555555555")).toEqual([]);expect(await loadConsultationSharedDocuments("55555555-5555-4555-8555-555555555555")).toBeNull();});
 });
+
+describe("providerQuoteTab", () => {
+  it("keeps a tab of its own list and drops one kept from the other list", async () => {
+    const { providerQuoteTab } = await import("./repository");
+    expect(providerQuoteTab("quotes", "revise")).toBe("revise");
+    expect(providerQuoteTab("consultations", "revise")).toBe("all");
+    expect(providerQuoteTab("consultations", "answer")).toBe("answer");
+    expect(providerQuoteTab("quotes", undefined)).toBe("all");
+  });
+});

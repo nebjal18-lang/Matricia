@@ -1,33 +1,24 @@
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import {capacitySummaryStatus} from "@/modules/provider/data/qualification/capacity-summary";
 import { GlobalAvailabilityNotice } from "@/modules/provider/screens/home/global-availability-notice";
 import {interventionModeLabel,type InterventionMode} from "@/modules/provider/data/qualification/intervention-modes";
-import { AvailabilitySwitch } from "@/modules/provider/screens/home/availability-switch";
 import {moroccoRegionLabel} from "@/modules/shared/lib/geo/morocco-regions";
 import Link from "next/link";
-import { ArrowRight, CheckSquare, ClipboardList, Cloud, FileText, Paperclip, Search, Star, Zap } from "lucide-react";
+import { ArrowRight, Cloud, FileText, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatMinor, type BillingDashboard } from "@/modules/provider/data/billing/model";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { providerSearchQuery, type ProviderListRow } from "@/modules/provider/data/spaces/list-rows";
 import { canApplyProviderSpaceDemo, demoProviderSpaces } from "@/modules/provider/data/spaces/demo";
-import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
-import { toProviderPriorityRows, type ProviderHomeCounts, type ProviderPrioritySituation } from "@/modules/provider/data/home/view-model";
 import type { ProviderDashboard, ProviderDocument, ProviderService } from "@/modules/provider/data/qualification/model";
 import type { ProviderReputationDashboard } from "@/modules/provider/data/reputation/model";
 import { getEligibilityReason, getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
-import type { UserActionItem } from "@/modules/shared/lib/action-center/model";
-import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
-import { resolveProviderHomeView, type ProviderHomeView } from "@/modules/provider/data/home/stage";
-import { QualificationOverview } from "@/modules/provider/screens/qualification/qualification-overview";
-import { ProviderHomeKpis, ProviderHomeMatricia, ProviderHomeAdvice, ProviderHomeRestricted, ProviderHomeUnlocks } from "@/modules/provider/screens/home/home-sections";
-import { buildHomeAdvice } from "@/modules/provider/data/home/advice";
-import { providerObjectiveStatus } from "@/modules/provider/data/home/page-objective";
-import { objectiveFacts } from "@/modules/provider/screens/home/page-objective";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const providerServiceDomainCodes: Record<string, readonly [string, string]> = {
@@ -115,188 +106,6 @@ function Cta({ href, children, soft = false }: { href: string; children: ReactNo
   return <HashAwareLink href={href} className={soft ? "client-soft-link" : "client-ghost-link"}>{children}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></HashAwareLink>;
 }
 
-const treatIcons = [ClipboardList, FileText, Paperclip, CheckSquare] as const;
-
-function treatBadge(situation: ProviderPrioritySituation, locale: Locale) {
-  const fr = locale === "fr";
-  if (situation === "CONSULTATION") return fr ? "Nouvelle" : "جديدة";
-  if (situation === "QUOTE_DRAFT" || situation === "QUOTE_DUE") return fr ? "À finaliser" : "للإنهاء";
-  if (situation === "DOCUMENT") return fr ? "Pièce demandée" : "وثيقة مطلوبة";
-  if (situation === "MILESTONE" || situation === "DELIVERABLE_REJECTED") return fr ? "À préparer" : "للتحضير";
-  return fr ? "À traiter" : "للمعالجة";
-}
-
-function treatTone(situation: ProviderPrioritySituation): "sky" | "peach" | "mint" | "violet" {
-  if (situation === "CONSULTATION") return "sky";
-  if (situation === "QUOTE_DRAFT" || situation === "QUOTE_DUE") return "peach";
-  if (situation === "DOCUMENT") return "mint";
-  return "violet";
-}
-
-export function ProviderHomeBoard({
-  locale,
-  query,
-  actionItems,
-  snapshot,
-  availabilityKey,
-}: {
-  locale: Locale;
-  query: string;
-  actionItems?: readonly UserActionItem[];
-  snapshot?: ProviderHomeSnapshot;
-  availabilityKey?: string;
-  organizationName?: string | null;
-}) {
-  const c = providerCopy(locale);
-  const demo = demoProviderSpaces(locale, query);
-  const live = actionItems !== undefined || snapshot !== undefined || !canApplyProviderSpaceDemo();
-  // Treat-now is exclusively domain-backed (snapshot invitations/quotes). Ignoring actionItems
-  // prevents dual-role demos from injecting admin command-center rows after Suspense resolves.
-  void actionItems;
-  const domainTreatSource = snapshot?.status === "success" ? snapshot.treatItems : [];
-  const liveTreat = toProviderPriorityRows(domainTreatSource.slice(0, 4), locale, query).map((row, index) => ({
-    id: row.id,
-    title: row.title,
-    badge: treatBadge(row.situation, locale),
-    detail: row.dossier,
-    href: row.href,
-    situation: row.situation,
-    tone: treatTone(row.situation),
-    icon: treatIcons[index] ?? FileText,
-  }));
-  // Open consultations stand in when no domain action is queued: the provider always sees available work.
-  const consultFallback = snapshot?.status === "success" ? snapshot.consultations.map((row) => ({
-    id: `consult:${row.id}`,
-    title: row.title,
-    badge: row.status,
-    detail: locale === "ar" ? "طلب عميل متوافق مع خدماتكم" : "Demande client compatible avec vos services",
-    href: row.href,
-    situation: "CONSULTATION" as const,
-    tone: row.tone,
-    icon: FileText,
-  })) : [];
-  const treatRows = live
-    ? (liveTreat.length > 0 ? liveTreat : consultFallback)
-    : demo.treat.map((item, index) => ({ ...item, situation: "CONSULTATION" as const, icon: treatIcons[index] ?? FileText }));
-  const capacity = live
-    ? (snapshot?.status === "success" ? snapshot.capacity : { status: c.capacityUnset, domains: c.capacityUnset, zones: c.capacityUnset })
-    : demo.capacity;
-  const capacityStatus = capacityStatusLabel(capacity.status, locale, c.capacityUnset);
-  const treatSeeAllHref = (() => {
-    const situations = new Set(treatRows.map((row) => row.situation));
-    if (situations.has("MILESTONE") || situations.has("DELIVERABLE_REJECTED") || situations.has("CONTRACT")) {
-      return `/${locale}/sous-traitant/missions${query}`;
-    }
-    if (situations.has("DOCUMENT")) return `/${locale}/sous-traitant/documents${query}`;
-    if (situations.has("INVOICE")) return `/${locale}/sous-traitant/facturation${query}`;
-    if (situations.has("QUOTE_DRAFT") || situations.has("QUOTE_DUE")) {
-      return `/${locale}/sous-traitant/devis${providerSearchQuery(query, { tab: "drafts" })}`;
-    }
-    return `/${locale}/sous-traitant/consultations${providerSearchQuery(query, { tab: "answer" })}`;
-  })();
-  const view: ProviderHomeView = snapshot === undefined ? "qualified" : resolveProviderHomeView(snapshot);
-  const progress = snapshot?.status === "success" ? snapshot.qualification ?? null : null;
-  const counts: ProviderHomeCounts = snapshot?.counts ?? { consultationsDue: null, quotesInProgress: null, activeMissions: null, deliverablesDue: null, invoicesOutstanding: null };
-  const unavailable = view === "unavailable" ? (
-    <p role="alert" className="client-card">{locale === "ar" ? "تعذر تحميل ملخص نشاطكم. أعيدوا المحاولة بعد قليل." : "Le résumé de votre activité n’a pas pu être chargé. Réessayez dans un instant."}</p>
-  ) : null;
-  const ar = locale === "ar";
-  if (view === "unqualified") {
-    return (
-      <main className="client-page provider-home" data-home-view="unqualified">
-        {progress ? <QualificationOverview locale={locale} query={query} progress={progress} /> : null}
-        <ProviderHomeUnlocks locale={locale} />
-      </main>
-    );
-  }
-  if (view === "restricted") {
-    return (
-      <main className="client-page provider-home" data-home-view="restricted">
-        <ProviderHomeRestricted locale={locale} query={query} blockers={snapshot?.blockers ?? []} />
-      </main>
-    );
-  }
-  const homeBar = {
-    folderIncomplete: Boolean(progress && progress.completed < progress.total),
-    actionHref: snapshot?.status === "success" ? providerObjectiveStatus("home", objectiveFacts(snapshot), locale, query)?.action?.href ?? null : null,
-  };
-  const orgName = snapshot?.status === "success" ? snapshot.organizationName : null;
-  const reputation = live && snapshot?.status === "success" ? snapshot.reputation : null;
-  return (
-    <main className="client-page provider-home" data-home-view={view}>
-      {unavailable}
-      <section className="client-card provider-home-hello" aria-labelledby="provider-home-hello">
-        <div>
-          <h2 id="provider-home-hello">{orgName ? (ar ? `مرحبا، ${orgName}` : `Bonjour, ${orgName}`) : (ar ? "مرحبا" : "Bonjour")}</h2>
-          <p>{ar ? "هذا ما ينتظركم اليوم." : "Voici ce qui vous attend aujourd’hui."}</p>
-        </div>
-        {snapshot?.status === "success" && snapshot.organizationId ? (
-          <AvailabilitySwitch
-            locale={locale}
-            organizationId={snapshot.organizationId}
-            current={snapshot.capacity.status}
-            detailsHref={`/${locale}/sous-traitant/qualification${query}#capacite`}
-            idempotencyKey={availabilityKey ?? "00000000-0000-4000-8000-000000000000"}
-          />
-        ) : (
-          <p className="provider-home-availability">
-            <span>{c.availability}</span>
-            <strong className="provider-capacity-status" data-open={capacityStatus === c.capacityOpen || /ouvert|مفتوح|disponible|متاح/i.test(capacityStatus) ? "true" : undefined}><i aria-hidden />{capacityStatus}</strong>
-            <Link href={`/${locale}/sous-traitant/qualification${query}#capacite`} className="client-text-link">{ar ? "تغيير" : "Modifier"}</Link>
-          </p>
-        )}
-      </section>
-
-      {snapshot?.status === "success" && snapshot.advice ? <ProviderHomeAdvice locale={locale} advice={buildHomeAdvice(snapshot.advice, homeBar, locale, query)} /> : null}
-
-      {/* Nothing to do: the objective banner already says so, the card would only repeat it. */}
-      {treatRows.length > 0 ? (
-      <article className="client-card provider-home-treat" aria-labelledby="provider-treat-now">
-        <header className="client-priority-head">
-          <div>
-            <h2 id="provider-treat-now"><Zap aria-hidden className="size-4" />{ar ? "ما يجب فعله الآن" : "À faire maintenant"}</h2>
-            <p>{ar ? "الأكثر استعجالا أولا. زر واحد لكل إجراء." : "Le plus urgent d’abord. Un bouton par action."}</p>
-          </div>
-          <Link href={treatSeeAllHref} className="client-text-link">{c.seeAll} →</Link>
-        </header>
-        <div className="provider-treat">
-          {treatRows.slice(0, 5).map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.id} href={item.href} className="provider-treat-card">
-                <span className="client-feed-icon" data-tone={item.tone}><Icon className="size-4" aria-hidden /></span>
-                <div>
-                  <span className="provider-treat-badge" data-tone={item.tone}>{item.badge}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.detail}</p>
-                </div>
-                <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-              </Link>
-            );
-          })}
-        </div>
-      </article>
-      ) : null}
-
-      {live ? <ProviderHomeKpis locale={locale} query={query} counts={counts} /> : null}
-      {live ? (
-        <section className="client-board provider-home-grid">
-          <ProviderHomeMatricia locale={locale} query={query} balance={snapshot?.status === "success" ? snapshot.matriciaBalance : null} receivables={snapshot?.status === "success" ? snapshot.clientReceivables ?? null : null} />
-          <article className="client-card provider-reputation-card" aria-labelledby="provider-home-reputation">
-            <header><h2 id="provider-home-reputation"><Star aria-hidden className="size-4" />{ar ? "سمعتي" : "Ma réputation"}</h2></header>
-            {reputation?.published === null
-              ? <p role="alert">{ar ? "السمعة غير متاحة حاليا." : "Réputation indisponible pour le moment."}</p>
-              : reputation && reputation.published > 0
-                ? <p>{reputation.latest ?? c.received}</p>
-                : <p>{ar ? "لا توجد آراء بعد. تظهر بعد أولى المهام المنجزة." : "Pas encore d’avis. Ils apparaîtront après vos premières missions terminées."}</p>}
-            <Link href={`/${locale}/sous-traitant/reputation${query}`} className="client-ghost-link">{ar ? "عرض سمعتي" : "Voir ma réputation"}</Link>
-          </article>
-        </section>
-      ) : null}
-    </main>
-  );
-}
-
 export function QualificationBoard({ locale, query, dashboard }: { locale: Locale; query: string; dashboard?: ProviderDashboard | null }) {
   const c = providerCopy(locale);
   const demo = demoProviderSpaces(locale, query);
@@ -321,10 +130,10 @@ export function QualificationBoard({ locale, query, dashboard }: { locale: Local
       ]
     : demo.checklist;
   const verified = live
-    ? documents.filter((item) => item.status === "VERIFIED").map((item) => item.code)
+    ? documents.filter((item) => item.status === "VERIFIED").map((item) => providerDocumentLabel(item.code, locale))
     : demo.verified;
   const history = live
-    ? documents.map((item) => ({ id: item.id, title: item.code, detail: `${getProviderStatusLabel(locale, item.kind)} · ${getProviderStatusLabel(locale, item.status)}` }))
+    ? documents.map((item) => ({ id: item.id, title: providerDocumentLabel(item.code, locale), detail: `${getProviderStatusLabel(locale, item.kind)} · ${getProviderStatusLabel(locale, item.status)}` }))
     : demo.history;
   return (
     <main className="client-page provider-qualify">
@@ -817,7 +626,7 @@ export function ProviderDocumentsBoard({
   const rows = (documents ?? []).filter((document) => {
     if (view === "qualification" && !/LEGAL|FISCAL|INSURANCE|CERTIFICATION|LICENSE|ACCREDITATION|QUALIF|COMPLIANCE|IDENTITY/i.test(document.kind)) return false;
     if (!needle) return true;
-    return `${document.code} ${document.kind} ${document.status}`.toLocaleLowerCase().includes(needle);
+    return `${providerDocumentLabel(document.code, locale)} ${document.code} ${document.kind} ${document.status}`.toLocaleLowerCase().includes(needle);
   });
   const renew = (documents ?? []).filter((document) => document.expiresOn);
   return (
@@ -845,7 +654,7 @@ export function ProviderDocumentsBoard({
                   ? `${rows.length} وثيقة`
                   : `${rows.length} document${rows.length > 1 ? "s" : ""}`}
             </p>
-            <nav aria-label={locale === "ar" ? "صفحات الوثائق" : "Pages des documents"}>
+            <nav className="workspace-pager" aria-label={locale === "ar" ? "صفحات الوثائق" : "Pages des documents"}>
               {page > 1 ? (
                 <Link href={pageHref(page - 1)} className="client-ghost-link">
                   {locale === "ar" ? "السابق" : "Précédente"}
@@ -881,7 +690,7 @@ export function ProviderDocumentsBoard({
               <tbody>
                 {rows.map((document) => (
                   <tr key={document.id}>
-                    <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{document.code} · v{document.version}</Link></td>
+                    <td><Link className="client-text-link" href={`/${locale}/sous-traitant/documents/${document.id}${query}`}>{providerDocumentLabel(document.code, locale)} · v{document.version}</Link></td>
                     <td>{getProviderStatusLabel(locale,document.kind)}</td>
                     <td>{document.expiresOn ? <time dateTime={document.expiresOn} dir="ltr">{document.expiresOn?readableDate(document.expiresOn,locale):"—"}</time> : (locale === "ar" ? "—" : "—")}</td>
                     <td><span className="client-status-chip" data-tone={documentTone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span>{document.status === "REJECTED" && document.rejectionReason ? <small className="provider-doc-reason">{locale === "ar" ? "سبب الرفض: " : "Motif : "}{document.rejectionReason}</small> : null}</td>
@@ -901,7 +710,7 @@ export function ProviderDocumentsBoard({
             {renew.length === 0 ? <p>{c.docsNoneRenew}</p> : (
             <ul className="client-feed">
               {renew.map((item) => (
-                <li key={item.id}><span>{item.code}<small dir="ltr">{item.expiresOn?readableDate(item.expiresOn,locale):"—"}</small></span><Cta href={qualifyHref} soft>{c.add}</Cta></li>
+                <li key={item.id}><span>{providerDocumentLabel(item.code, locale)}<small dir="ltr">{item.expiresOn?readableDate(item.expiresOn,locale):"—"}</small></span><Cta href={qualifyHref} soft>{c.add}</Cta></li>
               ))}
             </ul>
             )}

@@ -17,7 +17,7 @@ export type ContractCardInput = {
   }>;
 };
 
-export type ContractCardMission = { id: string; contractId: string; status: string; milestones: Array<{ title: string; status: string; dueAt: string | null; retired?: boolean }> };
+export type ContractCardMission = { id: string; title?: string | undefined; contractId: string; status: string; milestones: Array<{ title: string; status: string; dueAt: string | null; retired?: boolean }> };
 
 export type ContractCard = {
   id: string;
@@ -54,7 +54,7 @@ export function buildContractCard(contract: ContractCardInput, missions: readonl
   return {
     id: contract.id,
     client: text(clientSnapshot?.display_name) ?? text(clientSnapshot?.legal_name),
-    subject: text(request?.title) ?? text(request?.description) ?? text(locale === "ar" ? deliverable?.label_ar : deliverable?.label_fr),
+    subject: text(request?.title) ?? text(request?.description) ?? text(locale === "ar" ? deliverable?.label_ar : deliverable?.label_fr) ?? text(mission?.title),
     priceMinor: current?.price_minor ?? null,
     currency: current?.currency ?? null,
     status: contract.status,

@@ -56,7 +56,7 @@ describe("display helpers", () => {
     expect(casablancaTzdbVersion).toBe("2026e");
     expect(casablancaTransitions).toHaveLength(72);
     expect(casablancaTransitions.at(-1)).toEqual([1789866000, 0]);
-    expect(formatDateTimeCasablanca("1900-01-01T00:30:20Z", "fr")).toBe("1 jan. 1900, 00:00");
+    expect(formatDateTimeCasablanca("1900-01-01T00:30:20Z", "fr")).toBe("1 janv. 1900, 00:00");
   });
 
   it("never depends on host ICU timezone or locale data for civil-time rendering", () => {
@@ -77,7 +77,7 @@ describe("display helpers", () => {
     // Same civil fields as the wall clock used for display, never the host ICU.
     for (const instant of ["2026-12-05T12:00:00Z", "2026-12-05T23:30:00Z", "2027-03-01T23:30:00Z"]) {
       const [day, month, year] = formatDateTimeCasablanca(instant, "fr").split(",")[0]!.split(" ");
-      const months = ["jan.", "fév.", "mar.", "avr.", "mai", "jui.", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+      const months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
       expect(casablancaDayKey(instant)).toBe(`${year}-${String(months.indexOf(month!) + 1).padStart(2, "0")}-${day!.padStart(2, "0")}`);
     }
     expect(casablancaDayKey("2026-12-05T12:00:00Z")).toBe("2026-12-05");

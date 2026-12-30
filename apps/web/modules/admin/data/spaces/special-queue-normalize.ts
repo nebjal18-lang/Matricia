@@ -1,3 +1,5 @@
+import { readableRowTitle } from "./code-labels";
+import { getEligibilityReason, getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminSpaceId } from "./admin-nav";
 import { humanizeTechnicalCode } from "./franchise-presentation";
@@ -45,9 +47,12 @@ function base(locale: Locale, space: AdminSpaceId, query: string, row: QueueSpac
 }
 
 /** Drop trailing duplicate status cells and repair known special-queue shifts. */
-export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, query: string, row: QueueSpaceRow): QueueSpaceRow {
-  const cells = [...row.cells];
+export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, query: string, source: QueueSpaceRow): QueueSpaceRow {
+  const row = { ...source, title: readableRowTitle(source.title, locale) };
+  const cells = row.cells.map((cell) => readableRowTitle(cell, locale));
   if (space === "capacite") {
+    // « INSURANCE v2 » : the kind of document is a code, its version stays as is.
+    if (cells[5]) cells[5] = cells[5].replace(/^[A-Z_]+(?= v\d+$)/u, (kind) => getProviderStatusLabel(locale, kind));
     // legacy: name, code, status, —, —, docs, expires, status
     if (cells.length >= 8 && cells[7] === row.status) {
       return base(locale, space, query, row, cells.slice(0, 7));
@@ -69,6 +74,9 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
     return base(locale, space, query, row, cells.slice(0, 6).map((cell, index) => (index === 2 || index === 3 || index === 5 ? statusCell(cell, locale) : cell)));
   }
   if (space === "qualification") {
+    // The database sends the decision and the first missing condition as codes.
+    if (cells[4] && /^[A-Z_]+$/u.test(cells[4])) cells[4] = getProviderStatusLabel(locale, cells[4]);
+    if (cells[5]) cells[5] = getEligibilityReason(locale, cells[5]);
     // legacy: name, service, request, eligibility, decision, reason, decision
     if (cells.length >= 7 && cells[6] === (cells[4] ?? row.status)) {
       return base(locale, space, query, row, [

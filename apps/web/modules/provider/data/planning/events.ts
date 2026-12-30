@@ -1,4 +1,5 @@
 import{workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import type { BillingDashboard } from "@/modules/provider/data/billing/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
@@ -125,7 +126,7 @@ export function collectPlanningEvents(input: {
           id: `doc:${document.id}`,
           kind: "document",
           kindLabel: labels.document,
-          label: `${document.code} · ${workflowStatusLabel(document.status,input.locale)}`,
+          label: `${providerDocumentLabel(document.code, input.locale)} · ${workflowStatusLabel(document.status,input.locale)}`,
           dueAt: document.expiresOn,
           href: `/${input.locale}/sous-traitant/qualification${input.organizationQuery}#documents`,
         });

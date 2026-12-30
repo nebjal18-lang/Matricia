@@ -8,7 +8,7 @@ export function subscriptionDateLabels(dashboard:SubscriptionDashboard,locale:"f
 }
 export function subscriptionDateLabel(value:string,locale:"fr"|"ar"):string{
  const day=/^\d{4}-\d{2}-\d{2}$/.test(value),date=new Date(day?`${value}T12:00:00Z`:value);if(!Number.isFinite(date.getTime()))return locale==="fr"?"Date indisponible":"التاريخ غير متاح";
- const tag=locale==="fr"?"fr-MA":"ar-MA";
+ const tag=locale==="fr"?"fr-FR":"ar-MA";
  return day?new Intl.DateTimeFormat(tag,{dateStyle:"medium",timeZone:"UTC"}).format(date):casablancaDateFormat(tag,{dateStyle:"medium",timeStyle:"short"}).format(date);
 }
 export function subscriptionIntervalLabel(value:string|null,locale:"fr"|"ar"){return value==="MONTHLY"?(locale==="fr"?"Mensuelle":"شهرية"):value==="ANNUAL"?(locale==="fr"?"Annuelle":"سنوية"):(locale==="fr"?"Non définie":"غير محددة");}

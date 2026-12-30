@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
-import { ProviderHomeBoard } from "@/modules/provider/screens/spaces/boards";
+import { ProviderHomeBoard } from "@/modules/provider/screens/home/home-board";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
 import type { ProviderQualificationProgress } from "@/modules/provider/data/qualification/progress";
 
@@ -74,6 +74,33 @@ describe("ProviderHomeBoard by stage", () => {
     expect(html).toContain("#zones");
     const quiet = render(snapshot({ stage: "qualified", advice: { regionCount: 3, documentsExpired: 0, documentsExpiringSoon: 0, capacityStatus: "AVAILABLE", consultationsDue: 0, matriciaOverdue: false } }));
     expect(quiet).not.toContain("Conseils de Matricia");
+  });
+
+  it("follows the home mockup: actions, six-step journey, requests, capacity, reputation and activity", () => {
+    const item = (id: string, title: string) => ({ id, kind: "NOTIFICATION" as const, title, detail: "", organizationName: "Studio Atlas", organizationId: "org", priority: "HIGH" as const, mandatory: false, href: "/fr/sous-traitant/missions/m1", occurredAt: "2026-12-28T00:00:00Z", dueAt: "2027-01-02T09:00:00Z", requiresHumanReview: false });
+    const html = render(snapshot({
+      stage: "qualified",
+      qualification: { ...progress("qualified", 100), nextStep: null },
+      acceptedServices: 3,
+      treatItems: [item("deliverable:1", "Panneaux du stand"), item("milestone:2", "Fichiers d’impression"), item("consultation:3", "Reportage photo"), item("consultation:4", "Livret d’accueil"), item("quote:5", "Catalogue")],
+      consultations: [{ id: "c1", title: "Reportage photo", status: "Nouvelle", href: "/fr/sous-traitant/consultations/c1?organizationId=org", tone: "sky" }],
+      reputation: { published: 2, latest: "Un délai plus court aurait renforcé votre offre.", overallBasisPoints: 8870, badge: "Fournisseur de confiance" },
+      activity: { status: "ready", months: ["2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"], requests: [2, 5], offers: [1, 4], missions: [1, 3] },
+    }));
+    expect(html.match(/<h1>/gu)).toHaveLength(1);
+    expect(html).toContain("À traiter maintenant");
+    expect(html).toContain("5 actions");
+    // One card of each kind before a second request; the rest opens under the cards, so all five can be reached.
+    const [tiles, others] = html.split("<summary>Voir l’autre action</summary>");
+    expect(tiles).not.toContain("Livret d’accueil");
+    expect(others).toContain("Livret d’accueil");
+    expect(html).toContain("À corriger");
+    expect(html.match(/data-state="done"/gu)).toHaveLength(6);
+    expect(html).toContain("3 services acceptés");
+    expect(html).toContain("Capacité et disponibilité");
+    expect(html).toContain("<strong>89</strong><span>sur 100</span>");
+    expect(html).toContain("Fournisseur de confiance");
+    expect(html).toContain("Demandes reçues");
   });
 
   it("shows a dash instead of a made-up zero when a counter is unreadable", () => {

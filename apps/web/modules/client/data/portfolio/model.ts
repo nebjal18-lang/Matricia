@@ -24,7 +24,7 @@ export type Portfolio = { members?:Array<{userId:string;organizationId:string;la
 export function displayCalendarDate(item: CalendarItem, localeValue: "fr" | "ar"): string {
   if (item.allDay && item.occursOn) {
     const [year, month, day] = item.occursOn.split("-").map(Number);
-    if (year && month && day) return new Intl.DateTimeFormat(localeValue === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+    if (year && month && day) return new Intl.DateTimeFormat(localeValue === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
   }
   return casablancaDateFormat(localeValue === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.startsAt));
 }

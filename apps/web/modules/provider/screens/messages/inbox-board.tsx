@@ -91,7 +91,7 @@ export function ProviderInboxBoard({
               ))}
             </ul>
           )}
-          {!inboxError && total !== undefined && (page > 1 || page*pageSize < total) ? <nav className="flex flex-wrap gap-3" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
+          {!inboxError && total !== undefined && (page > 1 || page*pageSize < total) ? <nav className="workspace-pager" aria-label={tr("Pages de conversations", "صفحات المحادثات")}>
             {page > 1 ? <Link href={pageHref(page-1)}>{tr("Précédent", "السابق")}</Link> : null}
             <span>{tr("Page", "الصفحة")} {page}</span>
             {page*pageSize < total ? <Link href={pageHref(page+1)}>{tr("Suivant", "التالي")}</Link> : null}

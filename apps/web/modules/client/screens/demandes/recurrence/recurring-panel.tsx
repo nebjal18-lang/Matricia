@@ -45,7 +45,7 @@ function Feedback({ state, messages }: { state: RecurringActionState; messages: 
 
 function Field({ id, label, optional, children }: { id: string; label: string; optional?: string; children: ReactNode }) { return <div className="min-w-0 space-y-2"><Label htmlFor={id}>{label}{optional ? <span className="ms-1 text-sm font-normal text-muted-foreground">({optional})</span> : null}</Label>{children}</div>; }
 function RequestOptions({ dashboard, messages }: { dashboard: RecurringDashboard; messages: ClientRecurringMessages }) { return <>{dashboard.requests.filter((request) => request.canManage).map((request) => <option key={request.id} value={request.id}>{request.description} · {messages.version} {request.versionNumber} · {messages.requestStatuses[request.status]}</option>)}</>; }
-function displayDate(value: string, locale: "fr" | "ar") { return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }
+function displayDate(value: string, locale: "fr" | "ar") { return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }
 
 export function RecurringPanel({ dashboard, locale, messages, today, horizon, identities, canOpenNew = true, selectedQuery = "" }: Props) {
   const prefix = useId(), [cloneState, cloneAction, clonePending] = useActionState(cloneRequestAction, idle), [createState, createAction, createPending] = useActionState(createPlanAction, idle);

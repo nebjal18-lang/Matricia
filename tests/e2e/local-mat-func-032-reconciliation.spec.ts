@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { validFixtureProject } from "./helpers/fixture-project.mjs";
 import { settleVisualState } from "./helpers/settled-visual-state";
+import { turnPagesUntil } from "./helpers/paged-list";
 
 const path = process.env.E2E_LOCAL_MAT_FUNC_032_MANIFEST;
 if (!path) throw new Error("LOCAL_MAT_FUNC_032_MANIFEST_REQUIRED");
@@ -20,6 +21,7 @@ test("Lot2 MAT-FUNC-032: finance UI reconcile writes real DB allocations", async
     await settleVisualState(page);
 
     const paymentRow = page.locator("tr[data-kind='payment']").filter({ hasText: paymentReference });
+    await turnPagesUntil(page, paymentRow);
     await expect(paymentRow).toBeVisible({ timeout: 45_000 });
     await paymentRow.locator("button.admin-triage-select").click();
     await settleVisualState(page);
@@ -46,6 +48,7 @@ test("Lot2 MAT-FUNC-032: finance UI reconcile writes real DB allocations", async
 
     await page.reload();
     await settleVisualState(page);
+    await turnPagesUntil(page, paymentRow);
     await expect(page.locator("tr[data-kind='payment']").filter({ hasText: paymentReference })).toHaveCount(0);
 
     const formAfter = page.locator("form#rapprochements");

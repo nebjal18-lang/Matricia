@@ -30,7 +30,7 @@ function formatDate(value: string, locale: Locale, withTime = false) {
   if (withTime) return formatDateTimeCasablanca(value, locale);
   const date = new Date(`${value}T12:00:00.000Z`);
   if (Number.isNaN(date.valueOf())) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(date);
 }
 
 export function CalendarManagement({ dashboard, locale, m, keys }: { dashboard: MarketingDashboard; locale: Locale; m: MarketingMessages; keys: Record<string, string> }) {

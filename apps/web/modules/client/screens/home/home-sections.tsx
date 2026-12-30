@@ -1,29 +1,32 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
-import { ArrowRight, CalendarDays, HeartPulse, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { Lightbulb, Wallet } from "lucide-react";
 import type { ClientFeedRow } from "@/modules/client/data/home/view-model";
 import type { HomeHealth, HomeSubscription } from "@/modules/client/data/home/extras-model";
 import { messages as diagnosticMessages } from "@/modules/client/screens/diagnostics/messages";
 import { formatDimensionKey } from "@/modules/client/screens/diagnostics/journey";
 import { formatExactScore } from "@/modules/shared/lib/diagnostics-opportunities/model";
+import { plural } from "@/modules/shared/lib/format/plural";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { HomeCard, HomeGo, HomeIcon, HomeScoreRing } from "@/modules/shared/ui/home/home-parts";
 
 const copy = {
   fr: {
     noDate: "sans échéance",
     health: "Santé de l’entreprise",
-    healthScore: "Score global",
+    healthLead: "D’après votre dernier diagnostic terminé.",
+    healthUnit: "sur 100",
     healthPriorities: "Vos priorités",
     healthRecommendations: "Recommandations",
     healthOpen: "Voir mon bilan",
     healthNone: "Faites le point en 10 minutes : le prédiagnostic révèle vos priorités et les solutions adaptées.",
     healthStart: "Faire mon prédiagnostic",
     calendar: "Calendrier",
+    calendarLead: "Vos prochaines échéances.",
+    calendarOpen: "Voir mes projets",
     renewal: "Renouvellement de l’abonnement",
     plan: "Abonnement",
-    trial: (days: number) => `Essai : ${days} jour(s) restant(s)`,
     renewOn: "Renouvellement le",
     noPlan: "Aucun abonnement actif.",
     startTrial: "Démarrer l’essai gratuit",
@@ -40,16 +43,18 @@ const copy = {
   ar: {
     noDate: "بدون أجل",
     health: "صحة المؤسسة",
-    healthScore: "النتيجة العامة",
+    healthLead: "حسب آخر تشخيص مكتمل.",
+    healthUnit: "من 100",
     healthPriorities: "أولوياتكم",
     healthRecommendations: "التوصيات",
     healthOpen: "عرض تقييمي",
     healthNone: "قيّموا وضعكم في 10 دقائق: يكشف التقييم الأولي أولوياتكم والحلول الملائمة.",
     healthStart: "إجراء التقييم الأولي",
     calendar: "الرزنامة",
+    calendarLead: "آجالكم القادمة.",
+    calendarOpen: "عرض مشاريعي",
     renewal: "تجديد الاشتراك",
     plan: "الاشتراك",
-    trial: (days: number) => `الفترة التجريبية: ${days} يوم متبقٍ`,
     renewOn: "التجديد في",
     noPlan: "لا يوجد اشتراك نشط.",
     startTrial: "بدء التجربة المجانية",
@@ -70,16 +75,15 @@ function dateLabel(value: string | null, locale: Locale, fallback: string) {
   return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value));
 }
 
-function Section({ id, title, icon, action, children }: { id: string; title: string; icon: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section id={id} className="client-card client-home-section" aria-labelledby={`${id}-title`}>
-      <header className="client-home-section-head">
-        <h2 id={`${id}-title`}>{icon}{title}</h2>
-        {action}
-      </header>
-      {children}
-    </section>
-  );
+function trialLabel(days: number, locale: Locale) {
+  return plural(days, locale, { one: "Essai : {n} jour restant", other: "Essai : {n} jours restants" }, { zero: "الفترة التجريبية: آخر يوم", one: "الفترة التجريبية: يوم واحد متبقٍ", two: "الفترة التجريبية: يومان متبقيان", few: "الفترة التجريبية: {n} أيام متبقية", other: "الفترة التجريبية: {n} يومًا متبقيًا" });
+}
+
+/** « 62.00 » reads « 62 » and « 62.50 » reads « 62,5 »: the exact value stays in the report. */
+function scoreLabel(score: string, locale: Locale) {
+  const exact = formatExactScore(score);
+  const short = exact.includes(".") ? exact.replace(/\.?0+$/u, "") : exact;
+  return locale === "fr" ? short.replace(".", ",") : short;
 }
 
 export function ClientHomeWelcome({ locale, query }: { locale: Locale; query: string }) {
@@ -104,69 +108,79 @@ export function ClientHomeWelcome({ locale, query }: { locale: Locale; query: st
   );
 }
 
+const RATING_TONE = { GOOD: "mint", ATTENTION: "peach", IMPORTANT: "coral", CRITICAL: "coral" } as const;
+
 export function ClientHomeHealth({ locale, query, health }: { locale: Locale; query: string; health: HomeHealth }) {
   const t = copy[locale];
   if (health.status === "unavailable") return null;
   if (health.status === "none") {
     return (
-      <Section id="sante" title={t.health} icon={<HeartPulse aria-hidden className="size-4" />}>
+      <HomeCard id="sante" className="client-ov-health" title={t.health}>
         <p>{t.healthNone}</p>
         <Link href={`/${locale}/client/diagnostics${query}`} className="client-secondary-action">{t.healthStart}</Link>
-      </Section>
+      </HomeCard>
     );
   }
-  const ratings = diagnosticMessages(locale).ratings;
   return (
-    <Section
+    <HomeCard
       id="sante"
+      className="client-ov-health"
       title={t.health}
-      icon={<HeartPulse aria-hidden className="size-4" />}
-      action={<Link href={`/${locale}/client/diagnostics/${health.runId}${query}`} className="client-text-link">{t.healthOpen}<ArrowRight aria-hidden className="size-4 rtl:rotate-180" /></Link>}
+      lead={t.healthLead}
+      aside={<Link href={`/${locale}/client/diagnostics/${health.runId}${query}`} className="client-text-link">{t.healthOpen}<HomeGo /></Link>}
     >
-      <p className="client-home-health-score">
-        <span>{t.healthScore}</span>
-        <strong dir="ltr">{formatExactScore(health.score)}/100</strong>
-        <span className="client-status-pill" data-rating={health.rating}>{ratings[health.rating]}</span>
-      </p>
-      {health.priorities.length ? (
-        <>
-          <h3>{t.healthPriorities}</h3>
-          <ul className="client-home-list">
-            {health.priorities.map((item) => <li key={item.key}><span>{formatDimensionKey(item.key)}</span><strong dir="ltr">{formatExactScore(item.score)}/100</strong></li>)}
-          </ul>
-        </>
-      ) : null}
-      {health.recommendations.length ? (
-        <>
-          <h3>{t.healthRecommendations}</h3>
-          <ul className="client-home-list">
-            {health.recommendations.map((item) => <li key={item.id}><span>{item.title}</span></li>)}
-          </ul>
-        </>
-      ) : null}
-    </Section>
+      <div className="client-ov-split">
+        <div>
+          <HomeScoreRing percent={Number(health.score)} value={scoreLabel(health.score, locale)} unit={t.healthUnit} />
+          <p className="client-ov-badge" data-tone={RATING_TONE[health.rating]}>{diagnosticMessages(locale).ratings[health.rating]}</p>
+        </div>
+        <div>
+          {health.priorities.length ? (
+            <>
+              <h3>{t.healthPriorities}</h3>
+              <dl className="client-ov-axes">
+                {health.priorities.map((item) => <div key={item.key}><dt>{formatDimensionKey(item.key)}</dt><dd dir="ltr">{scoreLabel(item.score, locale)}/100</dd></div>)}
+              </dl>
+            </>
+          ) : null}
+          {health.recommendations.length ? (
+            <>
+              <h3>{t.healthRecommendations}</h3>
+              <ul className="client-ov-rows">
+                {health.recommendations.map((item) => <li key={item.id}><p><HomeIcon Icon={Lightbulb} tone="violet" /><span><strong>{item.title}</strong></span></p></li>)}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </HomeCard>
   );
 }
 
-export function ClientHomeCalendar({ locale, rows, subscription }: { locale: Locale; rows: readonly ClientFeedRow[]; subscription: HomeSubscription }) {
+export function ClientHomeCalendar({ locale, query, rows, subscription }: { locale: Locale; query: string; rows: readonly ClientFeedRow[]; subscription: HomeSubscription }) {
   const t = copy[locale];
   const entries = [...rows];
   if (subscription.status === "ready" && subscription.periodEnd) {
     entries.push({ id: "subscription-renewal", title: t.renewal, href: `/${locale}/client/abonnement`, dueAt: subscription.periodEnd });
   }
-  const sorted = entries.sort((left, right) => Date.parse(left.dueAt ?? "9999-12-31") - Date.parse(right.dueAt ?? "9999-12-31")).slice(0, 5);
+  const sorted = entries.sort((left, right) => Date.parse(left.dueAt ?? "9999-12-31") - Date.parse(right.dueAt ?? "9999-12-31")).slice(0, 4);
   if (!sorted.length) return null;
+  const intl = locale === "ar" ? "ar-MA" : "fr-MA";
+  const day = casablancaDateFormat(intl, { day: "numeric" }), month = casablancaDateFormat(intl, { month: "short" });
   return (
-    <Section id="calendrier" title={t.calendar} icon={<CalendarDays aria-hidden className="size-4" />}>
-      <ol className="client-home-list">
+    <HomeCard id="calendrier" className="client-ov-calendar" title={t.calendar} lead={t.calendarLead} aside={<Link href={`/${locale}/client/missions${query}`} className="client-text-link">{t.calendarOpen}<HomeGo /></Link>}>
+      <ol className="client-ov-rows">
         {sorted.map((row) => (
           <li key={row.id}>
-            <Link href={row.href}>{row.title}</Link>
-            <small>{dateLabel(row.dueAt, locale, t.noDate)}</small>
+            <Link href={row.href}>
+              <span className="client-ov-date" aria-hidden>{row.dueAt ? <><strong>{day.format(new Date(row.dueAt))}</strong>{month.format(new Date(row.dueAt))}</> : "—"}</span>
+              <span><strong>{row.title}</strong><small>{dateLabel(row.dueAt, locale, t.noDate)}</small></span>
+              <HomeGo />
+            </Link>
           </li>
         ))}
       </ol>
-    </Section>
+    </HomeCard>
   );
 }
 
@@ -174,8 +188,8 @@ export function ClientHomePlanLine({ locale, query, subscription }: { locale: Lo
   const t = copy[locale];
   if (subscription.status === "unavailable") return null;
   return (
-    <section className="client-card client-home-plan" aria-label={t.plan}>
-      <Wallet aria-hidden className="size-4" />
+    <section className="client-card client-ov-plan" aria-label={t.plan}>
+      <HomeIcon Icon={Wallet} tone="peach" />
       {subscription.status === "none" ? (
         <>
           <span>{t.noPlan}</span>
@@ -183,7 +197,7 @@ export function ClientHomePlanLine({ locale, query, subscription }: { locale: Lo
         </>
       ) : (
         <>
-          <span><strong>{t.plan} {subscription.planCode ?? ""}</strong>{subscription.trialDaysLeft !== null ? ` · ${t.trial(subscription.trialDaysLeft)}` : subscription.periodEnd ? ` · ${t.renewOn} ${dateLabel(subscription.periodEnd, locale, "")}` : ""}</span>
+          <span><strong>{t.plan} {subscription.planCode ?? ""}</strong>{subscription.trialDaysLeft !== null ? ` · ${trialLabel(subscription.trialDaysLeft, locale)}` : subscription.periodEnd ? ` · ${t.renewOn} ${dateLabel(subscription.periodEnd, locale, "")}` : ""}</span>
           <Link href={`/${locale}/client/abonnement${query}`} className="client-text-link">{t.manage}</Link>
         </>
       )}

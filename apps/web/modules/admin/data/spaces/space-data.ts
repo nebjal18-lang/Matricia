@@ -1,5 +1,6 @@
 import{z}from"zod";
 import{getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import type{AdminHistoryPage}from"@/modules/admin/screens/history/model";
@@ -421,14 +422,14 @@ function capacityRow(locale: Locale, query: string, item: AdminProviderDocument,
   return {
     id: item.id,
     href: spaceHref(locale, "capacite", query, item.id),
-    title: `${name} · ${item.code}`,
+    title: `${name} · ${providerDocumentLabel(item.code, locale)}`,
     cells: [
       name,
-      item.code,
+      providerDocumentLabel(item.code, locale),
       localizeStatus(item.status, locale),
       kind,
       `v${item.version}`,
-      `${kind} · ${item.code}`,
+      `${kind} · ${providerDocumentLabel(item.code, locale)}`,
       presentDateOnly(item.expiresOn, locale),
     ],
     status: item.status,
@@ -447,8 +448,8 @@ function documentRow(locale: Locale, query: string, item: AdminProviderDocument,
   return {
     id: item.id,
     href: spaceHref(locale, "documents", query, item.id),
-    title: `${kind} · ${item.code}`,
-    cells: [item.code, name, kind, "—", "—", `v${item.version}`, "—", "—", presentDateOnly(item.expiresOn, locale), localizeStatus(item.status, locale)],
+    title: `${kind} · ${providerDocumentLabel(item.code, locale)}`,
+    cells: [providerDocumentLabel(item.code, locale), name, kind, "—", "—", `v${item.version}`, "—", "—", presentDateOnly(item.expiresOn, locale), localizeStatus(item.status, locale)],
     status: item.status,
     tone: statusTone(item.status),
     organizationId: item.providerOrganizationId,

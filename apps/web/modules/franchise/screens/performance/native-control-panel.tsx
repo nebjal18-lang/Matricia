@@ -1,4 +1,4 @@
-import { casablancaDateFormat, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { franchiseAxes, type NativeControlResult } from "@/modules/franchise/data/performance/native-control";
@@ -40,7 +40,7 @@ export function FranchiseNativePerformancePanel({ locale, result, returnPath }: 
         <Link className="inline-flex min-h-11 items-center underline" href={`/api/franchise/control-reports/${report.id}`}>{ar ? "تنزيل التقرير الكامل وإثبات المصدر" : "Télécharger le rapport complet et sa preuve source"}</Link></details>
     </article>)}
     {dashboard.nextCursor ? <Link className="franchise-tool" href={`${next.pathname}${next.search}`}>{ar ? "تقارير أقدم" : "Rapports précédents"}</Link> : null}
-    {dashboard.plans.map(plan => <article className="client-card space-y-3" key={plan.id}><h3>{ar ? "مقترح خطة تصحيحية للمراجعة البشرية" : "Proposition de plan correctif à examiner"}</h3><p>{ar ? "الموعد المقترح" : "Échéance proposée"} : <time dateTime={plan.due_on}>{plan.due_on}</time></p>
+    {dashboard.plans.map(plan => <article className="client-card space-y-3" key={plan.id}><h3>{ar ? "مقترح خطة تصحيحية للمراجعة البشرية" : "Proposition de plan correctif à examiner"}</h3><p>{ar ? "الموعد المقترح" : "Échéance proposée"} : <time dateTime={plan.due_on}>{humanizeIsoDatesInText(plan.due_on, locale)}</time></p>
       <NativePlanOwnerControls locale={locale} planId={plan.id} context={plan.ownerContext}/>
       <ul>{plan.objectives.map(objective => <li key={objective.axis}>{axisLabels[locale][objective.axis]} : {format(objective.observedScoreBps)} → {format(objective.targetScoreBps)}</li>)}</ul>
       <p>{ar ? "لا تصبح الخطة معتمدة إلا بقرار إدارة مخوّلة. تُقبل النتيجة بعد إعادة قياس مصادرها." : "La proposition attend une décision d’un administrateur habilité. L’achèvement se vérifie par une nouvelle mesure des sources."}</p>

@@ -129,7 +129,7 @@ describe("admin dashboard mockups", () => {
     expect(prefs).toContain("Aucun modèle actif");
     expect(prefs).not.toContain("Créer une règle");
     expect(prefsWithTemplates).toContain("NEW_MESSAGE");
-    expect(prefsWithTemplates).toContain("EMAIL · IN_APP");
+    expect(prefsWithTemplates).toContain("E-mail · Dans l’application");
     expect(specialBoardCopy("fr", "consultation").title).toBe("Préparer et envoyer une consultation");
     expect(consultation).not.toMatch(/exemple illustratif/i);
     expect(reuse).not.toMatch(/exemple illustratif/i);
@@ -173,7 +173,8 @@ describe("admin dashboard mockups", () => {
     expect(parcours).toContain("AdminHubBoard");
     expect(parcours).toContain('groupId="parcours"');
     expect(commandCenter.indexOf("<CommandCenterPanel")).toBeLessThan(commandCenter.indexOf("<AdminDirectoryBoard"));
-    expect(commandCenter).toContain("title={m.title}");
+    expect(commandCenter).toContain("const title = m.title");
+    expect(commandCenter).toContain("<HomeHello title={title}");
     expect(getCommandCenterMessages("fr").title).toContain("Centre de pilotage");
     expect(commandPanel).toContain("id=\"command-today\"");
     expect(commandPanel).toContain("id=\"command-work-items\"");
@@ -186,7 +187,9 @@ describe("admin dashboard mockups", () => {
     expect(commandCenter).toContain('id="admin-directory"');
     expect(commandCenter).not.toContain("admin-command-deck");
     expect(commandCenter).not.toContain("admin-launch-strip");
-    expect(commandCenter).toContain("compact");
+    // The directory of the mockup is open on the page, no longer folded.
+    expect(commandCenter).not.toContain("<details");
+    expect(commandCenter).toContain("<AdminHomeWorkCards");
     expect(commandCenter).not.toContain('data-tone="mint"');
     expect(parcours).toContain("hubParcoursPrereqTitle");
   });

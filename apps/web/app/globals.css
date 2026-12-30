@@ -39,7 +39,8 @@
   --accent-foreground: var(--mat-color-brand-strong);
   --destructive: var(--mat-color-danger);
   --border: var(--mat-color-border);
-  --input: var(--mat-color-border);
+  /* 3:1 on white: a field outline must stay visible (WCAG 1.4.11). */
+  --input: #938fae;
   --ring: var(--mat-color-focus);
   --chart-1: var(--mat-violet);
   --chart-2: var(--mat-rose);
@@ -95,6 +96,18 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--mat-font-sans);
   --font-mono: var(--mat-font-mono);
+}
+
+/* A border without a colour of its own takes the design line, never the text colour. */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::file-selector-button { border-color: var(--border); }
+
+  input,
+  select,
+  textarea { border-color: var(--input); }
 }
 
 body {

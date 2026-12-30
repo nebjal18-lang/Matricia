@@ -6,6 +6,9 @@ import { resolve } from "node:path";
 import { seedLocalDemoJourney } from "./seed-local-demo-journey.mjs";
 import { seedLocalDemoRecords } from "./seed-local-demo-records.mjs";
 import { seedLocalDemoDiagnostics } from "./seed-local-demo-diagnostics.mjs";
+import { seedLocalDemoProvider } from "./seed-local-demo-provider.mjs";
+import { seedLocalDemoAdmin } from "./seed-local-demo-admin.mjs";
+import { seedLocalDemoFranchise } from "./seed-local-demo-franchise.mjs";
 
 const requireFromRoot = createRequire(resolve(import.meta.dirname, "..", "package.json"));
 const requireFromWeb = createRequire(resolve(import.meta.dirname, "..", "apps", "web", "package.json"));
@@ -45,10 +48,15 @@ async function prepareLocalDatabase(databaseUrl, ownerId, upload) {
         values ('COM', 'com', 'DRAFT', ${stewardId}::uuid, ${ownerId}::uuid)`;
     }
     // Demo activity is a convenience: without it the buttons still work, on empty spaces.
-    await seedLocalDemoJourney(sql, { clientEmail: personas[0].email, providerEmail: personas[1].email })
-      .then(() => seedLocalDemoRecords(sql, { clientEmail: personas[0].email, upload }))
-      .then(() => seedLocalDemoDiagnostics(sql, { clientEmail: personas[0].email }))
-      .catch((error) => console.warn(`Données de démonstration non ajoutées : ${error.message}`));
+    const people = { clientEmail: personas[0].email, providerEmail: personas[1].email, franchiseEmail: personas[2].email, adminEmail: personas[3].email, upload };
+    for (const [name, seed] of [
+      ["parcours client", seedLocalDemoJourney],
+      ["documents et paiements", seedLocalDemoRecords],
+      ["diagnostics", seedLocalDemoDiagnostics],
+      ["sous-traitant", seedLocalDemoProvider],
+      ["franchisé", seedLocalDemoFranchise],
+      ["administration", seedLocalDemoAdmin],
+    ]) await seed(sql, people).catch((error) => console.warn(`Données de démonstration non ajoutées (${name}) : ${error.message}`));
   } finally {
     await sql.end({ timeout: 5 });
   }
@@ -103,8 +111,8 @@ export async function seedLocalDemoAccounts({ url, serviceRoleKey, databaseUrl }
       if (error) fail("rattachement à l'organisation", persona);
     }
   }
-  await prepareLocalDatabase(databaseUrl, adminUserId, async (path, bytes, contentType) => {
-    const { error } = await admin.storage.from("client-compliance").upload(path, bytes, { contentType, upsert: true });
+  await prepareLocalDatabase(databaseUrl, adminUserId, async (path, bytes, contentType, bucket = "client-compliance") => {
+    const { error } = await admin.storage.from(bucket).upload(path, bytes, { contentType, upsert: true });
     if (error) throw new Error(`dépôt d'un fichier de démonstration : ${error.message}`);
   });
 }

@@ -119,7 +119,8 @@ async function seedClient(tx, { client, provider, service }) {
     values(${key("message:1")}::uuid,${thread}::uuid,${participantProvider}::uuid,${provider.organization_id}::uuid,${provider.user_id}::uuid,'Souhaitez-vous inclure les supports imprimés dans le lancement ?',${`local-demo-${thread}`})`;
 }
 
-async function seedConsultation(tx, { key, client, provider, request, age, status, offers }) {
+/** `invite` and `quoteStatus` override the usual accepted invitation and submitted offer; `noQuote` leaves the invitation unanswered. */
+export async function seedConsultation(tx, { key, client, provider, request, age, status, offers }) {
   const requestId = key(`request:${request}`), version = key(`request-version:${request}`);
   const run = key(`run:${request}`), rfq = key(`rfq:${request}`), opened = daysFromNow(-age);
   const rows = [];
@@ -131,15 +132,17 @@ async function seedConsultation(tx, { key, client, provider, request, age, statu
     for (const [index, offer] of offers.entries()) {
       const candidate = key(`candidate:${request}:${index}`), invite = key(`invite:${request}:${index}`);
       const quote = key(`quote:${request}:${index}`), quoteVersion = key(`quote-version:${request}:${index}`), at = daysFromNow(-offer.age);
-      const tax = offer.subtotal / 5;
+      const invitation = offer.invite ?? "ACCEPTED", answered = invitation === "ACCEPTED" || invitation === "DECLINED";
       await tx`insert into public.matching_candidates(id,matching_run_id,provider_organization_id,eligible,score_basis_points,score_explanation,rotation_component)
         values(${candidate}::uuid,${run}::uuid,${offer.org}::uuid,true,${9200 - index * 500},'{}'::jsonb,50)`;
-      await tx`insert into public.rfq_providers(id,rfq_id,provider_organization_id,matching_candidate_id,status,invited_at,responded_at)
-        values(${invite}::uuid,${rfq}::uuid,${offer.org}::uuid,${candidate}::uuid,'ACCEPTED',${opened},${at})`;
+      await tx`insert into public.rfq_providers(id,rfq_id,provider_organization_id,matching_candidate_id,status,invited_at,responded_at,decline_reason)
+        values(${invite}::uuid,${rfq}::uuid,${offer.org}::uuid,${candidate}::uuid,${invitation},${opened},${answered ? at : null},${invitation === "DECLINED" ? offer.declineReason : null})`;
+      if (offer.noQuote) continue;
+      const tax = offer.subtotal / 5, quoteStatus = offer.quoteStatus ?? (offer.selected ? "SELECTED" : status === "OPEN" ? "SUBMITTED" : "NOT_SELECTED"), draft = quoteStatus === "DRAFT";
       await tx`insert into public.quotes(id,rfq_id,rfq_provider_id,provider_organization_id,status,current_version_id,selected_version_id,last_published_version_id,created_by,created_at,updated_at)
-        values(${quote}::uuid,${rfq}::uuid,${invite}::uuid,${offer.org}::uuid,${offer.selected ? "SELECTED" : status === "OPEN" ? "SUBMITTED" : "NOT_SELECTED"},${quoteVersion}::uuid,${offer.selected ? quoteVersion : null}::uuid,${quoteVersion}::uuid,${provider.user_id}::uuid,${at},${at})`;
+        values(${quote}::uuid,${rfq}::uuid,${invite}::uuid,${offer.org}::uuid,${quoteStatus},${quoteVersion}::uuid,${offer.selected ? quoteVersion : null}::uuid,${draft ? null : quoteVersion}::uuid,${provider.user_id}::uuid,${at},${at})`;
       await tx`insert into public.quote_versions(id,quote_id,rfq_id,provider_organization_id,version_number,lifecycle_status,change_reason,currency,solution_fr,deliverables,warranty_fr,correction_terms_fr,proposed_start_date,duration_days,valid_until,subtotal_minor,tax_minor,total_minor,recurring_subtotal_minor,calculation_basis,content_hash,submitted_at,created_by,created_at)
-        values(${quoteVersion}::uuid,${quote}::uuid,${rfq}::uuid,${offer.org}::uuid,1,'SUBMITTED','Offre de démonstration','MAD','Accompagnement complet avec un point d’avancement chaque semaine.',${tx.json(offer.items)},'Garantie corrective de 30 jours','Deux séries de corrections incluses',${daysFromNow(14).slice(0, 10)},${offer.days},${daysFromNow(30)},${offer.subtotal},${tax},${offer.subtotal + tax},0,'{"money":"MINOR_UNITS"}'::jsonb,${digest(quoteVersion)},${at},${provider.user_id}::uuid,${at})`;
+        values(${quoteVersion}::uuid,${quote}::uuid,${rfq}::uuid,${offer.org}::uuid,1,${draft ? "DRAFT" : "SUBMITTED"},'Offre de démonstration','MAD','Accompagnement complet avec un point d’avancement chaque semaine.',${tx.json(offer.items)},'Garantie corrective de 30 jours','Deux séries de corrections incluses',${daysFromNow(14).slice(0, 10)},${offer.days},${daysFromNow(30)},${offer.subtotal},${tax},${offer.subtotal + tax},0,'{"money":"MINOR_UNITS"}'::jsonb,${digest(quoteVersion)},${draft ? null : at},${provider.user_id}::uuid,${at})`;
       rows.push({ ...offer, quote, quoteVersion, tax });
     }
   });
@@ -162,7 +165,7 @@ async function seedComparison(tx, { key, client, offers, request }) {
     values(${key(`comparison:${request}`)}::uuid,${offers.rfq}::uuid,${client.organization_id}::uuid,'QUOTE_COMPARE_V1',${tx.array(byPrice.map((row) => row.quoteVersion))}::uuid[],'MAD',${tx.json(comparison)},${digest(offers.rfq)},${client.user_id}::uuid)`;
 }
 
-async function seedMission(tx, { key, client, provider, service, request, offer, status, age, milestones }) {
+export async function seedMission(tx, { key, client, provider, service, request, offer, status, age, milestones }) {
   const contract = key(`contract:${request}`), version = key(`contract-version:${request}`), mission = key(`mission:${request}`), at = daysFromNow(-age);
   const parties = [client.organization_id, provider.organization_id];
   await withoutGuards(tx, async () => {
@@ -184,7 +187,7 @@ async function seedMission(tx, { key, client, provider, service, request, offer,
       await tx`insert into public.mission_milestones(id,mission_id,milestone_key,title_fr,title_ar,sort_order,owner_organization_id,due_at,status,submitted_at,decided_at)
         values(${milestone}::uuid,${mission}::uuid,${`M${index + 1}-DEMO`},${item.name},${item.ar},${index + 1},${parties[1]}::uuid,${daysFromNow(item.due)},${item.status},${item.status === "PENDING" ? null : daysFromNow(Math.min(item.due, -1))},${item.status === "ACCEPTED" ? daysFromNow(item.due) : null})`;
       if (item.deliverable) await tx`insert into public.deliverables(id,mission_id,milestone_id,deliverable_key,label_fr,label_ar,proof_required,current_version,status)
-        values(${key(`deliverable:${request}:${index}`)}::uuid,${mission}::uuid,${milestone}::uuid,${`D${index + 1}-DEMO`},${item.deliverable[0]},${item.deliverable[1]},true,1,'SUBMITTED')`;
+        values(${key(`deliverable:${request}:${index}`)}::uuid,${mission}::uuid,${milestone}::uuid,${`D${index + 1}-DEMO`},${item.deliverable[0]},${item.deliverable[1]},true,${item.deliverable[2] === "PENDING" ? 0 : 1},${item.deliverable[2] ?? "SUBMITTED"})`;
     }
   });
 }

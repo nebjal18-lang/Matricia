@@ -4,6 +4,7 @@ import { ShortReference } from "@/modules/shared/ui/short-reference";
 import Link from "next/link";
 import { useActionState, useId } from "react";
 
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
 import { reviewClientIdentity } from "@/modules/admin/screens/client-identity/actions";
 import type { ClientIdentityMessages } from "@/modules/admin/screens/client-identity/messages";
 import {
@@ -135,7 +136,7 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
                         {messages.version} {doc.version}
                         {" · "}
                         {doc.expires_on
-                          ? `${messages.expires} ${doc.expires_on.slice(0, 10)}`
+                          ? `${messages.expires} ${formatCivilDay(doc.expires_on.slice(0, 10), locale)}`
                           : messages.expires}
                         {" · "}
                         <span dir="ltr">

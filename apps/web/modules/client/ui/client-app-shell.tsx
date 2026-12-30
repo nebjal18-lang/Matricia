@@ -17,6 +17,7 @@ import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
 import "./client-experience.css";
 import "./client-page-standard.css";
+import "@/modules/shared/ui/workspace-standard.css";
 
 export type { ClientNavKey };
 
@@ -43,7 +44,6 @@ export function ClientAppShell({
   kicker,
   actions,
   messagesUnread,
-  theme = "default",
   sceneHero = false,
   children,
 }: {
@@ -62,7 +62,6 @@ export function ClientAppShell({
   lead?: string;
   kicker?: string;
   actions?: ReactNode;
-  theme?: "default" | "follow";
   /** Photo hero mast — identity hubs only (home / org / dossiers). */
   sceneHero?: boolean;
   children: ReactNode;
@@ -82,7 +81,7 @@ export function ClientAppShell({
   const sectionLabel = (entryKey ? buildClientNav({ locale, selectedQuery }).find((item) => item.key === entryKey)?.label : undefined) ?? space.space;
 
   return (
-    <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace" data-theme={theme}>
+    <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace">
       <WorkspaceHashScroll />
       <aside className="client-side" aria-label={c.navHome}>
         <Link href={`/${locale}/tableau-de-bord${selectedQuery}`} className="client-brand">
@@ -101,7 +100,7 @@ export function ClientAppShell({
           <div className="client-scene-palms" />
           <div className="client-scene-pattern" />
         </div>
-        <div className="client-topbar client-shell-topbar">
+        <div className="client-topbar client-home-topbar client-shell-topbar">
           <WorkspaceMobileNav
             locale={locale}
             title={locale === "ar" ? "قائمة المساحة" : "Menu de l’espace"}
@@ -110,15 +109,7 @@ export function ClientAppShell({
           >
             <ClientWorkspaceNav locale={locale} selectedQuery={selectedQuery} messagesUnread={messagesUnread} active={active} />
           </WorkspaceMobileNav>
-          <form className="client-top-search client-shell-search" method="get" action={searchPath} role="search" aria-label={c.searchLabel}>
-            {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
-            <Search aria-hidden className="size-4" />
-            <label className="sr-only" htmlFor="client-shell-search">
-              {c.searchLabel}
-            </label>
-            <input id="client-shell-search" name="q" defaultValue={searchQuery} placeholder={c.searchSpace} />
-          </form>
-          <div className="client-top-actions">
+          <div className="client-top-org">
             {organizations.length > 1 ? (
               <details className="client-org-switch">
                 <summary>{accountLabel}</summary>
@@ -141,7 +132,17 @@ export function ClientAppShell({
                   <li><Link href={`/${locale}/organisation`}>{locale === "ar" ? "مؤسساتي" : "Mes organisations"}</Link></li>
                 </ul>
               </details>
-            ) : null}
+            ) : <p>{accountLabel}</p>}
+          </div>
+          <form className="client-top-search client-shell-search" method="get" action={searchPath} role="search" aria-label={c.searchLabel}>
+            {selectedOrganizationId ? <input type="hidden" name="organizationId" value={selectedOrganizationId} /> : null}
+            <Search aria-hidden className="size-4" />
+            <label className="sr-only" htmlFor="client-shell-search">
+              {c.searchLabel}
+            </label>
+            <input id="client-shell-search" name="q" defaultValue={searchQuery} placeholder={c.searchSpace} />
+          </form>
+          <div className="client-top-actions">
             <Link href={`/${locale}/notifications${selectedQuery}`} className="client-icon-btn" aria-label={c.notifications}>
               <Bell className="size-4" />
             </Link>

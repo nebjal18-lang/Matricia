@@ -58,9 +58,8 @@ describe("admin space boards", () => {
     expect(html).toContain("Client · Communication");
     expect(html).toContain("Studio Atlas");
     expect(html).toContain("Leila Mansouri");
-    expect(html).toContain("mat-scene-hero");
-    expect(html).toContain("admin-org-hero");
-    expect(html).toContain("arch-city.png");
+    // The page header already names the organisation: no second title on a photo.
+    expect(html).not.toContain("mat-scene-hero");
     expect(html).toContain("id=\"membres\"");
     expect(html).toContain('data-panel="membres"');
     expect(html).toContain('data-panel="overview"');

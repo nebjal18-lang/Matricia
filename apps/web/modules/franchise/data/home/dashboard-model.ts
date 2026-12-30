@@ -2,6 +2,7 @@ import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
 import { humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { plural } from "@/modules/shared/lib/format/plural";
 import { franchiseeAllocation, type FranchiseDashboard } from "@/modules/franchise/data/governance/model";
+import { libraryTotal } from "@/modules/franchise/data/home/overview";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import { isOverdueFollowup } from "@/modules/franchise/data/followups/model";
 import type { FranchiseCorrectivePlan } from "@/modules/franchise/data/quality/repository";
@@ -43,17 +44,13 @@ export type DashboardPriority = {
   action: AssistedAction;
 };
 
-export type DashboardMetric = { key: string; label: string; value: string; hint: string; href: string; tone: DashboardTone };
-
 export type FranchiseDashboardModel = {
   activation: { available: boolean; complete: boolean; steps: ActivationStep[] };
   priorities: DashboardPriority[];
-  metrics: DashboardMetric[];
   library: {
     href: string;
     services: number;
     questionnaires: number;
-    publishedQuestionnaires: number;
     rules: number;
     questions: number;
     versions: { drafts: number; inReview: number; returns: number; published: number };
@@ -62,6 +59,8 @@ export type FranchiseDashboardModel = {
   };
   score: null | {
     globalPercent: string;
+    /** Whole points out of 100, for the ring. */
+    globalPoints: number;
     health: string;
     healthTone: DashboardTone;
     period: string;
@@ -310,14 +309,14 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   const questionnaires = library.questionnaires.filter((item) => item.status !== "ARCHIVED" && item.status !== "RETIRED");
   const services = library.services.filter((item) => item.status !== "ARCHIVED" && item.status !== "RETIRED");
   const rules = library.rules.filter((item) => item.status !== "ARCHIVED" && item.status !== "RETIRED");
-  const publishedQuestionnaires = questionnaires.filter((item) => PUBLISHED.has(item.status)).length;
+  const serviceTotal = libraryTotal(library, "SERVICE", services.length), questionnaireTotal = libraryTotal(library, "QUESTIONNAIRE", questionnaires.length);
   const missing: string[] = [];
   if (services.length === 0) missing.push(t("Aucun service : commencez par décrire ce que vous proposez.", "لا توجد خدمة: ابدؤوا بوصف ما تقدّمونه."));
   if (questionnaires.length === 0) missing.push(t("Aucun questionnaire : vos clients ne peuvent pas encore faire de diagnostic.", "لا يوجد استبيان: لا يمكن لعملائكم إجراء تشخيص بعد."));
-  else if (publishedQuestionnaires === 0) missing.push(t("Aucun questionnaire publié : soumettez-en un à Matricia.", "لا يوجد استبيان منشور: قدّموا واحداً إلى Matricia."));
+  else if (questionnaireTotal === questionnaires.length && !questionnaires.some((item) => PUBLISHED.has(item.status))) missing.push(t("Aucun questionnaire publié : soumettez-en un à Matricia.", "لا يوجد استبيان منشور: قدّموا واحداً إلى Matricia."));
   if (rules.length === 0) missing.push(t("Aucune règle : les anomalies et recommandations ne seront pas détectées.", "لا توجد قاعدة: لن تُكتشف الملاحظات والتوصيات."));
-  if (services.length > 0 && questionnaires.length < services.length) {
-    const gap = services.length - questionnaires.length;
+  if (questionnaireTotal < serviceTotal && questionnaireTotal > 0) {
+    const gap = serviceTotal - questionnaireTotal;
     missing.push(plural(gap, locale, { one: "{n} service sans questionnaire associé.", other: "{n} services sans questionnaire associé." }, { one: "خدمة واحدة دون استبيان مرتبط.", two: "خدمتان دون استبيان مرتبط.", few: "{n} خدمات دون استبيان مرتبط.", other: "{n} خدمة دون استبيان مرتبط." }));
   }
 
@@ -337,6 +336,7 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   const metricLabel = new Map((crm?.metrics ?? []).map((metric) => [metric.axis, ar ? metric.labelAr : metric.labelFr]));
   const score = crm && latest ? {
     globalPercent: percentFromBps(latest.globalScoreBps),
+    globalPoints: Math.round(latest.globalScoreBps / 100),
     health: (HEALTH[latest.healthSuggestion] ?? HEALTH.ATTENTION!)[ar ? 1 : 0],
     healthTone: (HEALTH[latest.healthSuggestion] ?? HEALTH.ATTENTION!)[2],
     period: `${humanizeIsoDatesInText(latest.periodStart, locale)} – ${humanizeIsoDatesInText(latest.periodEnd, locale)}`,
@@ -390,9 +390,8 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
     let entryFee: NonNullable<FranchiseDashboardModel["finance"]>["entryFee"] = null;
     if (book?.entryFee && !isIt) {
       const ledger = book.entryFeeLedger ?? [];
-      const settled = bigSum(ledger.filter((item) => item.entryType === "PAYMENT" || item.entryType === "WITHHOLDING").map((item) => item.amountMinor))
-        - bigSum(ledger.filter((item) => item.entryType === "REVERSAL").map((item) => item.amountMinor.replace(/^-/u, "")));
-      const remaining = BigInt(book.entryFee.principalMinor) - settled;
+      // The ledger is signed: payments and withholdings are negative, a reversal carries the opposite sign.
+      const remaining = BigInt(book.entryFee.principalMinor) + bigSum(ledger.filter((item) => item.entryType !== "DUE").map((item) => item.amountMinor));
       const MODES: Record<string, [string, string]> = {
         UPFRONT: ["Comptant", "نقداً"],
         INSTALLMENT: ["Échéancier", "أقساط"],
@@ -494,43 +493,6 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
     action: inviteProvider,
   });
 
-  // ---------- Key metrics ----------
-  const metrics: DashboardMetric[] = [
-    {
-      key: "library",
-      label: t("Questionnaires publiés", "الاستبيانات المنشورة"),
-      value: `${publishedQuestionnaires} / ${questionnaires.length}`,
-      // « Actif » only for what clients can use: a service counts once it is published, like the questionnaires beside it.
-      hint: plural(services.filter((item) => PUBLISHED.has(item.status)).length, locale, { one: "{n} service publié", other: "{n} services publiés" }, { one: "خدمة منشورة واحدة", two: "خدمتان منشورتان", few: "{n} خدمات منشورة", other: "{n} خدمة منشورة" }),
-      href: `${base}/questionnaires${query}`,
-      tone: questionnaires.length === 0 ? "action" : "info",
-    },
-    {
-      key: "toProcess",
-      label: t("Contenus à traiter", "محتويات للمعالجة"),
-      value: String(library.counts.drafts + library.counts.returns),
-      hint: t(`${library.counts.inReview} en validation`, `${library.counts.inReview} قيد المصادقة`),
-      href: `${base}/validations${query}`,
-      tone: library.counts.returns > 0 ? "action" : "info",
-    },
-    {
-      key: "network",
-      label: t("Réseau", "الشبكة"),
-      value: network ? String(network.registered) : "—",
-      hint: network ? plural(network.pendingInvitations, locale, { one: "{n} invitation en attente", other: "{n} invitations en attente" }, { one: "دعوة واحدة معلّقة", two: "دعوتان معلّقتان", few: "{n} دعوات معلّقة", other: "{n} دعوة معلّقة" }) : t("Données indisponibles", "بيانات غير متاحة"),
-      href: `${base}/fournisseurs${query}`,
-      tone: "info",
-    },
-    {
-      key: "score",
-      label: t("Score de contrôle", "مؤشر المراقبة"),
-      value: score ? score.globalPercent : "—",
-      hint: score ? score.health : t("Pas encore de mesure", "لا قياس بعد"),
-      href: `${base}/performance${query}`,
-      tone: score ? score.healthTone : "info",
-    },
-  ];
-
   // ---------- Recent activity ----------
   const recent = prospects
     .flatMap((prospect) => [
@@ -550,14 +512,12 @@ export function buildFranchiseDashboardModel(input: FranchiseDashboardInput): Fr
   return {
     activation,
     priorities: priorities.slice(0, 5),
-    metrics,
     library: {
       href: `${base}/bibliotheque${query}`,
-      services: services.length,
-      questionnaires: questionnaires.length,
-      publishedQuestionnaires,
-      rules: rules.length,
-      questions: library.questions.length,
+      services: serviceTotal,
+      questionnaires: questionnaireTotal,
+      rules: libraryTotal(library, "RULE", rules.length),
+      questions: libraryTotal(library, "QUESTION", library.questions.length),
       versions: { ...library.counts },
       missing,
       actions: [createService, createQuestionnaire, createRule],
@@ -583,7 +543,7 @@ const STAGES: Record<string, [string, string]> = {
   CONTRACT_SIGNED: ["Contrat signé", "توقيع العقد"],
 };
 
-function stageLabel(stage: string, locale: Locale): string {
+export function stageLabel(stage: string, locale: Locale): string {
   const label = STAGES[stage];
   return label ? label[locale === "ar" ? 1 : 0] : stage;
 }

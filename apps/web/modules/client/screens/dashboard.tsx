@@ -197,9 +197,11 @@ export function ClientDashboardHome({
               <HomeTiles locale={locale} query={selectedQuery} insights={insights} />
               <div className="client-home-columns">
                 {extras ? <ClientHomeHealth locale={locale} query={selectedQuery} health={extras.health} /> : null}
-                <ClientHomeCalendar locale={locale} rows={deadlines} subscription={extras?.subscription ?? { status: "unavailable" }} />
+                <div className="client-ov-stack">
+                  <ClientHomeCalendar locale={locale} query={selectedQuery} rows={deadlines} subscription={extras?.subscription ?? { status: "unavailable" }} />
+                  {extras ? <ClientHomePlanLine locale={locale} query={selectedQuery} subscription={extras.subscription} /> : null}
+                </div>
               </div>
-              {extras ? <ClientHomePlanLine locale={locale} query={selectedQuery} subscription={extras.subscription} /> : null}
             </>
           )}
 

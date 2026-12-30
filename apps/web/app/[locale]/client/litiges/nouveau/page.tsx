@@ -2,10 +2,12 @@ import {loadDisputeOpenContext}from"@/modules/client/screens/litiges/open-contex
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Card, CardContent, CardHeader, CardTitle } from "@/modules/shared/ui/card";
+import { Card, CardContent } from "@/modules/shared/ui/card";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { getDisputeMessages } from "@/modules/client/screens/litiges/messages";
+import { toContractCard } from "@/modules/client/data/contracts/card-model";
+import { loadContractMissions } from "@/modules/shared/lib/contracts-missions/repository";
 import { OpenForm } from "@/modules/client/screens/litiges/open-form";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { createServerDisputesRepository } from "@/modules/shared/lib/disputes/server-repository";
@@ -34,7 +36,16 @@ export default async function NewDispute({
     );
   }
   if (!result.value.canOpen) redirect(`/${locale}/client/litiges${space.selectedQuery}`);
-  const context=space.selectedOrganizationId?await loadDisputeOpenContext(space.selectedOrganizationId):null;
+  const [context, contracts] = space.selectedOrganizationId
+    ? await Promise.all([loadDisputeOpenContext(space.selectedOrganizationId), loadContractMissions(locale, space.selectedOrganizationId)])
+    : [null, null];
+  const missionTitles: Record<string, string> = {};
+  if (contracts?.status === "success") {
+    for (const mission of contracts.dashboard.missions) {
+      const contract = contracts.dashboard.contracts.find((item) => item.id === mission.contractId);
+      if (contract) missionTitles[mission.id] = toContractCard(contract, mission, locale).title;
+    }
+  }
   return (
     <ClientAppShell
       locale={locale}
@@ -47,9 +58,8 @@ export default async function NewDispute({
     >
       <main className="client-page">
         <Card>
-          <CardHeader><CardTitle>{m.newCase}</CardTitle></CardHeader>
           <CardContent>
-            {context?<OpenForm locale={locale} context={context} m={m} keyValue={randomUUID()} />:<p role="alert">{locale==="ar"?"تعذر تحميل الالتزامات والوثائق المسموح بها. أعد المحاولة.":"Impossible de charger les obligations et pièces autorisées. Réessayez le chargement."}</p>}
+            {context?<OpenForm locale={locale} context={context} missionTitles={missionTitles} m={m} keyValue={randomUUID()} />:<p role="alert">{locale==="ar"?"تعذر تحميل الالتزامات والوثائق المسموح بها. أعد المحاولة.":"Impossible de charger les obligations et pièces autorisées. Réessayez le chargement."}</p>}
           </CardContent>
         </Card>
       </main>

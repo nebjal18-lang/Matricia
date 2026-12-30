@@ -344,7 +344,7 @@ export function FranchiseLibraryStructureBoard({
                 {workspace.categories.map((category) => (
                   <li key={category.id}>
                     <span><strong>{category.title}</strong><small>{category.children.map((child) => child.title).join(" · ") || c.subcategory}</small></span>
-                    <em className="client-status-chip">{category.status ?? workspace.mandate.libraryStatus}</em>
+                    <StatusChip status={category.status ?? workspace.mandate.libraryStatus} locale={locale} />
                   </li>
                 ))}
               </ul>
@@ -365,7 +365,7 @@ export function FranchiseLibraryStructureBoard({
             <dl className="franchise-props">
               <div><dt>{c.libraryTitle}</dt><dd>{workspace.mandate.libraryName}</dd></div>
               <div><dt>{c.version}</dt><dd dir="ltr">{workspace.mandate.libraryRowVersion}</dd></div>
-              <div><dt>{c.state}</dt><dd>{workspace.mandate.libraryStatus}</dd></div>
+              <div><dt>{c.state}</dt><dd><StatusChip status={workspace.mandate.libraryStatus} locale={locale} /></dd></div>
             </dl>
           </article>
         ) : null}

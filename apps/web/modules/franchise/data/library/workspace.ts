@@ -1,3 +1,6 @@
+import { publishedLibraryName } from "@/modules/shared/lib/i18n/library-names";
+import { questionnaireDisplayName } from "@/modules/shared/lib/i18n/questionnaire-names";
+import { ruleResultNames } from "./rule-names";
 import {catalogPageArguments,catalogPageSchema,type CatalogPageInput} from "./server-page";
 import { collectCatalogPages } from "./paged-query";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
@@ -219,7 +222,7 @@ export async function loadFranchiseMandate(input: { locale: "fr" | "ar"; organiz
       franchiseId: selection.selected.id,
       libraryId: selection.selected.library_id,
       libraryCode: selection.choice.library_code,
-      libraryName: input.locale === "ar" ? selection.choice.library_ar : selection.choice.library_fr,
+      libraryName: publishedLibraryName(selection.choice.library_fr, selection.choice.library_ar, input.locale),
       operatorOrganizationId: selection.selected.operator_organization_id,
       operatorCode: selection.selected.operator_code,
     },
@@ -378,8 +381,8 @@ async function loadFranchiseLibraryWorkspaceUnchecked(input: { locale: "fr" | "a
             const primary = locale === "ar" ? version.title_ar : version.title_fr;
             const secondary = locale === "ar" ? version.title_fr : version.title_ar;
             const trimmed = primary?.trim();
-            if (trimmed && trimmed !== item.code) return trimmed;
-            return secondary?.trim() || item.code;
+            if (trimmed && trimmed !== item.code) return questionnaireDisplayName(trimmed, locale);
+            return questionnaireDisplayName(secondary?.trim() || item.code, locale);
           })()
         : item.code,
       code: item.code,
@@ -400,10 +403,11 @@ async function loadFranchiseLibraryWorkspaceUnchecked(input: { locale: "fr" | "a
   });
   const ruleRows: FranchiseCatalogRow[] = rules.filter((item) => item.library_id === libraryId&&groups.RULE.ids.includes(item.id)).map((item) => {
     const version = ruleVersions.find((value) => value.id === item.current_draft_version_id) ?? ruleVersions.find((value) => value.id === item.current_published_version_id);
+    const names = ruleResultNames(version?.actions ?? []);
     return {
       id: item.id,
       kind: "RULE",
-      title: item.rule_key,
+      title: (locale === "ar" ? names.ar ?? names.fr : names.fr ?? names.ar) ?? item.rule_key,
       code: item.rule_key,
       status: catalogEffectiveStatus(item.status, version?.status),
       versionLabel: version ? `v${version.version}` : null,
@@ -453,7 +457,7 @@ async function loadFranchiseLibraryWorkspaceUnchecked(input: { locale: "fr" | "a
         type: selected.franchise_type,
         libraryId,
         libraryCode: library.code,
-        libraryName: (namedLibrary?pickName(namedLibrary,library.code):library.code)+(selected.activation_mode==="NON_CONTRACTUAL_DEMO"?(locale==="ar"?" · محاكاة غير تعاقدية":" · Simulation non contractuelle"):""),
+        libraryName: (namedLibrary?publishedLibraryName(namedLibrary.name_fr,namedLibrary.name_ar,locale):library.code)+(selected.activation_mode==="NON_CONTRACTUAL_DEMO"?(locale==="ar"?" · محاكاة غير تعاقدية":" · Simulation non contractuelle"):""),
         libraryStatus: library.status,
         libraryRowVersion: library.row_version,
         currentReleaseId: library.current_release_id,

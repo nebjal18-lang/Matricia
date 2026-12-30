@@ -62,6 +62,16 @@ export async function loadConsultationSharedDocuments(invitationId: string): Pro
   return sharedDocumentsFromRows(result.data);
 }
 
+const QUOTE_TABS = {
+  consultations: ["all", "answer", "preparing", "done"],
+  quotes: ["all", "drafts", "submit", "submitted", "revise", "finished"],
+} as const;
+
+/** The two lists share the page address: a tab kept from the other list shows everything instead of failing. */
+export function providerQuoteTab(mode: keyof typeof QUOTE_TABS, tab?: string): string {
+  return tab && (QUOTE_TABS[mode] as readonly string[]).includes(tab) ? tab : "all";
+}
+
 export async function loadProviderQuotes(requestedOrganizationId?: string, options: { page?: number; invitationId?: string; quoteId?: string; rfqId?:string; query?:string; mode?:"quotes"|"consultations"; tab?:string } = {}): Promise<{ status: "success"; dashboard: ProviderQuoteDashboard } | Failure> {
   const [client, authResult] = await Promise.all([getSupabaseServerClient(), getServerAuthUser()]);
   const { data: auth, error: authError } = authResult;
@@ -107,7 +117,7 @@ export async function loadProviderQuotes(requestedOrganizationId?: string, optio
     requestedInvitationId = parsed.data.rfq_provider_id;
   }
   if (requestedInvitationId && !id.safeParse(requestedInvitationId).success) return { status: "error", reason: "INVALID_RESPONSE" };
-  const pageResult = requestedInvitationId ? null : await client.rpc("list_provider_quote_invitation_page_v1",{p_organization_id:organizationId,p_page:page,p_query:options.query??"",p_mode:options.mode??"consultations",p_tab:options.tab??"all"});
+  const pageResult = requestedInvitationId ? null : await client.rpc("list_provider_quote_invitation_page_v1",{p_organization_id:organizationId,p_page:page,p_query:options.query??"",p_mode:options.mode??"consultations",p_tab:providerQuoteTab(options.mode??"consultations",options.tab)});
   const parsedPage=pageResult?z.object({ids:z.array(id).max(25),total:z.number().int().nonnegative(),page:z.number().int().positive(),page_size:z.literal(25),counts:z.object({consultations_due:z.number().int().nonnegative(),quotes_in_progress:z.number().int().nonnegative()})}).safeParse(pageResult.data):null;
   if(pageResult&&(pageResult.error||!parsedPage?.success))return{status:"error",reason:"QUERY_FAILED"};
   let invitationsQuery = client.from("rfq_providers").select("id,rfq_id,status,row_version,rfqs!inner(deadline,request_id,request_version_id,confidentiality_settings)").eq("provider_organization_id", organizationId).order("invited_at", {ascending:false}).order("id",{ascending:false});

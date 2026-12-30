@@ -12,7 +12,7 @@ const workspaces: Workspace[] = [
 ];
 
 const copy = {
-  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis votre dernier kit de marque.", campaign: "Campagne P24", adminOnly: ["Revue des preuves Matricia", "Templates commerciaux"] },
+  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis votre dernier kit de marque.", campaign: "Campagne P24", adminOnly: ["Revue des preuves Matricia", "Modèles commerciaux"] },
   ar: { heading: "التسويق", prefilled: "القيم مملوءة مسبقاً من آخر إصدار لعلامتكم.", campaign: "حملة P24", adminOnly: ["مراجعة أدلة Matricia", "القوالب التجارية"] },
 } as const;
 

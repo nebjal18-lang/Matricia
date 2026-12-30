@@ -15,6 +15,7 @@ const requestTypes: Record<string, [string, string]> = {
   CONSENT_WITHDRAWAL: ["Retrait du consentement", "سحب الموافقة"], OTHER: ["Autre droit", "حق آخر"],
 };
 const requestStatuses: Record<string, [string, string]> = {
+  IDENTITY_PENDING: ["Identité en attente", "الهوية معلّقة"],
   OPEN: ["Ouverte", "مفتوحة"], IN_REVIEW: ["En revue", "قيد المراجعة"], FULFILLED: ["Satisfaite", "مستوفاة"],
   REJECTED: ["Refusée", "مرفوضة"], CLOSED: ["Clôturée", "مغلقة"],
 };
@@ -46,6 +47,6 @@ export function DsrDeliveryPanel({locale, data, staff, actorId, keys}: {locale: 
         </section> : null}
       </article>;
     })}
-    <nav className="flex gap-4">{data.page > 1 ? <Link href={`/${locale}/${path}?page=${data.page - 1}`}>{t("Précédent", "السابق")}</Link> : null}{data.page > 1 || data.has_next ? <span>{data.page}</span> : null}{data.has_next ? <Link href={`/${locale}/${path}?page=${data.page + 1}`}>{t("Suivant", "التالي")}</Link> : null}</nav>
+    <nav className="workspace-pager">{data.page > 1 ? <Link href={`/${locale}/${path}?page=${data.page - 1}`}>{t("Précédent", "السابق")}</Link> : null}{data.page > 1 || data.has_next ? <p>{t("Page", "صفحة")} <bdi>{data.page}</bdi></p> : null}{data.has_next ? <Link href={`/${locale}/${path}?page=${data.page + 1}`}>{t("Suivant", "التالي")}</Link> : null}</nav>
   </div>;
 }

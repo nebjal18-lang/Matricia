@@ -87,7 +87,7 @@ export function DisputesBoard({
                 <Link href={`${base}/${item.id}${query}`} aria-current={selected?.id === item.id ? "true" : undefined}>
                   <span>
                     <strong>{presentObligation(item.obligationKey, locale)}</strong>
-                    <small>{messages.mission} · {formatDate(item.responseDueAt, locale)}{item.missionId ? ` · ${item.missionId.slice(0, 8)}` : ""}</small>
+                    <small>{messages.mission} · {formatDate(item.responseDueAt, locale)}</small>
                   </span>
                   <em>
                     <span className="client-status-chip" data-tone={statusTone(item.status)}>{messages.statuses[item.status]}</span>
@@ -119,6 +119,26 @@ export function DisputesBoard({
       </div>
     </main>
   );
+}
+
+function disputeEventLabel(type: string, locale: Locale): string {
+  const known: Record<string, [string, string]> = {
+    OPENED: ["Litige ouvert", "فُتح النزاع"],
+    DISPUTE_OPENED: ["Litige ouvert", "فُتح النزاع"],
+    PROVIDER_RESPONDED: ["Réponse du prestataire reçue", "ورد جواب المورد"],
+    PROVIDER_RESPONSE: ["Réponse du prestataire reçue", "ورد جواب المورد"],
+    MEDIATION_STARTED: ["Médiation commencée", "بدأت الوساطة"],
+    MEDIATION_REVIEW: ["Examen par la médiation", "دراسة الوساطة للملف"],
+    FRANCHISE_INSTRUCTION: ["Instruction par la franchise", "دراسة الامتياز للملف"],
+    HUMAN_DECISION: ["Décision rendue par la médiation", "صدر قرار الوساطة"],
+    DECIDED: ["Décision rendue par la médiation", "صدر قرار الوساطة"],
+    APPEAL_SUBMITTED: ["Appel déposé", "قُدّم الاستئناف"],
+    APPEALED: ["Appel déposé", "قُدّم الاستئناف"],
+    CLOSED: ["Litige clos", "أُغلق النزاع"],
+  };
+  const hit = known[type];
+  if (hit) return locale === "ar" ? hit[1] : hit[0];
+  return localizeStatus(type, locale);
 }
 
 function evidenceTypeLabel(type: string, locale: Locale): string {
@@ -222,7 +242,7 @@ function LiveDisputeDetail({
         <ol className="client-mediation">
           {selected.events.map((event) => (
             <li key={event.id} data-state="done">
-              <strong>{localizeStatus(event.type, locale)}</strong>
+              <strong>{disputeEventLabel(event.type, locale)}</strong>
               <small>{formatDate(event.createdAt, locale)}</small>
             </li>
           ))}

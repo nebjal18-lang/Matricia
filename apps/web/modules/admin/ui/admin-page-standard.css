@@ -1,87 +1,4 @@
-/* Standard pages Administration — Design Authority Version A */
-
-.admin-workspace .admin-page-standard {
-  display: grid;
-  gap: 1.15rem;
-}
-
-.admin-workspace .admin-page-standard > .client-page,
-.admin-workspace .admin-page-standard > .admin-finance-workspace,
-.admin-workspace .admin-page-standard > .client-stack,
-.admin-workspace .admin-page-standard > .space-y-6,
-.admin-workspace .admin-page-standard > .space-y-8 {
-  display: grid;
-  gap: 1.15rem;
-}
-
-/* Generic shadcn cards → Version A surfaces */
-.admin-workspace .rounded-xl.border.bg-card,
-.admin-workspace .rounded-2xl.border.bg-card,
-.admin-workspace article.rounded-xl.border,
-.admin-workspace article.rounded-2xl.border,
-.admin-workspace form.rounded-xl.border.bg-card,
-.admin-workspace form.rounded-2xl.border.bg-card,
-.admin-workspace [data-slot="card"] {
-  border-color: var(--mat-border);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 14px 36px rgb(26 20 70 / 7%);
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 1),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 1),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 1),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 1) {
-  background: #fff;
-  border-color: var(--mat-border);
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 2),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 2),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 2),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 2) {
-  background: #fff;
-  border-color: var(--mat-border);
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 3),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 3),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 3),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 3) {
-  background: #fff;
-  border-color: var(--mat-border);
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 4),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 4),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 4),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 4) {
-  background: #fff;
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 5),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 5),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 5),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 5) {
-  background: #fff;
-  border-color: var(--mat-border);
-}
-
-.admin-workspace .rounded-xl.border.bg-card:nth-child(6n + 6),
-.admin-workspace .rounded-2xl.border.bg-card:nth-child(6n + 6),
-.admin-workspace form.rounded-xl.border.bg-card:nth-child(6n + 6),
-.admin-workspace form.rounded-2xl.border.bg-card:nth-child(6n + 6) {
-  background: #fff;
-  border-color: var(--mat-border);
-}
-
-.admin-workspace .admin-panel {
-  border: 1px solid var(--ad-border, var(--client-line));
-  border-radius: 18px;
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-navy-tint) 42%, white) 100%);
-  padding: 1rem 1.1rem;
-  box-shadow: 0 14px 36px rgb(26 20 70 / 7%);
-}
+/* Administration pages: what the shared standard (shared/ui/workspace-standard.css) does not cover. */
 
 .admin-workspace .admin-panel[data-tone="violet"],
 .admin-workspace section.admin-panel[data-tone="violet"] {
@@ -111,13 +28,6 @@
 .admin-workspace section.admin-panel[data-tone="peach"] {
   background: linear-gradient(180deg, #fff 0%, #fff6ea 100%);
   border-color: #f0d7b5;
-}
-
-.admin-workspace .admin-section-head h2,
-.admin-workspace .admin-section-head h3 {
-  margin: 0;
-  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
-  letter-spacing: -0.02em;
 }
 
 .admin-workspace .admin-section-head p {
@@ -156,52 +66,10 @@
   color: var(--mat-navy-soft);
 }
 
-/* Tabs / secondary nav */
-.admin-workspace .client-tabs a {
-  min-height: 2.75rem;
-}
-
-.admin-workspace .client-tabs a[aria-current="page"] {
-  background: var(--mat-violet-soft);
-  color: var(--mat-violet-strong);
-}
-
 /* Related hub strip */
 .admin-workspace .admin-hub-related {
   border-top: 1px solid var(--ad-border);
   padding-top: 1.25rem;
-}
-
-.admin-workspace [id].scroll-mt-24 {
-  scroll-margin-top: 6rem;
-}
-
-/* client-card surfaces without explicit tone */
-.admin-workspace .client-card:not([data-tone]) {
-  background: #fff;
-  border-color: var(--mat-border);
-  box-shadow: 0 14px 36px rgb(26 20 70 / 7%);
-}
-
-.admin-workspace .client-card[data-tone="violet"] {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-violet-soft) 50%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-violet-line) 60%, white);
-}
-
-.admin-workspace .client-card[data-tone="mint"] {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-mint-soft) 55%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-mint) 22%, white);
-}
-
-.admin-workspace .client-card[data-tone="coral"],
-.admin-workspace .client-card[data-tone="peach"] {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-coral-soft) 55%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-coral) 22%, white);
-}
-
-.admin-workspace .client-card[data-tone="sky"] {
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--mat-navy-tint) 58%, white) 100%);
-  border-color: color-mix(in srgb, var(--mat-navy-soft) 16%, white);
 }
 
 .admin-workspace .admin-finance-zone {
@@ -409,17 +277,7 @@
   min-height: 2.75rem;
 }
 
-.admin-workspace main.client-page,
-.admin-workspace .client-page {
-  display: grid;
-  gap: 1.15rem;
-}
-
 @media (max-width: 720px) {
-  .admin-workspace .admin-page-standard {
-    gap: 0.95rem;
-  }
-
   .admin-workspace .admin-finance-zone--open {
     padding: 0.85rem;
   }
@@ -441,3 +299,88 @@
   gap: 0.25rem;
   flex-wrap: wrap;
 }
+
+/* Page models shared by the lists, records, decisions and forms of the admin space. */
+.admin-workspace .client-topbar .admin-lang { margin-inline-start: auto; }
+.admin-workspace .admin-crumb { padding-top: 0.6rem; }
+.admin-workspace .client-mast .admin-danger-cta { border: 1px solid #e7b3bb; background: #fff; color: #a3182f; }
+.admin-workspace .client-mast .admin-danger-cta:hover { background: var(--mat-coral-soft); }
+
+/* The eleven steps: a white card, the current step in violet. */
+.admin-workspace .admin-process-strip { background: #fff; }
+.admin-workspace .admin-eyebrow { color: var(--mat-violet-strong); letter-spacing: 0.06em; }
+[dir="rtl"].admin-workspace .admin-eyebrow { letter-spacing: 0; }
+.admin-workspace .admin-process-steps { gap: 0.4rem; }
+.admin-workspace .admin-process-steps li { padding: 0.4rem 0.6rem; font-size: 0.78rem; }
+.admin-workspace .admin-process-steps li[data-state="current"] { border-color: var(--mat-violet); background: var(--mat-violet-soft); box-shadow: none; }
+.admin-workspace .admin-process-steps li[data-state="current"] .admin-process-dot { background: var(--mat-violet-strong); }
+.admin-workspace .admin-process-steps li:not([data-state="done"], [data-state="current"], [data-state="blocked"]) .admin-process-dot { background: #cfcbdc; }
+.admin-workspace .admin-journey-help { background: #fff; }
+
+/* Filters of a list. */
+.admin-workspace .admin-filters:not([data-layout="orgs"]) { align-items: end; }
+.admin-workspace .admin-filters .admin-filter-search { min-height: 2.85rem; border-color: var(--input); border-radius: var(--ws-radius-inner); }
+.admin-workspace .admin-filters .admin-filter-search input { min-height: 0; padding: 0; }
+.admin-workspace .admin-filters[data-layout="orgs"] { background: var(--mat-canvas); border-color: var(--mat-border); }
+.admin-workspace :is(.admin-pills, .admin-detail-tabs) { gap: 0.4rem; margin: 0 0 1rem; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.admin-workspace :is(.admin-pills, .admin-detail-tabs) a { min-height: 2.75rem; padding: 0 0.95rem; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--client-ink); font-size: 0.86rem; font-weight: 600; }
+.admin-workspace :is(.admin-pills, .admin-detail-tabs) a:hover { background: #f8f6fb; }
+.admin-workspace :is(.admin-pills, .admin-detail-tabs) a[aria-current="page"] { background: var(--mat-violet-soft); color: var(--mat-violet-strong); }
+
+/* Row menu: the linked steps of the record. */
+.admin-row-chain { display: grid; margin-block: 0.25rem; padding-block: 0.25rem; border-block: 1px solid var(--mat-border); }
+.admin-row-chain small { padding: 0.25rem 0.6rem; color: var(--mat-slate); }
+
+/* Facts, side columns and decisions. */
+.admin-workspace .admin-dl div { grid-template-columns: minmax(6rem, 38%) minmax(0, 1fr); }
+.admin-workspace .admin-dl dd { margin: 0; overflow-wrap: anywhere; }
+.admin-workspace aside .admin-dl div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.admin-workspace .admin-dl + :is(a, p, button) { margin-top: 0.9rem; }
+.admin-workspace .admin-fiche-grid { align-items: start; }
+.admin-workspace .admin-cycle li:not(:has(> :nth-child(2))) { display: block; }
+.admin-workspace :is(.admin-req-list, .admin-treat, .admin-cycle, .admin-doc-list) :is(strong, small) { display: block; }
+.admin-workspace .admin-radio-row[data-cards="true"] label { border: 1px solid var(--mat-border); background: #fff; }
+.admin-workspace .admin-radio-row[data-cards="true"] label:has(input:checked) { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.admin-workspace .admin-field textarea { width: 100%; }
+.admin-workspace .admin-field:has(textarea) { grid-column: 1 / -1; }
+.admin-workspace .admin-field :is(input, select) { width: 100%; min-width: 0; }
+.admin-workspace .admin-field :is(input, select, textarea) { border-color: var(--input); }
+.admin-workspace .admin-pipeline { min-width: 0; overflow-x: auto; }
+.admin-workspace .admin-revoke { display: grid; gap: 1rem; }
+.admin-workspace .admin-revoke article,
+.admin-workspace .admin-revoke article[data-tone] { display: grid; align-content: start; justify-items: start; gap: 0.6rem; margin: 0; padding: 1.1rem 1.35rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius); background: #fff; box-shadow: var(--ws-shadow); }
+.admin-workspace .admin-revoke article > * { max-width: 100%; }
+.admin-workspace .admin-revoke .admin-danger-cta { background: #fff; border: 1px solid #e7b3bb; color: #a3182f; }
+.admin-workspace details.admin-note { padding: 0; background: transparent; color: var(--mat-slate); }
+.admin-workspace details.admin-note > summary { color: var(--mat-slate); font-size: 0.84rem; font-weight: 600; }
+@media (min-width: 900px) {
+  .admin-workspace .admin-page-standard .client-page > .admin-two > .admin-revoke { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .admin-workspace .admin-page-standard :is(.admin-form-layout, .admin-archive-layout) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem); }
+}
+
+/* A hub with one directory uses the whole width: its links run in columns. */
+.admin-workspace .admin-dir-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 760px) {
+  .admin-workspace .admin-dir-grid[data-count="1"] .admin-dir-card ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    column-gap: 1.2rem;
+  }
+}
+
+/* In a file, the card that carries the decision form takes the room left on its line. */
+@media (min-width: 1080px) {
+  .admin-workspace .admin-fiche-grid > .client-card:has(form):last-child { grid-column: span 2; }
+}
+
+/* The search field of a queue: the magnifier sits on the line of the text. */
+.admin-workspace .admin-filters :is(.admin-filter-search, .client-top-search) { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; padding: 0 0.85rem; }
+.admin-workspace .admin-filters :is(.admin-filter-search, .client-top-search) > svg { flex: none; color: var(--mat-muted); }
+.admin-workspace .admin-filters :is(.admin-filter-search, .client-top-search) > input { flex: 1; min-width: 0; border: 0; background: transparent; }
+
+/* Air between a choice of cards and the field below, and between a field and the note that follows. */
+.admin-workspace .admin-radio-row[data-cards="true"] + .admin-field { margin-top: 1rem; }
+.admin-workspace .admin-field + .admin-banner { margin-top: 0.75rem; }

@@ -115,10 +115,10 @@ function CatalogueList({ locale, title, queryName, pageName, queryValue, page, t
         <label htmlFor={queryName} className="text-sm font-medium">{fr ? "Recherche" : "بحث"}</label>
         <input id={queryName} name={queryName} defaultValue={queryValue} className="min-h-11 rounded-md border bg-background px-3" />
         {Object.entries(preserve).map(([key, value]) => value && value !== "1" ? <input key={key} type="hidden" name={key} value={value} /> : null)}
-        <button className="client-text-link">{fr ? "Filtrer" : "تصفية"}</button>
+        <button className="client-soft-link">{fr ? "Filtrer" : "تصفية"}</button>
       </form>
-      {items.length === 0 ? <p>{fr ? "Aucun élément à préparer dans cette liste." : "لا يوجد عنصر لإعداده في هذه القائمة."}</p> : items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} />)}
-      {pages > 1 ? <p className="flex gap-3 text-sm"><span>{page} / {pages}</span>{page > 1 ? <Link href={href({ [pageName]: String(page - 1) })}>{fr ? "Page précédente" : "الصفحة السابقة"}</Link> : null}{page < pages ? <Link href={href({ [pageName]: String(page + 1) })}>{fr ? "Page suivante" : "الصفحة التالية"}</Link> : null}</p> : null}
+      {items.length === 0 ? <p>{fr ? "Aucun élément à préparer dans cette liste." : "لا يوجد عنصر لإعداده في هذه القائمة."}</p> : <div className="grid gap-3 lg:grid-cols-2">{items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} />)}</div>}
+      {pages > 1 ? <p className="flex gap-3 text-sm"><span>{page} / {pages}</span>{page > 1 ? <Link className="client-text-link" href={href({ [pageName]: String(page - 1) })}>{fr ? "Page précédente" : "الصفحة السابقة"}</Link> : null}{page < pages ? <Link className="client-text-link" href={href({ [pageName]: String(page + 1) })}>{fr ? "Page suivante" : "الصفحة التالية"}</Link> : null}</p> : null}
     </div>
   );
 }
@@ -128,7 +128,7 @@ function DraftSection({ id, locale, title, lead, section, items, secret = false,
     <section id={id} className="mt-8 grid gap-4">
       <h2>{title}</h2>
       <p className="text-sm text-muted-foreground">{lead}</p>
-      {items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} secret={secret} multiline={multiline || multilineKeys.includes(item.key)} />)}
+      <div className="grid gap-3 lg:grid-cols-2">{items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} secret={secret} multiline={multiline || multilineKeys.includes(item.key)} />)}</div>
     </section>
   );
 }

@@ -383,6 +383,7 @@ export function FranchiseCategoryCreateForm({
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="CAT_NEW" />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+        <span>{c.hierarchyConfirm}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createCategory}</Button>
       <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
@@ -424,6 +425,7 @@ export function FranchiseSubcategoryCreateForm({
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="SUB_NEW" />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
         <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+        <span>{c.hierarchyConfirm}</span>
       </label>
       <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createSubcategory}</Button>
       <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">

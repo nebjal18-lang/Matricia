@@ -1,3 +1,4 @@
+import { auditWords } from "@/modules/admin/data/audit/words";
 import Link from "next/link";
 import {SubscriptionCredits} from "./subscription-credits";
 import { PaymentReceipts } from "./payment-receipts";
@@ -26,7 +27,7 @@ function channelLabel(channel: string, locale: "fr" | "ar") {
 function humanizeCode(value: string, locale: "fr" | "ar") {
   const localized = localizeStatus(value, locale);
   if (localized !== value) return localized;
-  return value.replaceAll("_", " ").replace(/\b\w/gu, (c) => c.toUpperCase());
+  return auditWords(value, locale);
 }
 function mediaStatus(state:string,locale:"fr"|"ar"){
  const labels:Record<string,readonly[string,string]>={ASSET_REQUIRED:["Média attendu","بانتظار الملف"],FREEZING:["Conservation de la copie approuvée","حفظ النسخة المعتمدة"],READY:["Préparation autorisée","التحضير مصرح به"],CREATE_STARTED:["Création du conteneur en cours","جارٍ إنشاء الحاوية"],CONTAINER_CREATED:["Conteneur enregistré","تم تسجيل الحاوية"],PROCESSING:["Traitement média chez le fournisseur","معالجة الوسائط لدى المزود"],READY_TO_PUBLISH:["Média prêt à publier","الملف جاهز للنشر"],PUBLISH_STARTED:["Publication en cours de confirmation","النشر قيد التأكيد"],VERIFYING:["Vérification native en cours","جارٍ التحقق الأصلي"],PUBLISHED:["Publication vérifiée","تم التحقق من النشر"],UNKNOWN:["Investigation requise","التحقيق مطلوب"],FAILED:["Échec confirmé","فشل مؤكد"]};return labels[state]?.[locale==="ar"?1:0]??(locale==="ar"?"حالة غير معروفة":"État non reconnu");

@@ -54,7 +54,7 @@ export function HomeProgressChart({ series, months, tableLabel, monthLabel }: { 
               <text x={LEFT - 10} y={y(tick) + 4} textAnchor="end">{tick}</text>
             </g>
           ))}
-          {months.map((month, index) => <text key={month} className="client-ov-chart-month" x={x(index)} y={HEIGHT - 8} textAnchor="middle">{month}</text>)}
+          {months.map((month, index) => <text key={month} className="client-ov-chart-month" data-minor={months.length > 6 && (last - index) % 2 ? "" : undefined} x={x(index)} y={HEIGHT - 8} textAnchor="middle">{month}</text>)}
           {active !== null ? <line className="client-ov-chart-cursor" x1={x(active)} x2={x(active)} y1={TOP} y2={y(0)} /> : null}
           {series.map((item) => (
             <g key={item.id} data-series={item.id}>

@@ -67,7 +67,7 @@ export function buildProviderAdvice(input: ProviderAdviceInput, locale: Locale, 
     title: input.capacityStatus === "FULL" ? (ar ? "أنتم مكتملون" : "Vous êtes indiqué « Complet »") : (ar ? "نشاطكم متوقف مؤقتا" : "Vous êtes « En pause »"),
     why: ar ? "لا تصلكم طلبات جديدة. غيروا توفركم عندما تكونون مستعدين." : "Vous ne recevez plus de nouvelles demandes. Changez votre disponibilité dès que possible.",
     actionLabel: ar ? "تغيير توفري" : "Changer ma disponibilité",
-    href: `#provider-home-hello`,
+    href: `#provider-home-capacity`,
   });
   if (input.matriciaOverdue) items.push({
     kind: "MATRICIA_OVERDUE", tone: "peach",

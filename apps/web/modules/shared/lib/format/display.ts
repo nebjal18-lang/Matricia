@@ -2,7 +2,7 @@ import { casablancaInitialOffsetSeconds, casablancaTransitions } from "./display
 
 // Stable FR/AR display contract: no host CLDR abbreviation/punctuation changes at hydration.
 const civilMonths = {
-  fr: ["jan.", "fév.", "mar.", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
   ar: ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"],
 } as const;
 
@@ -36,7 +36,8 @@ export function casablancaWallClock(value: string | number | Date): Date | null 
  * transitions, so an outdated server or browser timezone database cannot shift it.
  */
 export function casablancaDateFormat(locales: string, options: Omit<Intl.DateTimeFormatOptions, "timeZone" | "timeZoneName"> = {}) {
-  const format = new Intl.DateTimeFormat(locales, { ...options, timeZone: "UTC" });
+  // « fr-MA » shortens June to « jui. », too close to « juil. ». « fr-FR » writes « juin » and is otherwise the same.
+  const format = new Intl.DateTimeFormat(locales === "fr-MA" ? "fr-FR" : locales, { ...options, timeZone: "UTC" });
   // An invalid instant stays invalid, so `format` throws exactly like the native formatter.
   return { format: (value: string | number | Date) => format.format(casablancaWallClock(value) ?? new Date(Number.NaN)) };
 }

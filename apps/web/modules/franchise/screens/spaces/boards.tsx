@@ -42,7 +42,9 @@ function formatBoardDate(value: string | null | undefined, locale: Locale): stri
   }).format(new Date(ms));
 }
 
-function franchiseServiceCodeLabel(code: string) {
+function franchiseServiceCodeLabel(code: string, names: Record<string, string>) {
+  const name = names[code];
+  if (name) return name;
   if (!/^[A-Z][A-Z0-9_-]*$/u.test(code)) return code;
   return code
     .replaceAll("_", " ")
@@ -53,9 +55,10 @@ function franchiseServiceCodeLabel(code: string) {
 function formatProviderCapacity(
   item: { serviceCode: string; status: string; availableUnits?: number | null },
   locale: Locale,
+  names: Record<string, string>,
 ) {
   const units = item.availableUnits == null ? "" : ` (${item.availableUnits})`;
-  return `${franchiseServiceCodeLabel(item.serviceCode)} : ${networkStateLabel(item.status, locale)}${units}`;
+  return `${franchiseServiceCodeLabel(item.serviceCode, names)} : ${networkStateLabel(item.status, locale)}${units}`;
 }
 
 export type FranchiseNetworkBase = "reseau" | "fournisseurs";
@@ -94,7 +97,7 @@ function RenewalCalendar({ locale, dueDates }: { locale: Locale; dueDates: strin
   const first = new Date(Date.UTC(year, month, 1));
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const startPad = (first.getUTCDay() + 6) % 7;
-  const monthLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
+  const monthLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
   const dueDays = new Set(
     dueDates.map(value=>renewalCivilDate(value)??"")
       .map((value) => {
@@ -211,8 +214,7 @@ function Cta({ href, children, soft = false }: { href: string; children: ReactNo
   return <Link href={href} className={soft ? "client-soft-link" : "franchise-tool"}>{children}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>;
 }
 
-function Banner({ locale, mandateName,board }: SpaceBoardProps) {
-  const n = libraryCopy(locale);
+function Banner({ locale, board }: SpaceBoardProps) {
   const unavailable=board?.unavailableSections??[];
   const governancePartial=unavailable.includes("GOVERNANCE");
   const otherPartial=unavailable.filter((section)=>section!=="GOVERNANCE");
@@ -381,8 +383,8 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
     const dossier=selected.dossier;
     const unknown=locale==="ar"?"غير موثق":"Non renseigné";
     const docs=(dossier?.documents??[]).map((d)=>({id:d.id,title:d.code,status:d.status}));
-    const qualifications=(dossier?.qualifications??[]).map((r)=>({id:r.id,title:franchiseServiceCodeLabel(r.serviceCode),status:r.status,rowVersion:r.rowVersion,meta:r.serviceCode}));
-    const availability=dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||unknown;
+    const qualifications=(dossier?.qualifications??[]).map((r)=>({id:r.id,title:franchiseServiceCodeLabel(r.serviceCode,demo.serviceNames),status:r.status,rowVersion:r.rowVersion,meta:r.serviceCode}));
+    const availability=dossier?.capacities.map((c)=>formatProviderCapacity(c,locale,demo.serviceNames)).join(" · ")||unknown;
     const regions=dossier?.regions.map((code)=>moroccoRegionLabel(code,locale)).join(", ")||unknown;
     const decisionNote = selected.activities?.find((item) => /qualif|décision|decision|تأهيل/i.test(`${item.type} ${item.summary}`));
     const folderStatus = providerFolderStatus(selected, locale);
@@ -469,7 +471,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
             {view === "capacite" ? (
               <section className="franchise-capacity-block">
                 <header><h3>{c.capacityAvailability}</h3></header>
-                <p>{availability}</p><ul>{dossier?.capacities.map((item)=><li key={item.id}>{franchiseServiceCodeLabel(item.serviceCode)} · {item.leadTimeDays} {locale==="ar"?"أيام":"jours"}</li>)}</ul>
+                <p>{availability}</p><ul>{dossier?.capacities.map((item)=><li key={item.id}>{franchiseServiceCodeLabel(item.serviceCode,demo.serviceNames)} · {item.leadTimeDays} {locale==="ar"?"أيام":"jours"}</li>)}</ul>
               </section>
             ) : null}
             {view === "documents" ? (
@@ -597,7 +599,7 @@ export function NetworkBoard({ locale, query, mandateName, view, itemId, search,
                     <td>{row.services.trim() ? <em className="franchise-kind-chip">{row.services}</em> : <span className="franchise-muted">{locale === "ar" ? "لا شيء بعد" : "Aucun pour l’instant"}</span>}</td>
                     <td>{(() => { const status = providerFolderStatus(row, locale); return <span className="client-status-chip" data-tone={status.tone}>{status.label}</span>; })()}</td>
                     <td>{row.dossier?.teamSize??"—"}</td>
-                    <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale)).join(" · ")||"—"}</td>
+                    <td>{row.dossier?.capacities.map((c)=>formatProviderCapacity(c,locale,demo.serviceNames)).join(" · ")||"—"}</td>
                     <td>{row.dossier?.documents.map((d)=>networkStateLabel(d.status,locale)).join(" · ")||"—"}</td>
                     <td dir="ltr">—</td>
                     <td><Cta href={`${providerBase}/${row.id}${query}`} soft>{c.openFolder}</Cta></td>
@@ -641,6 +643,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
   });
   const supervision = view === "devis" ? demo.quotes : view === "missions" ? demo.missions : null;
   const paged = paginate(filtered, page);
+  const pagedSupervision = supervision ? paginate(supervision, page) : null;
   const requests = paged.rows;
   const org = organizationIdFromQuery(query);
   const openCount = demo.requests.filter((row) => row.tone === "violet").length;
@@ -675,7 +678,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
         <Link href={href} className="franchise-tool">{c.reset}</Link>
         <Link href={`/${locale}/franchise/clients/inviter${query}`} className="franchise-tool franchise-tool-primary">{c.inviteClient}</Link>
       </form>
-      <section className="franchise-workbench">
+      <section className="franchise-workbench" data-detail={selected ? "true" : undefined}>
         <article className="client-card">
           <header><h2>{view === "devis" ? c.quotes : view === "missions" ? c.missions : c.folders}</h2></header>
           <nav className="franchise-inspector-tabs" aria-label={c.folders}>
@@ -685,17 +688,16 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
           </nav>
           <div tabIndex={0} className="client-table-wrap">
             <table className="client-space-table">
-              <thead><tr><th>{c.folder}</th><th>{c.stage}</th><th>{c.owner}</th><th>{c.flag}</th><th>{c.action}</th></tr></thead>
+              <thead>{supervision ? <tr><th>{c.folder}</th><th>{c.stage}</th><th>{view === "devis" ? (locale === "ar" ? "المبلغ" : "Montant") : (locale === "ar" ? "تاريخ البدء" : "Début")}</th><th>{c.action}</th></tr> : <tr><th>{c.folder}</th><th>{c.stage}</th><th>{c.owner}</th><th>{c.flag}</th><th>{c.action}</th></tr>}</thead>
               <tbody>
                 {supervision ? (
                   supervision.length === 0 ? (
-                    <tr><td colSpan={5}>{view === "devis" ? c.emptyQuotes : c.emptyMissions}</td></tr>
-                  ) : supervision.map((row) => (
+                    <tr><td colSpan={4}>{view === "devis" ? c.emptyQuotes : c.emptyMissions}</td></tr>
+                  ) : pagedSupervision!.rows.map((row) => (
                     <tr key={row.id}>
                       <td>{row.title}</td>
-                      <td><span className="client-status-chip">{networkStateLabel(row.status,locale)}</span></td>
-                      <td>{row.meta ?? "—"}</td>
-                      <td>—</td>
+                      <td><span className="client-status-chip" data-tone={networkStateTone(row.status)}>{networkStateLabel(row.status,locale)}</span></td>
+                      <td><bdi>{row.meta || "—"}</bdi></td>
                       <td><Cta href={row.href} soft>{c.open}</Cta></td>
                     </tr>
                   ))
@@ -713,7 +715,7 @@ export function FranchiseRequestsBoard({ locale, query, mandateName, view, itemI
               </tbody>
             </table>
           </div>
-          {supervision ? null : <PaginationNav path={`/${locale}/franchise/demandes`} query={filterQuery(query,{q:search,stage:stageFilter,owner:ownerFilter})} page={paged.page} pageCount={paged.pageCount} label={c.folders} />}
+          {pagedSupervision ? <PaginationNav path={`/${locale}/franchise/demandes/${view}`} query={query} page={pagedSupervision.page} pageCount={pagedSupervision.pageCount} label={view === "devis" ? c.quotes : c.missions} /> : <PaginationNav path={`/${locale}/franchise/demandes`} query={filterQuery(query,{q:search,stage:stageFilter,owner:ownerFilter})} page={paged.page} pageCount={paged.pageCount} label={c.folders} />}
         </article>
         <article className="client-card">
           <header><h2>{selected ? selected.title : c.orient}</h2></header>
@@ -818,7 +820,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
               Model tabs (definitions, risks, recommendations, incidents) also create entries, so they stay reachable,
               folded under one disclosure. */}
           {(() => {
-            const pill = (href: string, label: string, count: number, active: boolean) => <Link href={href} className="franchise-pill-tab" data-active={active ? "true" : undefined}><span>{label}</span><em dir="ltr">{count}</em></Link>;
+            const pill = (href: string, label: string, count: number, active: boolean) => <Link key={href} href={href} className="franchise-pill-tab" data-active={active ? "true" : undefined}><span>{label}</span><em dir="ltr">{count}</em></Link>;
             const pills = [
               pill(`/${locale}/franchise/qualite/revues${query}`, c.reviewsTab, reviewsCount, !view || view === "revues"),
               nonConfCount > 0 || view === "non-conformites" ? pill(`/${locale}/franchise/qualite/non-conformites${query}`, c.nonConformities, nonConfCount, view === "non-conformites") : null,
@@ -845,7 +847,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
             <p className="client-access-note">{c.ruleModelsLead}</p>
           ) : null}
           {(view === "definitions" || view === "risques" || view === "recommandations" || view === "incidents") ? (
-            <div id="definition-form" className="scroll-mt-24 mb-4 space-y-3 rounded-xl border border-[var(--ad-border)] bg-[var(--mat-canvas)] p-4">
+            <div id="definition-form" className="client-panel-inset scroll-mt-24 mb-4 space-y-3">
               <h3 className="font-semibold">{locale === "ar" ? "إجراءات متاحة الآن" : "Actions disponibles maintenant"}</h3>
               {view === "definitions" && libraryId && demo.permissions.canMaintainDefinitions ? (
                 <FranchiseAnomalyDefinitionForm locale={locale} libraryId={libraryId} organizationId={organizationId || organizationIdFromQuery(query) || null} />
@@ -854,10 +856,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
               ) : view === "recommandations" && libraryId && demo.permissions.canMaintainDefinitions ? (
                 <FranchiseRecommendationDefinitionForm locale={locale} libraryId={libraryId} organizationId={organizationId || organizationIdFromQuery(query) || null} services={services ?? []} anomalies={demo.definitions} />
               ) : view === "incidents" && demo.permissions.canInstructDisputes ? (
-                <>
-                  <p>{c.openingClientOnly}</p>
-                  <FranchiseIncidentInstructForm locale={locale} organizationId={organizationId || organizationIdFromQuery(query) || null} incidents={demo.incidents} />
-                </>
+                <FranchiseIncidentInstructForm locale={locale} organizationId={organizationId || organizationIdFromQuery(query) || null} incidents={demo.incidents} />
               ) : (
                 <p role="status" className="client-access-note">
                   {locale === "ar"
@@ -878,9 +877,9 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                     <tr key={row.id}>
                       <td>{row.title}</td>
                       <td>{c.corrective}</td>
-                      <td colSpan={2}><span className="client-access-note">{locale === "ar" ? "المالك والتواريخ غير متاحين هنا." : "Propriétaire et dates non disponibles ici."}</span></td>
+                      <td>—</td><td>—</td>
                       <td><span className="client-status-chip" data-tone={networkStateTone(row.status)}>{networkStateLabel(row.status,locale)}</span></td>
-                      <td>{row.due}</td>
+                      <td>{formatBoardDate(row.due, locale)}</td>
                       <td><Cta href={withItem(`/${locale}/franchise/qualite/actions`, row.id)} soft>{c.open}</Cta></td>
                     </tr>
                   ))
@@ -890,7 +889,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
                   ) : pagedSupervision.rows.map((row) => (
                     <tr key={row.id}>
                       <td>{row.title}</td>
-                      <td>{row.meta ?? row.status}</td>
+                      <td>{networkStateLabel(row.meta ?? row.status, locale)}</td>
                       <td>—</td>
                       <td dir="ltr">—</td>
                       <td><span className="client-status-chip">{networkStateLabel(row.status,locale)}</span></td>
@@ -920,7 +919,7 @@ export function QualityBoard({ locale, query, mandateName, view, itemId, search,
           <header><h2>{selectedReview ? selectedReview.title : c.reviewDetail}</h2></header>
           {view === "definitions" || view === "risques" || view === "recommandations" || view === "incidents" ? (
             <p className="client-access-note">
-              {locale === "ar" ? "نماذج الإنشاء مفتوحة في العمود الأيسر أعلى القائمة." : "Les formulaires de création sont ouverts dans la colonne de gauche, au-dessus de la liste."}
+              {locale === "ar" ? "نموذج الإنشاء بجانب هذه البطاقة، فوق القائمة." : "Le formulaire de création est à côté, au-dessus de la liste."}
             </p>
           ) : (
             <>
@@ -990,7 +989,7 @@ export function PerformanceBoard({ locale, query, mandateName, view, board }: Sp
         <article className="franchise-kpi-tile" data-tone="mint"><span className="franchise-kpi-icon" data-tone="mint"><CheckCircle2 className="size-4" aria-hidden /></span><span><strong dir="ltr">{metrics?.qualitySnapshot?formatQualityBps(metrics.qualitySnapshot.scoreBasisPoints):"—"}</strong><small>{c.perfQualityNote}</small></span></article>
         <article className="franchise-kpi-tile" data-tone="sky"><span className="franchise-kpi-icon" data-tone="sky"><Users className="size-4" aria-hidden /></span><span><strong dir="ltr">{capacityLabel}</strong><small>{c.perfCapacity} · {c.servicesCovered}</small></span></article>
       </section>
-      <details className="client-access-note franchise-method"><summary>{locale==="ar"?"كيف تُحسب هذه المؤشرات":"Comment ces indicateurs sont calculés"}</summary><p>{locale==="ar"?"النطاق: المكتبة التابعة للتفويض المحدد، كامل السجل حتى وقت القياس. التحويل: طلبات اختير لها مقدم خدمة / طلبات لها استشارة. القدرة: منظمات لها قدرة متاحة / منظمات صرحت بقدرة. الرسم: مهام فعلية غير ملغاة حسب منظمة مقدم الخدمة.":"Périmètre : bibliothèque du mandat sélectionné, historique complet jusqu’à la mesure. Conversion : demandes avec prestataire sélectionné / demandes ayant une consultation. Capacité : organisations disponibles / organisations ayant déclaré une capacité. Répartition : missions réelles hors annulations par organisation prestataire."} {metrics?<><span>{locale==="ar"?"آخر تحديث":"Mis à jour le"} <time dateTime={metrics.asOf}>{formatDateTimeCasablanca(metrics.asOf,locale)}</time></span>{metrics.qualitySnapshot?<span> · {metrics.qualitySnapshot.modelVersion} · {formatBoardDate(metrics.qualitySnapshot.periodStart,locale)} — {formatBoardDate(metrics.qualitySnapshot.periodEnd,locale)}</span>:null}</>:<span role="status">{locale==="ar"?"القياسات غير متاحة حالياً.":"Mesures indisponibles pour le moment."}</span>}</p></details>
+      <details className="client-access-note franchise-method"><summary>{locale==="ar"?"كيف تُحسب هذه المؤشرات":"Comment ces indicateurs sont calculés"}</summary><p>{locale==="ar"?"النطاق: المكتبة التابعة للتفويض المحدد، كامل السجل حتى وقت القياس. التحويل: طلبات اختير لها مقدم خدمة / طلبات لها استشارة. القدرة: منظمات لها قدرة متاحة / منظمات صرحت بقدرة. الرسم: مهام فعلية غير ملغاة حسب منظمة مقدم الخدمة.":"Périmètre : bibliothèque du mandat sélectionné, historique complet jusqu’à la mesure. Conversion : demandes avec prestataire sélectionné / demandes ayant une consultation. Capacité : organisations disponibles / organisations ayant déclaré une capacité. Répartition : missions réelles hors annulations par organisation prestataire."} {metrics?<><span>{locale==="ar"?"آخر تحديث":"Mis à jour le"} <time dateTime={metrics.asOf}>{formatDateTimeCasablanca(metrics.asOf,locale)}</time></span>{metrics.qualitySnapshot?<span>{" "}· {metrics.qualitySnapshot.modelVersion} · {formatBoardDate(metrics.qualitySnapshot.periodStart,locale)} — {formatBoardDate(metrics.qualitySnapshot.periodEnd,locale)}</span>:null}</>:<span role="status">{locale==="ar"?"القياسات غير متاحة حالياً.":"Mesures indisponibles pour le moment."}</span>}</p></details>
       {demo.performance.length?<section className="client-card"><h2>{c.objectives}</h2><ul className="client-feed">{demo.performance.map((item)=><li key={item.id}><span><strong>{item.title}</strong><small>{networkStateLabel(item.status,locale)} · {formatBoardDate(item.next,locale)}</small></span></li>)}</ul></section>:null}
       <section className="franchise-perf-mid">
         <article className="client-card">
@@ -1452,7 +1451,7 @@ export function FranchiseFinanceBoard({ locale, query, mandateName, view, board,
               {rows.length === 0 ? <p>{empty}</p> : (
                 <ul className="client-feed">
                   {rows.map((row) => (
-                    <li key={row.id}><span><strong>{row.title}</strong><small>{"meta" in row ? row.meta : row.status}</small></span><em className="client-status-chip">{networkStateLabel(row.status,locale)}</em></li>
+                    <li key={row.id}><span><strong>{row.title}</strong>{"meta" in row && row.meta && row.meta !== row.status ? <small>{networkStateLabel(row.meta, locale)}</small> : null}</span><em className="client-status-chip">{networkStateLabel(row.status,locale)}</em></li>
                   ))}
                 </ul>
               )}
@@ -1555,7 +1554,7 @@ export function DocumentsBoard({ locale, query, view, search, page, board }: Spa
                       <td>{row.kind === "renewal" ? c.renewal : c.evidence}</td>
                       <td><em className="franchise-sensitivity" data-tone={sensitivity.tone}>{sensitivity.label}</em></td>
                       <td><span className="franchise-owner-chip">{row.owner.slice(0, 2).toUpperCase()}</span> {row.owner}</td>
-                      <td dir="ltr">{"due" in row && row.due ? row.due : "—"}</td>
+                      <td>{"due" in row && row.due ? formatBoardDate(row.due, locale) : "—"}</td>
                       <td><span className="client-status-chip" data-tone={row.status.toLowerCase().includes("vérif") || row.status.toLowerCase().includes("examiner") ? "peach" : row.status.toLowerCase().includes("expire") ? "peach" : "mint"}>{networkStateLabel(row.status,locale)}</span></td>
                       <td><Cta href={row.href} soft>{c.open}</Cta></td>
                     </tr>

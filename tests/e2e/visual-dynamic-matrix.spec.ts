@@ -62,7 +62,7 @@ function sourceUrl(locale: Locale, space: Space, route: string) {
 async function linksOn(page: Page, url: URL) {
   try {
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 15_000 }).catch(() => undefined);
+    await page.locator('main[aria-busy="true"], div[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 15_000 }).catch(() => undefined);
     return await page.locator("a[href]:not([download])").evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href")).filter((href): href is string => Boolean(href)));
   } catch {
     return [];
@@ -73,7 +73,7 @@ async function inspect(page: Page, url: URL, template: string, space: Space, loc
   const screenshot = resolve(evidenceRoot, "screenshots", `${space}-${locale}-${width}-${template.replaceAll("/", "-")}.png`);
   try {
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 45_000 });
-    await page.locator('main[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 20_000 }).catch(() => undefined);
+    await page.locator('main[aria-busy="true"], div[aria-busy="true"]').first().waitFor({ state: "hidden", timeout: 20_000 }).catch(() => undefined);
     await page.locator("h1").first().waitFor({ state: "visible", timeout: 5_000 }).catch(() => undefined);
     const observed = await page.evaluate(() => ({ pathname: location.pathname.replace(/\/$/u, ""),
       heading: document.querySelector("h1")?.textContent?.trim() ?? null, bodyLength: document.body.innerText.trim().length,

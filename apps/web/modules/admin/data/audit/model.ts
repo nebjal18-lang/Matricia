@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { auditWords } from "./words";
 
 export const AUDIT_PAGE_SIZE = 50;
 
@@ -35,18 +36,13 @@ export function auditActorLabel(actor: AuditEventRow["actor_type"], locale: Loca
   return locale === "ar" ? actorAr[actor] : actorFr[actor];
 }
 
-/** `client.compliance.decided` → « Client · compliance · decided » lisible sans code brut. */
-export function auditActionLabel(action: string) {
-  return action
-    .split(/[._:]+/)
-    .filter(Boolean)
-    .map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part.toLowerCase()))
-    .join(" · ");
+/** `client.compliance.decided` → « Client · conformité · décidé », lisible sans code brut. */
+export function auditActionLabel(action: string, locale: Locale) {
+  return auditWords(action, locale);
 }
 
-export function auditResourceLabel(resourceType: string) {
-  const words = resourceType.replace(/[_-]+/g, " ").trim().toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+export function auditResourceLabel(resourceType: string, locale: Locale) {
+  return auditWords(resourceType, locale);
 }
 
 export function auditPageHref(locale: Locale, query: AuditQuery, page: number) {

@@ -53,7 +53,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <AdminReusePanel locale={locale} requests={pendingReuse} keys={Object.fromEntries(pendingReuse.map(request => [request.id, randomUUID()]))} />
       </div>
       <DocumentsBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} documents={documents} total={result.value.total ?? documents.length} search={query.q?.trim()} filter={filter} sharingRequests={pendingReuse.length} pages={page > 1 || hasNext ? (
-        <nav className="client-dc-pages" aria-label={locale === "fr" ? "Pages des documents" : "صفحات المستندات"}>
+        <nav className="workspace-pager" aria-label={locale === "fr" ? "Pages des documents" : "صفحات المستندات"}>
           {page > 1 ? <Link className="client-rq-open" href={pageHref(page - 1)}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}
           {hasNext ? <Link className="client-rq-open" href={pageHref(page + 1)}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}
         </nav>

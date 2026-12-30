@@ -1,14 +1,9 @@
+import { readableDate } from "@/modules/shared/lib/format/readable";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import type { AdminFinanceDashboard } from "@/modules/admin/data/finance/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { formatMinor } from "@/modules/shared/lib/subscriptions/model";
 import type { AdminFinanceMessages } from "./messages";
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
-}
 
 /** Ledger lecture for open provider invoices + recorded payments (used by tests and secondary surfaces). */
 export function FinanceSorties({
@@ -37,18 +32,14 @@ export function FinanceSorties({
         {openInvoices.length === 0 ? (
           <p role="status" className="admin-finance-empty">{m.empty}</p>
         ) : (
-          <div className="client-table-wrap" tabIndex={0} role="region" aria-label={m.openInvoices}>
-            <table className="client-space-table admin-org-table">
-              <thead>
+          <PagedTable locale={locale} label={m.openInvoices} className="client-space-table admin-org-table" head={<thead>
                 <tr>
                   <th>{m.organization}</th>
                   <th>{m.status}</th>
                   <th>{m.outstanding}</th>
                   <th>{m.dueOn}</th>
                 </tr>
-              </thead>
-              <tbody>
-                {openInvoices.map((invoice) => (
+              </thead>} rows={openInvoices.map((invoice) => (
                   <tr key={invoice.id} data-overdue={invoice.payment_status === "OVERDUE" ? "true" : undefined}>
                     <td>
                       <span className="client-doc-cell">
@@ -68,13 +59,10 @@ export function FinanceSorties({
                     </td>
                     <td dir="ltr">{formatMinor(invoice.outstanding_minor, invoice.currency, locale)}</td>
                     <td>
-                      <time dateTime={invoice.due_on}>{formatDate(invoice.due_on)}</time>
+                      <time dateTime={invoice.due_on}>{readableDate(invoice.due_on, locale)}</time>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))} />
         )}
       </article>
 
@@ -83,9 +71,7 @@ export function FinanceSorties({
         {payments.length === 0 ? (
           <p role="status" className="admin-finance-empty">{m.empty}</p>
         ) : (
-          <div className="client-table-wrap" tabIndex={0} role="region" aria-label={m.recordedPayments}>
-            <table className="client-space-table admin-org-table">
-              <thead>
+          <PagedTable locale={locale} label={m.recordedPayments} className="client-space-table admin-org-table" head={<thead>
                 <tr>
                   <th>{m.organization}</th>
                   <th>{m.reference}</th>
@@ -93,9 +79,7 @@ export function FinanceSorties({
                   <th>{m.unallocated}</th>
                   <th>{m.paid}</th>
                 </tr>
-              </thead>
-              <tbody>
-                {payments.map((payment) => (
+              </thead>} rows={payments.map((payment) => (
                   <tr key={payment.id}>
                     <td>
                       <strong>{payment.organization_name}</strong>
@@ -104,13 +88,10 @@ export function FinanceSorties({
                     <td dir="ltr">{formatMinor(payment.amount_minor, payment.currency, locale)}</td>
                     <td dir="ltr">{formatMinor(payment.unallocated_minor, payment.currency, locale)}</td>
                     <td>
-                      <time dateTime={payment.paid_on}>{formatDate(payment.paid_on)}</time>
+                      <time dateTime={payment.paid_on}>{readableDate(payment.paid_on, locale)}</time>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))} />
         )}
       </article>
     </section>

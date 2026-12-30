@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildProviderBlockers,
   buildProviderDomainActionItems,
+  buildProviderMissionActionItems,
   computeProviderHomeCounts,
   filterProviderFacingActions,
   inferProviderSituation,
@@ -134,3 +135,11 @@ describe("signed scope reconciliation counts",()=>{it("keeps a pending scope wor
    const counts = computeProviderHomeCounts({now:"2026-11-02T12:00:00Z",actionItems:[],missions:[{status:"IN_PROGRESS",deliverables:[{status:"PENDING",retirement:{operation:"REMOVE"}},{status:"CORRECTION_REQUIRED"}],milestones:[{status:"PENDING",dueAt:"2026-11-03T00:00:00Z",retired:true},{status:"PENDING",dueAt:"2026-11-03T00:00:00Z"}]}]});
    expect(counts.deliverablesDue).toBe(2);
  });
+
+describe("buildProviderMissionActionItems", () => {
+  it("names the mission, so two missions with the same milestone stay distinct", () => {
+    const mission = (id: string, title: string | null) => ({ id, title, status: "IN_PROGRESS", deliverables: [], milestones: [{ id: `m-${id}`, title: "Mise en ligne", status: "PLANNED", dueAt: "2027-01-04T10:00:00Z" }] });
+    const items = buildProviderMissionActionItems({ missions: [mission("a", "Site du riad"), mission("b", "Boutique en ligne"), mission("c", null)], locale: "fr", organizationId: "org", now: "2026-12-30T10:00:00Z" });
+    expect(items.map((item) => item.title)).toEqual(["Mise en ligne · Site du riad", "Mise en ligne · Boutique en ligne", "Mise en ligne"]);
+  });
+});

@@ -34,7 +34,7 @@ export default async function AdminOperationsPage({ params }: { params: Promise<
         </section>
       )}
       <p className="admin-notice" data-tone="sky">
-        <Link href={`/${locale}/administration/parcours`} className="font-semibold underline-offset-4 hover:underline">
+        <Link href={`/${locale}/administration/parcours`} className="client-text-link">
           {locale === "ar" ? "إشراف المسار التجاري" : "Supervision du parcours métier"}
         </Link>
       </p>

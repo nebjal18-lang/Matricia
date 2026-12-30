@@ -1,5 +1,5 @@
 import { ShortReference } from "@/modules/shared/ui/short-reference";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { formatDateTimeCasablanca, formatCivilDay } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { GovernanceSignalResult } from "@/modules/franchise/data/governance-signals/repository";
@@ -21,7 +21,7 @@ export function FranchiseGovernanceSignalsPanel({ locale, result, returnPath }: 
     [ar ? "أقصر مدة قرار تأهيل بالثواني" : "Délai minimal d’une décision de qualification, secondes", number(s.qualificationShortestSeconds)], [ar ? "أقصر مدة مراجعة المحتوى بالثواني" : "Délai minimal d’une revue de catalogue, secondes", number(s.catalogReviewShortestSeconds)],
   ];
   return <section className="client-card space-y-4" aria-label={ar ? "وقائع الحكامة" : "Faits de gouvernance"}><h2 className="text-2xl font-semibold">{ar ? "وقائع توزيع النشاط والحكامة" : "Répartition d’activité et faits de gouvernance"}</h2>
-    <p><span dir="ltr">{snapshot.period_start} — {snapshot.period_end}</span> · <time dateTime={snapshot.collected_at}>{formatDateTimeCasablanca(snapshot.collected_at, locale)}</time></p>
+    <p><bdi>{formatCivilDay(snapshot.period_start, locale)} — {formatCivilDay(snapshot.period_end, locale)}</bdi> · <time dateTime={snapshot.collected_at}>{formatDateTimeCasablanca(snapshot.collected_at, locale)}</time></p>
     <p>{ar ? "تغطي الأرقام المكتبة المسندة ككل، دون إسناد إلى الإقليم أو إلى شخص. إعادة تشغيل المطابقة ليست دليلاً على تدخل يدوي. لا تثبت هذه الوقائع مخالفة أو استحقاقاً مالياً." : "Ces agrégats couvrent la bibliothèque mandatée, sans attribution au territoire ni à une personne. Une relance du matching ne prouve pas une intervention manuelle. Ces faits ne prouvent ni faute ni attribution financière."}</p>
     <p role="note">{ar ? "عتبات تصنيف التركيز وسرعة المراجعة وانخفاض التنوع غير معتمدة بعد. لا يُصدر حكم أو تصنيف خطر آلي؛ يمكن طلب فحص بشري مبرر." : "Les seuils de concentration, de rapidité et de baisse de diversité restent à faire approuver. Aucun verdict ni classement de risque automatique n’est produit ; un examen humain motivé peut être demandé."}</p>
     <dl className="grid gap-3 sm:grid-cols-2">{rows.map(([label, value]) => <div key={label} className="rounded border p-3"><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>

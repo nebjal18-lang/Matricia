@@ -1,8 +1,10 @@
 "use client";
 
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
 import { Badge } from "@/modules/shared/ui/badge";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
 import Link from "next/link";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
@@ -49,7 +51,7 @@ function madToMinor(raw: string): string | null {
   return String(sign * minor);
 }
 function formatDate(value: string, locale: "fr" | "ar") {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 function categoryName(dashboard: MoroccoTaxDashboard, code: string, locale: "fr" | "ar") {
   const category = dashboard.categories.find((value) => value.code === code);
@@ -133,8 +135,8 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
         {listed.length === 0 ? (
           <p className="text-muted-foreground">{m.noRules}</p>
         ) : (
-          <ul className="space-y-3">
-            {listed.map((rule) => (
+          <PagedList className="space-y-3" pageSize={10} locale={locale} label={m.rules} items={
+            listed.map((rule) => (
               <li key={rule.id} className="rounded-lg border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -145,7 +147,7 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                       <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      <Badge variant={rule.status === "ACTIVE" ? "default" : "secondary"}>{label(m.codes.statuses, rule.status, m.codes.unknown)}</Badge>
+                      <span className="client-status-chip" data-tone={statusTone(rule.status)}>{label(m.codes.statuses, rule.status, m.codes.unknown)}</span>
                       {" · "}
                       {m.period} {formatDate(rule.effectiveFrom, locale)}
                       {rule.effectiveTo ? ` → ${formatDate(rule.effectiveTo, locale)}` : ""} · {m.version}
@@ -174,8 +176,7 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                   </details>
                 ) : null}
               </li>
-            ))}
-          </ul>
+            ))} />
         )}
       </section>
 
@@ -188,8 +189,8 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
         {drafts.length === 0 ? (
           <p className="text-muted-foreground">{m.noDrafts}</p>
         ) : (
-          <ul className="space-y-3">
-            {drafts.map((rule) => (
+          <PagedList className="space-y-3" pageSize={10} locale={locale} label={m.drafts} items={
+            drafts.map((rule) => (
               <li key={rule.id} className="rounded-lg border border-dashed p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -209,8 +210,7 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
                 </div>
                 <DecisionForm rule={rule} dashboard={dashboard} locale={locale} m={m} commandKey={keys[rule.id] ?? commandId()} mode="draft" />
               </li>
-            ))}
-          </ul>
+            ))} />
         )}
       </section>
       </details>
@@ -232,14 +232,13 @@ export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTax
           <summary className="cursor-pointer font-medium">
             {m.retired} ({archived.length})
           </summary>
-          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            {archived.map((rule) => (
+          <PagedList className="mt-3 space-y-2 text-sm text-muted-foreground" locale={locale} label={m.retired} items={
+            archived.map((rule) => (
               <li key={rule.id}>
                 {categoryName(dashboard, rule.categoryCode, locale)} · {label(m.codes.types, rule.ruleType, m.codes.unknown)} · <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi> · {formatDate(rule.effectiveFrom, locale)}
                 {rule.effectiveTo ? ` → ${formatDate(rule.effectiveTo, locale)}` : ""}
               </li>
-            ))}
-          </ul>
+            ))} />
         </details>
       ) : null}
     </div>

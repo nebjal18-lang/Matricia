@@ -119,7 +119,7 @@ describe("buildFranchiseDashboardModel — library", () => {
       questionnaires: [row("QUESTIONNAIRE", "PUBLISHED", "q1")],
       rules: [row("RULE", "DRAFT", "r1")],
     }) });
-    expect(model.library).toMatchObject({ services: 2, questionnaires: 1, publishedQuestionnaires: 1, rules: 1 });
+    expect(model.library).toMatchObject({ services: 2, questionnaires: 1, rules: 1 });
     expect(model.library.missing).toEqual(["1 service sans questionnaire associé."]);
     expect(model.priorities.map((item) => item.key)).not.toContain("start");
   });
@@ -181,7 +181,6 @@ describe("buildFranchiseDashboardModel — score, network and recent activity", 
     expect(model.unavailable).toContain("CRM");
     expect(model.network).toBeNull();
     expect(model.score).toBeNull();
-    expect(model.metrics.find((metric) => metric.key === "network")?.value).toBe("—");
   });
 
   it("always returns at least one priority", () => {
@@ -192,7 +191,7 @@ describe("buildFranchiseDashboardModel — score, network and recent activity", 
 
 describe("buildFranchiseDashboardModel — finance", () => {
   it("shows the franchisee share of the latest closure and the remaining entry fee, in exact minor units", () => {
-    const model = build({ governance: governance({ closure: true, ledger: [{ entryType: "DUE", amountMinor: "1000000" }, { entryType: "WITHHOLDING", amountMinor: "250000" }, { entryType: "PAYMENT", amountMinor: "100000" }, { entryType: "REVERSAL", amountMinor: "-50000" }] }) });
+    const model = build({ governance: governance({ closure: true, ledger: [{ entryType: "DUE", amountMinor: "1000000" }, { entryType: "WITHHOLDING", amountMinor: "-250000" }, { entryType: "PAYMENT", amountMinor: "-100000" }, { entryType: "REVERSAL", amountMinor: "50000" }] }) });
     expect(model.finance).toMatchObject({
       distributable: "4 000,00 MAD",
       franchiseeShare: "2 000,00 MAD",

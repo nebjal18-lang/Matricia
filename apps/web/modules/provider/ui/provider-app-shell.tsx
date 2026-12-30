@@ -17,7 +17,7 @@ import { providerSectionObjective, type ProviderObjectiveStatus } from "@/module
 import { ProviderObjectiveStatusBar } from "@/modules/provider/screens/home/page-objective";
 import "@/modules/client/ui/client-experience.css";
 import "./provider-experience.css";
-import "./provider-page-standard.css";
+import "@/modules/shared/ui/workspace-standard.css";
 
 export type { ProviderNavKey };
 
@@ -57,6 +57,7 @@ export function ProviderAppShell({
   kicker,
   actions,
   objectiveStatus,
+  ownHeader = false,
   children,
 }: {
   locale: Locale;
@@ -72,6 +73,8 @@ export function ProviderAppShell({
   actions?: ReactNode;
   /** Page-computed "où vous en êtes" when the shared snapshot has no fact for this page (messages). */
   objectiveStatus?: ProviderObjectiveStatus | null;
+  /** The page writes its own title, status and restriction: the home greets the company by name. */
+  ownHeader?: boolean;
   children: ReactNode;
 }): ReactNode {
   const c = providerCopy(locale);
@@ -122,6 +125,7 @@ export function ProviderAppShell({
             ))}
           </div>
         </nav>
+        <p className="client-side-script">{c.brandFooter}</p>
       </aside>
       <div className="client-frame">
         <div className="client-scene" aria-hidden>
@@ -189,7 +193,7 @@ export function ProviderAppShell({
             label={c.space}
           />
         </div>
-        {menuLabel ? (
+        {menuLabel && !ownHeader ? (
           <header className="client-mast provider-mast">
             <div>
               <h1>{menuLabel}{pageLabel ? <span className="provider-mast-page"> · {pageLabel}</span> : null}</h1>
@@ -203,7 +207,7 @@ export function ProviderAppShell({
             ) : null}
           </header>
         ) : null}
-        {selectedOrganizationId && activeSection ? (
+        {selectedOrganizationId && activeSection && !ownHeader ? (
           <Suspense fallback={null}>
             <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} restrictionOnly={isGrowth} />
           </Suspense>
