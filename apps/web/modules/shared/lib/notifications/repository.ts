@@ -1,3 +1,5 @@
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -27,6 +29,7 @@ export async function loadNotificationCenter(locale: "fr" | "ar", organizationId
       client.rpc("list_notification_center_page_v1", { p_organization_id: selected.organization_id, p_limit: 25, p_query: parsedHistory.data.q, p_unread_only: parsedHistory.data.unread, p_before_created_at: parsedHistory.data.before ?? null, p_before_id: parsedHistory.data.beforeId ?? null }),
       client.from("notification_preference_categories").select("code,label_fr,label_ar,mandatory").eq("status", "ACTIVE").order("code"),
     ]);
+    const creditsOpen = isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv());
     if (center.error || categories.error) return { status: "error", reason: center.error?.code === "42501" || categories.error?.code === "42501" ? "FORBIDDEN" : "QUERY_FAILED" };
     const payload = centerPagePayload.safeParse(center.data);
     const parsedCategories = categoryRows.safeParse(categories.data);
@@ -36,7 +39,8 @@ export async function loadNotificationCenter(locale: "fr" | "ar", organizationId
       organizationName: selected.organizations.display_name,
       canViewDeliveryOperations: false,
       history: { ...parsedHistory.data, next: payload.data.next },
-      categories: parsedCategories.data.map(row => ({ code: row.code, label: locale === "ar" ? row.label_ar : row.label_fr, mandatory: row.mandatory })),
+      // The credit category stays out of the preferences while credits are frozen.
+      categories: parsedCategories.data.filter(row => row.code !== "CREDITS" || creditsOpen).map(row => ({ code: row.code, label: locale === "ar" ? row.label_ar : row.label_fr, mandatory: row.mandatory })),
       preferences: payload.data.preferences,
       notifications: payload.data.notifications.map(notification => ({ ...notification, deliveries: [] })),
       // The technical catalog belongs to the authorized Administration screens.

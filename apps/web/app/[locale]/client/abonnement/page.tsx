@@ -87,8 +87,8 @@ export default async function SubscriptionPage({ params, searchParams }: { param
         }}
       >
         <div className="space-y-6">
-          <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} />
-          <SubscriptionFundingNotice funding={funding} locale={locale} organizationId={selectedId} />
+          <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} showCredits={creditsOpen} />
+          <SubscriptionFundingNotice showCredits={creditsOpen} funding={funding} locale={locale} organizationId={selectedId} />
           <SubscriptionUpgradeOptions locale={locale} organizationId={selectedId}/>
         </div>
       </SubscriptionBoard>
