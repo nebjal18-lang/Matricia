@@ -29,10 +29,12 @@ export function FranchiseSecurityPanel({ locale }: { locale: Locale }) {
   const c = libraryCopy(locale);
   return (
     <aside className="franchise-security-panel" aria-label={c.securityTitle}>
-      <h2><ShieldAlert className="size-4" aria-hidden /> {c.securityTitle}</h2>
-      <ul>
-        {c.securityBullets.map((item) => <li key={item}>{item}</li>)}
-      </ul>
+      <details>
+        <summary><ShieldAlert className="size-4" aria-hidden /> {c.securityTitle}</summary>
+        <ul>
+          {c.securityBullets.map((item) => <li key={item}>{item}</li>)}
+        </ul>
+      </details>
     </aside>
   );
 }

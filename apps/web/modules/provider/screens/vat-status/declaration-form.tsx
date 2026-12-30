@@ -1,4 +1,5 @@
 "use client";
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { useActionState, useId, useState } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
@@ -76,7 +77,7 @@ export function VatDeclarationForm({
           <option value="">{m.choose}</option>
           {evidence.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.code} · {m.version(item.version_number)}
+              {providerDocumentLabel(item.code, locale)} · {m.version(item.version_number)}
             </option>
           ))}
         </select>

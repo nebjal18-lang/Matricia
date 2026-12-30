@@ -67,6 +67,12 @@ describe("questionnaire sessions repository", () => {
     expect(result).toEqual({ status: "error", reason: "BOUNDS_EXCEEDED" });
     expect(questions).not.toHaveBeenCalled();
   });
+  it("keeps the questionnaires open when a document carries no file type", async () => {
+    const result = await createQuestionnaireSessionsRepository(source({
+      async documents() { return ok([{ id: id(20), organization_id: id(3), original_file_name: "attestation · v1", document_type: "TAX_DOCUMENT", declared_mime_type: null, status: "VERIFIED" }]); },
+    })).load();
+    expect(result).toMatchObject({ status: "success", value: { documents: [{ id: id(20), mimeType: "application/octet-stream" }] } });
+  });
   it("never exposes a private document from another organization in a selected session", async () => {
     const session = { id: id(5), organization_id: id(3), actor_user_id: id(1), questionnaire_version_id: id(4), status: "IN_PROGRESS", locale: "fr-MA", updated_at: "2026-09-12T12:00:00Z", submitted_at: null, row_version: 2 };
     const document = (documentId: string, organizationId: string, name: string) => ({ id: documentId, organization_id: organizationId, original_file_name: name, document_type: "TAX_DOCUMENT", declared_mime_type: "application/pdf", status: "VERIFIED" });

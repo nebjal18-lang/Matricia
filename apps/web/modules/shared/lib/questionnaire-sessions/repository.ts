@@ -1,3 +1,4 @@
+import { questionnaireDisplayName } from "@/modules/shared/lib/i18n/questionnaire-names";
 import { toQuestionChoices } from "./question-scoring";
 import { z } from "zod";
 import { resolveClientOrganizationContext } from "@/modules/shared/client-organization-context";
@@ -34,7 +35,8 @@ const documentRow = z.object({
   organization_id: questionnaireUuid,
   original_file_name: z.string().min(1).max(255),
   document_type: z.enum(["REGISTRATION_DOCUMENT", "REPRESENTATIVE_AUTHORITY", "TAX_DOCUMENT","LEGAL","FISCAL","INSURANCE","CERTIFICATION","LICENSE","ACCREDITATION","REFERENCE","PORTFOLIO","PARTNER_CONTRACT"]),
-  declared_mime_type: z.string().min(3).max(120),
+  // An older provider document may carry no file type: it stays selectable as a file, never as an image.
+  declared_mime_type: z.string().min(3).max(120).nullable().transform((value) => value ?? "application/octet-stream"),
   status: z.enum(["PENDING_REVIEW", "VERIFIED"]),
 }).strict();
 const versionRow = z.object({ id: questionnaireUuid, version: z.number().int().positive(), status: z.enum(["PUBLISHED", "SUPERSEDED"]), audience: z.enum(["CLIENT","PROVIDER"]), title_fr: z.string().min(1), title_ar: z.string().min(1), description_fr: z.string().min(1), description_ar: z.string().min(1) }).strict();
@@ -117,7 +119,7 @@ export function createQuestionnaireSessionsRepository(source: QuestionnaireSessi
       const versionById = new Map([...available.value, ...historical.value].map((version) => [version.id, version]));
       const summaries = sessions.value.flatMap((session) => {
         const version = versionById.get(session.questionnaire_version_id);
-        return version ? [{ id: session.id, organizationId: session.organization_id, questionnaireVersionId: session.questionnaire_version_id, status: session.status, locale: session.locale, updatedAt: session.updated_at, submittedAt: session.submitted_at, rowVersion: session.row_version, titleFr: version.title_fr, titleAr: version.title_ar }] : [];
+        return version ? [{ id: session.id, organizationId: session.organization_id, questionnaireVersionId: session.questionnaire_version_id, status: session.status, locale: session.locale, updatedAt: session.updated_at, submittedAt: session.submitted_at, rowVersion: session.row_version, titleFr: questionnaireDisplayName(version.title_fr, "fr"), titleAr: questionnaireDisplayName(version.title_ar, "ar") }] : [];
       });
       let selected: QuestionnaireDashboard["selected"] = null;
       // Only resume this actor's unfinished session in the explicitly resolved tenant.
@@ -168,11 +170,11 @@ export function createQuestionnaireSessionsRepository(source: QuestionnaireSessi
           const expiresAt = revision?.expires_at ?? null;
           return [{ id: question.id, sectionId: section.id, sortOrder: link.sort_order, labelFr: question.label_fr, labelAr: question.label_ar, helpFr: question.help_fr, helpAr: question.help_ar, whyFr: question.why_we_ask_fr, whyAr: question.why_we_ask_ar, type: question.answer_type, required: state.required, nullable: question.nullable, options: toQuestionChoices(question.options), validation: question.validation_schema, structured: question.structured_schema, answer: answer && revision ? { value: revision.value, rowVersion: answer.row_version, answeredAt: revision.answered_at, expiresAt, requiresRevalidation: expiresAt !== null && Date.parse(expiresAt) <= Date.now() } : prefill?{value:prefill.value,rowVersion:0,answeredAt:prefill.source_updated_at,expiresAt:prefill.fresh_until,requiresRevalidation:true,prefilled:true,source:prefill.source}:null }];
         }).sort((a, b) => a.sortOrder - b.sortOrder) })).filter((section) => section.questions.length > 0).sort((a, b) => a.sortOrder - b.sortOrder);
-        const summary = { id: session.id, organizationId: session.organization_id, questionnaireVersionId: session.questionnaire_version_id, status: session.status, locale: session.locale, updatedAt: session.updated_at, submittedAt: session.submitted_at, rowVersion: session.row_version, titleFr: version.title_fr, titleAr: version.title_ar };
+        const summary = { id: session.id, organizationId: session.organization_id, questionnaireVersionId: session.questionnaire_version_id, status: session.status, locale: session.locale, updatedAt: session.updated_at, submittedAt: session.submitted_at, rowVersion: session.row_version, titleFr: questionnaireDisplayName(version.title_fr, "fr"), titleAr: questionnaireDisplayName(version.title_ar, "ar") };
         const allQuestions = sectionModels.flatMap((section) => section.questions);
         selected = { ...summary, descriptionFr: version.description_fr, descriptionAr: version.description_ar, sections: sectionModels, answeredCount: allQuestions.filter((question) => question.answer !== null && question.answer.value !== null && !question.answer.requiresRevalidation).length, expiringAnswerCount: allQuestions.filter((question) => question.answer?.expiresAt != null).length, expiredAnswerCount: allQuestions.filter((question) => question.answer?.requiresRevalidation).length, questionCount: allQuestions.length };
       }
-      return { status: "success", value: { organizations: organizations.value.map((organization) => ({ id: organization.id, name: organization.display_name })), documents: documents.value.filter((document) => document.organization_id === organizationIds[0]).map((document) => ({ id: document.id, organizationId: document.organization_id, name: document.original_file_name, type: document.document_type, mimeType: document.declared_mime_type, status: document.status })), questionnaires: available.value.map((version) => ({ id: version.id, version: version.version, titleFr: version.title_fr, titleAr: version.title_ar, descriptionFr: version.description_fr, descriptionAr: version.description_ar })), sessions: summaries.filter((session) => session.organizationId === organizationIds[0]), selected } };
+      return { status: "success", value: { organizations: organizations.value.map((organization) => ({ id: organization.id, name: organization.display_name })), documents: documents.value.filter((document) => document.organization_id === organizationIds[0]).map((document) => ({ id: document.id, organizationId: document.organization_id, name: document.original_file_name, type: document.document_type, mimeType: document.declared_mime_type, status: document.status })), questionnaires: available.value.map((version) => ({ id: version.id, version: version.version, titleFr: questionnaireDisplayName(version.title_fr, "fr"), titleAr: questionnaireDisplayName(version.title_ar, "ar"), descriptionFr: version.description_fr, descriptionAr: version.description_ar })), sessions: summaries.filter((session) => session.organizationId === organizationIds[0]), selected } };
     },
     async start(input) {
       const parsed = startSessionInput.safeParse({ ...input, dueAt: input.dueAt ?? "" });

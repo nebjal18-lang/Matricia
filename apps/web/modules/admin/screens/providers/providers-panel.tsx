@@ -1,4 +1,5 @@
 "use client";
+import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import { RestrictionCard } from "./restriction-card";
@@ -36,7 +37,7 @@ const providerStatusLabels: Record<string, [string, string]> = {
 };
 function localizeProviderStatus(code: string, locale: Locale) {
   const hit = providerStatusLabels[code];
-  return hit ? (locale === "ar" ? hit[1] : hit[0]) : code.replaceAll("_", " ");
+  return hit ? (locale === "ar" ? hit[1] : hit[0]) : localizeStatus(code, locale);
 }
 function Status({ children, good = false, locale = "fr" }: { children: string; good?: boolean; locale?: Locale }) { return <Badge variant={good ? "default" : "outline"}>{localizeProviderStatus(children, locale)}</Badge>; }
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) { return <div className="space-y-2"><Label htmlFor={id}>{label}</Label>{children}</div>; }

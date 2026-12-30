@@ -62,7 +62,7 @@ export default async function ClientFinancesPage({ params, searchParams }: { par
           </table>
         )}
         {!readFailed && (page > 1 || parsed.data!.length > 20) ? (
-          <nav className="client-dc-pages" aria-label={fr ? "Pages financières" : "الصفحات المالية"}>
+          <nav className="workspace-pager" aria-label={fr ? "Pages financières" : "الصفحات المالية"}>
             {page > 1 ? <Link className="client-rq-open" href={pageHref(page - 1)}>{fr ? "Précédent" : "السابق"}</Link> : null}
             {parsed.success && parsed.data.length > 20 ? <Link className="client-rq-open" href={pageHref(page + 1)}>{fr ? "Suivant" : "التالي"}</Link> : null}
           </nav>

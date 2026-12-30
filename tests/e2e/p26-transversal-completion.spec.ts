@@ -20,7 +20,7 @@ const franchiseSurfaces: Surface[] = [
 ];
 
 const adminSurfaces: Surface[] = [
-  { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" }, evidence: { fr: "Répertoire plateforme", ar: "دليل المنصة" } },
+  { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" }, evidence: { fr: "Toutes les pages d’administration", ar: "كل صفحات الإدارة" } },
   { route: "administration/approbations-finance", heading: { fr: "Approbations métier et commissions", ar: "موافقات الأعمال والعمولات" }, evidence: { fr: "Réconcilier au payable réel", ar: "مطابقة حدث الدفع" } },
   { route: "administration/finance", heading: { fr: "Finance du jour : paiements et sorties", ar: "مالية اليوم: المدفوعات والمصروفات" }, evidence: { fr: "Encaissements du jour", ar: "تحصيلات اليوم" } },
   { route: "administration/incitations", heading: { fr: "Récompenses, badges et parrainage", ar: "المكافآت والشارات والإحالة" }, evidence: { fr: "Les créations et décisions exigent l’authentification renforcée.", ar: "تتطلب الإنشاءات والقرارات المصادقة المعززة." } },

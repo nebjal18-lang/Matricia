@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
-import { BillingBoard, ConsultationsBoard, ProviderDocumentsBoard, ProviderHomeBoard, ProviderMissionsBoard, QualificationBoard, QuotesBoard, ReputationBoard, ServicesBoard } from "./boards";
+import { ProviderHomeBoard } from "@/modules/provider/screens/home/home-board";
+import { BillingBoard, ConsultationsBoard, ProviderDocumentsBoard, ProviderMissionsBoard, QualificationBoard, QuotesBoard, ReputationBoard, ServicesBoard } from "./boards";
 
 describe("provider space boards", () => {
   it.each(["fr", "ar"] as const)("describes actual private document access without promising public or discretionary sharing in %s", (locale) => {
@@ -37,7 +38,7 @@ describe("provider space boards", () => {
     expect(html).not.toContain("Appui et conseil");
     expect(html).toContain("Pas encore de devis. Répondez à une demande pour préparer votre premier devis.");
     expect(html).not.toContain("Accompagnement stratégique");
-    expect(html).toContain("RC_ATLAS");
+    expect(html).toContain("RC atlas");
     expect(html).toContain("Privé");
     expect(html).not.toContain("Extrait d’immatriculation");
     expect(html).toContain("Rapprochement et paiements");

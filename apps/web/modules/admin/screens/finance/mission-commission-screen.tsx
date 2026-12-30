@@ -1,4 +1,5 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
 import { randomUUID } from "node:crypto";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { MissionCommissionDashboard, MissionCommissionRule } from "@/modules/admin/data/mission-commission/model";
@@ -39,7 +40,7 @@ function dateLabel(value: string | null, locale: Locale): string {
 function CasesTable({ rule, locale, caption }: { rule: MissionCommissionRule; locale: Locale; caption: string }) {
   const c = missionCommissionCopy[locale];
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label={caption} tabIndex={0}>
       <table className="client-table w-full">
         <caption className="sr-only">{caption}</caption>
         <thead><tr><th scope="col">{c.caseCol}</th><th scope="col">{c.franchisee}</th><th scope="col">{c.neoxa}</th><th scope="col">{c.asma}</th><th scope="col">{c.inviter}</th></tr></thead>
@@ -89,7 +90,7 @@ export function MissionCommissionScreen({ locale, dashboard, result }: { locale:
       {active ? <section className="client-card space-y-3 p-4" aria-labelledby="commission-example-title">
         <h2 id="commission-example-title">{c.exampleTitle}</h2>
         <p>{c.exampleLead(formatMinorMad(dashboard.example.price_ex_tax_minor, locale), formatMinorMad(dashboard.example.fees_minor, locale))}</p>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" role="region" aria-label={c.exampleTitle} tabIndex={0}>
           <table className="client-table w-full">
             <caption className="sr-only">{c.exampleTitle}</caption>
             <thead><tr><th scope="col">{c.caseCol}</th><th scope="col">{c.net}</th><th scope="col">{c.franchisee}</th><th scope="col">{c.neoxa}</th><th scope="col">{c.asma}</th><th scope="col">{c.inviter}</th></tr></thead>
@@ -97,9 +98,9 @@ export function MissionCommissionScreen({ locale, dashboard, result }: { locale:
               {dashboard.example.cases.map((item) => (
                 <tr key={item.case_code}>
                   <th scope="row">{c.cases[item.case_code]}</th>
-                  <td>{formatMinorMad(item.net_commission_minor, locale)}</td>
+                  <td dir="ltr">{formatMinorMad(item.net_commission_minor, locale)}</td>
                   {(["FRANCHISEE", "NEOXA_JALIL", "ASMA_MATRICIA", "INVITING_PROVIDER"] as const).map((code) => (
-                    <td key={code}>{formatMinorMad(item.shares.find((share) => share.beneficiary_code === code)?.amount_minor ?? "0", locale)}</td>
+                    <td key={code} dir="ltr">{formatMinorMad(item.shares.find((share) => share.beneficiary_code === code)?.amount_minor ?? "0", locale)}</td>
                   ))}
                 </tr>
               ))}
@@ -173,8 +174,8 @@ export function MissionCommissionScreen({ locale, dashboard, result }: { locale:
 
       <section className="client-card space-y-3 p-4" aria-labelledby="commission-history-title">
         <h2 id="commission-history-title">{c.historyTitle}</h2>
-        <ol className="space-y-3">
-          {dashboard.versions.map((rule) => (
+        <PagedList as="ol" className="space-y-3" pageSize={10} locale={locale} label={c.historyTitle} items={
+          dashboard.versions.map((rule) => (
             <li key={rule.id} className="rounded-lg border p-3">
               <p><strong>V{rule.version}</strong> · {c.status[rule.status]} · {c.rate} {bpsLabel(rule.commission_rate_bps, locale)}</p>
               <p className="text-sm">{c.proposedAt} {dateLabel(rule.proposed_at, locale)} · {c.effective} {dateLabel(rule.effective_at ?? rule.effective_from, locale)}</p>
@@ -182,8 +183,7 @@ export function MissionCommissionScreen({ locale, dashboard, result }: { locale:
               {rule.decision_reason ? <p className="text-sm">{c.reasonLabel} ({c.status[rule.status]}) : {rule.decision_reason}</p> : null}
               {rule.self_approved_in_bootstrap ? <p className="text-sm">{c.bootstrap}</p> : null}
             </li>
-          ))}
-        </ol>
+          ))} />
       </section>
     </div>
   );

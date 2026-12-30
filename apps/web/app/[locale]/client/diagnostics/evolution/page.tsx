@@ -96,9 +96,9 @@ export default async function DiagnosticsEvolutionPage({
                 <div className="diag-conn-item-foot">
                   <strong>{t.period}</strong>
                   <span>
-                    {previousAt ? <time dateTime={previousAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(previousAt))}</time> : "—"}
-                    {" vs "}
-                    {latest ? <time dateTime={latest.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(latest.completedAt))}</time> : "—"}
+                    {previousAt ? <bdi><time dateTime={previousAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(previousAt))}</time></bdi> : "—"}
+                    {locale === "ar" ? " مقابل " : " vs "}
+                    {latest ? <bdi><time dateTime={latest.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(latest.completedAt))}</time></bdi> : "—"}
                   </span>
                 </div>
               </section>

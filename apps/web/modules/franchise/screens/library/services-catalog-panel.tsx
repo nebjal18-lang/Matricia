@@ -9,7 +9,7 @@ import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import type { FranchiseCatalogRow, FranchiseCategoryNode } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { FranchiseCategoryCreateForm, FranchiseSubcategoryCreateForm } from "./catalog-commands";
-import { KindChip, LanguageMarks, StatusChip, nextAction } from "./library-boards";
+import { LanguageMarks, StatusChip, nextAction } from "./library-boards";
 import { FranchiseRowMenu } from "./library-chrome";
 
 function completeness(item: FranchiseCatalogRow) {
@@ -130,8 +130,6 @@ export function ServicesCatalogPanel({
                   <tr>
                     <th>{c.serviceKind}</th>
                   <th>{c.category}</th>
-                  <th>{c.subcategory}</th>
-                  <th>{c.version}</th>
                   <th>{c.languages}</th>
                   <th>{c.completeness}</th>
                   <th>{c.state}</th>
@@ -142,10 +140,8 @@ export function ServicesCatalogPanel({
                 <tbody>
                   {paged.map((item) => (
                     <tr key={item.id} data-selected={selectedId === item.id ? "true" : undefined}>
-                      <td><Link href={item.href}><strong>{item.title}</strong></Link><div><KindChip kind={item.kind} locale={locale} /></div></td>
-                    <td>{item.category ?? "—"}</td>
-                    <td>{item.subcategory ?? "—"}</td>
-                    <td>{item.versionLabel ?? "—"}</td>
+                      <td><Link href={item.href}><strong>{item.title}</strong></Link>{item.versionLabel ? <small dir="ltr">{item.versionLabel}</small> : null}</td>
+                    <td>{item.category ?? "—"}{item.subcategory ? <small>{item.subcategory}</small> : null}</td>
                     <td><LanguageMarks item={item} /></td>
                     <td>
                       <span className="franchise-complete" aria-hidden="true"><span style={{ width: `${completeness(item)}%` }} /></span>
@@ -160,7 +156,7 @@ export function ServicesCatalogPanel({
               </table>
             </div>
           )}
-        {pageCount > 1 ? <nav className="franchise-pagination" aria-label={c.page}>
+        {pageCount > 1 ? <nav className="workspace-pager" aria-label={c.page}>
           <span>{locale==="ar"?`الصفحة ${safePage} من ${pageCount}`:`Page ${safePage} sur ${pageCount}`}</span>
           {safePage>1?<button type="button" onClick={()=>navigate({page:String(safePage-1)})}>{locale==="ar"?"السابق":"Précédent"}</button>:null}
           {safePage<pageCount?<button type="button" onClick={()=>navigate({page:String(safePage+1)})}>{locale==="ar"?"التالي":"Suivant"}</button>:null}

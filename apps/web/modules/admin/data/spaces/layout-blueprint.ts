@@ -86,7 +86,7 @@ export function spaceDetailCards(locale: Locale, space: AdminSpaceId, row: Space
     return [
       card(t(locale, "Avenant", "الملحق"), row.cells[0] ?? row.title, row.cells[1] ?? "—", "violet"),
       card(t(locale, "Objet", "الموضوع"), row.cells[2] ?? "—", t(locale, "Motif de modification du périmètre.", "سبب تعديل النطاق."), "mint"),
-      card(t(locale, "Delta prix", "فرق السعر"), row.cells[3] ?? "—", t(locale, "Variation en unités mineures exactes.", "التغير بوحدات صغرى دقيقة."), "peach"),
+      card(t(locale, "Écart de prix", "فرق السعر"), row.cells[3] ?? "—", t(locale, "Variation exacte du prix du contrat.", "التغير الدقيق في سعر العقد."), "peach"),
       card(t(locale, "Signature", "التوقيع"), row.cells[6] ?? "—", row.cells[5] ?? "—", "sky"),
       card(t(locale, "Activation", "التفعيل"), statusOf(row.status, locale), row.cells[7] ?? "—", "violet"),
     ];

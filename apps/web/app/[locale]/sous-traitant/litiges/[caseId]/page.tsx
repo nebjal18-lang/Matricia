@@ -1,3 +1,4 @@
+import { presentObligation } from "@/modules/admin/data/spaces/present-space-row";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
@@ -11,10 +12,11 @@ import { getProviderDisputeMessages } from "@/modules/provider/screens/litiges/m
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { formatMinorAmount } from "@/modules/shared/lib/disputes/model";
 import { createServerDisputesRepository } from "@/modules/shared/lib/disputes/server-repository";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string | null, locale: "fr" | "ar") {
-  return value ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(value)) : "—";
+  return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
 }
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -46,7 +48,7 @@ export default async function ProviderDisputePage({
   const d = result.value;
   const keys = Object.fromEntries(["respond", "appeal", "decide", "propose", "approve", "activate"].map((x) => [x, randomUUID()]));
   return (
-    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={m.title} lead={d.obligationKey}>
+    <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="disputes" title={m.title} lead={presentObligation(d.obligationKey, locale)}>
       {list.status === "error" ? <p role="alert" className="client-card">{locale === "ar" ? "تفاصيل الملف متاحة، لكن تعذر تحديث قائمة النزاعات. أعد المحاولة." : "Ce dossier est disponible, mais la liste des autres litiges n’a pas pu être actualisée. Réessayez."}</p> : null}
       <DisputesBoard
         viewer="provider"

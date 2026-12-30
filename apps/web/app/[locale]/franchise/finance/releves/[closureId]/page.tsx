@@ -1,5 +1,6 @@
 import { ShortReference } from "@/modules/shared/ui/short-reference";
 import { readableDate } from "@/modules/shared/lib/format/readable";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -14,6 +15,21 @@ import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
 
 export const generateMetadata = franchiseRouteMetadata("finance/releves");
+
+const PROOFS: Record<string, [string, string]> = {
+  PROFIT_CLOSURE: ["Clôture du bénéfice", "إقفال الربح"],
+  ENTRY_FEE_WITHHOLDING: ["Retenue du droit d’entrée", "اقتطاع حق الدخول"],
+};
+
+function proofLabel(type: string, locale: "fr" | "ar"): string {
+  return PROOFS[type]?.[locale === "ar" ? 1 : 0] ?? (locale === "ar" ? "وثيقة محاسبية" : "Écriture comptable");
+}
+
+function accessLabel(action: string, outcome: string, locale: "fr" | "ar"): string {
+  const ar = locale === "ar";
+  const what = action === "VIEW" ? (ar ? "عرض الكشف" : "Relevé consulté") : (ar ? "تصدير الكشف" : "Relevé exporté");
+  return outcome === "ALLOWED" ? what : `${what} — ${ar ? "مرفوض" : "refusé"}`;
+}
 
 export default async function StatementPage({
   params,
@@ -69,52 +85,47 @@ export default async function StatementPage({
           </p>
         ) : (
           <article className="client-card space-y-4">
-            <h1>
-              {ar ? "كشف حصة صاحب الامتياز" : "Relevé de la part franchisé"} · v{parsed.data.version}
-            </h1>
-            <p>
-              {parsed.data.periodStart} — {parsed.data.periodEnd}
-            </p>
-            <dl>
-              <dt>{ar ? "الإيرادات دون ضرائب" : "Recettes hors taxes"}</dt>
-              <dd>{formatMinor(parsed.data.revenueMinor, parsed.data.currency, locale)}</dd>
-              <dt>{ar ? "التكاليف والمبالغ المسترجعة" : "Coûts et remboursements"}</dt>
-              <dd>{formatMinor(parsed.data.costsMinor, parsed.data.currency, locale)}</dd>
-              <dt>{ar ? "الربح القابل للتوزيع" : "Bénéfice distribuable"}</dt>
-              <dd>{formatMinor(parsed.data.profitMinor, parsed.data.currency, locale)}</dd>
-              <dt>{ar ? "حصتكم" : "Votre part"}</dt>
-              <dd>{formatMinor(parsed.data.shareMinor, parsed.data.currency, locale)}</dd>
-              <dt>SHA-256</dt>
-              <dd className="break-all font-mono" dir="ltr">
-                {parsed.data.contentHash}
-              </dd>
-              <dt>{ar ? "نسخة القاعدة" : "Version de la règle"}</dt>
-              <dd dir="ltr"><ShortReference value={parsed.data.ruleVersionId}/></dd>
-              <dt>{ar ? "وقت إقفال الإدخالات" : "Limite des écritures"}</dt>
-              <dd>{parsed.data.cutoffAt?readableDate(parsed.data.cutoffAt,locale):"—"}</dd>
+            <header className="client-priority-head">
+              <h2>
+                {ar ? "الفترة" : "Période"} : {readableDate(parsed.data.periodStart, locale)} — {readableDate(parsed.data.periodEnd, locale)}
+              </h2>
+              <span className="client-status-chip" data-tone="mint" dir="ltr">v{parsed.data.version}</span>
+            </header>
+            <dl className="franchise-props">
+              <div><dt>{ar ? "الإيرادات دون ضرائب" : "Recettes hors taxes"}</dt><dd>{formatMinor(parsed.data.revenueMinor, parsed.data.currency, locale)}</dd></div>
+              <div><dt>{ar ? "التكاليف والمبالغ المسترجعة" : "Coûts et remboursements"}</dt><dd>{formatMinor(parsed.data.costsMinor, parsed.data.currency, locale)}</dd></div>
+              <div><dt>{ar ? "الربح القابل للتوزيع" : "Bénéfice distribuable"}</dt><dd>{formatMinor(parsed.data.profitMinor, parsed.data.currency, locale)}</dd></div>
+              <div><dt>{ar ? "حصتكم" : "Votre part"}</dt><dd><strong>{formatMinor(parsed.data.shareMinor, parsed.data.currency, locale)}</strong></dd></div>
+              <div><dt>{ar ? "وقت إقفال الإدخالات" : "Limite des écritures"}</dt><dd>{parsed.data.cutoffAt ? readableDate(parsed.data.cutoffAt, locale) : "—"}</dd></div>
+              <div><dt>{ar ? "نسخة القاعدة" : "Version de la règle"}</dt><dd dir="ltr"><ShortReference value={parsed.data.ruleVersionId} /></dd></div>
             </dl>
-            <a
-              className="franchise-tool franchise-tool-primary"
-              href={`/${locale}/franchise/finance/releves/${closureId}/export${suffix}`}
-            >
-              {ar ? "تصدير CSV بوحدات نقدية دقيقة" : "Exporter en CSV avec montants exacts"}
-            </a>
+            <div className="my-4">
+              <a
+                className="franchise-tool franchise-tool-primary"
+                href={`/${locale}/franchise/finance/releves/${closureId}/export${suffix}`}
+              >
+                {ar ? "تصدير CSV بوحدات نقدية دقيقة" : "Exporter en CSV avec montants exacts"}
+              </a>
+            </div>
             <h2>{ar ? "مراجع الإثبات" : "Références des preuves"}</h2>
-            <ul>
+            <ul className="client-feed">
               {parsed.data.proofs.map((proof, index) => (
                 <li key={index}>
-                  {proof.referenceType} · {proof.referenceId} · <bdi dir="ltr"><ShortReference value={proof.proofHash}/></bdi>
+                  <span><strong>{proofLabel(proof.referenceType, locale)}</strong><small dir="ltr"><ShortReference value={proof.referenceId} /> · <ShortReference value={proof.proofHash} /></small></span>
                 </li>
               ))}
             </ul>
-            <h2>{ar ? "آخر عمليات الوصول" : "Derniers accès"}</h2>
-            <ul>
-              {parsed.data.accessHistory.map((event, index) => (
-                <li key={index}>
-                  <time dateTime={event.at}>{event.at}</time> · {event.action} · {event.outcome}
-                </li>
-              ))}
-            </ul>
+            <details>
+              <summary>{ar ? "بصمة الكشف وعمليات الوصول" : "Empreinte du relevé et derniers accès"}</summary>
+              <p className="break-all font-mono text-sm" dir="ltr">SHA-256 · {parsed.data.contentHash}</p>
+              <ul className="client-feed">
+                {parsed.data.accessHistory.map((event, index) => (
+                  <li key={index}>
+                    <span><strong>{accessLabel(event.action, event.outcome, locale)}</strong><small><time dateTime={event.at}>{casablancaDateFormat(ar ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.at))}</time></small></span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </article>
         )}
         <Link className="franchise-tool" href={`/${locale}/franchise/finance${suffix}`}>

@@ -2,23 +2,19 @@ import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 
 describe("Version A scene hero on identity hubs", () => {
-  it("garde SpaceSceneHero branché sur la fiche org admin", async () => {
-    const hero = await readFile(new URL("../../admin/screens/spaces/organization-fiche-hero.tsx", import.meta.url), "utf8");
-    expect(hero).toContain("SpaceSceneHero");
-    expect(hero).toContain("admin-org-hero");
-    expect(hero).toContain("/scenes/arch-city.png");
-  });
-
-  it("réserve le héros photo à l’accueil franchise et aux fiches identité", async () => {
+  it("donne le même en-tête aux quatre accueils et aucun héros photo aux pages de travail", async () => {
     const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
-    const withHero = await Promise.all([
-      read("../../../app/[locale]/franchise/accueil/page.tsx"),
-      read("../../../app/[locale]/administration/providers/[organizationId]/identite/page.tsx"),
-      read("../../../app/[locale]/administration/conformite-clients/[caseId]/identite/page.tsx"),
+    const homes = await Promise.all([
+      read("../../client/screens/home/home-overview.tsx"),
+      read("../../provider/screens/home/home-board.tsx"),
+      read("../../franchise/screens/home/dashboard-board.tsx"),
+      read("../../admin/screens/command-center/home-overview.tsx"),
     ]);
-    for (const source of withHero) expect(source).toMatch(/sceneHero|SpaceSceneHero/);
+    for (const source of homes) expect(source).toContain("@/modules/shared/ui/home/home-parts");
     // Working pages share the standard header so every space reads the same way.
     const standard = await Promise.all([
+      read("../../../app/[locale]/administration/providers/[organizationId]/identite/page.tsx"),
+      read("../../../app/[locale]/administration/conformite-clients/[caseId]/identite/page.tsx"),
       read("../../../app/[locale]/organisation/page.tsx"),
       read("../../../app/[locale]/client/demandes/page.tsx"),
       read("../../../app/[locale]/sous-traitant/identite/page.tsx"),
@@ -41,10 +37,10 @@ describe("Version A scene hero on identity hubs", () => {
     // Franchise space uses one header template on every page (franchise content analysis 2026-12-04, priority 6).
     expect(franchise).not.toContain("SpaceSceneHero");
     expect(franchise).toContain("franchise-mast");
-    for (const shell of [client, admin]) {
-      expect(shell).toContain("sceneHero");
-      expect(shell).toContain("SpaceSceneHero");
-      expect(shell).toContain("/scenes/arch-city.png");
-    }
+    // The admin space follows the same rule since 2026-12-29: one header on every page.
+    expect(admin).not.toContain("SpaceSceneHero");
+    expect(client).toContain("sceneHero");
+    expect(client).toContain("SpaceSceneHero");
+    expect(client).toContain("/scenes/arch-city.png");
   });
 });

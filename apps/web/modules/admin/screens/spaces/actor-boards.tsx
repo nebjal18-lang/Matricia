@@ -1,3 +1,5 @@
+import { presentDateOnly } from "@/modules/admin/data/spaces/present-space-row";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import Link from "next/link";
 import {
@@ -22,7 +24,7 @@ import { ActorIntentForm } from "@/modules/admin/screens/spaces/actor-forms";
 import { PipelineGlyph } from "./pipeline-step";
 import { filterClientDirectory, matchClientCase } from "@/modules/admin/data/spaces/client-directory-filter";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { casablancaDateFormat, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatDateTimeCasablanca, formatDateCasablanca } from "@/modules/shared/lib/format/display";
 
 function organizationQuery(query: string, organizationId: string | null) { const params=new URLSearchParams(query);if(organizationId)params.set("organizationId",organizationId);else params.delete("organizationId");const value=params.toString();return value?`?${value}`:""; }
 function accountLabel(locale: Locale, row: ActorUserRow | undefined) { return row ? actorAccountTitle(row, locale) : (locale === "ar" ? "حساب" : "Compte"); }
@@ -106,9 +108,9 @@ export function UsersBoard({
   const statuses = [...new Set(directory.map((row) => row.accountStatus??row.status))].sort();
   const filteredRows = directory.filter((row) => matchesActorUser(row, filters, search));
   const accounts = groupActorAccounts(filteredRows);
-  const pageCount = Math.max(1, Math.ceil(accounts.length / 50));
+  const pageCount = Math.max(1, Math.ceil(accounts.length / 20));
   const currentPage = Math.min(pageCount, Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1));
-  const visible = accounts.slice((currentPage - 1) * 50, currentPage * 50);
+  const visible = accounts.slice((currentPage - 1) * 20, currentPage * 20);
   const pageHref = (number: number) => {
     const params = new URLSearchParams(query);
     if (search) params.set("q", search);
@@ -124,9 +126,9 @@ export function UsersBoard({
           <header className="client-priority-head">
             <div>
               <h2><Users className="size-4" aria-hidden /> {a.usersCard}</h2>
-              <Link href={`/${locale}/administration/utilisateurs/acces`}>{locale==="ar"?"مراجعات وصول الحسابات":"Revues des accès aux comptes"}</Link>
               <p>{a.usersCardLead}</p>
             </div>
+            <Link className="client-ghost-link" href={`/${locale}/administration/utilisateurs/acces`}>{locale==="ar"?"مراجعات وصول الحسابات":"Revues des accès aux comptes"}</Link>
           </header>
           <form
             key={`users:${filters?.org ?? "all"}:${filters?.role ?? "all"}:${filters?.status ?? "all"}:${search ?? ""}:${includeFixtures ? "1" : "0"}:${currentPage}`}
@@ -170,9 +172,7 @@ export function UsersBoard({
             </p>
           ) : null}
           {accounts.length === 0 ? null : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={locale === "ar" ? "قائمة المستخدمين" : "Liste des utilisateurs"}>
-              <table className="client-space-table">
-                <thead>
+            <PagedTable locale={locale} label={locale === "ar" ? "قائمة المستخدمين" : "Liste des utilisateurs"} className="client-space-table" head={<thead>
                   <tr>
                     <th>{a.user}</th>
                     <th>{a.orgActive}</th>
@@ -183,9 +183,7 @@ export function UsersBoard({
                     <th>{a.security}</th>
                     <th>{c.actions}</th>
                   </tr>
-                </thead>
-                <tbody>
-                  {visible.map((account) => {
+                </thead>} rows={visible.map((account) => {
                     const title = actorAccountTitle(account, locale);
                     const primaryOrgId = account.memberships.find((item) => item.organizationId)?.organizationId ?? null;
                     return (
@@ -245,12 +243,9 @@ export function UsersBoard({
                         </td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  })} />
           )}
-          {accounts.length ? <nav aria-label={locale==="ar"?"صفحات المستخدمين":"Pages des utilisateurs"} className="flex flex-wrap items-center gap-3"><span>{currentPage} / {pageCount} · {accounts.length}</span>{currentPage>1?<Link href={pageHref(currentPage-1)}>{locale==="ar"?"السابق":"Précédent"}</Link>:null}{currentPage<pageCount?<Link href={pageHref(currentPage+1)}>{locale==="ar"?"التالي":"Suivant"}</Link>:null}</nav>:null}
+          {accounts.length ? <nav className="workspace-pager" aria-label={locale==="ar"?"صفحات المستخدمين":"Pages des utilisateurs"}><p>{locale==="ar"?"الصفحة":"Page"} <bdi>{currentPage}</bdi> {locale==="ar"?"من":"sur"} <bdi>{pageCount}</bdi></p>{currentPage>1?<Link href={pageHref(currentPage-1)}>{locale==="ar"?"السابق":"Précédent"}</Link>:null}{currentPage<pageCount?<Link href={pageHref(currentPage+1)}>{locale==="ar"?"التالي":"Suivant"}</Link>:null}</nav>:null}
           {accounts.length === 0 ? (
             <div className="admin-empty-card">
               <UserRound className="size-6" aria-hidden />
@@ -588,9 +583,7 @@ export function ClientsBoard({
             </p>
           ) : null}
           {filtered.length === 0 ? null : (
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={a.clientsTitle}>
-              <table className="client-space-table admin-clients-table">
-                <thead>
+            <PagedTable locale={locale} label={a.clientsTitle} className="client-space-table admin-clients-table" head={<thead>
                   <tr>
                     <th>{c.kindClient}</th>
                     <th>{a.onboarding}</th>
@@ -601,9 +594,7 @@ export function ClientsBoard({
                     <th>{c.state}</th>
                     <th>{c.actions}</th>
                   </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((org) => {
+                </thead>} rows={filtered.map((org) => {
                     const orgLabel = actorOrganizationLabel(org.display_name, locale);
                     const compliance = matchClientCase(cases, org);
                     const diagnostic = diagnostics.find((item) => item.organization_id === org.id);
@@ -639,10 +630,7 @@ export function ClientsBoard({
                         </td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  })} />
           )}
           {filtered.length === 0 ? (
             <div className="admin-empty-card">
@@ -717,7 +705,7 @@ export function ClientFicheBoard({
         <a href={`/${locale}/administration/operations${query}`}>{c.audit}</a>
       </nav>
       <section className="admin-fiche-grid">
-        <details className="client-card p-4">
+        <details open className="client-card p-4">
           <summary className="min-h-11 cursor-pointer font-semibold">{a.onboardingState}</summary>
           <ol className="admin-journey">
             {[{ label: locale === "ar" ? "التسجيل" : "Inscription", state: "done" }, { label: locale === "ar" ? "الملف" : "Profil", state: profile ? "done" : compliance ? "current" : "pending" }, { label: c.compliance, state: compliance?.currently_verified ? "done" : compliance ? "current" : "pending" }, { label: locale === "ar" ? "التفعيل" : "Activation", state: org.status === "ACTIVE" && compliance?.currently_verified ? "done" : "pending" }].map((step) => (
@@ -732,18 +720,18 @@ export function ClientFicheBoard({
             <div><dt>{c.legal}</dt><dd>{org.legal_name}</dd></div>
             <div><dt>{locale === "ar" ? "الاسم التجاري" : "Nom commercial"}</dt><dd>{org.display_name || "—"}</dd></div>
             <div><dt>{c.legalForm}</dt><dd>{profile?.legal_form ?? "—"}</dd></div>
-            <div><dt>{locale === "ar" ? "تاريخ التأسيس" : "Date de création"}</dt><dd>{profile?.incorporation_date ?? "—"}</dd></div>
+            <div><dt>{locale === "ar" ? "تاريخ التأسيس" : "Date de création"}</dt><dd>{presentDateOnly(profile?.incorporation_date, locale)}</dd></div>
             <div><dt>{c.activity}</dt><dd>{profile?.activity ?? "—"}</dd></div>
             <div><dt>{locale === "ar" ? "القطاع" : "Secteur"}</dt><dd>{profile?.sector ?? "—"}</dd></div>
             <div><dt>{locale === "ar" ? "مدينة السجل" : "Ville du RC"}</dt><dd>{profile?.registered_city ?? "—"}</dd></div>
-            <div><dt>{locale === "ar" ? "البلد" : "Pays"}</dt><dd>{org.country_code}</dd></div>
+            <div><dt>{locale === "ar" ? "البلد" : "Pays"}</dt><dd>{org.country_code === "MA" ? (locale === "ar" ? "المغرب" : "Maroc") : org.country_code}</dd></div>
             <div><dt>IF</dt><dd dir="ltr">{profile?.if_number ?? "—"}</dd></div>
             <div><dt>RC</dt><dd dir="ltr">{profile?.rc_number ?? "—"}</dd></div>
             <div><dt>{locale === "ar" ? "الممثل" : "Représentant"}</dt><dd>{profile?.representative_name ?? "—"}</dd></div>
           </dl>
           <Cta href={`/${locale}/administration/entreprises/${org.id}/modifier${query}`}>{a.seeProfile}</Cta>
         </article>
-        <details className="client-card p-4">
+        <details open className="client-card p-4">
           <summary className="min-h-11 cursor-pointer font-semibold">{c.compliance}</summary>
           <dl className="admin-dl">
             <div><dt>{c.state}</dt><dd>{localizeStatus(org.status, locale)}</dd></div>
@@ -757,7 +745,7 @@ export function ClientFicheBoard({
           {compliance ? compliance.required_actions.length ? <ul className="client-feed">{compliance.required_actions.map((action)=><li key={action.id}><span>{locale === "ar" ? action.label_ar : action.label_fr}</span></li>)}</ul> : <p>{locale === "ar" ? "لا توجد عوائق أو أسئلة امتثال مفتوحة في هذا الملف." : "Aucune anomalie bloquante ni question de conformité ouverte dans ce dossier."}</p> : <p>{locale === "ar" ? "ملف الامتثال غير متاح." : "Dossier de conformité non disponible."}</p>}
           <Cta href={complianceHref}>{locale === "ar" ? "فتح ملف الامتثال" : "Ouvrir le dossier de conformité"}</Cta>
         </article>
-        <details className="client-card p-4">
+        <details open className="client-card p-4">
           <summary className="min-h-11 cursor-pointer font-semibold">{a.dossierActivity}</summary>
           <ul className="client-feed">
             {fiche.timeline.slice(0, 4).map((item) => <li key={item.ref}><span><strong>{item.label}</strong><small dir="ltr">{item.at ? formatDateTimeCasablanca(item.at, locale) : "—"}</small></span></li>)}
@@ -788,7 +776,7 @@ export function ClientFicheBoard({
           <header><h2>{c.boxes}</h2></header>
           <ul className="client-feed">
             <li><span><strong>{c.plan}</strong><small>{fiche.subscriptions[0]?.status ? localizeStatus(fiche.subscriptions[0].status, locale) : "—"}</small></span></li>
-            <li><span><strong>{c.nextBill}</strong><small>{fiche.subscriptions[0]?.current_period_end ?? "—"}</small></span></li>
+            <li><span><strong>{c.nextBill}</strong><small>{fiche.subscriptions[0]?.current_period_end ? formatDateCasablanca(fiche.subscriptions[0].current_period_end, locale) : "—"}</small></span></li>
             <li><span><strong>{locale === "ar" ? "اشتراكات مرئية" : "Abonnements visibles"}</strong><small dir="ltr">{fiche.subscriptions.length}</small></span></li>
           </ul>
           <Cta href={`/${locale}/administration/finance/offres?organizationId=${encodeURIComponent(org.id)}`}>{a.managePlan}</Cta>
@@ -885,9 +873,7 @@ export function ComplianceBoard({
             ))}
           </nav>
           {visible.length === 0 ? <p>{messages.empty}</p> : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={a.complianceTitle}>
-              <table className="client-space-table">
-                <thead>
+            <PagedTable locale={locale} label={a.complianceTitle} className="client-space-table" head={<thead>
                   <tr>
                     <th>{c.kindClient}</th>
                     <th>{a.pieces}</th>
@@ -896,9 +882,7 @@ export function ComplianceBoard({
                     <th>{a.nextAction}</th>
                     <th>{c.actions}</th>
                   </tr>
-                </thead>
-                <tbody>
-                  {visible.map((item) => (
+                </thead>} rows={visible.map((item) => (
                     <tr key={item.id}>
                       <td>
                         <span className="client-doc-cell">
@@ -914,14 +898,11 @@ export function ComplianceBoard({
                         <Link href={`/${locale}/administration/conformite-clients/${item.id}${query}`} className="admin-soft-cta">{c.open}</Link>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))} />
           )}
         </article>
         <aside className="client-card admin-treat-rail">
-          <header className="client-priority-head"><h2>{a.toTreat}</h2><Link href={`/${locale}/administration/conformite-clients${query}`}>{a.treatAll}</Link></header>
+          <header className="client-priority-head"><h2>{a.toTreat}</h2><Link className="client-text-link" href={`/${locale}/administration/conformite-clients${query}`}>{a.treatAll}</Link></header>
           <ul className="client-feed">
             {treat.length === 0 ? <li><span>{messages.empty}</span></li> : treat.map((item) => (
               <li key={item.id}>
@@ -1019,7 +1000,7 @@ export function ComplianceDecisionBoard({
                     <tr key={`${evidence.type}-${index}`}>
                       <td>{messages.evidenceTypes[evidence.type]}</td>
                       <td>{evidence.type}</td>
-                      <td>{item.updatedAt.slice(0, 10)}</td>
+                      <td>{formatDateCasablanca(item.updatedAt, locale)}</td>
                       <td><span className="client-status-chip" data-tone={evidence.status === "VERIFIED" ? "mint" : "peach"}>{messages.evidenceStatuses[evidence.status]}</span></td>
                       <td><Link href={`/${locale}/administration/conformite-clients/${item.id}/identite${query}`}>{c.consult}</Link></td>
                     </tr>

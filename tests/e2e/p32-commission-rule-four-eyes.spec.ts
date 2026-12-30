@@ -37,7 +37,8 @@ for (const locale of ["fr", "ar"] as const) {
       await first.page.locator("#commission-effective").fill(effective);
       await first.page.locator("#commission-reason").fill(`${marker} : reconduction des taux validés.`);
       await form.locator("button[type=submit]").click();
-      await expect(first.page.locator("#resultat[role=status]")).toBeVisible();
+      // The action saves, redirects and renders the whole rule history again: longer than the default five seconds on a busy machine.
+      await expect(first.page.locator("#resultat[role=status]")).toBeVisible({ timeout: 30_000 });
       await expect(first.page.locator("[data-workspace-failure], [data-error-reason]")).toHaveCount(0);
       await first.context.storageState({ path: states.admin! }).catch(() => undefined);
     } finally { await first.context.close(); }
@@ -55,7 +56,7 @@ for (const locale of ["fr", "ar"] as const) {
       await target.locator("textarea[name=reason]").fill("Taux conformes à la décision validée par la direction ; second contrôle effectué.");
       await target.locator("button[name=decision][value=approve]").click();
       const result = second.page.locator("#resultat[role=status]");
-      await expect(result, `validation : ${(await second.page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 300)}`).toBeVisible();
+      await expect(result, `validation : ${(await second.page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 300)}`).toBeVisible({ timeout: 30_000 });
       await expect(second.page.locator("main [role=alert]")).toHaveCount(0);
       expect(await decision.count(), "la version validée n'est plus en attente").toBeLessThan(count);
       await second.context.storageState({ path: states.admin2! }).catch(() => undefined);

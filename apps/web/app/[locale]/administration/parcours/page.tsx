@@ -49,7 +49,7 @@ export default async function AdminParcoursHubPage({
         />
       }
     >
-      <section className="admin-panel space-y-4" data-tone="mint" aria-labelledby="parcours-film-title">
+      <section className="space-y-4" aria-labelledby="parcours-film-title">
         <div className="admin-section-head">
           <div>
             <h2 id="parcours-film-title">{locale === "ar" ? "المسار التجاري من 1 إلى 11" : "Parcours commercial, étapes 1 à 11"}</h2>
@@ -60,16 +60,21 @@ export default async function AdminParcoursHubPage({
             </p>
           </div>
         </div>
-        <nav className="client-tabs" aria-label={locale === "ar" ? "خطوات المسار" : "Étapes du parcours"}>
-          {chain.map((step) => (
-            <Link key={step.id} href={`/${locale}/administration/${step.hrefSuffix}${q}`}>
-              {step.label}
-            </Link>
-          ))}
+        <nav aria-label={locale === "ar" ? "خطوات المسار" : "Étapes du parcours"}>
+          <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {chain.map((step) => (
+              <li key={step.id}>
+                <Link className="client-card block h-full p-4" href={`/${locale}/administration/${step.hrefSuffix}${q}`}>
+                  <span className="block font-semibold">{step.label}</span>
+                  <span className="mt-1 block text-sm text-[var(--ad-muted)]">{step.lead}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </nav>
       </section>
       <details className="client-card p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "سلاسل أخرى" : "Autres chaînes"}</summary>
+        <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "مسارات أخرى" : "Autres parcours et indicateurs"}</summary>
         <div className="mt-4 space-y-4">
       <section className="admin-panel space-y-4" data-tone="peach" aria-labelledby="parcours-dossier-title">
         <div className="admin-section-head">

@@ -17,7 +17,7 @@ describe("admin provider detail chrome", () => {
 
   it("hides step gates and list actions on detail views", () => {
     expect(renderSource).toContain('view === "queue" && (space === "providers"');
-    expect(renderSource).toContain('mode={row && view !== "queue" ? "detail" : "queue"}');
+    expect(renderSource).toContain('mode={view === "queue" ? "queue" : "detail"}');
     expect(kitSource).toContain('mode?: "queue" | "detail"');
     expect(kitSource).toContain("listActions && createHref");
     expect(kitSource).toContain("listActions && spec.exportable");
@@ -28,6 +28,6 @@ describe("admin provider detail chrome", () => {
     expect(kitSource).toContain("admin-detail-tabs");
     expect(kitSource).not.toMatch(/providerOrgId \?[\s\S]*admin-pills/);
     expect(shellSource).toContain("kickerTone");
-    expect(shellSource).toContain('data-tone={kickerTone}');
+    expect(shellSource).toContain("data-tone={kickerTone}");
   });
 });

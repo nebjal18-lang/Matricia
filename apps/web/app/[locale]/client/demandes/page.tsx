@@ -1,4 +1,3 @@
-import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -41,7 +40,7 @@ export default async function RequestsPage({ params, searchParams }: { params: P
       {!listError ? (totalResult.error || total === null ? <p role="alert">{locale === "fr" ? "Le total est momentanément indisponible. Les résultats chargés restent consultables." : "العدد الإجمالي غير متاح مؤقتاً. يمكن عرض النتائج المحملة."}</p> : Number(total) === 0 ? null : <p className="client-result-count">{(() => { const n = Number(total); if (locale === "ar") return `${total} ${n === 1 ? "طلب مطابق" : "طلبات مطابقة"}`; return n === 0 ? "Aucune demande correspondante" : n === 1 ? "1 demande correspondante" : `${total} demandes correspondantes`; })()}</p>) : null}
       <RequestsBoard {...(query.q === undefined ? {} : {searchQuery:query.q})} {...(query.statut === undefined ? {} : {statusFilter:query.statut})} locale={locale} query={space.selectedQuery} partial={page > 1 || hasMore} rows={rows} organizationName={space.organizationName} />
       {!listError && (page > 1 || hasMore) ? (
-        <nav className="client-rq-pages" aria-label={locale === "fr" ? "Pages des demandes" : "صفحات الطلبات"}>
+        <nav className="workspace-pager" aria-label={locale === "fr" ? "Pages des demandes" : "صفحات الطلبات"}>
           {page > 1 ? <Link className="client-rq-open" href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page - 1) })}`}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}
           {hasMore ? <Link className="client-rq-open" href={`?${new URLSearchParams({ organizationId: space.selectedOrganizationId, q: query.q ?? "", statut: query.statut ?? "", page: String(page + 1) })}`}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}
         </nav>

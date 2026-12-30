@@ -43,7 +43,6 @@ export default async function ProviderIdentityPage({
       path={`providers/${organizationId}/identite`}
       title={messages.title}
       lead={messages.lead}
-      sceneHero
     >
       <AdminStep5Gate locale={locale} query={`?organizationId=${organizationId}`} current="providers" />
       {result.error || !parsed.success ? (

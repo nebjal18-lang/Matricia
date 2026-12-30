@@ -74,7 +74,7 @@ function titleFor(locale: Locale, nested: NonNullable<ReturnType<typeof resolveF
     return { title: undefined, lead: undefined };
   }
   if (nested.kind === "questionnaires") return { title: n.questionnairesTitle, lead: n.questionnairesLead };
-  if (nested.kind === "rules" && (nested.create || nested.itemId)) return { title: undefined, lead: undefined };
+  if (nested.kind === "rules" && (nested.create || nested.itemId)) return { title: n.ruleConstructorTitle, lead: n.ruleConstructorLead };
   if (nested.kind === "rules") return { title: n.rulesTitle, lead: n.rulesLead };
   if (nested.kind === "validations") return { title: n.validationsTitle, lead: n.validationsLead };
   if (nested.kind === "network" && nested.itemId) return { title: c.providerFolderTitle, lead: c.providerFolderLead };

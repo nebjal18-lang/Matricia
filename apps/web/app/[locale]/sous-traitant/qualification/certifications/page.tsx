@@ -1,3 +1,4 @@
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import Link from "next/link";
@@ -60,7 +61,7 @@ function Table({
             <tbody>
               {rows.map((document) => (
                 <tr key={document.id}>
-                  <td>{document.code}</td>
+                  <td>{providerDocumentLabel(document.code, locale)}</td>
                   <td>{getProviderStatusLabel(locale, document.kind)}</td>
                   <td><span className="client-status-chip" data-tone={tone(document.status)}>{getProviderStatusLabel(locale, document.status)}</span></td>
                   <td dir="ltr">{document.expiresOn?readableDate(document.expiresOn,locale):"—"}</td>

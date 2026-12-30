@@ -1,0 +1,684 @@
+/*
+ * One visual standard for every page of the four workspaces (client, provider, franchise, admin).
+ * Values come from the home pages (client-home-overview.css), which are the reference.
+ * Each app shell imports this sheet last; a space keeps in its own sheet only what is specific to it.
+ */
+.client-workspace {
+  --ws-radius: 16px;
+  --ws-radius-inner: 12px;
+  --ws-shadow: 0 6px 22px rgb(26 20 70 / 5%);
+  --ws-head-row: #f8f6fb;
+  --ad-border: var(--mat-border);
+}
+
+/* Facts of a record: a label above its value, as many columns as fit. */
+.client-workspace .admin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+}
+
+.client-workspace .admin-facts dt { color: var(--mat-slate); font-size: 0.8rem; }
+.client-workspace .admin-facts dd { margin: 0.1rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+/* 1. Page frame: every page starts on the same line, whatever wrapper it uses. */
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.6rem 0.9rem 1.8rem;
+}
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) :is(.client-page, main) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) > :is(.client-stack, .space-y-4, .space-y-5, .space-y-6, .space-y-8, .mx-auto):not(.client-card, .admin-panel, .admin-finance-block, .franchise-empty-panel, [data-slot="card"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+}
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) > :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > * { margin-block: 0; }
+.client-workspace .client-stack { gap: 1rem; }
+.client-workspace [id].scroll-mt-24 { scroll-margin-top: 6rem; }
+
+/* 2. Page header. */
+.client-workspace .client-mast {
+  align-items: center;
+  margin: 0;
+  padding: 0.7rem 1.1rem 0.5rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.client-workspace .client-mast h1 { font-size: clamp(1.9rem, 2.9vw, 2.65rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.client-workspace .client-mast p:not(.client-space-label) { margin: 0.4rem 0 0; font-size: 1rem; line-height: 1.45; }
+[dir="rtl"].client-workspace .client-mast h1 { letter-spacing: 0; }
+
+/* 3. Tabs: section tabs are underlined, filters inside a card are soft pills. */
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) {
+  margin: 0 1.1rem 0.4rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--mat-border);
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs ul) { display: flex; flex-wrap: nowrap; gap: 0.15rem; }
+.client-workspace .provider-section-tabs ul { margin: 0; padding: 0; list-style: none; }
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--client-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a:hover { background: transparent; color: var(--mat-violet-strong); }
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a[aria-current="page"] { border-bottom-color: var(--mat-violet); background: transparent; color: var(--mat-violet-strong); }
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: -3px; }
+
+.client-workspace :is(.client-tabs, .franchise-inspector-tabs, .franchise-pill-tabs) { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; }
+.client-workspace :is(.client-tabs a, .franchise-inspector-tabs a, .franchise-pill-tab) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.95rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--client-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.client-workspace :is(.client-tabs a, .franchise-inspector-tabs a, .franchise-pill-tab):hover { background: #f8f6fb; }
+.client-workspace :is(.client-tabs a, .franchise-inspector-tabs a, .franchise-pill-tab):is([aria-current="page"], [aria-current="true"], [data-active="true"]) { background: var(--mat-violet-soft); color: var(--mat-violet-strong); font-weight: 650; }
+.client-workspace :is(.client-tabs a, .franchise-inspector-tabs a, .franchise-pill-tab):focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; }
+
+/* Top bar: one line, one language switch shape. */
+.client-workspace :is(.client-lang-pair, .admin-lang) { white-space: nowrap; }
+
+/* 4. Cards: white, same radius, padding, shadow and title as the home cards. */
+.client-workspace :is(.client-card, .admin-panel, .admin-finance-block, .franchise-empty-panel, [data-slot="card"]),
+.client-workspace :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, article.rounded-xl.border, article.rounded-2xl.border) {
+  min-width: 0;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--mat-border);
+  border-radius: var(--ws-radius);
+  background: #fff;
+  box-shadow: var(--ws-shadow);
+}
+.client-workspace [data-slot="card"] :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) { padding-inline: 0; }
+.client-workspace [data-slot="card"] { gap: 1rem; }
+.client-workspace [data-slot="card-title"] { line-height: 1.3; }
+
+/* A card inside a card is a quiet frame: no second shadow, no second title scale. */
+.client-workspace :is(.client-card, .admin-panel, .admin-finance-block, [data-slot="card"]) :is(.client-card, .admin-panel, [data-slot="card"]),
+.client-workspace :where(.client-card, .admin-panel, .rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, [data-slot="card"]) :where(.rounded-xl.border.bg-card, .rounded-2xl.border.bg-card, article.rounded-xl.border, article.rounded-2xl.border, [data-slot="card"]) {
+  padding: 1rem 1.1rem;
+  border-radius: var(--ws-radius-inner);
+  box-shadow: none;
+}
+
+.client-workspace :is(.client-card, .admin-panel) > header:not([class]) { justify-content: space-between; gap: 0.35rem 0.8rem; margin: 0 0 1rem; }
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) h2:not(.sr-only) {
+  margin: 0;
+  font-family: var(--mat-font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+[dir="rtl"].client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) h2 { font-family: "Noto Sans Arabic", sans-serif; letter-spacing: 0; }
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) :is(h3, h4) { margin: 0; font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1.35; letter-spacing: 0; overflow-wrap: anywhere; }
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) :is(.client-card, .admin-panel, [data-slot="card"]) :is(.client-card, .admin-panel, [data-slot="card"]) h2 { font-size: 1.15rem; }
+.client-workspace :is(.client-card, .admin-panel) p { line-height: 1.5; }
+
+/* 5. Links and buttons: coral acts, white with a violet label for the rest. Never stretched across a card. */
+.client-workspace .client-text-link { color: var(--mat-violet-strong); font-size: 0.92rem; }
+.client-workspace .client-text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.client-workspace :is(.client-ghost-link, .client-soft-link, .client-secondary-action, .franchise-tool, .franchise-tool-ghost, .admin-soft-cta, .admin-btn-outline) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--mat-violet-line);
+  border-radius: var(--ws-radius-inner);
+  background: #fff;
+  box-shadow: none;
+  color: var(--mat-violet-strong);
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.client-workspace :is(.client-ghost-link, .client-soft-link, .client-secondary-action, .franchise-tool, .franchise-tool-ghost, .admin-soft-cta, .admin-btn-outline):hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.client-workspace .franchise-tool[data-active="true"] { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.client-workspace :is(.client-cta, .client-need-cta, .client-kpi-cta, .franchise-tool-primary, .admin-primary-cta, .admin-danger-cta, .client-danger-action) {
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.85rem;
+  padding: 0.4rem 1.2rem;
+  border: 0;
+  border-radius: var(--ws-radius-inner);
+  box-shadow: none;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+.client-workspace :is(.client-cta, .client-need-cta, .franchise-tool-primary, .admin-primary-cta) { background: var(--client-cta, #cf2f45); color: var(--client-cta-ink, #fff); }
+.client-workspace :is(.client-cta, .client-need-cta, .franchise-tool-primary, .admin-primary-cta):hover { filter: brightness(0.92); }
+.client-workspace .client-mast :is(.client-cta, .client-need-cta, .franchise-tool-primary, .admin-primary-cta) { min-height: 3.1rem; padding-inline: 1.6rem; font-size: 1rem; box-shadow: 0 10px 24px rgb(207 47 69 / 20%); }
+.client-workspace :is(.client-cta, .client-need-cta, .client-ghost-link, .client-soft-link, .client-secondary-action, .franchise-tool, .franchise-tool-primary, .admin-soft-cta, .admin-primary-cta, .admin-btn-outline):focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; }
+.client-workspace :is(.client-cta, .client-ghost-link, .client-soft-link, .franchise-tool, .franchise-tool-primary, .admin-soft-cta, .admin-primary-cta, .admin-btn-outline):disabled { opacity: 0.55; cursor: not-allowed; }
+.client-workspace [data-slot="button"] { border-radius: var(--ws-radius-inner); font-weight: 650; }
+.client-workspace [data-slot="button"][data-variant="outline"] { border: 1px solid var(--mat-violet-line); background: #fff; color: var(--mat-violet-strong); }
+.client-workspace [data-slot="button"][data-variant="outline"]:hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.client-workspace .client-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+/* 6. Status chips. */
+.client-workspace :is(.client-status-chip, .admin-status, .mat-status) {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.client-workspace .client-status-chip:not([data-tone]) { background: #efedf4; color: #55516f; }
+.client-workspace .client-status-chip[data-tone="violet"] { background: var(--mat-violet-soft); color: var(--mat-violet-strong); }
+.client-workspace .client-status-chip[data-tone="mint"] { background: #dcf3ea; color: #155f47; }
+.client-workspace .client-status-chip[data-tone="sky"] { background: #e4efff; color: #1f55a8; }
+.client-workspace .client-status-chip:is([data-tone="peach"], [data-tone="coral"]) { background: var(--mat-coral-soft); color: #a3182f; }
+
+/* 7. Tables. */
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) thead th {
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  background: var(--ws-head-row);
+  color: var(--client-ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: start;
+  white-space: nowrap;
+}
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) thead th:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) thead th:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) :is(tbody th, tbody td) { padding: 0.75rem; border: 0; border-top: 1px solid var(--mat-border); font-size: 0.86rem; text-align: start; vertical-align: middle; }
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) tbody tr:first-child > * { border-top: 0; }
+.client-workspace :is(.client-space-table, .client-table, .franchise-dense-table, .admin-table) tbody tr:hover > * { background: #fcfbfe; }
+
+/* Beside the menu a table keeps the width of its card and wraps its cells; it only scrolls on a phone. */
+@media (min-width: 721px) {
+  .client-workspace .client-space-table, .client-workspace .client-table-wrap .client-space-table { min-width: 100%; }
+  /* The quote preview is a sheet to read: it gets half of the page. */
+  .client-workspace .provider-preview-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  /* Seven columns or more: tighter cells, so the last one (the action) stays in view. */
+  .client-workspace .client-space-table:has(thead th:nth-child(7)) :is(th, td) { padding-inline: 0.45rem; }
+  /* The network list and the regional table are wider than half a page: they take the full row, the side card goes below. */
+  .client-workspace :is(.franchise-network-workbench, .franchise-perf-bottom):has(table) { grid-template-columns: minmax(0, 1fr); }
+  .client-workspace .franchise-network-workbench > :not(:first-child) :is(.franchise-dot-list, .franchise-activity) { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+}
+
+.workspace-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.9rem;
+}
+
+.workspace-pager > p { margin: 0; font-size: 0.86rem; font-weight: 650; text-align: center; }
+.workspace-pager small { display: block; color: var(--mat-slate); font-size: 0.76rem; font-weight: 500; }
+.workspace-pager > button { cursor: pointer; }
+.workspace-pager > button:disabled { cursor: default; opacity: 0.45; }
+
+/* Notification settings: one line per channel. */
+.notification-preference {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.6rem 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--mat-border);
+}
+
+.notification-preference > p { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; font-weight: 650; }
+.notification-preference-feedback { grid-column: 1 / -1; }
+.notification-preference-feedback:not(:has(:is(p, a):not(:empty))) p { min-height: 0; }
+.notification-preference label { display: block; margin-bottom: 0.3rem; }
+
+@media (min-width: 640px) {
+  .notification-preference { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .notification-preference > p { grid-column: auto; padding-bottom: 0.75rem; }
+}
+
+.notification-mandatory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.6rem 1.25rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-mandatory :is(strong, small) { display: block; }
+.notification-mandatory strong { font-size: 0.9rem; font-weight: 650; }
+.notification-mandatory small { color: var(--mat-slate); font-size: 0.8rem; }
+
+/* A board with one card gives it the whole width. */
+.client-workspace :is(.client-board, .client-board-compare):not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
+
+/* A text link inside a cell, a line or a sentence follows the text; only a link closing a card goes to the end side. */
+.client-workspace :is(td, li, p, dd, h2, h3, header) .client-text-link {
+  display: inline-flex;
+  justify-content: flex-start;
+  margin-top: 0;
+  text-align: start;
+}
+
+/* One card style for every section: the coloured title bands of the older pages are gone. */
+.client-workspace :is(.client-board, .admin-fiche-grid, .mat-identity-grid) > .client-card > header,
+.client-workspace .client-card[data-tone] > header {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border-bottom: 0;
+  background: none;
+  color: inherit;
+}
+
+.client-workspace .client-card.mat-hero { border-color: var(--mat-border); }
+
+/* A form button is as wide as its words; it only fills the line on a phone. */
+@media (min-width: 640px) {
+  .client-workspace :is(form, fieldset, .grid, .client-stack, .space-y-3, .space-y-4) > :is(button.shrink-0:not(.w-full), .client-cta, .franchise-tool) {
+    justify-self: start;
+    width: fit-content;
+  }
+}
+
+/* Plain buttons written with utility classes take the secondary button style. */
+.client-workspace :where(main, .client-frame) :is(button, a).border.min-h-11:not([class*="bg-"]):not(.w-full) {
+  border-color: var(--mat-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--mat-violet-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+  width: fit-content;
+}
+
+.client-workspace :where(main, .client-frame) :is(button, a).border.min-h-11:not([class*="bg-"]):not(.w-full):hover { background: var(--mat-violet-soft); }
+
+/* A form or a note set apart inside a card. */
+.client-panel-inset {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--mat-border);
+  border-radius: var(--ws-radius-inner);
+  background: var(--mat-canvas);
+}
+
+/* A label sits a little above its field, also when it is written beside it in the markup. */
+.client-workspace :where(label):has(+ :is(input:not([type="checkbox"], [type="radio"]), select, textarea)) {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+/* The second line of a cell goes under the first one. */
+.client-workspace :is(td, th[scope="row"]) > small { display: block; margin-top: 0.15rem; color: var(--mat-slate); font-size: 0.8rem; }
+.client-workspace .client-space-table td :is(a, strong) { white-space: normal; }
+
+/* 8. Lists. */
+.client-workspace .client-feed { gap: 0; margin: 0; }
+.client-workspace .client-feed > li + li { border-top: 1px solid var(--mat-border); }
+.client-workspace .client-feed > li { padding: 0.35rem 0; }
+/* A row with a text and its action: the action sits at the end of the row. */
+.client-workspace .client-feed li:has(> svg:first-child + span + a:last-child),
+.client-workspace .client-feed li:has(> span:first-child + :is(a, em):last-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0;
+}
+.client-workspace .client-feed li:has(> svg:first-child + span + a:last-child) > span,
+.client-workspace .client-feed li:has(> span:first-child + :is(a, em):last-child) > span { flex: 1 1 12rem; min-width: 0; }
+.client-workspace .client-feed li:has(> :is(svg, span):first-child) > a:last-child { flex: none; min-height: 2.75rem; }
+/* An icon, a text, then a status or an action: one line when it fits, never one item per line. */
+.client-workspace .client-feed > li:has(> :is(svg, .client-feed-icon, .franchise-kpi-icon, .client-ov-icon):first-child) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.55rem 0; }
+.client-workspace .client-feed > li > :is(svg, .client-feed-icon, .franchise-kpi-icon, .client-ov-icon):first-child { flex: none; }
+.client-workspace .client-feed > li > :is(svg, .client-feed-icon, .franchise-kpi-icon, .client-ov-icon):first-child + :is(span, div) { flex: 1 1 8rem; min-width: 0; }
+/* With both a status and an action: the status goes under the text. An arrow stays at the end, a worded action goes below. */
+.client-workspace .client-feed > li:has(> :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em) + a:last-child) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.2rem 0.75rem; }
+.client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child:has(+ span + :is(span, em) + a:last-child) { grid-row: 1 / span 2; }
+.client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em):has(+ a:last-child) { grid-column: 2; grid-row: 2; justify-self: start; }
+.client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em) + a:last-child { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-top: 0.35rem; }
+.client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em) + a[aria-label]:last-child { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; }
+.client-workspace .client-feed > li[data-selected="true"] { padding-inline: 0.6rem; border-radius: 10px; }
+.client-workspace .client-feed a:not([class]) { min-height: 3.6rem; padding: 0.5rem 0; border-radius: 8px; }
+.client-workspace .client-feed strong { font-size: 0.92rem; line-height: 1.35; }
+.client-workspace .client-feed small { font-size: 0.8rem; line-height: 1.4; }
+.client-workspace :is(.client-feed-icon, .franchise-kpi-icon, .franchise-pipe-icon) { width: 2.6rem; height: 2.6rem; border-radius: 999px; }
+.client-workspace .client-access-note { font-size: 0.84rem; line-height: 1.5; }
+
+.client-workspace :is(.client-feed, .franchise-activity, .franchise-dot-list) a > :is(.client-feed-icon, .franchise-kpi-icon, .client-ov-icon, svg) { flex: none; }
+
+/* Inside a block, an action or a framed element never touches what comes before it. :where() keeps this default
+   weaker than any margin a component sets; containers that already space their children are left out. */
+:where(.client-workspace) :where(.client-card, .admin-panel, .client-empty, .client-ops, .admin-note, .admin-expert-form, .admin-fiche-panel, .admin-finance-focus, .admin-finance-stage, .client-card > section, form):where(:not(.grid, .flex, .client-stack, .client-inline-actions, .client-board, [class*="filter"], [class*="grid"], [class*="tools"], [class*="strip"], [class*="tiles"], [class*="-lower"], [class*="-layout"], .admin-two, .franchise-search, .franchise-props-form, .admin-home-page, .notification-preference))
+  > :where(p, ul, ol, dl, h2, h3, label, div, article, section, details, form):where(:not(.sr-only))
+  + :where(.client-ghost-link, .client-soft-link, .client-cta, .franchise-tool, .franchise-cta, .admin-soft-cta, .admin-danger-cta, .admin-primary-cta, .admin-dir-action, .client-status-chip, button, fieldset, form, details, .client-card, .client-panel-inset, .franchise-map, .franchise-comment-box, .franchise-mini-pipe, .admin-notice, .admin-banner, .admin-panel) { margin-top: 0.75rem; }
+.client-workspace :is(.client-card, .admin-panel, .admin-finance-focus, .admin-finance-stage):not(.grid, .client-stack) > * + :is(p.franchise-mandate-banner, p.franchise-empty-panel, p.admin-notice, p.admin-note, p.admin-banner) { margin-top: 0.75rem; }
+:where(.client-workspace) :where(.client-card, .admin-panel):where(:not(.grid, .flex, .client-stack))
+  > :where(.franchise-warning, .franchise-builder, .franchise-map, .franchise-matricia-note, .franchise-empty-panel, .client-panel-inset, .admin-notice, .admin-banner, .admin-note, .client-table-wrap, form, section.border)
+  + :where(section, div, dl, ul, ol, form, h3) { margin-top: 0.75rem; }
+:where(.client-workspace) :where(form.client-inline-actions) > :where(label) + :where(button) { margin-top: 0.5rem; }
+:where(.client-workspace) :where(.client-ops) > :where(.client-card, .grid) + :where(.client-card, .grid) { margin-top: 0.75rem; }
+:where(.client-workspace) :where(div) > :where(.client-table-wrap) + :where(ol) { margin-top: 0.75rem; }
+.client-workspace .space-y-6 > p.admin-notice + .admin-panel { margin-top: 1rem; }
+/* The icon of a notice keeps its size beside a long text. */
+.client-workspace :is(.franchise-warning, .admin-notice, .admin-banner, .client-access-note) > svg:first-child { flex: none; }
+.client-workspace :is(.client-card, .admin-panel):not(.grid, .client-stack) > :is(header, h2) + dl { margin-top: 0.75rem; }
+/* A title never touches its own text; the block it introduces sits a little lower. */
+.client-workspace :is(main, .client-frame) :is(h2, h3) + p { margin-top: 0.3rem; }
+:where(.client-workspace) :where(section, article, aside, form, div):where(:not(.grid, .flex, .client-stack, [class*="filter"], [class*="grid"], [class*="tools"], [class*="strip"], [class*="tiles"], [class*="-lower"], [class*="-layout"], .admin-two, .franchise-search, .franchise-props-form, .admin-home-page, .notification-preference)) > :where(h2) + :where(ul, ol, dl, div, form, label, a, article, section, fieldset, table) { margin-top: 0.75rem; }
+/* A search field and its button share one line. */
+.client-workspace form.franchise-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.client-workspace form.franchise-search > label { flex: 1 1 14rem; margin: 0; }
+.client-workspace .franchise-filters > label.franchise-search { margin: 0; }
+.client-workspace .franchise-net-filters { flex-wrap: wrap; overflow: visible; }
+.client-workspace .franchise-net-filters > label { flex: 1 1 18rem; }
+.client-workspace .franchise-filter-more { flex: 0 0 auto; }
+.client-workspace .franchise-filter-more[open] { flex: 1 1 100%; }
+.client-workspace .franchise-filter-more > summary { border: 1px solid var(--client-line); border-radius: 12px; background: #fff; padding: 0.45rem 0.9rem; min-height: 2.75rem; }
+/* Lists carry their own zero margin: after a title or a notice they need the space spelled out. */
+.client-workspace :is(.client-card, .admin-panel):not(.grid, .client-stack) > :is(h2, h3, .franchise-empty-panel, .client-access-note) + :is(.client-feed, .franchise-dot-list, .franchise-activity, .admin-pipeline, .client-journey, .admin-req-list) { margin-top: 0.75rem; }
+.client-workspace p > .franchise-kind-chip { margin-inline-end: 0.45rem; }
+/* A tick box keeps its own size inside forms whose fields are 44 px high: it stays level with its text. */
+.client-workspace.client-workspace.client-workspace input:is([type="checkbox"], [type="radio"]) { width: 1.15rem; min-height: 0; padding: 0; }
+/* Side cards take the height of their content. */
+.client-workspace .franchise-dossier-grid { align-items: start; }
+.client-workspace .franchise-dossier-grid > * { align-content: start; }
+.client-workspace .franchise-builder > summary { flex-wrap: nowrap; }
+.client-workspace :is(.franchise-network-workbench, .franchise-perf-bottom) td > a { white-space: nowrap; }
+/* A dotted line whose action is a full button: the button goes under the text when both do not fit. */
+.client-workspace :is(.franchise-dot-list, .franchise-activity) > li { flex-wrap: wrap; }
+.client-workspace :is(.franchise-dot-list, .franchise-activity) > li > span:not(.franchise-dot, .client-status-chip) { flex: 1 1 min(11rem, calc(100% - 1.5rem)); }
+/* A section title and the block under it keep the same distance everywhere. */
+.client-workspace :is(.space-y-3, .space-y-4, .space-y-5, .space-y-8) > :is(h2, h3) + :is(div, article, section, fieldset, p.admin-panel) { margin-top: 0.75rem; }
+.client-workspace :is(section, div) > :is(h2, h3) + :is(article, p).admin-panel { margin-top: 0.75rem; }
+
+/* 9. Form fields. :where() keeps these defaults weaker than any component rule. */
+.client-workspace :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"], [type="file"], [type="submit"], [type="button"]), select, textarea) {
+  max-width: 100%;
+  min-height: 2.85rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--input);
+  border-radius: var(--ws-radius-inner);
+  background-color: #fff;
+  color: var(--client-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.client-workspace :where(textarea) { min-height: 5.5rem; resize: vertical; }
+.client-workspace :where(input, select, textarea)::placeholder { color: #75718c; }
+.client-workspace :where(input, select, textarea):focus-visible { border-color: var(--mat-violet); outline: 3px solid color-mix(in srgb, var(--mat-violet) 45%, transparent); outline-offset: 0; }
+.client-workspace :where(input, select, textarea):disabled { background-color: #f5f3f8; cursor: not-allowed; }
+.client-workspace :where(input[type="checkbox"], input[type="radio"]) { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--mat-violet); }
+.client-workspace :where(input[type="color"]) { width: 3.6rem; height: 2.85rem; padding: 0.25rem; border: 1px solid var(--input); border-radius: var(--ws-radius-inner); background: #fff; cursor: pointer; }
+.client-workspace :where(input[type="file"]) { max-width: 100%; font-size: 0.86rem; }
+.client-workspace input[type="file"]::file-selector-button { min-height: 2.5rem; margin-inline-end: 0.8rem; padding: 0.35rem 1rem; border: 1px solid var(--mat-violet-line); border-radius: 10px; background: #fff; color: var(--mat-violet-strong); font: inherit; font-weight: 650; cursor: pointer; }
+.client-workspace :where(label:not([class*="search"], :has(> svg)):has(> :is(input:not([type="checkbox"], [type="radio"]), select, textarea))) { display: grid; align-content: start; gap: 0.4rem; min-width: 0; font-size: 0.86rem; font-weight: 600; }
+.client-workspace :where(label:not([class*="search"], :has(> svg)):has(> :is(input:not([type="checkbox"], [type="radio"]), select, textarea))) :where(small, span[class*="text-muted"]) { font-weight: 400; }
+.client-workspace :where(fieldset) { min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius-inner); }
+.client-workspace :where(legend) { padding-inline: 0.4rem; font-weight: 650; }
+
+/* 10. Collapsible sections. */
+.client-workspace .client-ops { margin: 0; padding: 0.35rem 1.35rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius); background: #fff; box-shadow: var(--ws-shadow); }
+.client-workspace .client-ops[open] { padding-bottom: 1.25rem; }
+.client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  min-height: 2.75rem;
+  color: var(--client-ink);
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary::-webkit-details-marker { display: none; }
+.client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-inline-end: 0.2rem; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 160ms; }
+[dir="rtl"].client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary::before { transform: rotate(45deg); }
+.client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named))[open] > summary::before { transform: rotate(45deg); }
+/* A summary drawn as a main button keeps the button ink, not the text colour of a plain summary. */
+.client-workspace .client-card details:not(.admin-row-menu) > summary.franchise-tool-primary { color: var(--client-cta-ink, #fff); }
+.client-workspace :is(.client-ops, .client-card details, .admin-panel details) > summary:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; border-radius: 8px; }
+
+/* A folded card is one line high. */
+.client-workspace details:is(.client-card, .admin-panel):not([open]) { padding-block: 0.35rem; }
+.client-workspace details:is(.client-card, .admin-panel)[open] { padding-block: 0.35rem 1.25rem; }
+
+/* 11. Situation line under the header ("Où vous en êtes"). */
+.client-workspace :is(.franchise-goal, .provider-objective-status) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 1.1rem 0.4rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--mat-border);
+  border-radius: var(--ws-radius-inner);
+  background: #fff;
+  box-shadow: var(--ws-shadow);
+}
+.client-workspace .provider-objective-status { border-inline-start-width: 4px; }
+
+@media (min-width: 720px) {
+  .client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) { padding: 0.6rem 1.25rem 2rem; }
+  .client-workspace .client-mast { padding: 0.8rem 1.5rem 0.6rem; }
+  .client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs, .franchise-goal, .provider-objective-status) { margin-inline: 1.25rem; }
+}
+@media (max-width: 480px) {
+  .client-workspace :is(.client-card, .admin-panel, .admin-finance-block, [data-slot="card"]) { padding: 1rem; }
+  .client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) h2:not(.sr-only) { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-workspace summary::before { transition: none !important; }
+}
+
+/* Buttons written without any class take the secondary button style: none stays plain text. */
+.client-workspace :where(main, .client-frame) form :is(button:not([class]), button[class=""]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--mat-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--mat-violet-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.client-workspace :where(main, .client-frame) form :is(button:not([class]), button[class=""]):hover:not(:disabled) { background: var(--mat-violet-soft); }
+.client-workspace :where(main, .client-frame) form :is(button:not([class]), button[class=""]):disabled { opacity: 0.6; }
+
+/* A list of files written as plain articles in a card: one rule between two files. */
+.client-workspace :is(.client-card, .client-stack) > article:not([class]) { display: grid; gap: 0.6rem; }
+.client-workspace :is(.client-card, .client-stack) > article:not([class]) + article:not([class]) { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--mat-border); }
+
+/* A button asked to fill its line keeps a readable width on a wide screen. */
+@media (min-width: 760px) {
+  .client-workspace :where(main, .client-frame) form > button.w-full { max-width: 22rem; }
+  .client-workspace :where(main, .client-frame) form:is(.grid, [class*="space-y-"]) > button:not([type="button"], .w-full, [class*="col-span"]) { justify-self: start; width: fit-content; max-width: 22rem; }
+}
+
+/*
+ * On a phone, a wide table or a long choice list must never widen the card that holds it: the grid
+ * would grow past the screen and cut the text beside it. Blocks may shrink, only tables scroll.
+ */
+@media (max-width: 760px) {
+  :where(.client-workspace :where(main, .client-frame)) :where(div, section, article, aside, form, fieldset, header, nav, ul, ol, li, dl, details, label, p, h2, h3, a):not([class*="min-w-"]) { min-width: 0; }
+  .client-workspace :where(main, .client-frame) :is(select, input:not([type="checkbox"], [type="radio"]), textarea) { min-width: 0; max-width: 100%; }
+  .client-workspace :where(main, .client-frame) :is(bdi, .font-mono) { overflow-wrap: anywhere; }
+  .client-workspace .client-mast .client-offer-actions { justify-content: start; }
+  .client-workspace :where(main, .client-frame) summary { flex-wrap: nowrap !important; }
+  .client-workspace :where(main, .client-frame) summary > :first-child { min-width: 0; }
+  .client-workspace :where(main, .client-frame) form.flex.flex-wrap > label:has(> select, > input) { flex-basis: 100%; }
+  .client-workspace :where(main, .client-frame) li.flex:has(> button) { flex-wrap: wrap; }
+  .franchise-workspace .franchise-gov-summary .franchise-kpi-tile strong { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .admin-workspace .admin-pipeline:is([data-count="5"], [data-count="6"], [data-count="7"]) { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+}
+
+/* Right to left: a figure written left to right still lines up with its Arabic label, and the section label stays readable. */
+[dir="rtl"].client-workspace :where(main, .client-frame) :is(strong, b, dd, p, span, div, bdi, output)[dir="ltr"] { text-align: right; }
+[dir="rtl"].client-workspace .client-space-label { font-size: 0.92rem; font-weight: 700; }
+
+/* A choice list with long entries never grows past its card. */
+.client-workspace :where(main, .client-frame) form :is(select, label:has(> select)) { min-width: 0; max-width: 100%; }
+
+/* 12. Small marks and pagers. */
+/* A drawing that opens a line stays on that line. */
+.client-workspace .admin-impact > li:has(> svg) { display: flex; align-items: flex-start; gap: 0.5rem; }
+.client-workspace .admin-impact > li > svg { flex: none; margin-top: 0.15rem; color: var(--mat-violet-strong); }
+.client-workspace :is(.admin-impact, .admin-four-steps) > li > span { display: grid; gap: 0.15rem; min-width: 0; }
+.client-workspace :is(.admin-impact, .admin-four-steps) > li small { color: var(--mat-slate); font-size: 0.8rem; line-height: 1.45; }
+.client-workspace :is(td, .client-card > p, .client-access-note, .client-mission-participants) > svg:first-child { display: inline-block; margin-inline-end: 0.4rem; vertical-align: -0.18em; }
+/* A neutral badge follows the status chips. Red stays for what is refused or late. */
+.client-workspace [data-slot="badge"][data-variant="default"]:not([class*="bg-["]) { background: var(--mat-violet-soft); color: var(--mat-violet-strong); }
+/* In a narrow side card the arrow stays level with the first line. */
+.client-workspace.client-workspace.client-workspace .admin-note > summary { flex-wrap: nowrap; align-items: center; }
+.client-workspace form > .admin-note ~ button { margin-top: 0.6rem; }
+.client-workspace .admin-treat a { min-height: 2.75rem; border: 1px solid var(--mat-violet-line); border-radius: 12px; background: #fff; color: var(--mat-violet-strong); font-size: 0.82rem; }
+.client-workspace .admin-treat a:hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.client-workspace .admin-treat li { align-items: center; }
+.client-workspace .client-table td[dir="ltr"] { white-space: nowrap; }
+.client-workspace .provider-planning-range { display: flex; flex-wrap: wrap; gap: 0 0.35rem; }
+/* One look for every page-by-page control. A single page needs none. */
+.workspace-pager > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 1px solid var(--mat-violet-line); border-radius: 12px; background: #fff; padding: 0.45rem 0.95rem; color: var(--mat-violet-strong); font-size: 0.86rem; font-weight: 650; text-decoration: none; }
+.workspace-pager > :is(a, button:enabled):hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.workspace-pager:not(:has(a, button)) { display: none; }
+/* The franchise applications title follows every other page title. */
+.client-workspace .admin-franchise-applications__head h1 { font-family: var(--mat-font-display); font-size: clamp(1.9rem, 2.9vw, 2.65rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+[dir="rtl"].client-workspace .admin-franchise-applications__head h1 { font-family: "Noto Sans Arabic", sans-serif; letter-spacing: 0; }
+@media (min-width: 960px) {
+  /* An open section with many pages fills the column: the scenery steps aside instead of showing through the menu. */
+  .admin-workspace .client-side:has(.admin-side-group[open] .admin-side-sub > a:nth-of-type(8)) { background: #fff; }
+  .admin-workspace .client-side:has(.admin-side-group[open] .admin-side-sub > a:nth-of-type(8)) .client-side-script { display: none; }
+}
+
+/* Breadcrumb: the same space on both sides of each mark. */
+.client-workspace .client-crumb > span:has(> .admin-crumb-mark) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.client-workspace .mat-status[data-tone="sky"] { background: #e4efff; color: #1f55a8; }
+/* The action row of a form takes the full width of the card. */
+.client-workspace .admin-form-foot[data-span] { grid-column: 1 / -1; }
+/* A card title followed by three links keeps them together on one row. */
+.client-workspace header.client-priority-head:has(> a:nth-of-type(3)) { justify-content: flex-start; }
+.client-workspace header.client-priority-head:has(> a:nth-of-type(3)) > h2 { flex: 1 0 100%; }
+.client-workspace .client-card > p + :is(.client-table-wrap, table) { margin-top: 0.75rem; }
+.client-workspace fieldset + :is(.admin-field, label) { margin-top: 0.75rem; }
+
+/* The scenery is a backdrop: every page passes in front of it. */
+.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) { position: relative; }
+/* A status next to the header buttons keeps its own height. */
+.client-workspace .client-mast .mat-status { align-self: center; }
+.client-workspace legend { font-size: 0.86rem; font-weight: 650; }
+.client-workspace .admin-notice + .admin-finance-metrics-inline { margin-top: 0.75rem; }
+.client-workspace .admin-finance-metrics-inline + * { margin-top: 0.9rem; }
+.admin-workspace .admin-finance-subhead + .admin-finance-list { margin-top: 0.6rem; }
+.client-workspace .admin-btn-primary { box-shadow: none; border: 1px solid var(--mat-violet-line); color: var(--mat-violet-strong); }
+
+/* ---------- 13. Last details seen page by page ---------- */
+
+/* A bordered box laid on the page is a white card, not an outline. Zero specificity: any own background wins. */
+:where(.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) :is(form, li, details, article, section, div, fieldset)[class~="border"][class*="rounded"]:not([class*="bg-"])) { background: #fff; }
+/* A text link without a class still looks like a link. */
+:where(.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) :is(p, article, div, section, dd, td)) > a:where(:not([class]):not(:has(*))) { color: var(--mat-violet-strong); font-weight: 600; }
+/* Plain forms: one regular step between the fields. */
+.client-workspace :is(form, fieldset):not([class]):has(> label) { display: grid; gap: 0.75rem; }
+.client-workspace :is(form, fieldset):not([class]):has(> label) > :is(button, a) { justify-self: start; }
+.client-workspace .admin-field { align-content: start; }
+.client-workspace :is(.admin-field, .admin-form-grid, label, textarea) + .admin-form-foot { margin-top: 0.75rem; }
+/* A search field and its button share one baseline. */
+.client-workspace form[method="get"].flex { align-items: flex-end; }
+.client-workspace form[method="get"].flex > label:has(> input[name="q"]) { flex: 0 1 24rem; }
+@media (min-width: 900px) {
+  .client-workspace .admin-form-layout:not(:has(> :is(section, div:not([role]), form, article, aside, fieldset) ~ :is(section, div:not([role]), form, article, aside, fieldset))) { grid-template-columns: minmax(0, 1fr); }
+}
+.client-workspace .admin-identity-cell { align-items: center; }
+.client-workspace .admin-sensitive :is(h2, h3) { margin-bottom: 0.7rem; }
+.client-workspace nav > h2 + :is(ol, ul) { margin-top: 0.75rem; }
+.client-workspace .admin-expert-form:not([open]) { padding-block: 0.35rem; }
+.client-workspace .admin-expert-form > summary { font-size: 0.95rem; }
+.client-workspace .admin-franchise-applications__stats > div, .client-workspace li.admin-work-card { background: #fff; }
+.client-workspace .client-card > a:not([class]) + form { margin-top: 0.75rem; }
+/* Underlined text links use the link colour of the space. */
+:where(.client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard)) a.underline:not([class*="text-["]) { color: var(--mat-violet-strong); font-weight: 600; text-underline-offset: 0.2em; }
+
+/* 14. Finishing touches seen on the full size review. */
+.client-workspace li.client-card > .client-cta:has(+ .client-ghost-link) { margin-inline-end: 0.6rem; }
+.client-workspace .client-card > :is(dl, p, ul, .franchise-coverage-row) + h3 { margin-top: 1rem; }
+.client-workspace :is(.franchise-dot-list, .franchise-activity) > li > .franchise-dot + strong { flex: 1 1 calc(100% - 1.6rem); min-width: 0; }
+.client-workspace :is(.franchise-dot-list, .franchise-activity) > li > .franchise-dot + strong + a { margin-inline-start: 1.35rem; }
+.client-workspace .franchise-quality-subnav { align-items: center; }
+.client-workspace .franchise-quality-models > summary { min-height: 2.45rem; margin: 0; padding-inline: 0.6rem; }
+.client-workspace .franchise-quality-models[open] { flex: 1 1 100%; }
+.client-workspace .franchise-quality-models > span { display: flex; flex-wrap: wrap; gap: 0.4rem; padding-top: 0.35rem; }
+.client-workspace .provider-qual-steps > li { display: grid; }
+.client-workspace #sessions .client-space-table :is(th, td) { padding-inline: 0.4rem; }
+.client-workspace #sessions .client-space-table .client-status-chip { white-space: normal; }
+.client-workspace .provider-invoice-top > .client-card > svg:first-child { margin-bottom: 0.4rem; color: var(--mat-rose-ink); }
+.client-workspace .client-section-tabs > a { flex: none; white-space: nowrap; }
+.client-workspace h3, .client-workspace .client-card p { overflow-wrap: anywhere; }

@@ -1,4 +1,8 @@
 "use client";
+import { formatScoreBasisPoints } from "@/modules/admin/data/spaces/parcours-ariadne";
+import { auditWords } from "@/modules/admin/data/audit/words";
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
+import { cellText, localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
 import{ProductionReference}from"./production-reference";
@@ -92,7 +96,7 @@ export function ConsultationSendBoard({
       name: item.provider_name,
       status: item.eligible ? t(locale, "Éligible", "مؤهل") : t(locale, "Exclu", "مستبعد"),
       reason: item.eligible
-        ? `${item.score_basis_points}/10000`
+        ? formatScoreBasisPoints(item.score_basis_points, locale)
         : (item.exclusion_reasons[0] ?? t(locale, "Règle d’exclusion", "قاعدة استبعاد")),
       tone: item.eligible ? "mint" as const : "peach" as const,
       eligible: item.eligible,
@@ -119,9 +123,9 @@ export function ConsultationSendBoard({
               <Link href={`/${locale}/administration/capacite${query}`} className="admin-soft-cta">{t(locale, "Capacité & documents", "القدرة والوثائق")}</Link>
               <Link href={`/${locale}/administration/providers${query}`} className="admin-soft-cta"><Plus className="size-4" aria-hidden />{t(locale, "Annuaire prestataires", "دليل مقدمي الخدمات")}</Link>
             </header>
-            <p>{t(locale, "Prestataires issus du matching explicable. L’envoi ouvre une demande à double validation. Après approbation, seuls les destinataires approuvés et encore éligibles sont invités.", "مقدمو الخدمات من المطابقة القابلة للتفسير. الإرسال يطلب تحققاً بتحقق مزدوج. بعد الموافقة تتم دعوة الجهات المعتمدة والتي لا تزال مؤهلة فقط.")}</p>
+            <p>{t(locale, "Prestataires issus de la mise en relation, avec un score expliqué. L’envoi ouvre une demande à double validation. Après approbation, seuls les destinataires approuvés et encore éligibles sont invités.", "مقدمو الخدمات من المطابقة القابلة للتفسير. الإرسال يطلب تحققاً بتحقق مزدوج. بعد الموافقة تتم دعوة الجهات المعتمدة والتي لا تزال مؤهلة فقط.")}</p>
             {recipients.length === 0 ? (
-              <p className="admin-banner" data-tone="warn">{t(locale, "Aucun candidat de matching n’est encore disponible pour cette demande.", "لا يوجد مرشح مطابقة لهذه الطلب بعد.")}</p>
+              <p className="admin-banner" data-tone="warn">{t(locale, "Aucun candidat n’est encore disponible pour cette demande.", "لا يوجد مرشح مطابقة لهذه الطلب بعد.")}</p>
             ) : (
             <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Destinataires sélectionnés", "المستلمون المختارون")}>
               <table className="client-space-table">
@@ -156,7 +160,7 @@ export function ConsultationSendBoard({
               <h2>{t(locale, "Contenu partagé", "المحتوى المشترك")}</h2>
               <Link href={`/${locale}/administration/documents${query}`} className="admin-soft-cta"><FileText className="size-4" aria-hidden />{t(locale, "Ouvrir le coffre", "فتح الخزينة")}</Link>
             </header>
-            <p>{t(locale, "Les documents réellement partagés sont ceux du dossier de la demande. Aucun pack illustratif n’est inventé ici.", "الوثائق المشتركة هي وثائق ملف الطلب. لا تُخترع حزمة توضيحية هنا.")}</p>
+            <p>{t(locale, "Les documents réellement partagés sont ceux du dossier de la demande. Rien d’autre n’est transmis.", "الوثائق المشتركة هي وثائق ملف الطلب. لا يُرسل أي شيء آخر.")}</p>
           </article>
           <article className="client-card">
             <header><h2>{t(locale, "Détails de la consultation", "تفاصيل الاستشارة")}</h2></header>
@@ -167,7 +171,7 @@ export function ConsultationSendBoard({
               </div>
               <div className="admin-field">
                 <label htmlFor="consult-constraints">{t(locale, "Contraintes particulières", "قيود خاصة")}</label>
-                <textarea id="consult-constraints" name="context" minLength={3} defaultValue={row.cells[3] ?? ""} />
+                <textarea id="consult-constraints" name="context" minLength={3} defaultValue="" />
               </div>
               <div className="admin-field">
                 <label htmlFor="consult-due">{t(locale, "Délai de réponse souhaité", "أجل الرد المطلوب")}</label>
@@ -187,7 +191,7 @@ export function ConsultationSendBoard({
               <li><ShieldCheck className="size-4" aria-hidden /><span><strong>{t(locale, "Revue humaine", "مراجعة بشرية")}</strong><small>{t(locale, "Cette consultation sera soumise à une revue humaine avant envoi, conformément à nos règles de qualité.", "ستُعرض هذه الاستشارة على مراجعة بشرية قبل الإرسال وفق قواعد الجودة.")}</small></span></li>
               <li><Lock className="size-4" aria-hidden /><span><strong>{t(locale, "Confidentialité", "السرية")}</strong><small>{t(locale, "Les informations partagées sont strictement confidentielles. Elles ne seront visibles que par les prestataires invités.", "المعلومات المشتركة سرية تماماً ولا يراها إلا المدعوون.")}</small></span></li>
               <li><Eye className="size-4" aria-hidden /><span><strong>{t(locale, "Aucune offre concurrente visible", "لا عرض منافس ظاهر")}</strong><small>{t(locale, "Les réponses des prestataires restent anonymes entre eux.", "تبقى ردود مقدمي الخدمات مجهولة فيما بينهم.")}</small></span></li>
-              <li><RefreshCw className="size-4" aria-hidden /><span><strong>{t(locale, "Invitation idempotente", "دعوة غير قابلة للتكرار")}</strong><small>{t(locale, "En cas de nouvel envoi aux mêmes prestataires, aucune invitation ne sera plus envoyée par duplication.", "عند إعادة الإرسال لنفس المدعوين لا تُنشأ دعوة مكررة.")}</small></span></li>
+              <li><RefreshCw className="size-4" aria-hidden /><span><strong>{t(locale, "Aucun envoi en double", "لا إرسال مكرر")}</strong><small>{t(locale, "En cas de nouvel envoi aux mêmes prestataires, aucune invitation ne sera plus envoyée par duplication.", "عند إعادة الإرسال لنفس المدعوين لا تُنشأ دعوة مكررة.")}</small></span></li>
             </ul>
           </article>
           <article className="client-card admin-preview-card">
@@ -209,10 +213,10 @@ export function ConsultationSendBoard({
           </article>
         </aside>
         <div className="admin-form-foot" data-span="2">
-          <Link href={`/${locale}/administration/matching${query}`} className="client-ghost-link">{t(locale, "Retour au matching", "العودة إلى المطابقة")}</Link>
+          <Link href={`/${locale}/administration/matching${query}`} className="client-ghost-link">{t(locale, "Retour à la mise en relation", "العودة إلى المطابقة")}</Link>
           <button type="submit" name="intent" value="CHANGE_CONFIGURATION" className="admin-soft-cta" disabled={pending}>{t(locale, "Enregistrer le brouillon", "حفظ المسودة")}</button>
-          <button type="submit" name="decision" value="SUBMIT" className="admin-danger-cta" disabled={pending}>{t(locale, "Soumettre la proposition à validation", "إرسال المقترح للمصادقة")}</button>
-          <button type="submit" name="decision" value="SEND" className="admin-primary-cta" disabled={pending}><Send className="size-4" aria-hidden />{pending ? "…" : t(locale, "Ouvrir la consultation après approbation", "فتح الاستشارة بعد الموافقة")}</button>
+          <button type="submit" name="decision" value="SUBMIT" className="admin-primary-cta" disabled={pending}>{t(locale, "Soumettre la proposition à validation", "إرسال المقترح للمصادقة")}</button>
+          <button type="submit" name="decision" value="SEND" className="admin-soft-cta" disabled={pending}><Send className="size-4" aria-hidden />{pending ? "…" : t(locale, "Ouvrir la consultation après approbation", "فتح الاستشارة بعد الموافقة")}</button>
         </div>
         <Feedback state={state} locale={locale} />
       </form>
@@ -221,12 +225,15 @@ export function ConsultationSendBoard({
 }
 
 export function DocumentReuseBoard({
-  locale, query, row,
+  locale, query, row, facts = [],
 }: {
   locale: Locale; query: string; row?: SpaceRow | null;
+  /** The columns of the list the document comes from, with their values. */
+  facts?: Array<{ label: string; value: string }>;
 }) {
   const [state, action, pending] = useActionState(requestSpaceMutation, idle);
   const steps = reuseSteps(locale);
+  const expiry = facts.find((fact) => /expiration|انتهاء/iu.test(fact.label));
   const itemId = row?.id ?? crypto.randomUUID();
   const destinations = [
     {value:"COMPLIANCE_CASE",label:t(locale,"Conformité","الامتثال"),hint:t(locale,"Lier au dossier de conformité existant","ربط ملف الامتثال الموجود"),tone:"violet"as const},
@@ -294,22 +301,15 @@ export function DocumentReuseBoard({
           <article className="client-card" data-tone="peach">
             <header><h2>{t(locale, "Informations sur le document", "معلومات الوثيقة")}</h2></header>
             <dl className="admin-dl">
-              <div><dt>{t(locale, "Nom", "الاسم")}</dt><dd>{row?.title ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Type", "النوع")}</dt><dd>{row?.cells[2] ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Taille", "الحجم")}</dt><dd>{row?.cells[4] ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Dernière mise à jour", "آخر تحديث")}</dt><dd>{row?.cells[8] ?? row?.status ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Source / provenance", "المصدر")}</dt><dd>{row?.cells[1] ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Organisation propriétaire", "المؤسسة المالكة")}</dt><dd>{row?.cells[1] ?? "—"}</dd></div>
+              {facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{cellText(fact.value, locale)}</dd></div>)}
             </dl>
             <p className="admin-banner" data-tone="ok">{t(locale, "La validité sera contrôlée lors du consentement du propriétaire.", "سيتم التحقق من الصلاحية عند موافقة المالك.")}</p>
           </article>
           <article className="client-card">
             <header><h2>{t(locale, "Politique de fraîcheur", "سياسة الحداثة")}</h2></header>
             <dl className="admin-dl">
-              <div><dt>{t(locale, "Statut actuel", "الحالة الحالية")}</dt><dd><span className="client-status-chip" data-tone="mint">{row?.status ?? "—"}</span></dd></div>
-              <div><dt>{t(locale, "Dernière mise à jour", "آخر تحديث")}</dt><dd>{row?.status ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Durée de validité", "مدة الصلاحية")}</dt><dd>{row?.cells[8] ?? "—"}</dd></div>
-              <div><dt>{t(locale, "Expiration", "الانتهاء")}</dt><dd>{row?.cells[8] ?? "—"}</dd></div>
+              <div><dt>{t(locale, "Statut actuel", "الحالة الحالية")}</dt><dd>{row?.status ? <span className="client-status-chip" data-tone={row.tone}>{localizeStatus(row.status, locale)}</span> : "—"}</dd></div>
+              <div><dt>{t(locale, "Expiration", "الانتهاء")}</dt><dd>{expiry ? expiry.value : "—"}</dd></div>
             </dl>
             <p className="admin-banner" data-tone="sky">{t(locale, "Une alerte sera affichée si le document est expiré lors de son utilisation.", "سيظهر تنبيه إذا انتهت صلاحية الوثيقة عند الاستخدام.")}</p>
           </article>
@@ -358,10 +358,10 @@ export function NotificationPreferencesBoard({
                 <table className="client-space-table">
                   <thead>
                     <tr>
-                      <th>{t(locale, "Code", "الرمز")}</th>
+                      <th>{t(locale, "Modèle", "النموذج")}</th>
                       <th>{t(locale, "Événement", "الحدث")}</th>
                       <th>{t(locale, "Catégorie", "الفئة")}</th>
-                      <th>{t(locale, "Locale", "اللغة")}</th>
+                      <th>{t(locale, "Langue", "اللغة")}</th>
                       <th>{t(locale, "Canaux", "القنوات")}</th>
                       <th>{t(locale, "Version", "النسخة")}</th>
                       <th>{t(locale, "Statut", "الحالة")}</th>
@@ -370,13 +370,13 @@ export function NotificationPreferencesBoard({
                   <tbody>
                     {templates.map((item) => (
                       <tr key={item.id}>
-                        <td><strong>{item.template_code}</strong></td>
-                        <td>{item.event_type}</td>
-                        <td>{item.category_code}</td>
-                        <td dir="ltr">{item.locale}</td>
-                        <td>{item.channels.join(" · ")}</td>
+                        <td><strong>{localizeStatus(item.template_code, locale)}</strong></td>
+                        <td>{auditWords(item.event_type, locale)}</td>
+                        <td>{localizeStatus(item.category_code, locale)}</td>
+                        <td>{item.locale.startsWith("ar") ? t(locale, "Arabe", "العربية") : t(locale, "Français", "الفرنسية")}</td>
+                        <td>{item.channels.map((channel) => localizeStatus(channel, locale)).join(" · ")}</td>
                         <td dir="ltr">v{item.version}</td>
-                        <td><span className="client-status-chip" data-tone={item.mandatory ? "peach" : "mint"}>{item.status}</span></td>
+                        <td><span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)}</span>{item.mandatory ? <small className="mt-1 block">{t(locale, "Obligatoire", "إلزامي")}</small> : null}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -391,7 +391,7 @@ export function NotificationPreferencesBoard({
                 <label htmlFor="rule-event">{t(locale, "Modèle concerné", "القالب المعني")}</label>
                 <select id="rule-event" name="note" defaultValue={selected?.id ?? ""} disabled={templates.length === 0}>
                   {templates.map((item) => (
-                    <option key={item.id} value={item.id}>{item.template_code} · {item.locale} · v{item.version}</option>
+                    <option key={item.id} value={item.id}>{localizeStatus(item.template_code, locale)} · {item.locale.startsWith("ar") ? t(locale, "Arabe", "العربية") : t(locale, "Français", "الفرنسية")} · v{item.version}</option>
                   ))}
                 </select>
               </div>

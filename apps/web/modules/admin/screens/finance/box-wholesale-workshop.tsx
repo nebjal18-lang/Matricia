@@ -1,5 +1,6 @@
 "use client";
 
+import { moroccoRegionName } from "@/modules/shared/lib/geo/morocco-regions";
 import { useActionState, useMemo, useState } from "react";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
@@ -108,8 +109,8 @@ export function BoxWholesaleWorkshop({
       if (subjectMatch(offer, subject)) next[offer.commitment_id] = true;
     }
     setSelected(next);
-    if (!nameFr.trim()) setNameFr(ar ? "" : `Box ${subject.trim() || catalog?.territory_code || ""}`.trim());
-    if (!nameAr.trim()) setNameAr(ar ? `صندوق ${subject.trim() || catalog?.territory_code || ""}`.trim() : "");
+    if (!nameFr.trim()) setNameFr(ar ? "" : `Box ${subject.trim() || moroccoRegionName(catalog?.territory_code ?? "", locale)}`.trim());
+    if (!nameAr.trim()) setNameAr(ar ? `صندوق ${subject.trim() || moroccoRegionName(catalog?.territory_code ?? "", locale)}`.trim() : "");
   }
 
   const payload = JSON.stringify(
@@ -140,8 +141,8 @@ export function BoxWholesaleWorkshop({
                 <h3 id="box-compose-title">{ar ? "تكوين صندوق Combo" : "Composition de la Box combo"}</h3>
                 <p>
                   {ar
-                    ? `الإقليم ${catalog.territory_code} · هامش ${marginBps} نقطة أساس · ${selectedOffers.length} خط مختار`
-                    : `Territoire ${catalog.territory_code} · marge ${marginBps} bps · ${selectedOffers.length} ligne(s) retenue(s)`}
+                    ? `الإقليم ${moroccoRegionName(catalog.territory_code, locale)} · هامش ${(marginBps / 100).toLocaleString("fr-FR")} % · ${selectedOffers.length} خط مختار`
+                    : `Territoire ${moroccoRegionName(catalog.territory_code, locale)} · marge ${(marginBps / 100).toLocaleString("fr-FR")} % · ${selectedOffers.length} ligne(s) retenue(s)`}
                 </p>
               </div>
             </div>
@@ -332,7 +333,7 @@ export function BoxWholesaleWorkshop({
                               </div>
                               <div className="sm:col-span-2">
                                 <dt className="text-muted-foreground">{ar ? "الأقاليم" : "Régions"}</dt>
-                                <dd dir="ltr">{offer.region_codes.join(", ")}</dd>
+                                <dd>{offer.region_codes.map((code) => moroccoRegionName(code, locale)).join(", ")}</dd>
                               </div>
                             </dl>
                           </details>

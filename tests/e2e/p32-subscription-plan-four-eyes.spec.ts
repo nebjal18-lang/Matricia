@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
+import { turnPagesUntil } from "./helpers/paged-list";
 
 // Action réelle à deux administrateurs : le premier propose une nouvelle version de l'offre
 // d'abonnement (prix, crédits, date d'effet future) ; il ne peut pas la valider lui-même ; un second
@@ -44,7 +45,10 @@ for (const locale of ["fr", "ar"] as const) {
       await form.locator("textarea[name=reason]").fill(`${marker} : reconduction des prix et crédits publiés.`);
       await form.locator("button[type=submit]").click();
       const proposal = first.page.locator("li").filter({ hasText: marker });
-      await expect(proposal, "la proposition apparaît dans la liste").toBeVisible();
+      await expect(async () => {
+        await turnPagesUntil(first.page, proposal);
+        await expect(proposal, "la proposition apparaît dans la liste").toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 30_000 });
       await expect(proposal.locator("button[name=decision]"), "le proposant ne valide pas sa propre offre").toHaveCount(0);
       await first.context.storageState({ path: states.admin! }).catch(() => undefined);
     } finally { await first.context.close(); }
@@ -54,7 +58,10 @@ for (const locale of ["fr", "ar"] as const) {
     try {
       await second.page.goto(`/${locale}/administration/finance/abonnements`);
       const target = second.page.locator("li").filter({ hasText: marker });
-      await expect(target, "la proposition du premier administrateur est visible pour le second").toBeVisible();
+      await expect(async () => {
+        await turnPagesUntil(second.page, target);
+        await expect(target, "la proposition du premier administrateur est visible pour le second").toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 30_000 });
       await target.locator("textarea[name=reason]").fill("Prix et crédits conformes à l'offre publiée ; second contrôle effectué.");
       await target.locator("input[name=confirmed]").check();
       await target.locator("button[name=decision][value=approve]").click();

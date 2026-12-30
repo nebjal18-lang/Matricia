@@ -1,14 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, CheckCircle2, FileText, ListChecks, Mail, MessageCircle, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import { CalendarDays, Check, CheckCircle2, FileText, ListChecks, Mail, MessageCircle, Sparkles } from "lucide-react";
 import type { HomeComparison, HomeProgress } from "@/modules/client/data/home/extras-model";
 import { clientHomeSteps, isResumeRequestStatus, splitProjectTitle, type ClientFeaturedProject, type ClientHomeCounts, type ClientHomeInsights, type ClientPriorityRow, type ClientPrioritySituation } from "@/modules/client/data/home/view-model";
 import { formatMinorExact } from "@/modules/client/data/rfq/model";
 import { CLIENT_HOME_INBOX_ANCHOR } from "@/modules/client/ui/client-legacy-routes";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { HomeCard as Card, HomeGo as Go, HomePhoto } from "@/modules/shared/ui/home/home-parts";
+import { HomeProgressChart } from "@/modules/shared/ui/home/home-progress-chart";
 import { homeOverviewCopy } from "./home-overview-copy";
-import { HomeProgressChart } from "./home-progress-chart";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 
 const ROW_ICONS: Partial<Record<ClientPrioritySituation, typeof FileText>> = {
@@ -17,23 +16,6 @@ const ROW_ICONS: Partial<Record<ClientPrioritySituation, typeof FileText>> = {
   APPROVAL: CheckCircle2,
   MESSAGE: MessageCircle,
 };
-
-function Go() {
-  return <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />;
-}
-
-function Card({ id, title, lead, aside, className, children }: { id: string; title: string; lead?: string | undefined; aside?: ReactNode; className: string; children: ReactNode }) {
-  return (
-    <section id={id} className={`client-card ${className}`} aria-labelledby={`${id}-title`}>
-      <header>
-        <h2 id={`${id}-title`}>{title}</h2>
-        {aside}
-        {lead ? <p>{lead}</p> : null}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 export function HomeProjectCard({ locale, query, project }: { locale: Locale; query: string; project: ClientFeaturedProject | null }) {
   const t = homeOverviewCopy[locale];
@@ -128,7 +110,7 @@ export function HomeDecisionRing({ locale, query, counts }: { locale: Locale; qu
 
 export function HomeProgressCard({ locale, progress }: { locale: Locale; progress: HomeProgress | null }) {
   const t = homeOverviewCopy[locale];
-  const month = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { month: "short", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { month: "short", timeZone: "UTC" });
   return (
     <Card id="avancement" className="client-ov-progress" title={t.progress} lead={t.progressLead} aside={<small>{t.sixMonths}</small>}>
       {progress === null ? <div className="client-ov-loading" aria-hidden /> : progress.status === "unavailable" ? <p>{t.progressUnavailable}</p> : (
@@ -198,10 +180,7 @@ export function HomeTiles({ locale, query, insights }: { locale: Locale; query: 
           <Go />
         </Link>
       ))}
-      <figure className="client-ov-photo">
-        <Image src="/home-v2/hero-collaboration.png" alt="" fill sizes="(max-width: 960px) 100vw, 360px" />
-        <figcaption>{t.photo}</figcaption>
-      </figure>
+      <HomePhoto caption={t.photo} />
     </section>
   );
 }

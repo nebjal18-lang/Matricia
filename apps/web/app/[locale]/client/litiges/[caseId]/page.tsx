@@ -1,3 +1,4 @@
+import { presentObligation } from "@/modules/admin/data/spaces/present-space-row";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
@@ -10,10 +11,11 @@ import { DisputesBoard } from "@/modules/client/screens/spaces/disputes-board";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { formatMinorAmount } from "@/modules/shared/lib/disputes/model";
 import { createServerDisputesRepository } from "@/modules/shared/lib/disputes/server-repository";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 function date(value: string | null, locale: "fr" | "ar") {
-  return value ? new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(value)) : "—";
+  return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
 }
 
 export default async function DisputePage({
@@ -45,7 +47,7 @@ export default async function DisputePage({
   const keys = Object.fromEntries(["respond", "appeal", "decide", "propose", "approve", "activate"].map((x) => [x, randomUUID()]));
 
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="disputes" title={m.title} lead={d.obligationKey} kicker={c.kicker}>
+    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="disputes" title={m.title} lead={presentObligation(d.obligationKey, locale)} kicker={c.kicker}>
       {list.status === "error" ? <p role="alert" className="client-card">{locale === "ar" ? "تفاصيل هذا الملف متاحة، لكن تعذر تحديث قائمة النزاعات الأخرى." : "Ce dossier est disponible, mais la liste des autres litiges n’a pas pu être actualisée."}</p> : null}
       <DisputesBoard
         locale={locale}

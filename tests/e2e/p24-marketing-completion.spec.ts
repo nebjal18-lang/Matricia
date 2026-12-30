@@ -16,7 +16,7 @@ test.describe("P24 Marketing completion",()=>{
         await expect(page).toHaveURL(new RegExp(`/${locale}/administration/marketing-autopilot/?$`));
         await expect(page.locator("html")).toHaveAttribute("dir",locale==="ar"?"rtl":"ltr");
         await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"التسويق الآلي":"Marketing Autopilot"})).toBeVisible();
-        await expect(page.getByText(locale==="ar"?"القوالب التجارية":"Templates commerciaux",{exact:true})).toBeVisible();
+        await expect(page.getByText(locale==="ar"?"القوالب التجارية":"Modèles commerciaux",{exact:true})).toBeVisible();
         await expect(page.getByText(locale==="ar"?"المحتويات المولدة":"Contenus générés",{exact:true}).first()).toBeVisible();
         await expect(page.getByRole("heading",{name:locale==="ar"?"تفويضات وأمان النشر":"Autorisations et sécurité des publications"})).toBeVisible();
         await expect(page.getByRole("button",{name:locale==="ar"?"حفظ النسخة المسودة":"Enregistrer le brouillon versionné",exact:true})).toBeVisible();

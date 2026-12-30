@@ -117,7 +117,18 @@ export function buildProviderBlockers(input: {
   return blockers;
 }
 
+/** Actions built from the provider's own records say what they are; free text never decides for them. */
+const SITUATION_BY_PREFIX: Record<string, ProviderPrioritySituation> = {
+  consultation: "CONSULTATION",
+  quote: "QUOTE_DUE",
+  deliverable: "DELIVERABLE_REJECTED",
+  milestone: "MILESTONE",
+  document: "DOCUMENT",
+};
+
 export function inferProviderSituation(item: UserActionItem): ProviderPrioritySituation {
+  const known = SITUATION_BY_PREFIX[item.id.split(":")[0] ?? ""];
+  if (known) return known;
   const hay = `${item.title} ${item.detail} ${item.href}`.toLowerCase();
   if (item.kind === "MESSAGE" || hay.includes("messagerie")) return "MESSAGE";
   if (hay.includes("refus") || hay.includes("reject") || hay.includes("correction") || hay.includes("رفض")) return "DELIVERABLE_REJECTED";
@@ -253,6 +264,62 @@ export function buildProviderDomainActionItems(input: {
     });
   }
   return items;
+}
+
+const MISSION_OVER = new Set(["COMPLETED", "CANCELLED", "CLOSED"]);
+const DELIVERABLE_TO_FIX = new Set(["REJECTED", "CORRECTION_REQUIRED"]);
+const MILESTONE_DONE = new Set(["DONE", "COMPLETED", "ACCEPTED", "SUBMITTED"]);
+const DAY_MS = 86_400_000;
+
+export type ProviderDomainMission = {
+  id: string;
+  title?: string | null | undefined;
+  status: string;
+  milestones: ReadonlyArray<{ id: string; title: string; status: string; dueAt: string | null; retired?: boolean | undefined }>;
+  deliverables: ReadonlyArray<{ id: string; label: string; status: string; retirement?: unknown }>;
+};
+
+/** Corrections asked by a client, then milestones due within a week, on running missions. */
+export function buildProviderMissionActionItems(input: {
+  missions: readonly ProviderDomainMission[];
+  locale: "fr" | "ar";
+  organizationId: string | null;
+  now: string;
+}): UserActionItem[] {
+  const ar = input.locale === "ar", limit = Date.parse(input.now) + 7 * DAY_MS;
+  const shared = { kind: "NOTIFICATION" as const, organizationName: null, organizationId: input.organizationId, mandatory: false, occurredAt: input.now, requiresHumanReview: false };
+  const corrections: UserActionItem[] = [], milestones: UserActionItem[] = [];
+  for (const mission of input.missions) {
+    if (MISSION_OVER.has(mission.status)) continue;
+    const href = `/${input.locale}/sous-traitant/missions/${mission.id}`;
+    // Two missions often share a milestone name (« Mise en ligne »): the mission tells them apart.
+    const named = (label: string) => (mission.title?.trim() ? `${label} · ${mission.title.trim()}` : label);
+    for (const item of mission.deliverables) {
+      if (item.retirement || !DELIVERABLE_TO_FIX.has(item.status)) continue;
+      corrections.push({ ...shared, id: `deliverable:${item.id}`, title: named(item.label), detail: ar ? "تصحيحات مطلوبة" : "Corrections demandées", priority: "CRITICAL", href, dueAt: null });
+    }
+    for (const item of mission.milestones) {
+      if (item.retired || !item.dueAt || MILESTONE_DONE.has(item.status) || Date.parse(item.dueAt) > limit) continue;
+      milestones.push({ ...shared, id: `milestone:${item.id}`, title: named(item.title), detail: ar ? "مرحلة قريبة الأجل" : "Jalon à livrer", priority: "HIGH", href, dueAt: item.dueAt });
+    }
+  }
+  milestones.sort((a, b) => Date.parse(a.dueAt ?? "") - Date.parse(b.dueAt ?? ""));
+  return [...corrections, ...milestones];
+}
+
+/**
+ * The few actions shown on the home: one of each kind first, in order of urgency, then the rest.
+ * Several similar requests must not hide a correction or an expiring document.
+ */
+export function pickProviderTreatItems(items: readonly UserActionItem[], limit = 4): UserActionItem[] {
+  const seen = new Set<ProviderPrioritySituation>();
+  const first: UserActionItem[] = [], rest: UserActionItem[] = [];
+  for (const item of items) {
+    const situation = inferProviderSituation(item);
+    (seen.has(situation) ? rest : first).push(item);
+    seen.add(situation);
+  }
+  return [...first, ...rest].slice(0, limit);
 }
 
 export function mergeProviderPriorityActions(

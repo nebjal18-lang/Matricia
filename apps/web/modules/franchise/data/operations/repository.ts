@@ -1,3 +1,4 @@
+import { loadFranchiseServiceNames, type FranchiseServiceNames } from "./service-names";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { supervisionMetrics,type FranchiseSupervisionMetrics } from "../spaces/metrics";
 import { providerDossiers,type ProviderDossier } from "../network/provider-dossier";
@@ -30,6 +31,7 @@ export type FranchiseOperationsSnapshot = {
   riskDefinitions?: Array<{ id: string; titleFr: string; titleAr: string; criticality: string; status: string }>;
   recommendationDefinitions?: Array<{ id: string; titleFr: string; titleAr: string; solutionLevel: string; serviceId: string }>;
   volumeProposals?: Array<{ id: string; skuId: string; status: string; paymentModel: string }>;
+  serviceNames?: FranchiseServiceNames;
 };
 
 function rows<T>(schema: z.ZodType<T>, value: unknown): T[] {
@@ -54,11 +56,12 @@ export async function loadFranchiseOperations(input: { libraryId: string; operat
   const dossiers=providerDossiers.safeParse(dossiersResult.data);
   if(dossiersResult.error||!dossiers.success)throw new Error("FRANCHISE_PROVIDER_DOSSIERS_UNAVAILABLE");
   // One database read for the whole mandated library: access is checked once, with no row limit.
-  const [snapshotResult, membersResult] = await Promise.all([
+  const [snapshotResult, membersResult, serviceNames] = await Promise.all([
     client.rpc("franchise_operations_snapshot_v1", { p_franchise_id: input.franchiseId }),
     input.operatorOrganizationId
       ? collectOperationPages((from,to)=>client.from("organization_memberships").select("id,status,organization_member_roles(role_code,revoked_at)").eq("organization_id", input.operatorOrganizationId).eq("status", "ACTIVE").order("id").range(from,to))
       : Promise.resolve({ data: [], error: null }),
+    loadFranchiseServiceNames(client, input.libraryId),
   ]);
   if(snapshotResult.error||membersResult.error)throw new Error("FRANCHISE_OPERATIONS_QUERY_FAILED");
   const snapshot=librarySnapshot.safeParse(snapshotResult.data);
@@ -98,5 +101,6 @@ export async function loadFranchiseOperations(input: { libraryId: string; operat
     riskDefinitions: library.riskDefinitions,
     recommendationDefinitions: library.recommendationDefinitions,
     volumeProposals: library.volumeProposals,
+    serviceNames,
   };
 }

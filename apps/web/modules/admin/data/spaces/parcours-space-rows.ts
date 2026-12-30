@@ -1,3 +1,4 @@
+import { shortReference } from "@/modules/shared/lib/format/display";
 import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { formatAdminDateTime } from "@/modules/admin/data/command-center/view-model";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
@@ -25,6 +26,7 @@ import {
 } from "./present-space-row";
 import { spaceHref, statusTone, type SpaceTone } from "./screen-catalog";
 import { formatDiagnosticProgress, localizeDiagnosticRating, localizeStatus } from "./view-model";
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 
 export type ParcoursSpaceRow = {
   id: string;
@@ -374,7 +376,7 @@ export function mapAvenantsRows(
       title,
       cells: [
         `${locale === "ar" ? "ملحق" : "Avenant"} #${item.amendment_number}`,
-        locale === "ar" ? "عقد مصدر" : "Contrat source",
+        shortReference(item.contract_id),
         object,
         variationLabel,
         String(item.amendment_number),
@@ -521,7 +523,7 @@ export function mapDocumentsRows(
     return withChain(locale, query, index, { requestId: request?.id }, {
       id: item.id,
       href: spaceHref(locale, "documents", query, item.id),
-      title: `${kind} · ${item.code}`,
+      title: `${kind} · ${providerDocumentLabel(item.code, locale)}`,
       cells: [item.code, orgName, kind, folder, sensitivity, `v${item.version}`, scan, access, presentDateOnly(item.expires_on, locale), item.status],
       status: item.status,
       tone: statusTone(item.status),

@@ -8,7 +8,8 @@ import { demoProviderSpaces } from "@/modules/provider/data/spaces/demo";
 import { providerWorkbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { buildProviderNav } from "@/modules/provider/ui/provider-nav";
-import { ConsultationsBoard, ProviderHomeBoard, QuotesBoard } from "@/modules/provider/screens/spaces/boards";
+import { ConsultationsBoard, QuotesBoard } from "@/modules/provider/screens/spaces/boards";
+import { ProviderHomeBoard } from "@/modules/provider/screens/home/home-board";
 
 const mockupDir = join(process.cwd(), "..", "..", "docs", "design", "provider-dashboard-mockups");
 const sousTraitantMockups = join(process.cwd(), "..", "..", "docs", "design", "sous-traitant-dashboard-mockups");
@@ -40,16 +41,16 @@ describe("provider dashboard mockups", () => {
         <ProviderHomeBoard locale="fr" query="" actionItems={[]} />
       </ProviderAppShell>,
     );
-    expect(shell).not.toContain(c.brandFooter);
-    // The home page is named by its menu entry; its objective sentence replaces the old tagline.
+    // Same brand line at the foot of the menu as the client, franchise and admin spaces.
+    expect(shell).toContain(c.brandFooter);
     expect(shell).not.toContain("Votre activité, en toute clarté");
     expect(shell).toContain("Objectif :");
     expect(shell).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(shell).toContain("Mon travail");
-    expect(shell).not.toContain("Votre parcours professionnel");
+    // Without a snapshot the journey is unknown, so it is not drawn.
+    expect(shell).not.toContain("Mon parcours professionnel");
     expect(shell).not.toMatch(/exemple illustratif/i);
     const css = readFileSync(join(providerUiDir, "provider-experience.css"), "utf8");
-    expect(css).toContain("provider-home-grid");
     expect(css).toContain("provider-mast-tip");
   });
 

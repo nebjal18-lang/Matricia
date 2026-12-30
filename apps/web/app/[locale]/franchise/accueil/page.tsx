@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { buildFranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
+import { buildFranchiseHomeOverview } from "@/modules/franchise/data/home/overview";
 import { FranchiseDashboardBoard } from "@/modules/franchise/screens/home/dashboard-board";
 import { FranchiseAccessState, FranchiseOrganizationSelector } from "@/modules/franchise/ui/franchise-access-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -19,9 +20,14 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
   const mandateReady = result.status === "success";
   const sources = result.status === "success" ? await loadFranchiseHomeSources(result.workspace, locale) : null;
   if (sources?.unauthenticated) redirect(connexionHref(locale, { next: space.currentPath }));
-  const model = result.status === "success" && sources
-    ? buildFranchiseDashboardModel({ locale, query: space.selectedQuery, now: new Date().toISOString(), library: result.workspace, crm: sources.crm, governance: sources.governance, plans: sources.plans, drafts: sources.drafts })
+  const now = new Date().toISOString();
+  const home = result.status === "success" && sources
+    ? {
+      model: buildFranchiseDashboardModel({ locale, query: space.selectedQuery, now, library: result.workspace, crm: sources.crm, governance: sources.governance, plans: sources.plans, drafts: sources.drafts }),
+      overview: buildFranchiseHomeOverview({ locale, now, library: result.workspace, crm: sources.crm }),
+    }
     : null;
+  const model = home?.model;
   const organizationName =
     space.organizationName
     ?? space.organizations.find((item) => item.id === space.selectedOrganizationId)?.name
@@ -33,14 +39,14 @@ export default async function FranchiseHomePage({ params, searchParams }: { para
     ? (ar ? `خطوات التفعيل المتبقية: ${remaining}` : `Étapes d'activation restantes : ${remaining}`)
     : model.priorities.length > 0
       ? (ar ? `مهام ذات أولوية: ${model.priorities.length}` : `Tâches prioritaires : ${model.priorities.length}`)
-      : (ar ? "لا شيء عاجل اليوم." : "Rien d'urgent aujourd'hui.");
+      : (ar ? "لا شيء عاجل اليوم." : "Rien d’urgent aujourd’hui.");
   return (
-    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="home" title={c.homeTitle} lead={c.homeLead} kicker={c.scope} sceneHero mandateName={mandateReady ? result.workspace.mandate.libraryName : null} mandateReady={mandateReady} status={homeStatus}>
+    <FranchiseAppShell languagePath={space.currentPath} locale={locale} selectedQuery={space.selectedQuery} mandates={space.mandates} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="home" title={c.homeTitle} lead={c.homeLead} kicker={c.scope} mandateName={mandateReady ? result.workspace.mandate.libraryName : null} mandateReady={mandateReady} status={homeStatus} ownHeader={home !== null}>
       <FranchiseOrganizationSelector locale={locale} organizations={space.organizations} selectedOrganizationId={space.selectedOrganizationId} returnPath={`/${locale}/franchise/accueil`} />
       {result.status === "error" ? (
         <FranchiseAccessState locale={locale} reason={result.reason} returnPath={`/${locale}/franchise/accueil${space.selectedQuery}`} organizationName={organizationName} />
       ) : (
-        model ? <FranchiseDashboardBoard locale={locale} model={model} libraryName={result.workspace.mandate.libraryName} /> : null
+        home ? <FranchiseDashboardBoard locale={locale} query={space.selectedQuery} title={c.homeTitle} lead={c.homeLead} status={homeStatus ?? null} {...home} libraryName={result.workspace.mandate.libraryName} /> : null
       )}
     </FranchiseAppShell>
   );

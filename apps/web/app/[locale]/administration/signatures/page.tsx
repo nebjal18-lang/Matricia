@@ -1,3 +1,4 @@
+import { environmentLabel } from "@/modules/admin/data/spaces/technical-labels";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
@@ -24,7 +25,7 @@ export default async function SignaturePoliciesPage({ params }: { params: Promis
   const result = await access.client.rpc("list_signature_policy_governance_v1");
   const parsed = governanceSchema.safeParse(result.data);
   return <AdminAppShell {...shell}><div className="space-y-6">
-    <p role="note">{ar ? "لم يُعتمد بعد مزوّد حقيقي أو مستوى قانوني. المحاكاة غير تعاقدية ومؤقتة في التطوير أو الاختبار فقط. إدخال مرجع لا يثبت تثبيت موصل حقيقي ولا موافقة قانونية." : "Le fournisseur et le niveau juridique réels restent à valider. La simulation est temporaire et non contractuelle, en développement ou staging uniquement. Saisir une référence ne prouve ni un adaptateur installé ni une approbation juridique réelle."}</p>
-    {result.error || !parsed.success ? <WorkspaceFailure locale={locale} reason={result.error ? "QUERY_FAILED" : "INVALID_RESPONSE"} returnPath={selfPath} /> : <><p>{ar ? "بيئة قاعدة البيانات" : "Environnement de la base"} : {parsed.data.environment ?? (ar ? "غير مهيأة" : "non configuré")}</p>{!parsed.data.can_write ? <p>{ar ? "قراءة فقط." : "Lecture seule."}</p> : null}<SignaturePolicyForms locale={locale} data={parsed.data} proposalKey={randomUUID()} simulationKey={randomUUID()} cancellationKeys={Object.fromEntries(parsed.data.local_envelopes.map(envelope => [envelope.id, randomUUID()]))} /></>}
+    <p role="note">{ar ? "لم يُعتمد بعد مزوّد حقيقي أو مستوى قانوني. المحاكاة غير تعاقدية ومؤقتة في التطوير أو الاختبار فقط. إدخال مرجع لا يثبت تثبيت موصل حقيقي ولا موافقة قانونية." : "Le fournisseur et le niveau juridique réels restent à valider. La simulation est temporaire et non contractuelle, réservée au développement et à la préproduction. Saisir une référence ne prouve ni un adaptateur installé ni une approbation juridique réelle."}</p>
+    {result.error || !parsed.success ? <WorkspaceFailure locale={locale} reason={result.error ? "QUERY_FAILED" : "INVALID_RESPONSE"} returnPath={selfPath} /> : <><p>{ar ? "بيئة قاعدة البيانات" : "Environnement de la base"} : {parsed.data.environment ? environmentLabel(parsed.data.environment, locale) : ar ? "غير مهيأة" : "non configuré"}</p>{!parsed.data.can_write ? <p>{ar ? "قراءة فقط." : "Lecture seule."}</p> : null}<SignaturePolicyForms locale={locale} data={parsed.data} proposalKey={randomUUID()} simulationKey={randomUUID()} cancellationKeys={Object.fromEntries(parsed.data.local_envelopes.map(envelope => [envelope.id, randomUUID()]))} /></>}
   </div></AdminAppShell>;
 }

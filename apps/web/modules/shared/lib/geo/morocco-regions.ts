@@ -20,12 +20,23 @@ export function isMoroccoRegionCode(value: string): value is MoroccoRegionCode {
   return moroccoRegions.some((region) => region.code === value);
 }
 
+/** A region is also found by the first word of its code: older mandates carry « SOUSS » for « SOUSS_MASSA ». */
+function findRegion(code: string) {
+  return moroccoRegions.find((item) => item.code === code) ?? moroccoRegions.find((item) => item.code.startsWith(`${code}_`));
+}
+
 export function moroccoRegionLabel(code: string, locale: "fr" | "ar"): string {
-  const region = moroccoRegions.find((item) => item.code === code);
+  const region = findRegion(code);
   if (!region) return code;
   return locale === "ar"
     ? `${region.nameAr} (المقر: ${region.capitalAr})`
     : `${region.nameFr} (chef-lieu : ${region.capitalFr})`;
+}
+
+/** The name alone, for lists where the regional capital would only make the line longer. */
+export function moroccoRegionName(code: string, locale: "fr" | "ar"): string {
+  const region = findRegion(code);
+  return region ? (locale === "ar" ? region.nameAr : region.nameFr) : code;
 }
 
 function normalize(text: string): string {

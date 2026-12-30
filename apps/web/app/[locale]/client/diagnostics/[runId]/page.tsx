@@ -52,7 +52,6 @@ export default async function Result({ params, searchParams }: { params: Promise
       kicker={c.kicker}
     >
       <main className="client-page">
-        <AssistanceCue locale={locale} href={assistanceHref} proposedCount={proposedCount} reassessmentCount={reassessmentCount} context="diagnostic" />
         <AnalyseDetailleeView
           detail={detail}
           locale={locale}
@@ -65,6 +64,7 @@ export default async function Result({ params, searchParams }: { params: Promise
           scopeName={scopeName}
           decisionKeys={Array.from({ length: 4 }, () => randomUUID())}
         />
+        <AssistanceCue locale={locale} href={assistanceHref} proposedCount={proposedCount} reassessmentCount={reassessmentCount} context="diagnostic" />
       </main>
     </ClientAppShell>
   );

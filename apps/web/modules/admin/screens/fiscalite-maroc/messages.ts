@@ -22,7 +22,7 @@ const fr = {
   validation: "Niveau",
   validationReference: "Réf. de revue",
   chooseValidation: "Choisir le niveau",
-  activationRule: "Un taux ne s’active qu’avec le niveau « Validée pro », après revue de l’expert-comptable.",
+  activationRule: "Un taux ne s’active qu’avec le niveau « Validée par un expert », après revue de l’expert-comptable.",
   newRule: "Ajouter une règle",
   newRuleHint: "Cas rare : nouvelle catégorie ou nouveau type. Sinon utilisez « Changer le taux ».",
   category: "Catégorie",
@@ -129,7 +129,7 @@ const codes: Record<Locale, TaxCodes> = {
   fr: {
     types: { VAT: "TVA", EXEMPT: "Exonération", OUT_OF_SCOPE: "Hors champ", WITHHOLDING: "Retenue à la source" },
     statuses: { DRAFT: "Brouillon", ACTIVE: "Active", RETIRED: "Retirée" },
-    validations: { PENDING: "En attente", DEMO: "Démo", VALIDATED: "Validée pro" },
+    validations: { PENDING: "En attente", DEMO: "Démo", VALIDATED: "Validée par un expert" },
     minorUnit: "centimes",
     basisPointsUnit: "%",
     taxAmount: "Taxe",

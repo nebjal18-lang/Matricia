@@ -1,3 +1,4 @@
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { entryDocumentChecklist, type EntryDocumentInput, type EntryDocumentKind, type EntryDocumentState } from "@/modules/provider/data/qualification/entry-documents";
@@ -39,7 +40,7 @@ export function ProviderEntryDocuments({ locale, query, documents, today }: { lo
                 <strong>{title}</strong>
                 <small>{why}</small>
                 {item.rejectionReason ? <small role="alert">{ar ? "سبب الرفض: " : "Motif du refus : "}{item.rejectionReason}</small> : null}
-                {item.expiresOn && item.state !== "missing" ? <small>{ar ? `ينتهي في ${item.expiresOn}` : `Expire le ${item.expiresOn}`}</small> : null}
+                {item.expiresOn && item.state !== "missing" ? <small>{ar ? `ينتهي في ${formatCivilDay(item.expiresOn, "ar")}` : `Expire le ${formatCivilDay(item.expiresOn, "fr")}`}</small> : null}
               </span>
               <span className="client-status-chip" data-tone={state.tone}>{ar ? state.ar : state.fr}</span>
               {needsAction ? <Link href={`/${locale}/sous-traitant/qualification${query}#documents`} className="client-text-link">{ar ? "إيداع الوثيقة" : "Déposer le document"}</Link> : null}

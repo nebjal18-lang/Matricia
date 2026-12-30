@@ -42,7 +42,7 @@ export default async function ProviderQualificationPage({ params, searchParams }
   const [regions, questionnaire, missions] = organizationId
     ? await Promise.all([
         loadProviderRegions(organizationId),
-        loadProviderQualificationQuestionnaire(organizationId, query.session),
+        loadProviderQualificationQuestionnaire(organizationId, query.session, locale),
         loadProviderMissions(locale, organizationId),
       ])
     : [[], null, null];

@@ -1,4 +1,5 @@
 "use client";
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { commerceIdle } from "@/modules/admin/screens/finance/commerce-state";
 
 import { useActionState, type ReactNode } from "react";
@@ -184,7 +185,7 @@ export function BoxesPanel({
                   <h4>{name(item.name_fr, item.name_ar)}</h4>
                   <p className="text-sm"><span dir="ltr">{item.code}</span> · {localizeStatus(item.benefit_type, locale)} · <span dir="ltr">{item.credit_cost} cr · {formatMinor(item.internal_cost_minor, item.currency, locale)}</span></p>
                 </div>
-                <Badge>{localizeStatus(item.status, locale)} · v{item.version}</Badge>
+                <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)} · v{item.version}</span>
               </div>
             </article>
           ))}

@@ -142,7 +142,7 @@ export default async function Diagnostics({ params, searchParams }: { params: Pr
         indicativeHistory={<IndicativeIntakes locale={locale} failed={Boolean(intakeResult.error || promotionResult.error || findingResult.error || opportunityResult.error)} rows={(intakeResult.data ?? []).slice(0, 20).map((intake) => ({ id: intake.id, organizationId: intake.organization_id, organizationName: names.get(intake.organization_id) ?? space.organizationName ?? (locale === "fr" ? "Organisation" : "المؤسسة"), priorities: intake.priorities, projectionVersion: intake.projection_version, domain: intake.domain ?? null, result: intake.result, createdAt: intake.created_at, promotion: promotions.get(intake.id) ?? null, idempotencyKey: randomUUID(), organizationQuery: space.selectedQuery }))} />}
         pagination={<>
           {historyResult.status === "error" ? <p role="alert" className="client-dc-empty">{locale === "fr" ? "Historique indisponible. Réessayez." : "السجل غير متاح. حاولوا مجدداً."}</p> : null}
-          {page > 1 || hasNextPage ? <nav className="client-dc-pages" aria-label={locale === "fr" ? "Pages de l’historique des bilans" : "صفحات سجل التحليلات"}>
+          {page > 1 || hasNextPage ? <nav className="workspace-pager" aria-label={locale === "fr" ? "Pages de l’historique des bilans" : "صفحات سجل التحليلات"}>
             {page > 1 ? <Link className="client-rq-open" href={historyHref(historyFilter, page - 1)}>{locale === "fr" ? "Précédent" : "السابق"}</Link> : null}
             {hasNextPage ? <Link className="client-rq-open" href={historyHref(historyFilter, page + 1)}>{locale === "fr" ? "Suivant" : "التالي"}</Link> : null}
           </nav> : null}

@@ -72,7 +72,7 @@ export async function CentralQuestionnaireReviews({ locale, page }: { locale: Lo
         </p>
       ) : null}
       {pages > 1 ? (
-        <nav className="flex gap-3" aria-label={ar ? "صفحات المراجعة" : "Pages de revue"}>
+        <nav className="workspace-pager" aria-label={ar ? "صفحات المراجعة" : "Pages de revue"}>
           {queue.page > 1 ? <Link href={`${base}?page=${queue.page - 1}`}>{ar ? "السابق" : "Précédent"}</Link> : null}
           <span>{ar ? `الصفحة ${queue.page} من ${pages}` : `Page ${queue.page} sur ${pages}`}</span>
           {queue.page < pages ? <Link href={`${base}?page=${queue.page + 1}`}>{ar ? "التالي" : "Suivant"}</Link> : null}

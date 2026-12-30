@@ -105,7 +105,7 @@ describe("franchise space live board", () => {
     expect(board.quality[0]?.title).toBe("Couverture du réseau");
     expect(board.finance[0]?.object).toBe("Votre part");
     expect(board.finance[0]?.kind).toBe("statement");
-    expect(board.finance[0]?.title).toBe("Relevé 2026-09-01 — 2026-09-30");
+    expect(board.finance[0]?.title).toBe("Relevé du 1 sept. 2026 au 30 sept. 2026");
     expect(board.finance[0]?.amount).toContain("40,00");
     expect(board.people[0]?.activities?.[0]?.evidence).toContain("invite://atlas");
     expect(board.requests[0]?.matching).toEqual([]);

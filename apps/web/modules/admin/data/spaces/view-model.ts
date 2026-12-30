@@ -1,3 +1,5 @@
+import { formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { knownCodeLabel } from "./code-labels";
 import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
 import type { AdminWorkItem } from "@/modules/admin/data/command-center/model";
@@ -47,6 +49,7 @@ export function localizeStatus(status: string, locale: Locale) {
   if (key === "RETIRED") return ar ? "متقاعد" : "Retiré";
   if (key === "APPROVED" || key === "AUTHORIZED") return ar ? "مصادق" : "Approuvé";
   if (key === "REJECTED") return ar ? "مرفوض" : "Refusé";
+  if (key === "NOT_REQUESTED") return ar ? "لم يُطلب" : "Non demandé";
   if (key === "INFORMATION_REQUIRED") return ar ? "معلومات مطلوبة" : "Complément demandé";
   if (key === "COMPLETED" || key === "DONE" || key === "TERMINE" || key === "TERMINÉ") return ar ? "منتهٍ" : "Terminé";
   if (key === "SUPERSEDED") return ar ? "مستبدل" : "Remplacé";
@@ -152,7 +155,17 @@ export function localizeStatus(status: string, locale: Locale) {
     const arLabels: Record<string, string> = { REFUND: "استرداد", CHARGE: "خصم", ADJUSTMENT: "تعديل", CAPTURE: "تحصيل", PAYMENT: "دفع" };
     return (ar ? arLabels : fr)[key] ?? status;
   }
-  return status;
+  return knownCodeLabel(key, locale) ?? status;
+}
+
+/** A list cell as people read it: technical codes become words, any other text stays as it is. */
+export function cellText(value: string | undefined | null, locale: Locale): string {
+  if (!value) return "—";
+  if (/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/u.test(value)) return humanizeIsoDatesInText(value, locale);
+  const spaced = /^[A-Z]+(?: [A-Z]+)+$/u.test(value) ? value.replaceAll(" ", "_") : null;
+  if (spaced) { const label = localizeStatus(spaced, locale); return label === spaced ? value : label; }
+  if (!/^[A-Z][A-Z0-9_]*(?:, [A-Z][A-Z0-9_]*)*$/u.test(value)) return value;
+  return value.split(", ").map((part) => localizeStatus(part, locale)).join(", ");
 }
 
 export function localizeDiagnosticRating(rating: string, locale: Locale): string {
@@ -306,9 +319,9 @@ export function organizationJourney(fiche: AdminOrganizationFiche, locale: Local
     open_requests: fiche.requests.length,
     open_disputes: fiche.disputes.length,
   }], locale)[0]!;
-  const recorded = (count: number) => locale === "ar" ? `${count} سجل` : `${count} enregistrement(s)`;
+  const recorded = (count: number) => locale === "ar" ? (count === 0 ? "لا يوجد" : `${count} سجل`) : count === 0 ? "Aucun pour l’instant" : `${count} enregistré${count > 1 ? "s" : ""}`;
   return [
-    { id: "org", label: c.orgStep, detail: org.created_at, state: "done" as const },
+    { id: "org", label: c.orgStep, detail: formatDateTimeCasablanca(org.created_at, locale), state: "done" as const },
     { id: "compliance", label: c.compliance, detail: row.compliance,
       state: row.complianceCode === "CURRENT" ? "done" as const : row.complianceCode === "REVIEW" ? "current" as const : "pending" as const },
     { id: "diag", label: c.diag, detail: recorded(fiche.diagnostics.length), state: fiche.diagnostics.length > 0 ? "current" as const : "pending" as const },

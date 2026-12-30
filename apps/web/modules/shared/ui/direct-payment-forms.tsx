@@ -1,10 +1,11 @@
 "use client";
 
+import { PagedList } from "@/modules/shared/ui/paged-rows";
 import { useActionState, useId, useState } from "react";
 import { Button } from "@/modules/shared/ui/button";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { allocateCommissionAction, declareDirectPaymentAction, decideDirectPaymentAction, recordCommissionReceiptAction } from "@/modules/shared/lib/finance/direct-payment-actions";
-import { casablancaDayKey } from "@/modules/shared/lib/format/display";
+import { casablancaDayKey, formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import { directPaymentCopy, directPaymentIdle, formatMinor, minorToDecimal, paymentMethods, type CommissionReceivable, type DirectPaymentRow, type DirectPaymentState } from "@/modules/shared/lib/finance/direct-payment";
 
 const field = "min-h-11 rounded-lg border px-2";
@@ -24,7 +25,7 @@ function PaymentFacts({ payment, locale }: { payment: DirectPaymentRow; locale: 
       <div><dt>{c.client}</dt><dd>{payment.clientName}</dd></div>
       <div><dt>{c.provider}</dt><dd>{payment.providerName}</dd></div>
       <div><dt>{c.amount}</dt><dd dir="ltr">{formatMinor(payment.paidMinor, payment.currency, locale)}</dd></div>
-      <div><dt>{c.paid}</dt><dd><time dateTime={payment.paidAt}>{payment.paidAt.slice(0, 10)}</time> · {c.methods[payment.method] ?? payment.method} · <span dir="ltr">{payment.reference}</span></dd></div>
+      <div><dt>{c.paid}</dt><dd><time dateTime={payment.paidAt}>{formatDateCasablanca(payment.paidAt, locale)}</time> · {c.methods[payment.method] ?? payment.method} · <span dir="ltr">{payment.reference}</span></dd></div>
     </dl>
   );
 }
@@ -209,7 +210,7 @@ export function CommissionReceiptsPanel({ locale, receivables, canWrite }: { loc
       <p>{c.receiptIntro}</p>
       {receivables === null ? <p role="alert">{c.receiptLoadFailed}</p>
         : receivables.length === 0 ? <p>{c.receiptNone}</p>
-        : <ul className="grid gap-3">{receivables.map((receivable) => <ReceiptRow key={`${receivable.allocationId}:${receivable.receivedMinor}`} receivable={receivable} locale={locale} canWrite={canWrite} />)}</ul>}
+        : <PagedList className="grid gap-3" pageSize={8} locale={locale} label={c.receiptTitle} items={receivables.map((receivable) => <ReceiptRow key={`${receivable.allocationId}:${receivable.receivedMinor}`} receivable={receivable} locale={locale} canWrite={canWrite} />)} />}
     </section>
   );
 }

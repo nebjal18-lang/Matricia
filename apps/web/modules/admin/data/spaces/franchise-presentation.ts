@@ -1,3 +1,4 @@
+import { knownCodeLabel } from "./code-labels";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 type TerritoryVersion = { code: string; name: string; version: number };
@@ -13,6 +14,8 @@ export function franchiseOperatorLabel(code: string, locale: Locale): string {
 }
 
 export function humanizeTechnicalCode(code: string, locale: Locale): string {
+  const known = knownCodeLabel(code.trim(), locale);
+  if (known) return known;
   const cleaned = code
     .replace(/(?:^|[_\s-])E2E(?=$|[_\s-])/giu, " ")
     .replace(/[_-]+/gu, " ")

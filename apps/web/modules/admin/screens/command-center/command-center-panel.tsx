@@ -665,7 +665,7 @@ export function CommandCenterPanel({
           </form>
 
           {(dashboard.actionPage ?? 1) > 1 || dashboard.hasMoreActions ? (
-            <nav aria-label={locale === "ar" ? "صفحات الطلبات" : "Pages des demandes"} className="flex flex-wrap gap-3">
+            <nav className="workspace-pager" aria-label={locale === "ar" ? "صفحات الطلبات" : "Pages des demandes"}>
               {(dashboard.actionPage ?? 1) > 1 ? (
                 <Link href={`/${locale}/administration/command-center?${new URLSearchParams({ ...Object.fromEntries(context), actionPage: String((dashboard.actionPage ?? 1) - 1), actionStatus: dashboard.actionStatus ?? "ALL" })}`} className="client-ghost-link">
                   {locale === "ar" ? "السابق" : "Précédent"}

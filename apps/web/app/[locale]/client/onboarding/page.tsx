@@ -1,3 +1,4 @@
+import { humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
@@ -178,7 +179,7 @@ function OrganizationOnboarding({ organization, locale, messages }: {
                       <li key={item.type} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm", ready ? "border-primary/30 bg-primary/5" : "border-destructive/40 bg-destructive/5")}>
                         <span>
                           {messages.evidenceTypes[item.type]}
-                          {item.state === "EXPIRED" && item.expiresOn ? <span className="block text-xs text-muted-foreground">{messages.requiredDocumentsExpiredOn} {item.expiresOn}</span> : null}
+                          {item.state === "EXPIRED" && item.expiresOn ? <span className="block text-xs text-muted-foreground">{messages.requiredDocumentsExpiredOn} {humanizeIsoDatesInText(item.expiresOn, locale)}</span> : null}
                         </span>
                         <Badge variant={ready ? "outline" : "destructive"}>{messages.requiredDocumentStates[item.state]}</Badge>
                       </li>

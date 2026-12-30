@@ -123,7 +123,8 @@ export function workItemOrganizationLabel(
   const named = enrichmentName?.trim();
   if (named) return readableWorkOrganization(named, locale);
   const title = (locale === "ar" ? item.titleAr : item.titleFr).trim();
-  const parts = title.split(/\s*[·|—–-]\s*/u).map((part) => part.trim()).filter(Boolean);
+  // A hyphen only separates when it stands alone: « sous-traitant » is one word, not a title and a company.
+  const parts = title.split(/\s*[·|—–]\s*|\s+-\s+/u).map((part) => part.trim()).filter(Boolean);
   if (parts.length >= 2) {
     const tail = parts[parts.length - 1]!;
     if (tail.length > 2) return readableWorkOrganization(tail, locale);

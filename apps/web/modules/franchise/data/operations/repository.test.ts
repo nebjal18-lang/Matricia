@@ -53,7 +53,8 @@ describe("franchise operations repository", () => {
     expect(snapshot.quotes[0]).toMatchObject({ totalMinor: "125000", currency: "MAD", requestId });
     expect(mocks.rpc).toHaveBeenCalledWith("franchise_operations_snapshot_v1",{p_franchise_id:franchiseId});
     expect(mocks.rpc).toHaveBeenCalledWith("franchise_operational_missions_v1",{p_franchise_id:franchiseId});
-    expect(mocks.from).not.toHaveBeenCalled();
+    // Only the catalogue is read besides, for the names of the services; no business table.
+    expect(mocks.from.mock.calls.flat()).toEqual(["catalog_service_versions"]);
     expect(JSON.stringify(snapshot)).not.toMatch(/Hatim|Jalil-NEOXA|50\s*%/);
   });
 
@@ -68,7 +69,7 @@ describe("franchise operations repository", () => {
     expect(snapshot.missions).toEqual([{id:requestId,status:"COMPLETED",startedAt:null}]);
     expect(snapshot.qualifications[0]).toMatchObject({ serviceId, status: "PENDING", rowVersion: 3 });
     expect(snapshot.members).toEqual([{id:currentVersionId,status:"ACTIVE",roles:["FRANCHISE_OWNER"]}]);
-    expect(mocks.from.mock.calls.flat()).toEqual(["organization_memberships"]);
+    expect(mocks.from.mock.calls.flat().sort()).toEqual(["catalog_service_versions", "organization_memberships"]);
   });
   it("ne transforme pas un incident Auth en succès vide",async()=>{
     mocks.getUser.mockResolvedValue({data:{user:null},error:{status:503}});

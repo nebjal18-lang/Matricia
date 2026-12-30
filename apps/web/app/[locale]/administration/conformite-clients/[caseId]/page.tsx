@@ -1,3 +1,4 @@
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
@@ -51,12 +52,13 @@ export default async function ClientComplianceDecisionPage({
       active="actors"
       actorCurrent="compliance"
       searchAction={`/${locale}/administration/conformite-clients`}
-      searchPlaceholder={messages.navigation}
+      searchPlaceholder={locale === "ar" ? "البحث عن عميل" : "Rechercher un client"}
       alternateHref={`/${alternate}/administration/conformite-clients/${caseId}${space.selectedQuery}`}
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: listHref, label: a.complianceTitle }, { label: a.decisionTitle }]} />}
       title={a.decisionTitle}
       lead={a.decisionPageLead}
       kicker={item ? messages.statuses[item.status] : a.inInstruction}
+      kickerTone={statusTone(item?.status ?? "PENDING")}
     >
       {result.status === "error" ? (
         <div className="client-page">

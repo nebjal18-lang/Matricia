@@ -1,5 +1,7 @@
 "use client";
 
+import { readableDate } from "@/modules/shared/lib/format/readable";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import { useActionState, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, FileText, Building2 } from "lucide-react";
@@ -251,8 +253,8 @@ export function FinancePanel({
   }
 
   function dueOf(row: TriageRow) {
-    if (row.kind === "payment") return row.item.paid_on;
-    if (row.kind === "invoice") return row.item.due_on;
+    if (row.kind === "payment") return readableDate(row.item.paid_on, locale);
+    if (row.kind === "invoice") return readableDate(row.item.due_on, locale);
     if (row.kind === "intent") return stamp(row.item.created_at, locale);
     return stamp(row.item.current_period_end ?? row.item.updated_at, locale);
   }
@@ -311,9 +313,7 @@ export function FinancePanel({
               <h3>{m.empty}</h3>
             </div>
           ) : (
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={m.summary}>
-              <table className="client-space-table admin-org-table">
-                <thead>
+            <PagedTable locale={locale} label={m.summary} className="client-space-table admin-org-table" head={<thead>
                   <tr>
                     <th>{m.organization}</th>
                     <th>{m.operation}</th>
@@ -321,9 +321,7 @@ export function FinancePanel({
                     <th>{m.amount}</th>
                     <th>{m.dueOn}</th>
                   </tr>
-                </thead>
-                <tbody>
-                  {visible.map((row) => {
+                </thead>} rows={visible.map((row) => {
                     const selectedRow = activeKey === row.key;
                     const name = row.item.organization_name;
                     return (
@@ -360,10 +358,7 @@ export function FinancePanel({
                         <td dir="ltr">{dueOf(row)}</td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  })} />
           )}
         </article>
 
@@ -415,9 +410,7 @@ export function FinancePanel({
         {openInvoices.length === 0 ? (
           <p role="status" className="admin-finance-empty">{m.empty}</p>
         ) : (
-          <div className="client-table-wrap" tabIndex={0} role="region" aria-label={m.sorties}>
-            <table className="client-space-table admin-org-table">
-              <thead>
+          <PagedTable locale={locale} label={m.sorties} className="client-space-table admin-org-table" head={<thead>
                 <tr>
                   <th>{m.provider}</th>
                   <th>{m.invoiceLabel}</th>
@@ -426,9 +419,7 @@ export function FinancePanel({
                   <th>{m.status}</th>
                   <th>{m.action}</th>
                 </tr>
-              </thead>
-              <tbody>
-                {openInvoices.map((invoice) => (
+              </thead>} rows={openInvoices.map((invoice) => (
                   <tr key={invoice.id} data-overdue={invoice.payment_status === "OVERDUE" ? "true" : undefined}>
                     <td>
                       <span className="client-doc-cell">
@@ -441,7 +432,7 @@ export function FinancePanel({
                       </span>
                     </td>
                     <td dir="ltr">{invoice.invoice_number}</td>
-                    <td dir="ltr">{invoice.due_on}</td>
+                    <td><time dateTime={invoice.due_on}>{readableDate(invoice.due_on, locale)}</time></td>
                     <td dir="ltr">{formatMinor(invoice.outstanding_minor, invoice.currency, locale)}</td>
                     <td>
                       <span className="client-status-chip" data-tone={invoice.payment_status === "OVERDUE" ? "coral" : "peach"}>
@@ -462,10 +453,7 @@ export function FinancePanel({
                       </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))} />
         )}
       </section>
 

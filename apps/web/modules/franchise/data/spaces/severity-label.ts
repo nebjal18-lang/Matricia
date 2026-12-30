@@ -1,6 +1,8 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const SEVERITY: Record<string, readonly [string, string]> = {
+  INFO: ["Information", "معلومة"],
+  WARNING: ["À surveiller", "للمتابعة"],
   LOW: ["Faible", "منخفضة"],
   MEDIUM: ["Moyenne", "متوسطة"],
   HIGH: ["Élevée", "مرتفعة"],

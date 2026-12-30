@@ -1,8 +1,10 @@
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
 import {
   getOrganizationIdentityMessages,
   type OrganizationIdentityMessages,
 } from "@/modules/shared/ui/organization-identity/messages";
 import {
+  countryName,
   displayIdentityValue,
   formatIdentityAddress,
   type OrganizationIdentityView,
@@ -61,7 +63,7 @@ export function OrganizationIdentityBlock({
           />
           <DlRow
             label={messages.country}
-            value={displayIdentityValue(identity.countryCode, empty)}
+            value={displayIdentityValue(countryName(identity.countryCode, locale), empty)}
             ltr
           />
           <DlRow
@@ -70,8 +72,7 @@ export function OrganizationIdentityBlock({
           />
           <DlRow
             label={messages.incorporationDate}
-            value={displayIdentityValue(identity.incorporationDate, empty)}
-            ltr
+            value={identity.incorporationDate?.trim() ? formatCivilDay(identity.incorporationDate, locale) : empty}
           />
           <DlRow
             label={messages.activity}

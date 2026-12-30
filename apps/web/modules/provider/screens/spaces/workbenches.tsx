@@ -1,4 +1,4 @@
-import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import { missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
 import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
@@ -161,7 +161,7 @@ export function ConsultationDetailWorkbench({
       <section className="provider-workbench-layout" id="consult-overview">
         <div className="provider-workbench-main">
           <div className="provider-consult-cards">
-            {invitation?.adminConsultation?<article className="client-card"><h3>{invitation.adminConsultation.subject}</h3><p className="whitespace-pre-wrap">{invitation.adminConsultation.context}</p><p>{locale==="ar"?"تاريخ الرد المطلوب":"Réponse attendue le"} : <time dateTime={invitation.adminConsultation.responseDeadline}>{invitation.adminConsultation.responseDeadline}</time></p></article>:null}
+            {invitation?.adminConsultation?<article className="client-card"><h3>{invitation.adminConsultation.subject}</h3><p className="whitespace-pre-wrap">{invitation.adminConsultation.context}</p><p>{locale==="ar"?"تاريخ الرد المطلوب":"Réponse attendue le"} : <time dateTime={invitation.adminConsultation.responseDeadline}>{formatDateTimeCasablanca(invitation.adminConsultation.responseDeadline,locale)}</time></p></article>:null}
             <article className="client-card">
               <CardHead icon={<Target className="size-4" />}>{w.consultObjectiveTitle}</CardHead>
               <p>{objective}</p>
@@ -478,7 +478,7 @@ export function MissionDeliveryWorkbench({
           {mission ? <span className="client-status-chip" data-tone={mission.status === "CANCELLED" ? "neutral" : "mint"}>{workflowStatusLabel(mission.status, locale)}</span> : null}
         </header>
         <dl className="provider-contract-facts">
-          <div><dt>{ar ? "العميل" : "Client"}</dt><dd>{client ?? unspecified}</dd></div>
+          {client ? <div><dt>{ar ? "العميل" : "Client"}</dt><dd>{client}</dd></div> : null}
           <div><dt>{ar ? "مبلغ العقد" : "Montant du contrat"}</dt><dd>{amount ? <bdi dir="ltr">{amount}</bdi> : unspecified}</dd></div>
           <div><dt>{ar ? "المراحل المصادق عليها" : "Jalons validés"}</dt><dd>{progress && progress.milestonesTotal > 0 ? <bdi dir="ltr">{`${progress.milestonesDone} / ${progress.milestonesTotal}`}</bdi> : (ar ? "لا مراحل" : "Aucun jalon")}</dd></div>
           <div><dt>{ar ? "الأجل القادم" : "Prochaine échéance"}</dt><dd>{next ? <>{next.title}{next.dueAt ? <> · <time dateTime={next.dueAt}>{formatMedium(locale, next.dueAt)}</time></> : null}</> : (ar ? "لا أجل" : "Aucune")}</dd></div>

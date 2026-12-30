@@ -80,7 +80,7 @@ export function ProviderLedgerBoard({
 function MatriciaBalanceSummary({ locale, balance }: { locale: Locale; balance: MatriciaBalance }) {
   const ar = locale === "ar";
   const dateLabel = balance.nextDueOn
-    ? new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-MA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${balance.nextDueOn}T00:00:00Z`))
+    ? new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${balance.nextDueOn}T00:00:00Z`))
     : null;
   return (
     <section className="client-card provider-balance" aria-label={ar ? "ملخص المستحقات لماتريسيا" : "Résumé de ce que je dois à Matricia"}>

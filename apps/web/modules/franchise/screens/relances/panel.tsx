@@ -151,11 +151,12 @@ function Preference({
   const [s, a, b] = useActionState(configurePreference, idle);
   const id = useId();
   return (
-    <form action={a} className="rounded-2xl border bg-card p-4">
+    <details className="franchise-preference rounded-2xl border bg-card p-4">
+    <summary>{personDisplayLabel({ displayName: p.displayName }, locale)}<small>{p.preference ? (locale === "ar" ? `${p.preference.weeklyLimit} تذكيرات أسبوعياً كحد أقصى` : `${p.preference.weeklyLimit} relances au plus par semaine`) : locale === "ar" ? "إعدادات افتراضية" : "Réglages par défaut"}</small></summary>
+    <form action={a} className="mt-3">
       <input type="hidden" name="uiLocale" value={locale} />
       <input type="hidden" name="prospectId" value={p.id} />
       <input type="hidden" name="idempotencyKey" value={keyValue} />
-      <h3 className="font-semibold">{personDisplayLabel({ displayName: p.displayName }, locale)}</h3>
       <label className="flex min-h-11 items-center gap-2">
         <input type="checkbox" name="contactAllowed" defaultChecked={p.preference?.contactAllowed ?? false} />
         {m.contactAllowed}
@@ -186,6 +187,7 @@ function Preference({
       <Button className="mt-3 w-full sm:w-auto" disabled={b}>{b ? m.pending : m.save}</Button>
       <Feedback s={s} m={m} />
     </form>
+    </details>
   );
 }
 

@@ -7,7 +7,7 @@ import { daysFromNow, demoUuid, digest, withoutGuards } from "./seed-local-demo-
 const DAY = (days) => daysFromNow(days).slice(0, 10);
 
 /** A one-page PDF. ASCII text only: the built-in font needs no embedding. */
-function pdf(lines) {
+export function pdf(lines) {
   const text = lines.map((line, index) => `BT /F1 ${index === 0 ? 20 : 12} Tf 60 ${760 - index * 32} Td (${line.replace(/[\\()]/gu, "\\$&")}) Tj ET`).join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
@@ -127,8 +127,10 @@ async function seedPayments(tx, { client, key }) {
           from public.missions m join public.contract_versions v on v.id=m.contract_version_id where m.id=${key(`mission:${item.request}`)}::uuid`;
         const gross = BigInt(mission.price_minor) * item.share / 100n, rounded = (amount, points) => (amount * BigInt(points) + 5000n) / 10_000n;
         const commission = rounded(gross, 2000);
+        // A receipt reference is unique per provider, and several demo clients share the same one.
+        const reference = `${item.reference}-${org.slice(0, 4).toUpperCase()}`;
         await tx`insert into public.provider_payable_events(id,provider_organization_id,client_organization_id,mission_id,contract_version_id,event_type,occurred_on,currency,gross_amount_minor,commission_basis_points,commission_amount_minor,tax_rule_version_id,tax_rate_basis_points,tax_amount_minor,commission_rule_snapshot,client_receipt_reference,proof_hash,correlation_id,created_by,created_at)
-          values(${key(`receipt:${item.key}`)}::uuid,${mission.provider_organization_id}::uuid,${org}::uuid,${mission.id}::uuid,${mission.contract_version_id}::uuid,'CLIENT_RECEIPT_CONFIRMED',${DAY(-item.age)},${mission.currency},${gross.toString()},2000,${commission.toString()},${tax.id}::uuid,${tax.rate_basis_points},${rounded(commission, tax.rate_basis_points).toString()},'{"basis_points":2000,"source":"LOCAL_DEMO"}'::jsonb,${item.reference},${digest(item.reference)},${key(`receipt-correlation:${item.key}`)}::uuid,${mission.created_by}::uuid,${daysFromNow(-item.age)})`;
+          values(${key(`receipt:${item.key}`)}::uuid,${mission.provider_organization_id}::uuid,${org}::uuid,${mission.id}::uuid,${mission.contract_version_id}::uuid,'CLIENT_RECEIPT_CONFIRMED',${DAY(-item.age)},${mission.currency},${gross.toString()},2000,${commission.toString()},${tax.id}::uuid,${tax.rate_basis_points},${rounded(commission, tax.rate_basis_points).toString()},'{"basis_points":2000,"source":"LOCAL_DEMO"}'::jsonb,${reference},${digest(reference)},${key(`receipt-correlation:${item.key}`)}::uuid,${mission.created_by}::uuid,${daysFromNow(-item.age)})`;
       }
     }
     // Still waiting for its confirmation: a confirmed one would need an active subscription, whose quotas would limit the demo.

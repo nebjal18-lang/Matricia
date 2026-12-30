@@ -38,6 +38,8 @@ function isPublicPath(pathname: string, locale: string): boolean {
 function withLocaleCookie(response: NextResponse, request: NextRequest, locale: string): NextResponse {
   // Written only when it changes: a cookie set on a server action response makes the client refresh the page.
   if (request.cookies.get("matricia_locale")?.value === locale) return response;
+  // An address without a language (static file, API) reads as French: it must not switch an Arabic visitor.
+  if (request.nextUrl.pathname.split("/")[1] !== locale) return response;
   response.cookies.set("matricia_locale", locale, { sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" });
   return response;
 }

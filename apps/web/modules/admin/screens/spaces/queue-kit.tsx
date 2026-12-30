@@ -1,3 +1,4 @@
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import { ShortReference } from "@/modules/shared/ui/short-reference";
 import { randomUUID } from "node:crypto";
 import { loadDisputeDecisionContext } from "@/modules/shared/lib/dispute-economics/server";
@@ -27,7 +28,7 @@ import { spaceCreateHref, spaceHref, spaceSpec, statusTone, type SpaceSpec } fro
 import { governedMutationSpaces, spaceNextStep } from "@/modules/admin/data/spaces/space-journey";
 import type { SpaceRow } from "@/modules/admin/data/spaces/space-data";
 import { columnLooksLikeStatus as statusColumnLooksLikeStatus } from "@/modules/admin/data/spaces/queue-status-column";
-import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { cellText, localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { HubKpiStrip } from "./hub-charts";
 import { PipelineGlyph } from "./pipeline-step";
 import {
@@ -103,9 +104,7 @@ export function SpaceQueueBoard({
   // Annuaire franchises = actifs par défaut ; vue=all pour tout voir
   const effectiveVue = space === "franchises" && (vue === undefined || vue === "") ? "ACTIVE" : vue === "all" && space === "franchises" ? undefined : vue;
   const filteredRows = filterAdminRows(operationalRows, space, effectiveVue, search);
-  const pageSize = space === "demandes" ? 25 : filteredRows.length;
-  const visibleRows = filteredRows.slice(0, pageSize);
-  const truncated = filteredRows.length > visibleRows.length;
+  const visibleRows = filteredRows;
   const visibleTreat = filterAdminRows(
     (includeFixtures ? treat : treat.filter((row) => !row.fixture)),
     space,
@@ -141,13 +140,14 @@ export function SpaceQueueBoard({
     return `/${locale}/administration/${space}${qs ? `?${qs}` : ""}`;
   };
   const createHref = spaceCreateHref(locale, spec, query);
+  const allDemoFilm = visibleRows.every((row) => row.demoFilm);
   return (
     <div className="client-page admin-space-queue" data-admin-layout="queue" data-admin-space={space} data-admin-family={family.list}>
       {metrics?.kpis.length ? (
         <details className="client-card mb-4 p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Indicateurs du hub", "مؤشرات المحور")}</summary>
+          <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Indicateurs de la page", "مؤشرات الصفحة")}</summary>
           <div className="admin-hub-visual mt-3">
-            <HubKpiStrip kpis={metrics.kpis} label={t(locale, "Indicateurs du hub", "مؤشرات المحور")} />
+            <HubKpiStrip kpis={metrics.kpis} label={t(locale, "Indicateurs de la page", "مؤشرات الصفحة")} />
           </div>
         </details>
       ) : null}
@@ -189,9 +189,9 @@ export function SpaceQueueBoard({
           ) : null}
           {visibleRows.some((row) => row.demoFilm) ? (
             <p role="status" className="client-access-note" data-demo-film="true">
-              <span className="client-status-chip" data-tone="sky">{t(locale, "Film démo", "فيلم العرض")}</span>
+              <span className="client-status-chip" data-tone="sky">{t(locale, "Démonstration", "عرض توضيحي")}</span>
               {" "}
-              {t(locale, "Cette file est alimentée par le scénario démo régional déterministe.", "هذه القائمة تُغذّى بالسيناريو الإقليمي المحدد للعرض.")}
+              {t(locale, "Ces lignes sont des exemples de démonstration.", "هذه الأسطر أمثلة للعرض فقط.")}
             </p>
           ) : null}
           {space === "messagerie" ? (
@@ -204,26 +204,28 @@ export function SpaceQueueBoard({
               </Link>
             </nav>
           ) : null}
-          <p role="status">{truncated ? `${visibleRows.length} / ${filteredRows.length}` : visibleRows.length} {t(locale,"résultats filtrés","نتائج مصفاة")}{truncated ? ` · ${t(locale, "affiche les 25 premiers — affinez les filtres pour réduire la liste", "يعرض أول 25 — ضيّقوا عوامل التصفية لتقليص القائمة")}` : ""}</p>
+          <p role="status">{visibleRows.length} {t(locale,"résultats filtrés","نتائج مصفاة")}</p>
           {visibleRows.length === 0 ? null : (
-            <div className="client-table-wrap" role="region" tabIndex={0} aria-label={spec.title(locale)}>
-              <table className="client-space-table admin-queue-table">
+            <PagedTable
+              locale={locale}
+              label={spec.title(locale)}
+              className="client-space-table admin-queue-table"
+              head={(
                 <thead>
                   <tr>
                     {columns.map((column) => <th key={column}>{column}</th>)}
-                    <th>{t(locale, "Parcours", "المسار")}</th>
                     <th>{t(locale, "Actions", "إجراءات")}</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {visibleRows.map((row) => (
+              )}
+              rows={visibleRows.map((row) => (
                     <tr key={row.id}>
                       {columns.map((column, index) => (
                         <td key={`${row.id}-${column}`}>
                           {index === 0 ? (
                             <div className="admin-queue-title-cell">
-                              <Link href={row.href}><strong>{row.title}</strong></Link>
-                              {row.demoFilm ? <span className="client-status-chip" data-tone="sky">{t(locale, "Film démo", "فيلم العرض")}</span> : null}
+                              <Link href={row.href}><strong>{row.cells[1] === row.title && row.cells[0] ? row.cells[0] : row.title}</strong></Link>
+                              {row.demoFilm && !allDemoFilm ? <span className="client-status-chip" data-tone="sky">{t(locale, "Démonstration", "عرض توضيحي")}</span> : null}
                             </div>
                           ) : columnLooksLikeStatus(column) ? (
                             <span className="client-status-chip" data-tone={statusTone(row.cells[index] ?? row.status)}>{localizeStatus(row.cells[index] ?? row.status, locale)}</span>
@@ -232,29 +234,15 @@ export function SpaceQueueBoard({
                               label={row.cells[index] ?? "—"}
                               percent={Number.parseFloat(row.extras?.scorePercent ?? row.extras?.progressPercent ?? "0") || 0}
                             />
-                          ) : (row.cells[index] ?? "—")}
+                          ) : cellText(row.cells[index], locale)}
                         </td>
                       ))}
-                      <td>
-                        {row.chain?.length ? (
-                          <nav className="admin-ariadne" aria-label={t(locale, "Fil d’Ariane du dossier", "خيط أريادن للملف")}>
-                            {row.chain.map((link, linkIndex) => (
-                              <span key={`${row.id}-${link.key}`}>
-                                {linkIndex > 0 ? <span aria-hidden> → </span> : null}
-                                <Link href={link.href}>{link.label}</Link>
-                              </span>
-                            ))}
-                          </nav>
-                        ) : "—"}
-                      </td>
                       <td>
                         <RowMenu locale={locale} query={query} space={space} row={row} resourceType={spec.resourceType} />
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+            />
           )}
           {visibleRows.length === 0 ? (
             <div className="admin-empty-card">
@@ -355,6 +343,12 @@ function RowMenu({ locale, query, space, row, resourceType }: { locale: Locale; 
         <Link href={row.href}><Eye className="size-3.5" aria-hidden />{t(locale, "Consulter", "عرض")}</Link>
         {allowFreeEdit ? <Link href={spaceHref(locale, space, query, row.id, "modifier")}><Pencil className="size-3.5" aria-hidden />{t(locale, "Modifier", "تعديل")}</Link> : null}
         <Link href={examineHref}><Search className="size-3.5" aria-hidden />{rowActionLabel(locale, space)}</Link>
+        {row.chain?.length ? (
+          <nav className="admin-row-chain" aria-label={t(locale, "Étapes liées au dossier", "الخطوات المرتبطة بالملف")}>
+            <small>{t(locale, "Étapes liées", "الخطوات المرتبطة")}</small>
+            {row.chain.map((link) => <Link key={link.key} href={link.href}>{link.label}</Link>)}
+          </nav>
+        ) : null}
         {sensitive ? (
           <>
             <ActorIntentForm locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={resourceType} intent="SUSPEND_ENTITY" reason="Suspension demandée depuis la liste d’administration." label={t(locale, "Suspendre", "تعليق")} />
@@ -434,7 +428,9 @@ export function SpaceDetailBoard({
   const family = spaceLayoutFamily(space);
   const tabs = spec.tabs(locale);
   const kpis = spaceDetailCards(locale, space, row);
-  const sections = spaceSectionCards(locale, space, row);
+  const allSections = spaceSectionCards(locale, space, row).map((card, index) => ({ ...card, index }));
+  const facts = allSections.filter((card) => card.items.length <= 1);
+  const sections = allSections.filter((card) => card.items.length > 1);
   const tabTarget = (index: number) => `detail-onglet-${index + 1}`;
   const providerOrgId = space === "providers" ? (row.organizationId ?? row.id) : null;
   const next = spaceNextStep(locale, space, query);
@@ -491,30 +487,40 @@ export function SpaceDetailBoard({
             {kpis.map((card) => (
               <article key={card.title} className="client-card" data-tone={card.tone}>
                 <header><h2>{card.title}</h2></header>
-                <p><strong>{card.items[0]?.value}</strong></p>
+                <p><strong>{cellText(card.items[0]?.value, locale)}</strong></p>
                 {card.items[1] ? <small>{card.items[1].label}</small> : null}
               </article>
             ))}
           </section>
           </details>
+          {facts.length ? (
+            <article className="client-card">
+              <header><h2>{t(locale, "L’essentiel du dossier", "أهم معطيات الملف")}</h2></header>
+              <dl className="admin-facts">
+                {facts.map((card) => (
+                  <div key={card.title} id={tabTarget(Math.min(card.index + 1, Math.max(tabs.length - 1, 1)))} className="scroll-mt-24">
+                    <dt>{card.title}</dt>
+                    <dd>{card.items[0] ? (card.items[0].label === card.title ? cellText(card.items[0].value, locale) : `${card.items[0].label} : ${cellText(card.items[0].value, locale)}`) : "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
+          ) : null}
           <section className="admin-fiche-lower">
-            {sections.map((card, index) => (
-              <article key={card.title} id={tabTarget(Math.min(index + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24" data-tone={card.tone}>
+            {sections.map((card) => (
+              <article key={card.title} id={tabTarget(Math.min(card.index + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24" data-tone={card.tone}>
                 <header className="client-priority-head"><h2>{card.title}</h2></header>
                 <dl className="admin-dl">
                   {card.items.map((item) => (
-                    <div key={`${card.title}-${item.label}`}><dt>{item.label}</dt><dd>{item.value}</dd></div>
+                    <div key={`${card.title}-${item.label}`}><dt>{item.label}</dt><dd>{cellText(item.value, locale)}</dd></div>
                   ))}
                 </dl>
               </article>
             ))}
-            {tabs.slice(sections.length + 1).length ? (
-              <article id={tabTarget(Math.min(sections.length + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24">
+            {tabs.slice(allSections.length + 1).length ? (
+              <article id={tabTarget(Math.min(allSections.length + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24">
                 <header className="client-priority-head"><h2>{t(locale, "Suite du dossier", "تتمة الملف")}</h2></header>
                 <p>{detailNote(locale, space)}</p>
-                <ul className="mt-2 list-disc ps-5 text-sm text-muted-foreground">
-                  {tabs.slice(sections.length + 1).map((tab) => <li key={tab}>{tab}</li>)}
-                </ul>
               </article>
             ) : null}
           </section>
@@ -530,7 +536,7 @@ export function SpaceDetailBoard({
         </article>
         <SpaceSensitiveActions locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={spec.resourceType} />
       </section>
-      <p className="admin-note">{detailNote(locale, space)}</p>
+      {family.detail === "thread" || family.detail === "document" || !tabs.slice(allSections.length + 1).length ? <p className="admin-note">{detailNote(locale, space)}</p> : null}
       {children}
     </div>
   );
@@ -593,7 +599,7 @@ function DocumentLayout({ locale, query, space, row }: { locale: Locale; query: 
           <h2>{t(locale, "Métadonnées", "البيانات")}</h2>
           <dl className="admin-dl">
             {columns.slice(0, 6).map((column, index) => (
-              <div key={column}><dt>{column}</dt><dd>{row.cells[index] ?? "—"}</dd></div>
+              <div key={column}><dt>{column}</dt><dd>{cellText(row.cells[index], locale)}</dd></div>
             ))}
           </dl>
           <Cta href={spaceHref(locale, space, query, row.id, "reutilisation")} tone="soft">{t(locale, "Réutilisation et partage", "إعادة الاستخدام والمشاركة")}</Cta>
@@ -631,7 +637,7 @@ export async function SpaceDecisionBoard({
             <header><h2>{card.title}</h2></header>
             <dl className="admin-dl">
               {card.items.slice(0, 1).map((item) => (
-                <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>
+                <div key={item.label}><dt>{item.label}</dt><dd>{cellText(item.value, locale)}</dd></div>
               ))}
             </dl>
           </article>
@@ -766,8 +772,7 @@ export function SpaceWizardBoard({
     );
   }
   return (
-    <div className="client-page admin-form-layout" data-admin-layout="wizard" data-admin-space={space}>
-      <section className="client-stack">
+    <div className="client-page" data-admin-layout="wizard" data-admin-space={space}>
         {steps.length ? (
           <ol className="admin-pipeline" data-count={String(steps.length)}>
             {steps.map((step, index) => (
@@ -779,6 +784,8 @@ export function SpaceWizardBoard({
             ))}
           </ol>
         ) : null}
+      <div className="admin-form-layout">
+      <section className="client-stack">
         <SpaceMutationForm
           locale={locale}
           query={query}
@@ -818,6 +825,7 @@ export function SpaceWizardBoard({
           <p>{detailNote(locale, space)}</p>
         </article>
       </aside>
+      </div>
     </div>
   );
 }
@@ -854,7 +862,7 @@ export function SpaceCompareBoard({
             {columns.map((column, index) => (
               <tr key={column}>
                 <th>{column}</th>
-                {offers.map((row) => <td key={`${row.id}-${column}`}>{row.cells[index] ?? "—"}</td>)}
+                {offers.map((row) => <td key={`${row.id}-${column}`}>{cellText(row.cells[index], locale)}</td>)}
               </tr>
             ))}
           </tbody>

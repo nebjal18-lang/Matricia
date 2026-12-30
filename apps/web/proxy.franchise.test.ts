@@ -77,6 +77,24 @@ describe("proxy franchise routing", () => {
     expect(response.cookies.get("matricia_locale")?.value).toBe("ar");
   });
 
+  // A cookie written on a server action response makes the client refresh the page and lose its confirmation.
+  it("ne change pas la langue pour une adresse sans langue", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    for (const pathname of ["/fonts/titre.woff2", "/api/health", "/"]) {
+      const arabic = request(pathname);
+      arabic.cookies.set("matricia_locale", "ar");
+      const response = await refreshSupabaseSession(arabic);
+      expect(response.cookies.get("matricia_locale"), pathname).toBeUndefined();
+    }
+  });
+
+  it("laisse les polices et les images hors du proxy", async () => {
+    const { config } = await import("./proxy");
+    const matcher = new RegExp(`^${config.matcher[0]}$`, "u");
+    for (const pathname of ["/fonts/dm-serif-display-latin-400-normal.woff2", "/home-v2/hero-collaboration.png", "/favicon.svg"]) expect(matcher.test(pathname), pathname).toBe(false);
+    for (const pathname of ["/fr/client/demandes", "/ar/administration/command-center"]) expect(matcher.test(pathname), pathname).toBe(true);
+  });
+
   it("n’intercepte pas le runtime HMR Next", async () => {
     const { readFile } = await import("node:fs/promises");
     const source = await readFile(new URL("./proxy.ts", import.meta.url), "utf8");
@@ -88,6 +106,6 @@ describe("proxy franchise routing", () => {
     const { readFile } = await import("node:fs/promises");
     const source = await readFile(new URL("./proxy.ts", import.meta.url), "utf8");
     expect(source).toContain("favicon\\\\.ico");
-    expect(source).toMatch(/\(\?:ico\|svg\|png\|jpg\|jpeg\|gif\|webp\)/);
+    expect(source).toMatch(/\(\?:ico\|svg\|png\|jpg\|jpeg\|gif\|webp\|woff2\?\)/);
   });
 });

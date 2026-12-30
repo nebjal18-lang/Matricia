@@ -95,7 +95,6 @@ export function ClientOfferDetailView({
   return (
     <main className="client-page">
       {detail.revisionInProgress?<article className="client-card" role="status"><h2>{locale==="ar"?"يجري إعداد مراجعة للعرض":"Révision du devis en cours"}</h2><p>{locale==="ar"?"هذه نسخة منشورة سابقة محفوظة للاطلاع. المسودة الجديدة خاصة بمقدم الخدمة؛ لا يمكن اختيار العرض حتى إعادة نشر النسخة الجديدة وتحديث المقارنة.":"Vous consultez une version publiée conservée dans l’historique. Le nouveau brouillon reste privé au prestataire ; la sélection attend sa republication et une comparaison actualisée."}</p></article>:null}
-      {detail.publishedVersions?.length?<nav className="client-card" aria-label={locale==="ar"?"النسخ المنشورة للعرض":"Versions publiées du devis"}><p>{locale==="ar"?"نسخة العرض المعروضة":"Version du devis affichée"} : {detail.displayedVersionNumber}</p><ul>{detail.publishedVersions.map(version=><li key={version.id}><Link aria-current={version.id===detail.quoteVersionId?"page":undefined} className="client-text-link" href={`/${locale}/client/demandes/${detail.requestId}/offres/${detail.quoteId}?${new URLSearchParams({...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/,""))),versionId:version.id})}`}>{locale==="ar"?"النسخة":"Version"} {version.version} — {casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium"}).format(new Date(version.submittedAt))}</Link></li>)}</ul></nav>:null}
 
       <nav className="client-crumb" aria-label={copy.crumbDetail}>
         <Link href={`/${locale}/client/demandes${selectedQuery}`}>{copy.crumbRequests}</Link>
@@ -124,6 +123,7 @@ export function ClientOfferDetailView({
           </Link>
         </div>
       </header>
+      {detail.publishedVersions?.length?<nav className="client-card" aria-label={locale==="ar"?"النسخ المنشورة للعرض":"Versions publiées du devis"}><p>{locale==="ar"?"نسخة العرض المعروضة":"Version du devis affichée"} : {detail.displayedVersionNumber}</p><ul>{detail.publishedVersions.map(version=><li key={version.id}><Link aria-current={version.id===detail.quoteVersionId?"page":undefined} className="client-text-link" href={`/${locale}/client/demandes/${detail.requestId}/offres/${detail.quoteId}?${new URLSearchParams({...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/,""))),versionId:version.id})}`}>{locale==="ar"?"النسخة":"Version"} {version.version} — {casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium"}).format(new Date(version.submittedAt))}</Link></li>)}</ul></nav>:null}
 
       <section className="client-offer-layout">
         <div className="client-offer-main">

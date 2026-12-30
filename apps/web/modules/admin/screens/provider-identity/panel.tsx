@@ -1,5 +1,6 @@
 "use client";
 
+import { adminStatusLabel } from "@/modules/admin/data/spaces/technical-labels";
 import Link from "next/link";
 import { useActionState, useId } from "react";
 
@@ -73,7 +74,7 @@ export function ProviderIdentityReviewPanel({
             {data.currently_verified ? messages.verified : messages.revalidation}
           </span>
           <span className="admin-status" data-tone="sky">
-            {data.organization_status}
+            {adminStatusLabel(data.organization_status, locale)}
           </span>
           {data.canonical_organization_profile ? (
             <span className="admin-status" data-tone="violet">

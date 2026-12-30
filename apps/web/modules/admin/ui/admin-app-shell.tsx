@@ -11,12 +11,12 @@ import { AdminSideGroup } from "@/modules/admin/ui/admin-side-group";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
 import { WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
-import { SpaceSceneHero } from "@/modules/shared/ui/space-scene-hero";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import "@/modules/client/ui/client-experience.css";
 import "@/modules/admin/ui/admin-experience.css";
 import "@/modules/admin/ui/admin-page-standard.css";
 import "@/modules/shared/shell/admin-experience.css";
+import "@/modules/shared/ui/workspace-standard.css";
 
 export type { AdminNavKey };
 
@@ -37,7 +37,6 @@ export function AdminAppShell({
   actions,
   actorCurrent,
   parcoursCurrent,
-  sceneHero = false,
   children,
   mainLandmark = true,
 }: {
@@ -58,8 +57,6 @@ export function AdminAppShell({
   actions?: ReactNode;
   actorCurrent?: string;
   parcoursCurrent?: string;
-  /** Photo hero mast — actor identity fiches only. */
-  sceneHero?: boolean;
   children: ReactNode;
   /** Shell owns the single page `<main>` by default. Pass false only for rare embed cases. */
   mainLandmark?: boolean;
@@ -160,18 +157,7 @@ export function AdminAppShell({
         </div>
         {new URL(alternateHref, "https://matricia.invalid").searchParams.get("navigation") === "role-fallback" ? <p role="status" className="m-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">{locale === "ar" ? "الصفحة المطلوبة غير متاحة بصلاحياتكم. تم فتح مساحتكم المسموح بها." : "La page demandée ne correspond pas à vos habilitations. Votre espace autorisé a été ouvert."}</p> : null}
         {crumb ? <div className="admin-crumb">{crumb}</div> : null}
-        {title && sceneHero ? (
-          <div className="admin-scene-mast">
-            <SpaceSceneHero
-              sceneSrc="/scenes/arch-city.png"
-              title={title}
-              meta={lead}
-              badge={kicker ? <span className="mat-status" data-tone={kickerTone}>{kicker}</span> : undefined}
-              actions={actions}
-              priority
-            />
-          </div>
-        ) : title ? (
+        {title ? (
           <header className="client-mast">
             <div>
             <h1>{title}</h1>
@@ -179,7 +165,7 @@ export function AdminAppShell({
             </div>
             <div className="client-offer-actions">
               {actions}
-              {kicker ? <span className="mat-status" data-tone={kickerTone === "sky" ? "ok" : kickerTone}>{kicker}</span> : null}
+              {kicker ? <span className="mat-status" data-tone={kickerTone}>{kicker}</span> : null}
             </div>
           </header>
         ) : null}
@@ -209,7 +195,7 @@ export function AdminCrumb({
       <nav className="client-crumb" aria-label={c.navActors}>
         {items.map((item, index) => (
           <span key={`${item.label}-${index}`}>
-            {index > 0 ? <span aria-hidden> / </span> : null}
+            {index > 0 ? <span className="admin-crumb-mark" aria-hidden>/</span> : null}
             {item.href ? <Link href={item.href}>{item.label}</Link> : <span>{item.label}</span>}
           </span>
         ))}

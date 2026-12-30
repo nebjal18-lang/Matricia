@@ -73,16 +73,18 @@ describe("cockpit SIP primitives", () => {
     expect(finance).toContain('id="boxes"');
     const shell = await readFile(new URL("../../admin/ui/admin-app-shell.tsx", import.meta.url), "utf8");
     expect(shell).toContain("admin-page-standard.css");
+    expect(shell).toContain("shared/ui/workspace-standard.css");
     expect(shell).toContain("admin-page-standard");
     expect(shell).toContain("WorkspaceHashScroll");
     const clientShell = await readFile(new URL("../../client/ui/client-app-shell.tsx", import.meta.url), "utf8");
     expect(clientShell).toContain("client-page-standard.css");
+    expect(clientShell).toContain("shared/ui/workspace-standard.css");
     expect(clientShell).toContain("client-page-standard");
     const providerShell = await readFile(new URL("../../provider/ui/provider-app-shell.tsx", import.meta.url), "utf8");
-    expect(providerShell).toContain("provider-page-standard.css");
+    expect(providerShell).toContain("shared/ui/workspace-standard.css");
     expect(providerShell).toContain("provider-page-standard");
     const franchiseShell = await readFile(new URL("../../franchise/ui/franchise-app-shell.tsx", import.meta.url), "utf8");
-    expect(franchiseShell).toContain("franchise-page-standard.css");
+    expect(franchiseShell).toContain("shared/ui/workspace-standard.css");
     expect(franchiseShell).toContain("franchise-page-standard");
   });
 

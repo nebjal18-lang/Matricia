@@ -71,7 +71,7 @@ export function ComplianceFigmaForm({
         <textarea id="figma-internal" name="internalNote" maxLength={2000} />
       </div>
       <div className="admin-form-foot" data-span>
-        <button type="submit" name="decision" value="QUESTION_REQUIRED" className="admin-danger-cta" disabled={pending}>{a.askComplement}</button>
+        <button type="submit" name="decision" value="QUESTION_REQUIRED" className="admin-soft-cta" disabled={pending}>{a.askComplement}</button>
         <button type="submit" className="admin-soft-cta" disabled={pending}>{c.saveDraft}</button>
         <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? messages.submitting : a.submitValidation}</button>
       </div>

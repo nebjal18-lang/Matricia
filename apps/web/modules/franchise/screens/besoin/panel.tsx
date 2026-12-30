@@ -142,8 +142,9 @@ function RetireForm({ row, locale, franchiseId }: { row: NeedQuestionRow; locale
 }
 
 /** Franchise: questions already proposed, with the administrator's answer, and the retirement of the ones online. */
-export function NeedQuestionList({ locale, franchiseId, rows }: { locale: Locale; franchiseId: string; rows: NeedQuestionRow[] }) {
+export function NeedQuestionList({ locale, franchiseId, rows: loaded }: { locale: Locale; franchiseId: string; rows: NeedQuestionRow[] | null }) {
   const c = needCopy(locale);
+  const rows = loaded ?? [];
   const latestIds = new Set(latestByKey(rows).map((row) => row.id));
   const onlineKeys = new Set(
     latestByKey(rows.filter((row) => row.decision === "APPROVED")).filter((row) => !row.retired).map((row) => row.questionKey),
@@ -152,7 +153,7 @@ export function NeedQuestionList({ locale, franchiseId, rows }: { locale: Locale
   return (
     <section aria-labelledby={`${id}-title`} className="grid gap-3" data-testid="need-question-list">
       <h2 id={`${id}-title`}>{c.listTitle}</h2>
-      {rows.length === 0 ? <p>{c.empty}</p> : (
+      {loaded === null ? <p role="alert">{c.unreadable}</p> : rows.length === 0 ? <p>{c.empty}</p> : (
         <ul className="grid gap-3">
           {rows.map((row) => {
             const status = statusOf(row);
@@ -177,8 +178,8 @@ function DecideRow({ row, locale }: { row: PendingNeedQuestion; locale: Locale }
   const [key] = useState(newKey);
   const id = useId();
   const labels = locale === "ar"
-    ? { franchise: "الامتياز", reason: "سبب القرار", approve: "الموافقة والنشر", reject: "الرفض", retire: "طلب سحب", results: { APPROVED: "تم نشر السؤال.", REJECTED: "تم رفض الاقتراح.", FRANCHISE_NEED_QUESTION_SELF_APPROVAL_DENIED: "لا يمكنك قبول اقتراحك بنفسك.", FRANCHISE_NEED_QUESTION_ALREADY_DECIDED: "تم اتخاذ قرار بشأن هذا الاقتراح من قبل.", VALIDATION: "اكتب سبباً من 10 أحرف على الأقل.", ERROR: "لم تنجح العملية." } as Record<string, string> }
-    : { franchise: "Franchise", reason: "Motif de la décision", approve: "Approuver et publier", reject: "Refuser", retire: "Demande de retrait", results: { APPROVED: "Question mise en ligne.", REJECTED: "Proposition refusée.", FRANCHISE_NEED_QUESTION_SELF_APPROVAL_DENIED: "Vous ne pouvez pas valider votre propre proposition.", FRANCHISE_NEED_QUESTION_ALREADY_DECIDED: "Cette proposition a déjà été décidée.", VALIDATION: "Écrivez un motif d'au moins 10 caractères.", ERROR: "L'opération n'a pas abouti." } as Record<string, string> };
+    ? { franchise: "الامتياز", reason: "سبب القرار", approve: row.retired ? "قبول السحب" : "الموافقة والنشر", reject: "الرفض", retire: "طلب سحب", results: { APPROVED: row.retired ? "تم سحب السؤال، ولن يُطرح بعد الآن." : "تم نشر السؤال.", REJECTED: "تم رفض الاقتراح.", FRANCHISE_NEED_QUESTION_SELF_APPROVAL_DENIED: "لا يمكنك قبول اقتراحك بنفسك.", FRANCHISE_NEED_QUESTION_ALREADY_DECIDED: "تم اتخاذ قرار بشأن هذا الاقتراح من قبل.", VALIDATION: "اكتب سبباً من 10 أحرف على الأقل.", ERROR: "لم تنجح العملية." } as Record<string, string> }
+    : { franchise: "Franchise", reason: "Motif de la décision", approve: row.retired ? "Accepter le retrait" : "Approuver et publier", reject: "Refuser", retire: "Demande de retrait", results: { APPROVED: row.retired ? "Question retirée : elle n’est plus posée." : "Question mise en ligne.", REJECTED: "Proposition refusée.", FRANCHISE_NEED_QUESTION_SELF_APPROVAL_DENIED: "Vous ne pouvez pas valider votre propre proposition.", FRANCHISE_NEED_QUESTION_ALREADY_DECIDED: "Cette proposition a déjà été décidée.", VALIDATION: "Écrivez un motif d'au moins 10 caractères.", ERROR: "L'opération n'a pas abouti." } as Record<string, string> };
   return (
     <li className="grid gap-2 rounded-xl border p-3" data-testid="need-question-decide-row">
       <p className="font-medium">{row.retired ? `${labels.retire} — ` : ""}{locale === "ar" ? row.questionAr : row.questionFr}</p>
@@ -205,14 +206,14 @@ function DecideRow({ row, locale }: { row: PendingNeedQuestion; locale: Locale }
 }
 
 /** Matricia administrator: franchise proposals waiting for a decision. */
-export function NeedQuestionDecisions({ locale, rows }: { locale: Locale; rows: PendingNeedQuestion[] }) {
+export function NeedQuestionDecisions({ locale, rows }: { locale: Locale; rows: PendingNeedQuestion[] | null }) {
   const id = useId();
   const ar = locale === "ar";
   return (
     <section aria-labelledby={`${id}-title`} className="grid gap-3" data-testid="need-question-decisions">
       <h2 id={`${id}-title`}>{ar ? "أسئلة الحاجة المقترحة من الامتيازات" : "Questions de besoin proposées par les franchises"}</h2>
       <p className="text-sm text-muted-foreground">{ar ? "تُنشر كل سؤال بعد موافقة مسؤول آخر غير مقترحها، مع المصادقة الثنائية." : "Chaque question est mise en ligne après l'accord d'un administrateur différent du proposant, avec double authentification."}</p>
-      {rows.length === 0 ? <p>{ar ? "لا يوجد اقتراح في الانتظار." : "Aucune proposition en attente."}</p> : <ul className="grid gap-3">{rows.map((row) => <DecideRow key={row.id} row={row} locale={locale} />)}</ul>}
+      {rows === null ? <p role="alert">{needCopy(locale).unreadable}</p> : rows.length === 0 ? <p>{ar ? "لا يوجد اقتراح في الانتظار." : "Aucune proposition en attente."}</p> : <ul className="grid gap-3">{rows.map((row) => <DecideRow key={row.id} row={row} locale={locale} />)}</ul>}
     </section>
   );
 }

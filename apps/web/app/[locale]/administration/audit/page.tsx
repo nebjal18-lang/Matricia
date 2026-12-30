@@ -98,8 +98,8 @@ export default async function AdminAuditPage({
                     {result.rows.map((row) => (
                       <tr key={row.id}>
                         <td>{formatDateTimeCasablanca(row.occurred_at, locale)}</td>
-                        <td dir="ltr">{auditActionLabel(row.action)}</td>
-                        <td>{auditResourceLabel(row.resource_type)}</td>
+                        <td>{auditActionLabel(row.action, locale)}<small dir="ltr">{row.action}</small></td>
+                        <td>{auditResourceLabel(row.resource_type, locale)}<small dir="ltr">{row.resource_type}</small></td>
                         <td>{auditActorLabel(row.actor_type, locale)}</td>
                         <td>
                           {row.organization_id ? (

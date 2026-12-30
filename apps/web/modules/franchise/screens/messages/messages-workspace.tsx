@@ -70,7 +70,7 @@ export function FranchiseMessagesWorkspace({
           {loaded.inbox.length === 0 ? (
             <p>{ar ? "لا توجد محادثة بعد." : "Aucune conversation pour le moment."}</p>
           ) : null}
-          <nav aria-label={ar ? "صفحات المحادثات" : "Pages des conversations"} className="flex flex-wrap gap-3">
+          <nav className="workspace-pager" aria-label={ar ? "صفحات المحادثات" : "Pages des conversations"}>
             {loaded.page > 1 ? (
               <Link className="franchise-tool" href={link({ page: String(loaded.page - 1) })}>
                 {ar ? "السابق" : "Précédent"}

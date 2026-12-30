@@ -1,34 +1,22 @@
 import Link from "next/link";
-import { Ban, CalendarDays, FileText, Lightbulb, Lock, ReceiptText } from "lucide-react";
+import { Ban, FileText, Lightbulb, Lock } from "lucide-react";
 import type { ProviderAdvice } from "@/modules/provider/data/home/advice";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import type { ProviderHomeCounts, ProviderBlocker } from "@/modules/provider/data/home/view-model";
+import type { ProviderBlocker } from "@/modules/provider/data/home/view-model";
 import type { MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
 import { formatMinor } from "@/modules/provider/data/billing/model";
 import { getEligibilityReason } from "@/modules/provider/screens/qualification/messages";
-import { providerSearchQuery } from "@/modules/provider/data/spaces/list-rows";
+import { HomeCard, HomeGo, HomeRows } from "@/modules/shared/ui/home/home-parts";
 
 const copy = {
   fr: {
-    kpis: "Mon travail",
-    kpi: {
-      consultationsDue: "Demandes à répondre",
-      quotesInProgress: "Devis en attente",
-      activeMissions: "Missions en cours",
-      deliverablesDue: "Livrables à remettre",
-    },
     money: "Mon argent",
+    moneyLead: "Ce que vos clients vous doivent et ce que vous devez à Matricia.",
     toReceive: "Mes clients me doivent",
     toReceiveNone: "Rien à encaisser pour le moment.",
     toPay: "À payer à Matricia",
     openMoney: "Voir mon argent",
     unknown: "—",
-    week: "Ma semaine",
-    weekLead: "Ce qui arrive à échéance dans vos demandes et vos missions.",
-    weekConsultations: (n: number) => (n === 0 ? "Aucune réponse attendue" : `${n} demande${n > 1 ? "s" : ""} à répondre`),
-    weekDeliverables: (n: number) => (n === 0 ? "Aucun livrable attendu" : `${n} livrable${n > 1 ? "s" : ""} à remettre`),
-    openPlanning: "Ouvrir mon planning",
-    matricia: "À payer à Matricia",
     matriciaNothing: "Aucun montant dû à Matricia.",
     matriciaNext: (date: string) => `Prochaine échéance : ${date}`,
     matriciaOverdue: "Un montant est en retard de paiement.",
@@ -52,25 +40,13 @@ const copy = {
     noBlocker: "Écrivez à Matricia pour connaître les points à régulariser.",
   },
   ar: {
-    kpis: "عملي",
-    kpi: {
-      consultationsDue: "طلبات للرد",
-      quotesInProgress: "عروض في الانتظار",
-      activeMissions: "مهام جارية",
-      deliverablesDue: "مخرجات للتسليم",
-    },
     money: "مالي",
+    moneyLead: "ما يدين لكم به العملاء وما تدينون به لماتريسيا.",
     toReceive: "ما يدين لي به العملاء",
     toReceiveNone: "لا شيء للتحصيل حاليا.",
     toPay: "للأداء لماتريسيا",
     openMoney: "عرض مالي",
     unknown: "—",
-    week: "أسبوعي",
-    weekLead: "ما يحل أجله في طلباتكم ومهامكم.",
-    weekConsultations: (n: number) => (n === 0 ? "لا رد منتظر" : `${n} استشارة للرد`),
-    weekDeliverables: (n: number) => (n === 0 ? "لا مخرجات منتظرة" : `${n} مخرجات للتسليم`),
-    openPlanning: "فتح جدولي",
-    matricia: "للأداء لماتريسيا",
     matriciaNothing: "لا يوجد مبلغ مستحق لماتريسيا.",
     matriciaNext: (date: string) => `الأجل القادم: ${date}`,
     matriciaOverdue: "يوجد مبلغ متأخر الأداء.",
@@ -95,52 +71,8 @@ const copy = {
   },
 } as const;
 
-type KpiKey = "consultationsDue" | "quotesInProgress" | "activeMissions" | "deliverablesDue";
-
 function formatDate(value: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
-}
-
-/** Four clickable indicators; an unreadable counter shows a dash, never a made-up zero. */
-export function ProviderHomeKpis({ locale, query, counts }: { locale: Locale; query: string; counts: ProviderHomeCounts }) {
-  const c = copy[locale];
-  const base = `/${locale}/sous-traitant`;
-  const items: Array<{ key: KpiKey; href: string }> = [
-    { key: "consultationsDue", href: `${base}/consultations${providerSearchQuery(query, { tab: "answer" })}` },
-    { key: "quotesInProgress", href: `${base}/devis${query}` },
-    { key: "activeMissions", href: `${base}/missions${query}` },
-  ];
-  return (
-    <section className="provider-home-kpis" aria-label={c.kpis}>
-      <h2 className="sr-only">{c.kpis}</h2>
-      {items.map((item) => {
-        const value = counts[item.key];
-        return (
-          <Link key={item.key} href={item.href} className="client-card provider-home-kpi">
-            <strong>{value === null ? c.unknown : value}</strong>
-            <span>{c.kpi[item.key]}</span>
-          </Link>
-        );
-      })}
-    </section>
-  );
-}
-
-export function ProviderHomeWeek({ locale, query, counts }: { locale: Locale; query: string; counts: ProviderHomeCounts }) {
-  const c = copy[locale];
-  return (
-    <article className="client-card provider-home-week" aria-labelledby="provider-home-week">
-      <header>
-        <h2 id="provider-home-week"><CalendarDays className="size-4" aria-hidden />{c.week}</h2>
-        <p>{c.weekLead}</p>
-      </header>
-      <ul className="client-feed">
-        <li><span><strong>{counts.consultationsDue === null ? c.unknown : c.weekConsultations(counts.consultationsDue)}</strong></span></li>
-        <li><span><strong>{counts.deliverablesDue === null ? c.unknown : c.weekDeliverables(counts.deliverablesDue)}</strong></span></li>
-      </ul>
-      <Link href={`/${locale}/sous-traitant/planning${query}`} className="client-ghost-link">{c.openPlanning}</Link>
-    </article>
-  );
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 
 export function ProviderHomeMatricia({ locale, query, balance, receivables }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined; receivables?: { totals: Array<{ currency: string; amountMinor: string }> } | null }) {
@@ -148,35 +80,32 @@ export function ProviderHomeMatricia({ locale, query, balance, receivables }: { 
   // What clients still owe (contract price minus declared receipts), never the unpaid Matricia invoices.
   const toCollect = receivables ? receivables.totals.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ") : null;
   return (
-    <article className="client-card provider-home-matricia" aria-labelledby="provider-home-matricia">
-      <header>
-        <h2 id="provider-home-matricia"><ReceiptText className="size-4" aria-hidden />{c.money}</h2>
-      </header>
-      <h3>{c.toReceive}</h3>
-      <p>{receivables === null || receivables === undefined ? c.unknown : !toCollect ? c.toReceiveNone : <strong className="provider-home-amount">{toCollect}</strong>}</p>
-      <h3>{c.toPay}</h3>
-      {balance === null || balance === undefined ? (
-        <p role="status">{c.matriciaUnavailable}</p>
-      ) : balance.due.length === 0 ? (
-        <p>{c.matriciaNothing}</p>
-      ) : (
-        <>
-          <p className="provider-home-amount">
-            {balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ")}
-          </p>
-          {balance.nextDueOn ? <p>{c.matriciaNext(formatDate(balance.nextDueOn, locale))}</p> : null}
-          {balance.overdue ? <p role="alert" className="provider-home-overdue">{c.matriciaOverdue}</p> : null}
-        </>
-      )}
-      <Link href={`/${locale}/sous-traitant/facturation${query}`} className="client-ghost-link">{c.openMoney}</Link>
-    </article>
+    <HomeCard id="provider-home-matricia" className="client-ov-money" title={c.money} lead={c.moneyLead}>
+      <dl className="client-ov-facts">
+        <div>
+          <dt>{c.toReceive}</dt>
+          {receivables === null || receivables === undefined ? <dd>{c.unknown}</dd> : toCollect ? <dd className="client-ov-amount">{toCollect}</dd> : <dd>{c.toReceiveNone}</dd>}
+        </div>
+        <div>
+          <dt>{c.toPay}</dt>
+          {balance === null || balance === undefined ? <dd role="status">{c.matriciaUnavailable}</dd> : balance.due.length === 0 ? <dd>{c.matriciaNothing}</dd> : (
+            <>
+              <dd className="client-ov-amount">{balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ")}</dd>
+              {balance.nextDueOn ? <dd><small>{c.matriciaNext(formatDate(balance.nextDueOn, locale))}</small></dd> : null}
+              {balance.overdue ? <dd><small role="alert">{c.matriciaOverdue}</small></dd> : null}
+            </>
+          )}
+        </div>
+      </dl>
+      <Link href={`/${locale}/sous-traitant/facturation${query}`} className="client-text-link">{c.openMoney}<HomeGo /></Link>
+    </HomeCard>
   );
 }
 
 export function ProviderHomeUnlocks({ locale }: { locale: Locale }) {
   const c = copy[locale];
   return (
-    <article className="client-card provider-home-unlocks" aria-labelledby="provider-home-unlocks">
+    <article className="client-card client-ov-unlocks provider-home-unlocks" aria-labelledby="provider-home-unlocks">
       <h2 id="provider-home-unlocks"><Lock className="size-4" aria-hidden />{c.unlocks}</h2>
       <ul>
         {c.unlockItems.map((item) => <li key={item}>{item}</li>)}
@@ -222,23 +151,8 @@ export function ProviderHomeAdvice({ locale, advice }: { locale: Locale; advice:
   if (advice.length === 0) return null;
   const ar = locale === "ar";
   return (
-    <section className="client-card provider-home-advice" aria-labelledby="provider-home-advice">
-      <header>
-        <h2 id="provider-home-advice"><Lightbulb className="size-4" aria-hidden />{ar ? "نصائح ماتريسيا" : "Conseils de Matricia"}</h2>
-        <p>{ar ? "اقتراحات مبنية على ملفكم. أنتم من يقرر." : "Suggestions calculées à partir de votre dossier. C’est vous qui décidez."}</p>
-      </header>
-      <ul className="client-feed">
-        {advice.map((item) => (
-          <li key={item.kind} data-advice={item.kind}>
-            <span className="client-feed-icon" data-tone={item.tone}><Lightbulb className="size-4" aria-hidden /></span>
-            <span>
-              <strong>{item.title}</strong>
-              <small>{item.why}</small>
-            </span>
-            <Link href={item.href} className="client-text-link">{item.actionLabel} {ar ? "←" : "→"}</Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <HomeCard id="provider-home-advice" className="client-ov-advice" title={ar ? "نصائح ماتريسيا" : "Conseils de Matricia"} lead={ar ? "اقتراحات مبنية على ملفكم. أنتم من يقرر." : "Suggestions calculées à partir de votre dossier. C’est vous qui décidez."}>
+      <HomeRows rows={advice.map((item) => ({ id: item.kind, tone: item.tone === "peach" ? "peach" : "violet", Icon: Lightbulb, title: item.title, detail: item.why, badge: item.actionLabel, href: item.href }))} />
+    </HomeCard>
   );
 }

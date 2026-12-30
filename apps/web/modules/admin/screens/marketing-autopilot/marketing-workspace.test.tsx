@@ -67,7 +67,7 @@ describe("espace Marketing prestataire et franchisé", () => {
     expect(html).toContain('value="https://matricia.ma/fr/diagnostic"');
     expect(html).toContain("profil de votre organisation");
     expect(html).not.toContain("Revue des preuves Matricia");
-    expect(html).not.toContain("Templates commerciaux");
+    expect(html).not.toContain("Modèles commerciaux");
   });
 
   it("branche les pages sur l’organisation résolue côté serveur", () => {

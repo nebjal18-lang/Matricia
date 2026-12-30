@@ -105,7 +105,7 @@ export function ServiceTaxLibraryBatch({ locale }: { locale: Locale }) {
   const decidable = batch?.pending.filter((item) => !item.mine) ?? [];
 
   return (
-    <section className="grid gap-4" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <section className="client-card grid gap-4" dir={locale === "ar" ? "rtl" : "ltr"}>
       <h2 className="text-lg font-semibold">{tr("Classer toute une bibliothèque", "تصنيف مكتبة كاملة")}</h2>
       {error ? <p role="alert" className="rounded border p-3">{error}</p> : null}
       {notice ? <p role="status" className="rounded border p-3">{notice}</p> : null}

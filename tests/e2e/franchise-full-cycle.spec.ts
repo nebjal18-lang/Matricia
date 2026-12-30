@@ -18,6 +18,7 @@ import { activateClient, commerceFixture, ensureServiceTaxRule, prepareProviderQ
 import { archiveLinkedLocalContractPdfs, clearLinkedLocalArtifacts, clearLinkedLocalDeliveryFiles, completeLinkedLocalMockSignature, createLinkedLocalSignaturePolicy, disableLinkedLocalSignaturePolicies, publishLinkedLocalChecklist, publishLinkedLocalFiscalMapping } from "./helpers/linked-commercial-commands.mjs";
 import { bannerMs, filmMode, installFilm, setBanner } from "./helpers/film";
 import { acceptDelivery, answerWithQuote, chooseQuoteAndContract, createMission, declareInterventionModes, launchConsultation, requestFromFreeText, saveGuidedPrediagnostic, liftRestrictionsOnScreen, publishCommissionPolicy, publishTemplateOnScreen, openDispute, respondToDispute, decideDispute, submitDelivery, submitMilestone } from "./helpers/cycle-ui";
+import { turnPagesUntil } from "./helpers/paged-list";
 
 // `next dev` can take well over the 5 s default to repaint a screen it has to recompile.
 const expect = baseExpect.configure({ timeout: 90_000 });
@@ -524,12 +525,14 @@ async function commerceSteps({ browser, adminA, adminB, candidateContext, invite
     // Encaissement : la finance enregistre la commission HT reçue du sous-traitant (paiement simulé).
     await financePage.reload();
     const receipt = financePage.locator("[data-testid=commission-receipt-row]").filter({ hasText: paymentReference });
+    await turnPagesUntil(financePage, receipt);
     await expect(receipt, "la commission répartie est à encaisser").toBeVisible();
     await receipt.locator("select[name=method]").selectOption("BANK_TRANSFER");
     await receipt.locator("input[name=reference]").fill(`${paymentReference}-COM`);
     await receipt.getByRole("button").last().click();
     await expect(receipt.getByRole("status"), "commission encaissée").toBeVisible();
     await financePage.reload();
+    await turnPagesUntil(financePage, receipt);
     await expect(financePage.locator("[data-testid=commission-receipt-row]").filter({ hasText: paymentReference }), "la commission encaissée quitte la liste").toHaveCount(0);
     await financePage.close();
     const [received] = await sql`select a.commission_minor::text due, (select coalesce(sum(c.amount_minor),0)::text from public.mission_commission_receipts_v1 c where c.allocation_id=a.id) received

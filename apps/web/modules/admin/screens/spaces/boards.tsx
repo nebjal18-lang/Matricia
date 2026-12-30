@@ -1,6 +1,9 @@
+import { readableRowTitle } from "@/modules/admin/data/spaces/code-labels";
+import { presentDateOnly } from "@/modules/admin/data/spaces/present-space-row";
 import { TestAccountForm } from "./test-account-form";
 import { adminFixturesHiddenLabel } from "@/modules/admin/data/spaces/actor-presentation";
-import { filterAdminOrgRows, localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { cellText, filterAdminOrgRows, localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import Link from "next/link";
 import {
   Archive,
@@ -47,7 +50,6 @@ import { FicheMembresPanel } from "./fiche-membres-panel";
 import { FichePanels } from "./fiche-panels";
 import { FicheTabNav } from "./fiche-tab-nav";
 import { HubKpiStrip } from "./hub-charts";
-import { OrganizationFicheHero } from "./organization-fiche-hero";
 
 function Cta({ href, children }: { href: string; children: ReactNode }) {
   return <Link href={href} className="client-ghost-link">{children}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>;
@@ -142,16 +144,11 @@ function HubVisualBlock({ locale, metrics }: { locale: Locale; metrics?: HubMetr
 export function AdminDirectoryBoard({
   locale,
   query,
-  metrics,
   embedded = false,
-  compact = false,
 }: {
   locale: Locale;
   query: string;
-  metrics?: HubMetrics;
   embedded?: boolean;
-  /** Hide org CRUD strip and duplicate KPI block (command-center home). */
-  compact?: boolean;
 }) {
   const c = adminCopy(locale);
   const groups = adminDirectoryGroups(locale, query);
@@ -159,12 +156,11 @@ export function AdminDirectoryBoard({
   return (
     <Frame className={embedded ? "admin-home-page admin-home-page--embedded" : "client-page admin-home-page"}>
       <h2 className="admin-home-title">{c.homeTitle}</h2>
-      {compact ? null : <HubToolbar locale={locale} query={query} showOrgActions />}
-      {compact ? null : <HubVisualBlock locale={locale} metrics={metrics} />}
+      <HubToolbar locale={locale} query={query} showOrgActions />
       <section className="admin-dir-grid" aria-label={c.homeTitle}>
         {groups.map((group) => <DirectoryCard key={group.id} group={group} />)}
       </section>
-      {compact ? null : <p className="admin-foot-note"><Info className="size-4 shrink-0" aria-hidden />{c.foot}</p>}
+      <p className="admin-foot-note"><Info className="size-4 shrink-0" aria-hidden />{c.foot}</p>
     </Frame>
   );
 }
@@ -336,8 +332,7 @@ export function OrganizationsBoard({
             ) : null}
           </div>
           {filtered.length === 0 ? null : (
-            <div className="client-table-wrap" tabIndex={0} role="region" aria-label={c.allOrgs}>
-              <table className="client-space-table admin-org-table">
+            <PagedTable locale={locale} label={c.allOrgs} className="client-space-table admin-org-table" head={
                 <thead>
                   <tr>
                     <th>{c.orgs}</th>
@@ -349,8 +344,8 @@ export function OrganizationsBoard({
                     <th>{c.actions}</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {filtered.map((row) => (
+              } rows={
+                  filtered.map((row) => (
                     <tr key={row.id}>
                       <td>
                         <span className="client-doc-cell">
@@ -378,10 +373,7 @@ export function OrganizationsBoard({
                         </details>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  ))} />
           )}
           {filtered.length === 0 ? (
             <div className="admin-empty-card">
@@ -405,7 +397,7 @@ export function OrganizationsBoard({
             {treat.length === 0 ? <li><span>{c.emptyTreatLead}</span></li> : treat.map((item) => (
               <li key={item.id}>
                 <span className="client-feed-icon" data-tone={item.tone}><FileText className="size-4" aria-hidden /></span>
-                <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+                <span><strong>{readableRowTitle(item.title, locale)}</strong><small>{readableRowTitle(item.detail, locale)}</small></span>
                 <Cta href={item.href}>{c.open}</Cta>
               </li>
             ))}
@@ -471,7 +463,6 @@ export function OrganizationFicheBoard({
   const inviteHref = `/${locale}/administration/utilisateurs/inviter?organizationId=${encodeURIComponent(org.id)}`;
   return (
     <div className="client-page">
-      <OrganizationFicheHero locale={locale} query={query} fiche={fiche} />
       <FicheTabNav
         label={c.overview}
         tabs={[
@@ -489,14 +480,14 @@ export function OrganizationFicheBoard({
           <>
       {testAccount ? <TestAccountForm locale={locale} organizationId={org.id} {...testAccount} /> : null}
       <section className="admin-fiche-grid">
-        <details className="client-card p-4" data-tone="violet">
+        <details open className="client-card p-4" data-tone="violet">
           <summary className="min-h-11 cursor-pointer font-semibold">{c.info}</summary>
           <dl className="admin-dl">
             <div><dt>{c.legal}</dt><dd>{org.legal_name}</dd></div>
             <div><dt>{locale === "ar" ? "الاسم التجاري" : "Nom commercial"}</dt><dd>{org.display_name || unknown}</dd></div>
             <div><dt>{c.type}</dt><dd>{inferOrgType(`${org.display_name} ${org.legal_name}`, locale, org.role_codes)}</dd></div>
             <div><dt>{locale === "ar" ? "الشكل القانوني" : "Forme juridique"}</dt><dd>{org.client_legal_profile?.legal_form ?? unknown}</dd></div>
-            <div><dt>{locale === "ar" ? "تاريخ التأسيس" : "Date de création"}</dt><dd>{org.client_legal_profile?.incorporation_date ?? unknown}</dd></div>
+            <div><dt>{locale === "ar" ? "تاريخ التأسيس" : "Date de création"}</dt><dd>{presentDateOnly(org.client_legal_profile?.incorporation_date, locale, unknown)}</dd></div>
             <div><dt>{c.activity}</dt><dd>{org.client_legal_profile?.activity ?? unknown}</dd></div>
             <div><dt>{locale === "ar" ? "القطاع" : "Secteur"}</dt><dd>{org.client_legal_profile?.sector ?? unknown}</dd></div>
             <div><dt>{locale === "ar" ? "مدينة السجل" : "Ville du RC"}</dt><dd>{org.client_legal_profile?.registered_city ?? unknown}</dd></div>
@@ -506,7 +497,7 @@ export function OrganizationFicheBoard({
             <div><dt>{locale === "ar" ? "الممثل" : "Représentant"}</dt><dd>{org.client_legal_profile?.representative_name ?? unknown}</dd></div>
           </dl>
         </details>
-        <details className="client-card p-4" data-tone="sky">
+        <details open className="client-card p-4" data-tone="sky">
           <summary className="min-h-11 cursor-pointer font-semibold">{c.journey}</summary>
           <ol className="admin-journey">
             {journey.map((step) => (
@@ -525,7 +516,7 @@ export function OrganizationFicheBoard({
             <ul className="admin-req-list">
               {required.map((item) => (
                 <li key={item.title}>
-                  <span><strong>{item.title}</strong><small>{item.detail}</small></span>
+                  <span><strong>{readableRowTitle(item.title, locale)}</strong><small>{readableRowTitle(item.detail, locale)}</small></span>
                   <Link href={item.href} className="admin-soft-cta">{c.open}</Link>
                 </li>
               ))}
@@ -551,7 +542,7 @@ export function OrganizationFicheBoard({
           <ul className="client-feed">
             <li><span><strong>{locale === "ar" ? "حالات الاشتراكات" : "États des abonnements"}</strong><small>{[...new Set(fiche.subscriptions.map((item) => localizeStatus(item.status, locale)))].join(", ") || "—"}</small></span></li>
             <li><span><strong>{locale === "ar" ? "اشتراكات مرئية" : "Abonnements visibles"}</strong><small dir="ltr">{fiche.subscriptions.length}</small></span></li>
-            <li><span><strong>{locale === "ar" ? "نهايات فترات الاشتراك" : "Fins de période des abonnements"}</strong><small dir="ltr">{fiche.subscriptions.map((item) => item.current_period_end).filter(Boolean).join(", ") || "—"}</small></span></li>
+            <li><span><strong>{locale === "ar" ? "نهايات فترات الاشتراك" : "Fins de période des abonnements"}</strong><small dir="ltr">{fiche.subscriptions.map((item) => item.current_period_end).filter(Boolean).map((end) => cellText(end, locale)).join(", ") || "—"}</small></span></li>
             <li><span><strong>{locale === "ar" ? "إعداد العرض" : "Configuration de l’offre"}</strong><small>{locale === "ar" ? "الصناديق والمزايا في المالية" : "Boxes et avantages dans Finance"}</small></span></li>
           </ul>
           <Link
@@ -578,7 +569,7 @@ export function OrganizationFicheBoard({
             {history.length === 0 ? (
               <li><span><strong>—</strong><small>{c.lastChangeLead}</small></span></li>
             ) : history.map((item) => (
-              <li key={item.ref}><span className="client-history-dot" data-tone="violet" /><span><strong>{item.label}</strong><small dir="ltr">{item.at?.slice(0, 16) ?? "—"}</small></span></li>
+              <li key={item.ref}><span className="client-history-dot" data-tone="violet" /><span><strong>{item.label}</strong><small dir="ltr">{cellText(item.at, locale)}</small></span></li>
             ))}
           </ul>
           <Link href={`/${locale}/administration/operations${query}`} className="admin-dir-action" data-tone="violet">{c.seeAudit}</Link>

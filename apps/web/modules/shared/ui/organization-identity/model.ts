@@ -38,6 +38,11 @@ export function displayIdentityValue(value: string | null | undefined, empty: st
   return trimmed.length > 0 ? trimmed : empty;
 }
 
+/** Country code to a readable name; an unknown code stays visible as recorded. */
+export function countryName(code: string | null | undefined, locale: "fr" | "ar"): string | null | undefined {
+  return code?.trim().toUpperCase() === "MA" ? (locale === "ar" ? "المغرب" : "Maroc") : code;
+}
+
 export function formatIdentityAddress(
   address: OrganizationIdentityAddress | null | undefined,
   empty: string,

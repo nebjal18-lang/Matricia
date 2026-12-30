@@ -16,7 +16,7 @@ import { FranchiseMandateSelector } from "./franchise-access-state";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import "@/modules/client/ui/client-experience.css";
 import "./franchise-experience.css";
-import "./franchise-page-standard.css";
+import "@/modules/shared/ui/workspace-standard.css";
 
 export type { FranchiseNavKey };
 
@@ -41,10 +41,10 @@ export function FranchiseAppShell({
   actions,
   mandateName,
   mandates,
-  sceneHero = false,
   mandateReady = true,
   status,
   nextAction,
+  ownHeader = false,
   children,
 }: {
   locale: Locale;
@@ -60,13 +60,14 @@ export function FranchiseAppShell({
   mandateName?: string | null;
   mandates?: Array<{id:string;organizationId:string;label:string}> | undefined;
   /** Accepted for compatibility; every franchise page uses the same header template. */
-  sceneHero?: boolean;
   /** When false, only surfaces that explain or regularize access stay in the menu. */
   mandateReady?: boolean;
   /** « Où vous en êtes » line of the goal banner. */
   status?: string | undefined;
   /** The single main action of the page. */
   nextAction?: FranchiseNextAction | undefined;
+  /** The page writes its own title and status: the home puts its main action beside them. */
+  ownHeader?: boolean;
   children: ReactNode;
 }): ReactNode {
   const c = franchiseCopy(locale);
@@ -199,7 +200,7 @@ export function FranchiseAppShell({
             </nav>
           </WorkspaceMobileNav>
         </nav>
-        {title ? (
+        {title && !ownHeader ? (
           <header className="client-mast franchise-mast">
             <div>
               {kicker ? <p className="sr-only">{kicker}</p> : null}
@@ -216,7 +217,7 @@ export function FranchiseAppShell({
             ))}
           </nav>
         ) : null}
-        {title ? <FranchiseGoalBanner locale={locale} active={active} status={status} nextAction={nextAction} /> : null}
+        {title && !ownHeader ? <FranchiseGoalBanner locale={locale} active={active} status={status} nextAction={nextAction} /> : null}
         <FranchiseMandateSelector locale={locale} mandates={mandates ?? []} organizationId={selectedOrganizationId} selectedFranchiseId={selectedFranchiseId} returnPath={currentPath ?? `/${locale}/franchise/${routeByActive[active]}`} />
         <div className="franchise-page-standard">{children}</div>
       </div>

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { localConfigured, localFixtures, openLocalSession, runId } from "./helpers/local-native-session";
+import { insertSelectedQuote } from "./helpers/local-selected-quote";
 
 test.skip(!localConfigured, "local Docker runner only: FULL_CYCLE_SPEC=tests/e2e/contract-conditions.spec.ts node scripts/run-local-spaces-e2e.mjs --franchise-full-cycle");
 
@@ -59,6 +60,7 @@ test("le client et le sous-traitant conviennent des conditions puis suivent l'ob
     await tx`insert into public.organizations(id,legal_name,display_name,status,created_by)values(${providerOrganization},${providerName},${providerName},'ACTIVE',${provider.userId})`;
     await tx`insert into public.organization_memberships(id,organization_id,user_id,status)values(${membership},${providerOrganization},${provider.userId},'ACTIVE')`;
     await tx`insert into public.organization_member_roles(membership_id,role_code,granted_by)values(${membership},'PROVIDER_OWNER',${provider.userId})`;
+    await insertSelectedQuote(tx, { quoteVersionId: quoteVersion, clientOrganizationId: client.organizationId!, clientUserId: client.userId, providerOrganizationId: providerOrganization, providerUserId: provider.userId, priceMinor: 1000000 });
     await tx`insert into public.contracts(id,client_organization_id,provider_organization_id,status,created_by)values(${contract},${client.organizationId},${providerOrganization},'ACTIVE',${client.userId})`;
     await tx`insert into public.contract_versions(id,contract_id,version,selected_quote_version_id,request_snapshot,quote_snapshot,clauses,price_minor,currency,commission_rule_snapshot,content_hash,change_reason,created_by)
       values(${version},${contract},1,${quoteVersion},'{}','{}','{}',1000000,'MAD','{}',${"4".repeat(64)},'Version de test',${client.userId})`;

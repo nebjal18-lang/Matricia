@@ -1,4 +1,5 @@
 "use client";
+import { actorRolesLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
 import{ProductionReference}from"./production-reference";
@@ -283,7 +284,7 @@ export function EditUserRolesForm({
           <header><h2>{a.mainInfo}</h2></header>
           <div className="admin-form-grid" data-cols="3">
             <Field id="role-org" label={a.selectedOrg}><input id="role-org" readOnly value={organizationName} /></Field>
-            <Field id="role-current" label={a.currentRole}><select id="role-current"value={source}onChange={(event)=>{setSource(event.target.value);const role=roleAssignments[Number(event.target.value)]?.roleCode;if(role)setNewRole(role);}}>{roleAssignments.length?roleAssignments.map((assignment,index)=><option key={`${assignment.roleCode}:${assignment.franchiseId}`}value={String(index)}>{assignment.roleCode}{assignment.franchiseLabel?` · ${assignment.franchiseLabel}`:""}</option>):<option value="0">{roleLabel}</option>}<option value="add">{locale==="ar"?"إضافة دور مع الحفاظ على الأدوار الحالية":"Ajouter un rôle en conservant les rôles actuels"}</option></select></Field>
+            <Field id="role-current" label={a.currentRole}><select id="role-current"value={source}onChange={(event)=>{setSource(event.target.value);const role=roleAssignments[Number(event.target.value)]?.roleCode;if(role)setNewRole(role);}}>{roleAssignments.length?roleAssignments.map((assignment,index)=><option key={`${assignment.roleCode}:${assignment.franchiseId}`}value={String(index)}>{actorRolesLabel([assignment.roleCode], locale)}{assignment.franchiseLabel?` · ${assignment.franchiseLabel}`:""}</option>):<option value="0">{roleLabel}</option>}<option value="add">{locale==="ar"?"إضافة دور مع الحفاظ على الأدوار الحالية":"Ajouter un rôle en conservant les rôles actuels"}</option></select></Field>
             <Field id="role-new" label={a.newRole} required>
               <select id="role-new" name="newRole" required value={newRole} onChange={(event) => setNewRole(event.target.value)}>
                 <option value="">{a.pickRole}</option>

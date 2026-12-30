@@ -24,7 +24,7 @@ export function PreparationField({ locale, section, item, idempotencyKey, secret
   const label = preparationFieldLabel(locale, section, item.key);
   const controlClass = "min-h-11 w-full rounded-md border bg-background px-3 py-2";
   return (
-    <form action={action} className="grid gap-2 rounded-xl border p-3">
+    <form action={action} className="client-panel-inset grid gap-2">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="section" value={section} />
       <input type="hidden" name="itemKey" value={item.key} />
@@ -40,7 +40,7 @@ export function PreparationField({ locale, section, item, idempotencyKey, secret
           <p className="text-sm text-muted-foreground">{item.secret_present ? (fr ? "Un secret est déjà enregistré. Laissez ce champ vide pour le conserver. Il n’est jamais réaffiché." : "يوجد سر محفوظ. اتركوا الحقل فارغاً للإبقاء عليه. لا يُعرض مرة أخرى.") : (fr ? "Le secret est enregistré à part et n’est jamais réaffiché." : "يُحفظ السر بشكل منفصل ولا يُعرض مرة أخرى.")}</p>
         </>
       ) : null}
-      <button className="client-cta w-fit" disabled={pending}>{pending ? (fr ? "Enregistrement…" : "جارٍ الحفظ…") : (fr ? "Enregistrer le brouillon" : "حفظ المسودة")}</button>
+      <button className="client-soft-link w-fit" disabled={pending}>{pending ? (fr ? "Enregistrement…" : "جارٍ الحفظ…") : (fr ? "Enregistrer le brouillon" : "حفظ المسودة")}</button>
       {item.value ? <p className="text-sm">{fr ? "Brouillon enregistré. Il ne modifie ni le site public, ni le catalogue publié, ni une intégration active." : "المسودة محفوظة. لا تغيّر الموقع العام ولا الدليل المنشور ولا تكاملاً نشطاً."}</p> : null}
       {state.status === "success" ? <p role="status">{fr ? "Brouillon enregistré." : "تم حفظ المسودة."}</p> : null}
       {state.status === "error" ? <p role="alert">{message(locale, state)}</p> : null}

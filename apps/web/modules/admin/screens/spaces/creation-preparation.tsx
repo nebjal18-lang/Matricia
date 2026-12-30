@@ -1,3 +1,4 @@
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
 import Link from "next/link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminSpaceId } from "@/modules/admin/data/spaces/admin-nav";
@@ -54,8 +55,8 @@ function CandidateTable({
   }
 
   return (
-    <div className="client-table-wrap admin-prep-table-wrap" role="region" tabIndex={0} aria-label={ar ? "الملفات المصدر المؤهلة" : "Dossiers sources éligibles"}>
-      <table className="client-space-table admin-queue-table">
+    <div className="admin-prep-table-wrap">
+      <PagedTable className="client-space-table admin-queue-table" locale={locale} label={ar ? "الملفات المصدر المؤهلة" : "Dossiers sources éligibles"} head={
         <thead>
           <tr>
             <th>{ar ? "الملف المصدر" : "Dossier source"}</th>
@@ -63,8 +64,8 @@ function CandidateTable({
             <th>{ar ? "إجراءات" : "Actions"}</th>
           </tr>
         </thead>
-        <tbody>
-          {candidates.map((item) => (
+      } rows={
+          candidates.map((item) => (
             <tr key={item.id}>
               <td>
                 <Link href={item.href}>
@@ -89,9 +90,7 @@ function CandidateTable({
                 </div>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          ))} />
     </div>
   );
 }

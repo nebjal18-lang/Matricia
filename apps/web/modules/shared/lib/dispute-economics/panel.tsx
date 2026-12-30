@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { shortReference } from "@/modules/shared/lib/format/display";
+import { presentObligation } from "@/modules/shared/lib/disputes/obligation-label";
 import { formatMoneyInput } from "@/modules/shared/lib/money-input";
 import type { DecisionContext, EconomicContext } from "./model";
 
@@ -10,7 +12,7 @@ export function EconomicRulePanel({ context, locale }: { context: EconomicContex
       <div><dt>{ar ? "تعويض تعاقدي مستحق للعميل" : "Pénalité contractuelle au bénéfice du client"}</dt><dd dir="ltr">{formatMoneyInput(rule.penalty_minor, rule.currency)} {rule.currency}</dd></div>
       <div><dt>{ar ? "عمولة Matricia" : "Commission Matricia"}</dt><dd dir="ltr">{formatMoneyInput(rule.commission_minor, rule.currency)} {rule.currency}</dd></div>
     </dl><p>{ar ? "هذه معاينة للقاعدة وليست فاتورة أو تحصيلاً. يظل تحصيل حق العميل خاضعاً لتفويض معتمد." : "Cette vue de la règle ne constitue ni une facture ni un encaissement. Le recouvrement au bénéfice du client reste soumis à un mandat approuvé."}</p></> : <p role="status">{ar ? "لا توجد قاعدة اقتصادية معتمدة وموقعة قابلة للتطبيق. يمكن للمراجع المستقل إصدار قرار مهني، بما فيه عدم المطابقة، دون إنشاء عمولة أو تعويض مالي. تُسجّل المتابعة الاقتصادية كاستثناء لمعالجته." : "Aucune règle économique approuvée et signée applicable. Le décideur indépendant peut rendre une décision métier, y compris une non-conformité, sans générer de commission ni de pénalité. La suite économique reste en exception à régulariser."}</p>}
-    <p className="text-sm break-all">{ar ? "نسخة العقد" : "Version du contrat"} : <bdi>{context.contract_version_id}</bdi> · {ar ? "الالتزام" : "Obligation"} : <bdi>{context.obligation_key}</bdi></p>
+    <p className="text-sm break-all">{ar ? "نسخة العقد" : "Version du contrat"} : <bdi dir="ltr">{shortReference(context.contract_version_id)}</bdi> · {ar ? "الالتزام" : "Obligation"} : <bdi>{presentObligation(context.obligation_key, locale)}</bdi></p>
   </section>;
 }
 export function DecisionRestriction({ context, locale }: { context: DecisionContext; locale: "fr" | "ar" }) {

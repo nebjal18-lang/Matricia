@@ -1,4 +1,6 @@
 "use client";
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
 import { readableDate } from "@/modules/shared/lib/format/readable";
 
 import { useActionState, useState } from "react";
@@ -61,7 +63,7 @@ function ProposeForm({ locale, data, idempotencyKey, today }: { locale: Locale; 
       <textarea id={field("reason")} name="reason" required minLength={10} maxLength={2000} rows={2} className={`${control} py-2`} aria-describedby={field("reason-hint")}/>
       <p id={field("reason-hint")} className="mt-1 text-xs text-slate-600 dark:text-slate-300">{c.reasonHint}</p></div>
     <Notice state={state} locale={locale}/>
-    <div><button type="submit" disabled={pending} className={`${button} bg-[var(--mat-navy,#0f2742)] text-white disabled:opacity-60`}>{c.propose}</button></div>
+    <div><button type="submit" disabled={pending} className="admin-primary-cta">{c.propose}</button></div>
   </form>;
 }
 
@@ -99,7 +101,7 @@ export function SubscriptionPlansPanel({ locale, data, proposeKey, decisionKeys,
             <div className="flex justify-between gap-3"><dt>{c.annual}</dt><dd>{formatMinorAmount(item.annual_price_minor, item.currency, locale)}</dd></div>
             <div className="flex justify-between gap-3"><dt>{c.credits}</dt><dd>{item.monthly_credit_grant}</dd></div>
             <div className="flex justify-between gap-3"><dt>{c.core}</dt><dd>{basisPointsLabel(item.core_allocation_basis_points, locale)}</dd></div>
-            <div className="flex justify-between gap-3"><dt>{c.version}</dt><dd>{item.version} · {c.since} {item.valid_from}</dd></div>
+            <div className="flex justify-between gap-3"><dt>{c.version}</dt><dd>{item.version} · {c.since} {formatCivilDay(item.valid_from.slice(0, 10), locale)}</dd></div>
           </dl>
         </li>)}
       </ul> : <p className="text-sm leading-6 text-slate-700 dark:text-slate-200">{c.none}</p>}
@@ -107,18 +109,17 @@ export function SubscriptionPlansPanel({ locale, data, proposeKey, decisionKeys,
     <ProposeForm locale={locale} data={data} idempotencyKey={proposeKey} today={today}/>
     <section aria-labelledby="subscription-plans-proposals" className="client-card grid gap-4">
       <h2 id="subscription-plans-proposals" className="text-lg font-semibold">{c.proposals}</h2>
-      {data.proposals.length ? <ul className="grid gap-3">
-        {data.proposals.map(proposal => <li key={proposal.id} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+      {data.proposals.length ? <PagedList className="grid gap-3" pageSize={8} locale={locale} label={c.proposals} items={
+        data.proposals.map(proposal => <li key={proposal.id} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-semibold">{planLabel(proposal.plan_code, locale)} · {formatMinorAmount(proposal.monthly_price_minor, proposal.currency, locale)} / {formatMinorAmount(proposal.annual_price_minor, proposal.currency, locale)}</p>
-            <span className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold dark:border-slate-600">{status(proposal.status)}</span>
+            <span className="client-status-chip" data-tone={proposal.status === "PUBLISHED" ? "mint" : proposal.status === "DRAFT" ? "sky" : "peach"}>{status(proposal.status)}</span>
           </div>
-          <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{c.credits} : {proposal.monthly_credit_grant} · {c.core} : {basisPointsLabel(proposal.core_allocation_basis_points, locale)} · {c.validFrom} : {proposal.valid_from}</p>
+          <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{c.credits} : {proposal.monthly_credit_grant} · {c.core} : {basisPointsLabel(proposal.core_allocation_basis_points, locale)} · {c.validFrom} : {formatCivilDay(proposal.valid_from.slice(0, 10), locale)}</p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{proposal.reason} · {formatDateTimeCasablanca(proposal.created_at, locale)}</p>
           {proposal.decision_reason ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{c.decisionReason} : {proposal.decision_reason}</p> : null}
           {proposal.status === "DRAFT" ? proposal.created_by === data.actor_id ? <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">{c.yours}</p> : <DecisionForm locale={locale} proposal={proposal} keys={decisionKeys[proposal.id] ?? { approve: proposal.id, reject: proposal.id }}/> : null}
-        </li>)}
-      </ul> : <p className="text-sm text-slate-700 dark:text-slate-200">{c.noProposal}</p>}
+        </li>)} /> : <p className="text-sm text-slate-700 dark:text-slate-200">{c.noProposal}</p>}
     </section>
   </div>;
 }

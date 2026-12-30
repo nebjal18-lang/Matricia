@@ -23,6 +23,12 @@ type Props = {
   scopeName?:string|null;
 };
 
+/** The exact score keeps its two decimals in the data; the screen drops them when they are zero. */
+function displayScore(score: Parameters<typeof formatExactScore>[0], locale: Locale) {
+  const exact = formatExactScore(score).replace(/\.?0+$/u, (tail) => (tail.startsWith(".") ? "" : tail));
+  return locale === "fr" ? exact.replace(".", ",") : exact;
+}
+
 export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assistanceHref, evolutionHref, listHref, anomalyId, decisionKeys,scopeName }: Props) {
   const pct = Math.max(0, Math.min(100, Number(formatExactScore(detail.score))));
   const findings = detail.anomalies;
@@ -223,7 +229,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
             </section>
           </aside>
         </div>
-        <p className="diag-conn-footer-help"><span>{t.help}</span><Link href={listHref}>{t.back}</Link></p>
+        <p className="diag-conn-footer-help"><span>{t.help}</span><Link href={listHref} className="client-text-link">{t.back}</Link></p>
       </div>
     );
   }
@@ -241,7 +247,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
 
       <section id="diagnostic-summary" className="diag-conn-score" style={{ ["--pct" as string]: pct }}>
         <div className="diag-conn-donut" aria-label={`${m.score} ${formatExactScore(detail.score)}/100`}>
-          <span dir="ltr">{formatExactScore(detail.score)} / 100</span>
+          <span dir="ltr">{displayScore(detail.score, locale)}<small>/100</small></span>
         </div>
         <div>
           <div className="diag-conn-item-foot">
@@ -251,7 +257,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
           <strong style={{ display: "block", marginTop: 8 }}>{t.mastery}</strong>
           <p style={{ marginTop: 6, color: "var(--diag-muted)", fontSize: "0.9rem" }}>{t.scoreNote}</p>
           <div className="diag-conn-meta">
-            <div><small>{t.scope}</small><strong>{scopeName??(locale==="fr"?"Nom du questionnaire indisponible":"اسم الاستبيان غير متاح")}</strong></div>
+            {scopeName ? <div><small>{t.scope}</small><strong>{scopeName}</strong></div> : null}
             <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time></strong></div>
             <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)", textDecoration: "underline" }}>{t.understand}</a></strong></div>
           </div>
@@ -261,7 +267,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
             const value = Math.max(0, Math.min(100, Number(formatExactScore(item.score))));
             return (
               <div key={item.key} className="diag-conn-dim">
-                <div className="diag-conn-item-foot"><span>{item.key==="OVERALL"?(locale==="fr"?"Score global":"النتيجة الإجمالية"):formatDimensionKey(item.key)}</span><strong dir="ltr">{formatExactScore(item.score)}</strong></div>
+                <div className="diag-conn-item-foot"><span>{item.key==="OVERALL"?(locale==="fr"?"Score global":"النتيجة الإجمالية"):formatDimensionKey(item.key)}</span><strong dir="ltr">{displayScore(item.score, locale)}</strong></div>
                 <span><i style={{ width: `${value}%` }} /></span>
               </div>
             );
@@ -283,7 +289,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
         </div>
       </div>
 
-      <div id="diagnostic-findings" className="diag-conn-grid4">
+      <div id="diagnostic-findings" className="diag-conn-grid3">
         <section className="diag-conn-col">
           <header className="diag-conn-col-head" data-tone="mint">
             <h2><Sparkles size={16} aria-hidden />{t.constats}<span className="diag-conn-count">{strengths.length}</span></h2>
@@ -296,11 +302,11 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
               <p>{publishedText(item)}</p>
               <div className="diag-conn-item-foot">
                 <small>{sourceLabel}</small>
-                <Link href={findingHref(item.id)}>{t.seeExplain} →</Link>
+                <Link href={findingHref(item.id)}>{t.seeExplain} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
               </div>
             </article>
           ))}
-          {!strengths.length ? <article className="diag-conn-item"><p>{locale==="fr"?"Aucune information ou résolution distincte n’est enregistrée dans ce bilan.":"لا توجد معلومة أو معالجة مستقلة مسجلة في هذا التشخيص."}</p></article> : null}
+          {!strengths.length ? <article className="diag-conn-item" data-empty="true"><p>{locale==="fr"?"Aucune information ou résolution distincte n’est enregistrée dans ce bilan.":"لا توجد معلومة أو معالجة مستقلة مسجلة في هذا التشخيص."}</p></article> : null}
         </section>
 
         <section className="diag-conn-col">
@@ -318,27 +324,7 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
               <p><strong>{locale === "fr" ? "Pourquoi : " : "لماذا: "}</strong>{publishedText(item)}</p>
               <div className="diag-conn-item-foot">
                 <small>{sourceLabel}</small>
-                <Link href={findingHref(item.id)}>{t.seeExplain} →</Link>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="diag-conn-col">
-          <header className="diag-conn-col-head" data-tone="amber">
-            <h2><Lightbulb size={16} aria-hidden />{t.opps}<span className="diag-conn-count">{opportunities.length}</span></h2>
-            <p>{t.oppsLead}</p>
-          </header>
-          {!opportunities.length?<p>{locale==="fr"?"Aucune opportunité enregistrée.":"لا توجد فرصة مسجلة."}</p>:null}
-          {opportunities.map((item) => (
-            <article key={item.id} className="diag-conn-item">
-              <h3>{opportunityTitle(item)}</h3>
-              <span className="diag-conn-badge" data-tone="mint">{m.statuses[item.status]}</span>
-              <p>{m.whyOpportunity}</p>
-              <OpportunityContext opportunity={item} detail={detail} locale={locale} m={m}/><OpportunityActions locale={locale} runId={detail.id} organizationId={detail.organizationId} o={item} m={m} keys={decisionKeys}/>
-              <div className="diag-conn-item-foot">
-                <small>{labelSolutionLevel(locale, item.solutionLevel)}</small>
-                <Link href={solutionsHref}>{t.seeExplain} →</Link>
+                <Link href={findingHref(item.id)}>{t.seeExplain} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
               </div>
             </article>
           ))}
@@ -366,10 +352,33 @@ export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assista
         </section>
       </div>
 
+      <section className="diag-conn-card" aria-labelledby="diagnostic-opportunities">
+        <h2 id="diagnostic-opportunities">{t.opps}<span className="diag-conn-count" data-tone="amber">{opportunities.length}</span></h2>
+        <p className="diag-conn-card-lead">{opportunities.length ? t.oppsLead : locale === "fr" ? "Aucune opportunité enregistrée." : "لا توجد فرصة مسجلة."}</p>
+        {opportunities.length ? (
+          <div className="diag-conn-opps">
+            {opportunities.map((item) => (
+              <article key={item.id} className="diag-conn-item">
+                <div className="diag-conn-item-foot">
+                  <h3>{opportunityTitle(item)}</h3>
+                  <span className="diag-conn-badge" data-tone="mint">{m.statuses[item.status]}</span>
+                </div>
+                <OpportunityContext opportunity={item} detail={detail} locale={locale} m={m} />
+                <OpportunityActions locale={locale} runId={detail.id} organizationId={detail.organizationId} o={item} m={m} keys={decisionKeys} />
+                <div className="diag-conn-item-foot">
+                  <small>{labelSolutionLevel(locale, item.solutionLevel)}</small>
+                  <Link href={solutionsHref}>{t.seeSolutions} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
       <DiagnosticSnapshot detail={detail} locale={locale} m={m}/>
       <p className="diag-conn-footer-help">
         <span>{t.help}</span>
-        <Link href={listHref}>{t.back}</Link>
+        <Link href={listHref} className="client-text-link">{t.back}</Link>
       </p>
     </div>
   );

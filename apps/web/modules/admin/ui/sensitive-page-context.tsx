@@ -23,7 +23,6 @@ export async function sensitivePageContext(input: {
   title?: string;
   lead?: string;
   kicker?: string;
-  sceneHero?: boolean;
   roles?: readonly string[];
   actorCurrent?: string;
   parcoursCurrent?: string;
@@ -45,7 +44,6 @@ export async function sensitivePageContext(input: {
     title: input.title,
     lead: input.lead,
     kicker: input.kicker,
-    sceneHero: input.sceneHero,
   };
   const wrap = (children: ReactNode) => isAdmin ? <AdminAppShell {...shell}>{children}</AdminAppShell> : <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto max-w-3xl p-6">{children}</main>;
   if (access.status === "error") return { status: "blocked" as const, view: wrap(<WorkspaceFailure locale={locale} reason={access.reason} returnPath={selfPath} />) };
