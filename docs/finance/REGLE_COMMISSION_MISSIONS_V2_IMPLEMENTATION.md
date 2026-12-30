@@ -43,7 +43,7 @@ Règle confirmée par le propriétaire le 29/12/2026 : **Mme Asma ne reçoit rie
 
 - Mission IT : la franchise IT est obligatoire (cas E) ; sinon la répartition est refusée.
 - Mission hors IT rattachée à la franchise IT : cas C, A, B ou D. Le franchisé IT touche sa part s'il a amené le client ou le sous-traitant (hypothèse annoncée au propriétaire, non encore confirmée).
-- Les cas F et PRIME priment toujours, y compris sur une mission IT, où Mme Asma garde donc une part : **à trancher**.
+- Cas F et PRIME sur une mission IT (confirmé par le propriétaire le 30/12/2026) : Mme Asma ne reçoit rien non plus. La franchise IT est obligatoire. Le taux de commission (10 % en F) et la prime d'apport (1/6) restent inchangés ; le reste est partagé comme le cas E, Hatim Ahmitech / Jalil-NEOXA à parts égales. Cette redistribution de la part de Mme Asma applique la règle franchise IT existante ; le propriétaire ne l'a pas désignée explicitement.
 - Les répartitions déjà enregistrées sont immuables et ne sont pas recalculées.
 
 ## Seed

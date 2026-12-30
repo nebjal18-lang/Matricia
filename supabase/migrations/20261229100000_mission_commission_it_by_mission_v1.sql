@@ -2,7 +2,8 @@
 -- la franchise. Règle confirmée par le propriétaire : aucune part en IT, une part partout ailleurs.
 --  * mission IT : la franchise IT est obligatoire, cas E ;
 --  * mission hors IT, même rattachée à la franchise IT : cas C, A, B ou D selon qui a amené qui ;
---  * cas F et PRIME : inchangés (ils priment sur la franchise).
+--  * cas F et PRIME sur une mission IT : Mme Asma à 0 % aussi. Le taux de commission et la prime d'apport
+--    restent ceux de la règle ; le reste est partagé comme le cas E (franchisé IT / Jalil-NEOXA).
 -- Les répartitions déjà enregistrées sont immuables et ne sont pas recalculées.
 
 create function private.mission_library_code_v1(p_mission_id uuid) returns text
@@ -19,29 +20,53 @@ $$;
 
 create function private.mission_commission_case_v3(p_franchise_id uuid,p_client uuid,p_provider uuid,p_mission uuid) returns jsonb
 language plpgsql stable security definer set search_path=pg_catalog,public,private as $$
-declare base jsonb; library text; c text;
+declare base jsonb; library text; c text; f public.franchises%rowtype;
 begin
- base:=private.mission_commission_case_v2(p_franchise_id,p_client,p_provider);
  library:=private.mission_library_code_v1(p_mission);
- if library is null or base->>'case_code' like 'F%' or base->>'case_code' like 'PRIME%' then
-  return base||jsonb_build_object('mission_library_code',library);
- end if;
  if library='IT' then
+  -- Sans franchise, la base ne sert qu'à savoir si le client vient d'une invitation (F ou PRIME).
+  base:=private.mission_commission_case_v2(null,p_client,p_provider);
+  if base->>'case_code' like 'F%' or base->>'case_code' like 'PRIME%' then
+   select * into f from public.franchises where id=p_franchise_id and franchise_type='IT';
+   if not found then raise exception 'INVALID_MISSION_COMMISSION_FRANCHISE' using errcode='22023'; end if;
+   return base||jsonb_build_object('franchise_id',f.id,'franchise_type',f.franchise_type,'operator_organization_id',f.operator_organization_id,'mission_library_code',library);
+  end if;
+  base:=private.mission_commission_case_v2(p_franchise_id,p_client,p_provider);
   -- Aucune autre répartition ne garantit 0 % sur une mission IT.
   if base->>'case_code'<>'E' then raise exception 'INVALID_MISSION_COMMISSION_FRANCHISE' using errcode='22023'; end if;
-  c:='E';
- elsif base->>'case_code'='E' then
+  return base||jsonb_build_object('mission_library_code',library);
+ end if;
+ base:=private.mission_commission_case_v2(p_franchise_id,p_client,p_provider);
+ c:=base->>'case_code';
+ if library is not null and c='E' then
   c:=case when (base->>'operator_organization_id')::uuid=p_provider then 'C'
    when base->>'client_referral_invitation_id' is not null and base->>'provider_referral_invitation_id' is not null then 'A'
    when base->>'client_referral_invitation_id' is not null or base->>'provider_referral_invitation_id' is not null then 'B'
    else 'D' end;
- else
-  c:=base->>'case_code';
  end if;
  return base||jsonb_build_object('case_code',c,'mission_library_code',library);
 end$$;
 
-revoke all on function private.mission_library_code_v1(uuid),private.mission_commission_case_v3(uuid,uuid,uuid,uuid) from public,anon,authenticated,service_role;
+-- Mission IT en cas F ou PRIME : mêmes taux que la règle validée, mais tout ce qui ne revient pas à
+-- l'apporteur est partagé dans les proportions du cas E de cette même version (aucun taux en dur).
+create function private.mission_commission_compute_v3(p_rule_version_id uuid,p_case text,p_price_ex_tax_minor bigint,p_fees_minor bigint,p_library text) returns jsonb
+language plpgsql stable security definer set search_path=pg_catalog,public,private as $$
+declare calc jsonb; c public.mission_commission_rule_cases%rowtype; e public.mission_commission_rule_cases%rowtype; lines jsonb; rest integer; d integer;
+begin
+ calc:=private.mission_commission_compute_v2(p_rule_version_id,p_case,p_price_ex_tax_minor,p_fees_minor);
+ if p_library is distinct from 'IT' or p_case='E' then return calc; end if;
+ select * into c from public.mission_commission_rule_cases where rule_version_id=p_rule_version_id and case_code=p_case;
+ select * into e from public.mission_commission_rule_cases where rule_version_id=p_rule_version_id and case_code='E';
+ if e.case_code is null then raise exception 'INVALID_MISSION_COMMISSION_INPUT' using errcode='22023'; end if;
+ rest:=c.denominator-c.inviting_provider_numerator; d:=c.denominator*e.denominator;
+ select jsonb_agg(jsonb_build_object('beneficiary_code',s.beneficiary_code,'numerator',s.numerator,'denominator',d,
+  'amount_minor',s.amount_minor,'rounding_adjustment_minor',s.rounding_adjustment_minor))
+ into lines from private.mission_commission_split_v2((calc->>'net_commission_minor')::bigint,rest*e.franchisee_numerator,rest*e.neoxa_jalil_numerator,0,
+  c.inviting_provider_numerator*e.denominator,d) s;
+ return calc||jsonb_build_object('shares',lines);
+end$$;
+
+revoke all on function private.mission_library_code_v1(uuid),private.mission_commission_case_v3(uuid,uuid,uuid,uuid),private.mission_commission_compute_v3(uuid,text,bigint,bigint,text) from public,anon,authenticated,service_role;
 
 create or replace function public.allocate_mission_commission_v2(p_payment_evidence_id uuid, p_franchise_id uuid, p_price_ex_tax_minor bigint, p_fees jsonb, p_idempotency_key text, p_correlation_id uuid default extensions.gen_random_uuid())
 returns jsonb
@@ -78,7 +103,7 @@ begin
  end loop;
  attribution:=private.mission_commission_case_v3(p_franchise_id,p.client_organization_id,p.provider_organization_id,p.mission_id);
  inviter:=(attribution->>'inviting_provider_organization_id')::uuid;
- calc:=private.mission_commission_compute_v2(rule,attribution->>'case_code',p_price_ex_tax_minor,fees);
+ calc:=private.mission_commission_compute_v3(rule,attribution->>'case_code',p_price_ex_tax_minor,fees,attribution->>'mission_library_code');
  insert into public.mission_commission_allocations(payment_evidence_id,mission_id,franchise_id,client_organization_id,provider_organization_id,inviting_provider_organization_id,
   case_code,rule_version_id,rule_snapshot,attribution_snapshot,commission_rate_bps,price_ex_tax_minor,commission_minor,fees_minor,net_commission_minor,subcontractor_minor,currency,paid_at,correlation_id,created_by)
  values(p.id,p.mission_id,(attribution->>'franchise_id')::uuid,p.client_organization_id,p.provider_organization_id,inviter,attribution->>'case_code',rule,private.mission_commission_rule_json_v2(rule),attribution,
