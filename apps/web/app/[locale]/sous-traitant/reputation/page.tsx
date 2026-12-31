@@ -1,15 +1,12 @@
-import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { loadProviderReputation } from "@/modules/provider/data/reputation/repository";
-import { ReputationBoard } from "@/modules/provider/screens/spaces/boards";
+import { ReputationBoard } from "@/modules/provider/screens/reputation/reputation-board";
 import { getReputationMessages } from "@/modules/provider/screens/reputation/messages";
-import { ReputationView } from "@/modules/provider/screens/reputation/reputation-view";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -37,15 +34,9 @@ export default async function ProviderReputationPage({ params, searchParams }: {
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/sous-traitant/reputation` }));
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="reputation" title={c.repTitle} lead={c.repLead}>
-      <ReputationBoard locale={locale} query={space.selectedQuery} dashboard={result.status === "success" ? result.dashboard : null} />
-      <details className="client-ops">
-        <summary>{c.opsRep}</summary>
-        {result.status === "error" ? (
-          <Alert variant={result.reason === "NO_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle><AlertDescription>{errorReasonLabel(result.reason,locale)}</AlertDescription></Alert>
-        ) : (
-          <ReputationView dashboard={result.dashboard} locale={locale} m={m} />
-        )}
-      </details>
+      {result.status === "success"
+        ? <ReputationBoard locale={locale} query={space.selectedQuery} dashboard={result.dashboard} />
+        : <ProviderReadState locale={locale} organizations={space.organizations} state={result.reason === "NO_ORGANIZATION" ? "no-organization" : "unavailable"} retryHref={`/${locale}/sous-traitant/reputation${space.selectedQuery}`} unavailableMessage={m.loadError} />}
     </ProviderAppShell>
   );
 }

@@ -1,13 +1,16 @@
+import { Building2,Hash,UserRound } from "lucide-react";
+
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { formatCivilDay } from "@/modules/shared/lib/format/display";
 import {
-  getOrganizationIdentityMessages,
-  type OrganizationIdentityMessages,
+getOrganizationIdentityMessages,
+type OrganizationIdentityMessages,
 } from "@/modules/shared/ui/organization-identity/messages";
 import {
-  countryName,
-  displayIdentityValue,
-  formatIdentityAddress,
-  type OrganizationIdentityView,
+countryName,
+displayIdentityValue,
+formatIdentityAddress,
+type OrganizationIdentityView,
 } from "@/modules/shared/ui/organization-identity/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -49,10 +52,8 @@ export function OrganizationIdentityBlock({
   return (
     <div className={`mat-identity-block mat-identity-grid ${className ?? ""}`.trim()}>
       <article className="client-card" data-tone="violet">
-        <header>
-          <h2 id={`${id}-identity`}>{messages.identity}</h2>
-        </header>
-        <dl className="admin-dl" aria-labelledby={`${id}-identity`}>
+        <WorkspaceHeading id={`${id}-identity`} Icon={Building2} title={messages.identity} />
+        <dl className="ws-lines" aria-labelledby={`${id}-identity`}>
           <DlRow
             label={messages.legalName}
             value={displayIdentityValue(identity.legalName, empty)}
@@ -94,10 +95,8 @@ export function OrganizationIdentityBlock({
 
       {showIdentifiers ? (
         <article className="client-card" data-tone="mint">
-          <header>
-            <h2 id={`${id}-ids`}>{messages.identifiers}</h2>
-          </header>
-          <dl className="admin-dl" aria-labelledby={`${id}-ids`}>
+          <WorkspaceHeading id={`${id}-ids`} Icon={Hash} tone="mint" title={messages.identifiers} />
+          <dl className="ws-lines" aria-labelledby={`${id}-ids`}>
             {(["ICE", "IF", "RC"] as const).map((key) => (
               <DlRow
                 key={key}
@@ -112,10 +111,8 @@ export function OrganizationIdentityBlock({
 
       {showRepresentative ? (
         <article className="client-card" data-tone="coral">
-          <header>
-            <h2 id={`${id}-rep`}>{messages.representative}</h2>
-          </header>
-          <dl className="admin-dl" aria-labelledby={`${id}-rep`}>
+          <WorkspaceHeading id={`${id}-rep`} Icon={UserRound} tone="coral" title={messages.representative} />
+          <dl className="ws-lines" aria-labelledby={`${id}-rep`}>
             <DlRow
               label={messages.firstName}
               value={displayIdentityValue(rep.first_name, empty)}

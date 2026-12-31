@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { financeAuditOrganizationContext } from "./audit-organization-context";
 import { FinanceAuditOrganizationSelector } from "./audit-organization-selector";
@@ -18,7 +18,7 @@ describe("deliberate financial audit context", () => {
   it("guides a fresh installation to company creation without inventing a wallet or organization", () => {
     const context = financeAuditOrganizationContext(undefined, { status: "success", organizations: [] });
     expect(context).toEqual({ state: "EMPTY", organizationId: null, organizations: [] });
-    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} />);
+    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} workshop="credits" />);
     expect(html).toContain("/fr/administration/entreprises/nouvelle");
     expect(html).toContain("Aucune entreprise visible");
     expect(html).not.toContain("<select");
@@ -28,15 +28,15 @@ describe("deliberate financial audit context", () => {
     const context = financeAuditOrganizationContext(undefined, { status: "success", organizations });
     expect(context.organizationId).toBeNull();
     expect(context.state).toBe("CHOOSE");
-    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} />);
+    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} workshop="credits" />);
     expect(html).toContain('name="organizationId"');
-    expect(html).toContain("Confirmer l’entreprise");
+    expect(html).toContain("Choisir cette entreprise");
     expect(html).toContain("Matricia référence");
     expect(html).toContain("Client distinct");
     const offres = renderToStaticMarkup(
       <FinanceAuditOrganizationSelector locale="fr" context={context} workshop="offres" />,
     );
-    expect(offres).toContain("Ouvrir l’atelier d’offre");
+    expect(offres).toContain("Demandée pour créer ou publier");
   });
 
   it("uses the explicitly selected, visible UUID without changing another context", () => {
@@ -57,8 +57,8 @@ describe("deliberate financial audit context", () => {
         preserveParams={{ territory: "CASABLANCA_SETTAT", subject: "site" }}
       />,
     );
-    expect(html).toContain("#boxes");
-    expect(html).toContain("Aller à l’atelier");
+    expect(html).toContain(`<option value="${id}" selected="">`);
+    expect(html).toContain("Demandée pour créer ou publier");
   });
 
   it.each(["bad-id", "33333333-3333-4333-8333-333333333333", [id, other]])(
@@ -75,7 +75,7 @@ describe("deliberate financial audit context", () => {
     const context = financeAuditOrganizationContext(id, { status: "error" });
     expect(context.state).toBe("UNAVAILABLE");
     expect(context.organizationId).toBeNull();
-    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} />);
+    const html = renderToStaticMarkup(<FinanceAuditOrganizationSelector locale="fr" context={context} workshop="credits" />);
     expect(html).toContain("Vous pouvez toujours lire les enregistrements");
     expect(html).not.toContain("Aucune entreprise visible");
     expect(html).not.toContain('name="organizationId"');
@@ -83,11 +83,10 @@ describe("deliberate financial audit context", () => {
 
   it("provides the same selection and creation route in Arabic", () => {
     const html = renderToStaticMarkup(
-      <FinanceAuditOrganizationSelector locale="ar" context={financeAuditOrganizationContext(undefined, { status: "success", organizations })} />,
+      <FinanceAuditOrganizationSelector locale="ar" context={financeAuditOrganizationContext(undefined, { status: "success", organizations })} workshop="credits" />,
     );
-    expect(html).toContain("/ar/administration/entreprises/nouvelle");
     expect(html).toContain("اختيار مؤسسة");
-    expect(html).toContain("تأكيد المؤسسة");
+    expect(html).toContain("اختيار هذه المؤسسة");
     const offres = renderToStaticMarkup(
       <FinanceAuditOrganizationSelector
         locale="ar"
@@ -95,6 +94,6 @@ describe("deliberate financial audit context", () => {
         workshop="offres"
       />,
     );
-    expect(offres).toContain("فتح ورشة العرض");
+    expect(offres).toContain("مطلوبة للإنشاء أو النشر");
   });
 });

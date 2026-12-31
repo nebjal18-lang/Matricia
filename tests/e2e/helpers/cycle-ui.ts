@@ -139,8 +139,8 @@ export async function declareInterventionModes(page: Page, organizationId: strin
   await form.locator("input[name=modes][value=ONSITE]").check();
   await form.locator("input[name=modes][value=REMOTE]").check();
   await form.locator("textarea[name=reason]").fill("Interventions proposées sur site et à distance.");
-  await form.getByRole("button", { name: "Enregistrer une version" }).click();
-  await expect(form.getByRole("status"), "intervention modes recorded").toContainText("Version enregistrée", { timeout: 30_000 });
+  await form.getByRole("button", { name: "Enregistrer les modalités" }).click();
+  await expect(form.getByRole("status"), "intervention modes recorded").toContainText("C’est enregistré", { timeout: 30_000 });
 }
 
 /** Answers every missing quote question according to its type. */
@@ -201,7 +201,10 @@ export async function answerWithQuote(input: { page: Page; sql: Sql; organizatio
   expect(invitation, "the qualified network sous-traitant is invited").toBeTruthy();
   await page.goto(`/fr/sous-traitant/consultations/${invitation.id}?organizationId=${organizationId}`);
   await page.locator("#invitation-decision").getByRole("button", { name: "Accepter", exact: true }).click();
-  const card = page.locator("#consult-quote-panel");
+  // The request page only decides; the quote has its own page.
+  await page.getByRole("link", { name: "Préparer mon devis" }).click();
+  await expect(page).toHaveURL(/\/sous-traitant\/devis\//u);
+  const card = page.locator("main.provider-quote-editor");
   await expect(card.locator('[name="solution"]')).toBeVisible();
   // The quote form is a wizard: show every step so each field is filled on screen.
   await card.locator("section[hidden]").evaluateAll((steps) => steps.forEach((section) => section.removeAttribute("hidden")));
@@ -214,12 +217,13 @@ export async function answerWithQuote(input: { page: Page; sql: Sql; organizatio
     solution: input.label, deliverables: "Rapport d’intervention", warranty: "Garantie de test uniquement",
     correctionTerms: "Corrections de test incluses", paymentTerms: "Paiement direct à réception",
     proposedStartDate: startOn, durationDays: "10", validUntil,
-    lineLabel: "Forfait d’intervention", quantity: "1", unitCode: "FORFAIT", unitPrice: input.unitPrice, changeReason: "Première version du devis",
+    lineLabel: "Forfait d’intervention", quantity: "1", unitPrice: input.unitPrice, changeReason: "Première version du devis",
   };
   for (const [name, value] of Object.entries(fields)) await card.locator(`[name="${name}"]`).fill(value);
+  await card.locator('[name="unitCode"]').selectOption("FORFAIT");
   await card.locator('[name="taxRuleVersionId"]').selectOption(input.taxRuleVersionId);
   await card.locator("nav button").last().click();
-  await card.getByRole("button", { name: "Créer la nouvelle version" }).click();
+  await card.getByRole("button", { name: "Enregistrer le devis" }).click();
   await card.locator('a[href*="/apercu?"]').click();
   const preview = page.locator("main.provider-quote-preview");
   const publication = preview.locator("form").filter({ has: page.locator('[name="registeredAddress"]') });

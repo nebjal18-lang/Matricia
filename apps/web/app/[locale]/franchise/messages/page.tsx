@@ -7,7 +7,7 @@ import { FranchiseMessagesWorkspace } from "@/modules/franchise/screens/messages
 import { franchiseMandateName, requireFranchiseLibrary } from "@/modules/franchise/screens/library/page-helper";
 import { FranchiseAccessState } from "@/modules/franchise/ui/franchise-access-state";
 import { FranchiseAppShell } from "@/modules/franchise/ui/franchise-app-shell";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { franchiseRouteMetadata } from "@/modules/franchise/ui/franchise-page-titles";
 
 export const generateMetadata = franchiseRouteMetadata("messages");
@@ -80,7 +80,7 @@ export default async function FranchiseMessagesPage({
       selectedOrganizationId={space.selectedOrganizationId}
       userEmail={space.userEmail}
       active="messages"
-      title={ar ? "المراسلة الآمنة" : "Messagerie sécurisée"}
+      title={ar ? "الرسائل" : "Messages"}
       lead={
         ar
           ? "تبادلات مرتبطة بالملفات ضمن التفويض الحالي."

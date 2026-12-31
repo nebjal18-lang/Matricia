@@ -7,6 +7,7 @@ const fr = {
   link: "Conditions et obligations",
   client: "Client",
   provider: "Sous-traitant",
+  nameMissing: "Nom non renseigné",
   contractVersion: "Version du contrat",
   forbiddenTitle: "Contrat non accessible",
   forbidden: "Ce contrat n’est pas accessible avec vos habilitations et l’organisation sélectionnée.",
@@ -14,6 +15,11 @@ const fr = {
   unavailable: "Les conditions n’ont pas pu être lues. Leur absence n’est pas confirmée.",
   retry: "Réessayer",
 
+  figureState: "Accord sur les conditions",
+  figureAgreed: "Convenu",
+  figurePending: "Proposition en attente",
+  figureNothing: "Rien de convenu",
+  figureSettled: "réglée(s)",
   agreedTitle: "Conditions convenues",
   agreedLead: "Acceptées par les deux parties. Ce contenu n’est plus modifiable pour cette version du contrat.",
   pendingTitle: "Proposition en attente",
@@ -168,6 +174,7 @@ const ar: ConditionsMessages = {
   link: "الشروط والالتزامات",
   client: "العميل",
   provider: "المقاول من الباطن",
+  nameMissing: "الاسم غير مدخل",
   contractVersion: "نسخة العقد",
   forbiddenTitle: "العقد غير متاح",
   forbidden: "هذا العقد غير متاح ضمن صلاحياتك والمؤسسة المختارة.",
@@ -175,6 +182,11 @@ const ar: ConditionsMessages = {
   unavailable: "تعذرت قراءة الشروط. لم يتم تأكيد عدم وجودها.",
   retry: "إعادة المحاولة",
 
+  figureState: "الاتفاق على الشروط",
+  figureAgreed: "متفق عليها",
+  figurePending: "اقتراح في الانتظار",
+  figureNothing: "لا اتفاق بعد",
+  figureSettled: "منتهية",
   agreedTitle: "الشروط المتفق عليها",
   agreedLead: "قبلها الطرفان. لم يعد بالإمكان تعديل هذا المحتوى في هذه النسخة من العقد.",
   pendingTitle: "اقتراح في انتظار الرد",
@@ -320,4 +332,6 @@ const ar: ConditionsMessages = {
   errorFAILED: "لم يكتمل التسجيل. حاولوا من جديد.",
 };
 
-export const conditionsMessages = (locale: Locale): ConditionsMessages => (locale === "ar" ? ar : fr);
+/** The client reads « prestataire », the other spaces read « sous-traitant ». */
+const forClient = (locale: Locale): ConditionsMessages => (locale === "ar" ? { ...ar, provider: "مقدم الخدمة" } : { ...fr, provider: "Prestataire" });
+export const conditionsMessages = (locale: Locale, side: "CLIENT" | "PROVIDER" = "PROVIDER"): ConditionsMessages => (side === "CLIENT" ? forClient(locale) : locale === "ar" ? ar : fr);

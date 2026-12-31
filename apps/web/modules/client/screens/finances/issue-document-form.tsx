@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState, useState } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { issueClientDocument, type IssueState } from "./issue-actions";

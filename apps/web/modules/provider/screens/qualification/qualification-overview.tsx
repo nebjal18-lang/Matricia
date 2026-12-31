@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { CheckCircle2, Circle } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { CheckCircle2, Circle, ClipboardCheck } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type {
   ProviderFolderState,
@@ -146,6 +147,8 @@ export function providerQualificationNextLabel(locale: Locale, step: ProviderQua
   return copy[locale].next[step];
 }
 
+const folderTone = { incomplete: "peach", under_review: "sky", information_required: "peach", qualified: "mint", restricted: "coral" } as const satisfies Record<ProviderFolderState, string>;
+
 /** Single status block of the qualification folder: progress, next step, contract. */
 export function QualificationOverview({
   locale,
@@ -166,12 +169,10 @@ export function QualificationOverview({
   const contractLater = progress.partnerContract === "to_sign" && progress.nextStep !== "contract";
   return (
     <section className="client-card provider-qual-overview" aria-labelledby="provider-qual-overview-title">
-      <header className="provider-qual-overview-head">
-        <div>
-          <h2 id="provider-qual-overview-title">{c.title}</h2>
-          <p className="provider-qual-state" data-state={qualifiedOpen ? "incomplete" : progress.folderState}>{qualifiedOpen ? c.qualifiedOpenTitle : c.folder[progress.folderState]}</p>
-          <p>{qualifiedOpen ? c.qualifiedOpen : c.folderLead[progress.folderState]}</p>
-        </div>
+      <WorkspaceHeading id="provider-qual-overview-title" Icon={ClipboardCheck} title={c.title} detail={qualifiedOpen ? c.qualifiedOpen : c.folderLead[progress.folderState]}>
+        <span className="client-status-chip" data-tone={qualifiedOpen ? "peach" : folderTone[progress.folderState]}>
+          {qualifiedOpen ? c.qualifiedOpenTitle : c.folder[progress.folderState]}
+        </span>
         {progress.nextStep ? (
           <Link className="client-cta" href={providerQualificationStepHref(locale, query, progress.nextStep)}>
             {c.next[progress.nextStep]}
@@ -182,7 +183,7 @@ export function QualificationOverview({
         ) : progress.folderState === "information_required" ? (
           <Link className="client-cta" href={`/${locale}/contact`}>{c.messages}</Link>
         ) : null}
-      </header>
+      </WorkspaceHeading>
       <div className="provider-qual-progress">
         <p id="provider-qual-progress-label">{c.progress(progress.completed, progress.total, progress.percent)}</p>
         <progress className="provider-qual-bar" aria-labelledby="provider-qual-progress-label" max={100} value={progress.percent} />

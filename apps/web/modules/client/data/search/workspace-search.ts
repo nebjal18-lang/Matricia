@@ -93,7 +93,7 @@ export async function searchClientWorkspace(input: {
         id: `request:${request.id}`,
         kind: "request",
         title: request.description,
-        detail: request.status,
+        detail: workflowStatusLabel(request.status, input.locale),
         href: `/${input.locale}/client/demandes/${request.id}${q}`,
       });
     }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";

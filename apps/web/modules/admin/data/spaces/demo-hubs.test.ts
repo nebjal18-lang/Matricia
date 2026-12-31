@@ -1,18 +1,18 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach,describe,expect,it } from "vitest";
 import { adminFinanceDashboardSchema } from "@/modules/admin/data/finance/model";
 import {
-  adminCommerceCatalogSchema,
-  adminDocumentVaultSchema,
-  adminVolumeDemandSchema,
+adminCommerceCatalogSchema,
+adminDocumentVaultSchema,
+adminVolumeDemandSchema,
 } from "@/modules/admin/data/catalog/model";
 import {
-  buildDemoCommandCenter,
-  buildDemoCommerceCatalog,
-  buildDemoDocumentVault,
-  buildDemoFinanceDashboard,
-  buildDemoOperationsDashboard,
-  buildDemoVolumeDemand,
-  canApplyAdminDemoHubs,
+buildDemoCommandCenter,
+buildDemoCommerceCatalog,
+buildDemoDocumentVault,
+buildDemoFinanceDashboard,
+buildDemoOperationsDashboard,
+buildDemoVolumeDemand,
+canApplyAdminDemoHubs,
 } from "./demo-hubs";
 import { buildDemoSupervisionDashboard } from "./demo-supervision";
 
@@ -35,7 +35,9 @@ describe("demo hubs complets", () => {
     const dash = buildDemoSupervisionDashboard();
     expect(dash.organizations.length).toBeGreaterThan(20);
     expect(dash.requests.length).toBe(12);
-    expect(dash.quotes.length).toBe(12);
+    // One request in two has a second offer to compare.
+    expect(dash.quotes.length).toBe(18);
+    expect(new Set(dash.quotes.map((item) => item.request_id)).size).toBe(12);
     expect(dash.contracts.length).toBe(12);
     // Variante démo : ≥1 contrat ACTIVE sans mission (prep) → 10 missions / 20 jalons.
     expect(dash.missions.length).toBe(10);

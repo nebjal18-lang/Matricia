@@ -1,9 +1,10 @@
+import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { readableRowTitle } from "./code-labels";
-import { getEligibilityReason, getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
+import { getEligibilityReason,getProviderStatusLabel } from "@/modules/provider/screens/qualification/messages";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminSpaceId } from "./admin-nav";
 import { humanizeTechnicalCode } from "./franchise-presentation";
-import { spaceHref, statusTone, type SpaceTone } from "./screen-catalog";
+import { spaceHref,statusTone,type SpaceTone } from "./screen-catalog";
 import { localizeStatus } from "./view-model";
 
 /** SQL status codes (QUALIFICATION_IN_PROGRESS, VERIFIED) become labels; free text and service codes stay as is. */
@@ -37,6 +38,13 @@ function governanceRequestLabel(code: string, locale: Locale): string {
   return /^[A-Z0-9_]+$/u.test(code) ? humanizeTechnicalCode(code, locale) : code;
 }
 
+/** The answer already given, in words: « APPROVE » would otherwise read as an order. */
+function decisionLabel(code: string | undefined, locale: Locale): string {
+  if (code === "APPROVE" || code === "APPROVED") return locale === "ar" ? "معتمد" : "Approuvée";
+  if (code === "REJECT" || code === "REJECTED") return locale === "ar" ? "مرفوض" : "Refusée";
+  return code || "—";
+}
+
 function base(locale: Locale, space: AdminSpaceId, query: string, row: QueueSpaceRow, cells: string[]): QueueSpaceRow {
   return {
     ...row,
@@ -51,6 +59,8 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
   const row = { ...source, title: readableRowTitle(source.title, locale) };
   const cells = row.cells.map((cell) => readableRowTitle(cell, locale));
   if (space === "capacite") {
+    // The document itself is stored under a code: « FFC_COM_FISCAL » reads « Document fiscal ».
+    if (/^[A-Z0-9]+(?:_[A-Z0-9]+)+$/u.test(cells[1] ?? "")) cells[1] = providerDocumentLabel(cells[1]!, locale);
     // « INSURANCE v2 » : the kind of document is a code, its version stays as is.
     if (cells[5]) cells[5] = cells[5].replace(/^[A-Z_]+(?= v\d+$)/u, (kind) => getProviderStatusLabel(locale, kind));
     // legacy: name, code, status, —, —, docs, expires, status
@@ -77,6 +87,7 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
     // The database sends the decision and the first missing condition as codes.
     if (cells[4] && /^[A-Z_]+$/u.test(cells[4])) cells[4] = getProviderStatusLabel(locale, cells[4]);
     if (cells[5]) cells[5] = getEligibilityReason(locale, cells[5]);
+    if (cells[3]) cells[3] = cells[3].charAt(0).toLocaleUpperCase(locale) + cells[3].slice(1);
     // legacy: name, service, request, eligibility, decision, reason, decision
     if (cells.length >= 7 && cells[6] === (cells[4] ?? row.status)) {
       return base(locale, space, query, row, [
@@ -102,7 +113,7 @@ export function normalizeSpecialQueueRow(locale: Locale, space: AdminSpaceId, qu
       cells[4] ?? "—",
       "—",
       row.status,
-      cells[7] && cells[7] !== row.status ? cells[7] : cells[7] ?? "—",
+      decisionLabel(cells[7], locale),
     ]);
   }
   if (space === "litiges") {

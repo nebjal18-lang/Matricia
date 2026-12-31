@@ -21,7 +21,7 @@ for(const role of ['client','provider'] as const)for(const locale of ['fr','ar']
   const reason=`Amendment ${role} ${locale} ${device} ${manifest.runId.slice(0,8)}`,scope=`Additional review ${role} ${locale} ${device}`,label=`Additional deliverable ${locale} ${device}`,key=await form.locator('[name="idempotencyKey"]').inputValue();expect(key).toMatch(/^[a-f0-9-]{36}$/u);
   await form.locator('[name="reason"]').fill(reason);await form.locator('[name="scopeDelta"]').fill(scope);await form.locator('[name="deadlineDeltaDays"]').fill('7');
   if(role==='client'){
-   await form.locator('[name="priceDeltaMinor"]').fill('5001');await form.getByRole('button').click();
+   await form.locator('input[id$="-price"]').fill('50,01');await expect(form.locator('[name="priceDeltaMinor"]')).toHaveValue('5001');await form.getByRole('button').click();
   }else{
    await form.locator('[name="priceDelta"]').fill('50,01');
    await form.getByRole('button',{name:locale==='fr'?'Ajouter une modification de livrable':'إضافة تغيير التزام',exact:true}).click();

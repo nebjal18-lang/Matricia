@@ -1,6 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {Button} from "@/modules/shared/ui/button";
 import type {SubscriptionMessages} from "./messages";
 import {parseConfirmedPayment,parsePaymentIntent,paypalCaptureStorageKey,paymentNeedsReconciliation,paymentRequiresMfa,type PaymentIntentResponse} from "./payment-confirmation";

@@ -58,7 +58,7 @@ for (const locale of ["fr", "ar"] as const) describe(`Mission commission rule pa
     expect(html).toContain("20 %");
     expect(html).toContain("80 %");
     expect(html).toContain("2/12");
-    expect(html).toContain(locale === "fr" ? "708,34 MAD" : "708.34 MAD");
+    expect(html).toContain(locale === "fr" ? "708,34\u00a0MAD" : "708,34\u00a0د.م.");
     expect(html).toContain("566");
     expect(html).toContain("V2");
     expect(html).toContain('name="ruleVersionId"');
@@ -66,8 +66,8 @@ for (const locale of ["fr", "ar"] as const) describe(`Mission commission rule pa
     expect(html).toContain('name="PRIME.inviting_provider"');
     expect(html).toContain('name="providerClientRate"');
     expect(html).toContain("10 %");
-    expect(html).toContain(locale === "fr" ? "283,33 MAD" : "283.33 MAD");
-    expect(html).toContain(locale === "fr" ? "350,00 MAD" : "350.00 MAD");
+    expect(html).toContain(locale === "fr" ? "283,33\u00a0MAD" : "283,33\u00a0د.م.");
+    expect(html).toContain(locale === "fr" ? "350,00\u00a0MAD" : "350,00\u00a0د.م.");
     expect(html).toContain('name="reason"');
     expect(html.match(/<label/g)?.length ?? 0).toBeGreaterThan(20);
   });

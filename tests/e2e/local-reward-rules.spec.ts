@@ -15,17 +15,18 @@ for(const locale of ['fr','ar'] as const)test(`MAT-FUNC-034 ${locale} versions e
   const page=await context.newPage();const receipts=[];
   for(const version of [1,2]){
    await page.goto(`/${locale}/administration/incitations`);
-   const form=page.locator('form').filter({has:page.locator('[name="bonus"]')});await expect(form).toBeVisible();
+   await page.locator('#nouvelle-regle > summary').click();const form=page.locator('form').filter({has:page.locator('[name="bonus"]')});await expect(form).toBeVisible();
+   if(version===1)await form.locator('#rule-name').fill(code);else await form.locator('#rule-choice').selectOption(code);
    const key=await form.locator('[name="idempotencyKey"]').inputValue(),bonus=version===1?'9007199254740993':'9007199254740995';
-   for(const [name,value]of Object.entries({code,trigger:`LOCAL.${manifest.runId.replaceAll('-','').toUpperCase()}`,bonus,recipientCap:'9007199254740997',globalCap:'9223372036854775807',window:'30',cooldown:'24',validity:'365',eligibility:JSON.stringify({local_run:manifest.runId}),from:manifest.from,until:manifest.until,reason:`Local reward rule ${suffix} version ${version}`}))await form.locator(`[name="${name}"]`).fill(value);
+   for(const [name,value]of Object.entries({bonus,recipientCap:'9007199254740997',globalCap:'9223372036854775807',window:'30',cooldown:'24',validity:'365',from:manifest.from,until:manifest.until,reason:`Local reward rule ${suffix} version ${version}`}))await form.locator(`[name="${name}"]`).fill(value);
    await form.locator('[name="status"]').selectOption(version===1?'DRAFT':'ACTIVE');await form.locator('[name="audience"]').selectOption('REFERRED_CLIENT');await form.locator('[name="approval"]').check();
-   await form.getByRole('button',{name:locale==='fr'?'Enregistrer':'حفظ',exact:true}).click();
+   await form.getByRole('button',{name:locale==='fr'?'Enregistrer la règle':'حفظ القاعدة',exact:true}).click();
    await expect(form.getByRole('status')).toContainText(locale==='fr'?'Opération enregistrée.':'تم تسجيل العملية.');
    receipts.push({key,code,version,bonus,reason:`Local reward rule ${suffix} version ${version}`});
   }
   await page.reload();
-  const rules=page.locator('section').filter({has:page.getByRole('heading',{name:locale==='fr'?'Règles de récompense et parrainage':'قواعد المكافأة والإحالة',exact:true})});
-  const cards=rules.locator('[data-slot="card"]').filter({has:page.getByText(code,{exact:true})});await expect(cards).toHaveCount(2);
+  const rules=page.locator('section').filter({has:page.getByRole('heading',{name:locale==='fr'?'Crédits offerts pour un parrainage':'أرصدة مهداة مقابل الدعوة',exact:true})});
+  const cards=rules.locator('li').filter({hasText:`Local reward rule ${suffix} version`});await expect(cards).toHaveCount(2);
   for(const receipt of receipts)await expect(cards.filter({hasText:receipt.bonus})).toBeVisible();
   writeFileSync(resolve(output,`${suffix}.json`),JSON.stringify(receipts),{mode:0o600});
   await settleVisualState(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);

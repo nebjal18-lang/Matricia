@@ -23,6 +23,17 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "off",
     },
   },
+  {
+    // Signed-in spaces: `next/link` prepares every link on screen, with one identity check each.
+    files: [
+      "modules/{admin,client,provider,franchise}/**/*.tsx",
+      "app/\\[locale\\]/{administration,client,franchise,sous-traitant,organisation,signatures,notifications,tableau-de-bord,securite,messagerie,actions,catalogue}/**/*.tsx",
+    ],
+    ignores: ["**/*.test.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "next/link", message: "Use `Link` from @/modules/shared/ui/intent-link: it prepares a page only when the person points at its link." }] }],
+    },
+  },
 ]);
 
 export default eslintConfig;

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { CompanySetup, DocumentsBoard, FinancesBoard, MessagesBoard, MissionsBoard, RequestsBoard, SpaceActions } from "./boards";
+import { afterEach,describe,expect,it,vi } from "vitest";
+import { CompanySetup,DocumentsBoard,FinancesBoard,MessagesBoard,MissionsBoard,RequestsBoard,SpaceActions } from "./boards";
 import type { DocumentBoardRow } from "@/modules/client/data/spaces/documents-view";
 import { DisputesBoard } from "./disputes-board";
 import { FollowBoard } from "./follow-board";
@@ -154,18 +154,13 @@ describe("client space boards", () => {
   it("aligne suivi, jalons, abonnement, récompenses et sécurité sur les maquettes", () => {
     vi.stubEnv("MATRICIA_DEMO_ACCESS_ENABLED", "true");
     vi.stubEnv("APP_ENV", "test");
-    const follow = renderToStaticMarkup(<FollowBoard locale="fr" query="" organizationName="Client · Communication" mission={null} />);
-    expect(follow).toContain("À traiter maintenant");
-    expect(follow).toContain("Mes dossiers en cours");
-    expect(follow).toContain("Offres à comparer");
-    expect(follow).toContain("Mes demandes et missions");
-    expect(follow).toContain("Prochaine décision");
-    expect(follow).toContain("Documents et renouvellements");
+    const follow = renderToStaticMarkup(<FollowBoard locale="fr" query="" mission={null} />);
+    expect(follow).toContain("Aucune mission en cours");
+    expect(follow).toContain('href="/fr/client/demandes"');
     expect(follow).not.toMatch(/exemple illustratif/i);
-    const jalons = renderToStaticMarkup(<JalonsBoard locale="fr" query="" organizationName="Client · Communication" mission={null} messages={getMissionMessages("fr")} />);
+    const jalons = renderToStaticMarkup(<JalonsBoard locale="fr" query="" mission={null} messages={getMissionMessages("fr")} />);
     expect(jalons).toContain("Jalons et livrables");
     expect(jalons).toContain("Diagnostic initial");
-    expect(jalons).toContain("Version signée et immuable");
     expect(jalons).not.toContain("Aucun élément disponible.");
     expect(jalons).not.toMatch(/exemple illustratif/i);
     const sub = renderToStaticMarkup(
@@ -183,14 +178,13 @@ describe("client space boards", () => {
         organizationName="Client · Communication"
         security={{ status: "success", factors: [], mfaRequired: false, passwordAllowed: true, currentAal: "aal1", requirementSatisfied: true, matchedRoleCodes: [] }}
         sessions={[]}
-        members={[]}
       />,
     );
-    expect(security).toContain("Authentification multi-facteurs");
+    expect(security).toContain("Double vérification");
     expect(security).toContain("Inviter un membre");
-    expect(security).toContain("Préférences de notification");
-    expect(security).toContain("Historique de sécurité");
-    expect(security).toContain("Adresse e-mail");
+    expect(security).toContain("Gérer mes sessions");
+    expect(security).toContain('href="/fr/invitations"');
+    expect(security).not.toContain("AAL");
     expect(security).toContain("Profil entreprise");
   });
 

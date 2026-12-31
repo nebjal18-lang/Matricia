@@ -1,6 +1,6 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { Building2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";

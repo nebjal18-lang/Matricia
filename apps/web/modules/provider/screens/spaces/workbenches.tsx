@@ -1,642 +1,72 @@
-import { casablancaDateFormat, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-import { missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
-import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
-import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
-import { SignedScopePendingNotice } from "@/modules/shared/ui/signed-scope-pending-notice";
-import {workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
-import { InvoiceFacts } from "@/modules/provider/screens/facturation/invoice-facts";
-import type { ProviderInvoiceDossier } from "@/modules/provider/data/billing/dossier";
-import { compareQuoteRevisions } from "@/modules/provider/data/quotes/revision-diff";
-import type { ProviderQuoteRevision } from "@/modules/provider/data/quotes/repository";
-import Link from "next/link";
-import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
-import {
-  ArrowRight,
-  Box,
-  Building2,
-  Calendar,
-  Check,
-  ClipboardCheck,
-  FileText,
-  FolderOpen,
-  Lock,
-  MapPin,
-  Plus,
-  Send,
-  Settings2,
-  Target,
-  TriangleAlert,
-} from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
 import type { ReactNode } from "react";
-import { formatMinor } from "@/modules/provider/data/billing/model";
-import type { BillingDashboard } from "@/modules/provider/data/billing/model";
+import { Building2,CalendarClock,ClipboardList,Coins,Flag,ListTodo,Lock,MonitorSmartphone,ShieldCheck,Users } from "lucide-react";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
-import { consultationDocumentHref, type ConsultationPackDocument, type ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
+import { MISSION_DONE,missionProgress } from "@/modules/provider/data/missions/progress";
+import { organizationDisplayName } from "@/modules/provider/data/spaces/organization-name";
 import { workbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
-import { BillingPanel } from "@/modules/provider/screens/facturation/billing-panel";
-import type { BillingMessages } from "@/modules/provider/screens/facturation/messages";
-import type { MissionOption } from "@/modules/provider/screens/facturation/options";
-import { InvitationDecisionForm, QuotePanel } from "@/modules/provider/screens/devis/quote-panel";
-import type { QuotePrefill } from "@/modules/provider/screens/devis/prefill";
-import type { ProviderQuoteMessages } from "@/modules/provider/screens/devis/messages";
-import { getProviderQuoteMessages } from "@/modules/provider/screens/devis/messages";
-import { MISSION_DONE, missionProgress } from "@/modules/provider/data/missions/progress";
-import { MissionsPanel } from "@/modules/provider/screens/missions/missions-panel";
-import type { ProviderMissionMessages } from "@/modules/provider/screens/missions/messages";
 import { queryWithWorkspace } from "@/modules/shared/lib/auth/workspace-navigation";
-import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
+import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
+import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
+import { SignedScopePendingNotice } from "@/modules/shared/ui/signed-scope-pending-notice";
+import { WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading,type WorkspaceFigure } from "@/modules/shared/ui/workspace-figures";
 
-function Crumb({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="client-text-link">{children}</Link>;
-}
-
-function CardHead({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <header className="provider-card-head">
-      <span className="provider-card-icon" aria-hidden>{icon}</span>
-      <h3>{children}</h3>
-    </header>
-  );
-}
-
-function ScopeNote({ locale, query }: { locale: Locale; query: string }) {
-  const w = workbenchCopy(locale);
-  return (
-    <article className="client-card provider-scope-note" role="status">
-      <Lock className="size-4" aria-hidden />
-      <div>
-        <strong>{w.outOfScope}</strong>
-        <p>{w.outOfScopeLead}</p>
-      </div>
-      <Link href={`/${locale}/sous-traitant/consultations${query}`} className="client-ghost-link">
-        {w.breadcrumbConsult}
-        <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-      </Link>
-    </article>
-  );
-}
-
-function formatMedium(locale: Locale, value: string, withTime = false) {
-  return casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", {
-    dateStyle: "medium",
-    ...(withTime ? { timeStyle: "short" as const } : {}),
-  }).format(new Date(value));
-}
-
-export function ConsultationDetailWorkbench({
-  locale,
-  query,
-  consultationId,
-  invitation,
-  quotePanel,
-  canManage = false,
-  decisionIdentity,
-}: {
+/** One mission: where it stands, the next thing to do, then its work (milestones, checklist, deliverables). */
+export function MissionDeliveryWorkbench({ locale, query, mission, client = null, amount = null, missionsPanel }: {
   locale: Locale;
   query: string;
-  consultationId: string;
-  invitation?: ProviderQuoteDashboard["invitations"][number] | null;
-  quotePanel?: ReactNode;
-  canManage?: boolean;
-  decisionIdentity?: { decision: string; correlation: string } | undefined;
-}) {
-  const w = workbenchCopy(locale);
-  const quoteMessages = getProviderQuoteMessages(locale);
-  const pack = invitation?.pack;
-  const title = invitation?.description ?? w.consultDetailTitle;
-  const deadline = invitation ? formatMedium(locale, invitation.deadline, true) : "—";
-  const messagesHref = invitation
-    ? `/${locale}/sous-traitant/messages${query}${query.includes("?") ? "&" : "?"}rfq=${encodeURIComponent(invitation.rfqId)}`
-    : `/${locale}/sous-traitant/messages${query}`;
-  const quoteHref = `/${locale}/sous-traitant/devis/${invitation?.quote?.id ?? invitation?.id ?? consultationId}${query}`;
-  const needsDecision = Boolean(invitation && canManage && decisionIdentity && (invitation.status === "INVITED" || invitation.status === "VIEWED"));
-  const canStartQuote = invitation?.status === "ACCEPTED";
-  const objective = pack?.objective ?? invitation?.description ?? w.consultDetailLead;
-  const scopeItems = pack?.scope.length
-    ? pack.scope
-    : invitation?.regionCode && invitation.regionCode !== "—"
-      ? [moroccoRegionLabel(invitation.regionCode, locale)]
-      : [];
-  const deliverables = pack?.deliverables ?? [];
-  const constraints = pack?.constraints ?? [];
-  const documents: ConsultationPackDocument[] = pack?.documents ?? [];
-  const region = invitation?.regionCode && invitation.regionCode !== "—" ? moroccoRegionLabel(invitation.regionCode, locale) : w.consultLocationFallback;
-  const quoteStatus = invitation?.quote?.status;
-  const quoteDecided = quoteStatus === "SELECTED" || quoteStatus === "REJECTED";
-  const quoteSent = quoteDecided || quoteStatus === "SUBMITTED" || quoteStatus === "CLARIFICATION_REQUESTED";
-  return (
-    <main className="client-page provider-workbench provider-consult-detail">
-      <p className="provider-breadcrumb">
-        <Crumb href={`/${locale}/sous-traitant/consultations${query}`}>{w.breadcrumbConsult}</Crumb>
-        <span aria-hidden>›</span>
-        <span>{w.breadcrumbConsultDetail}</span>
-      </p>
-      <header className="provider-workbench-hero">
-        <div>
-          <p className="client-space-label">{w.breadcrumbConsultDetail}</p>
-          <h2>{title}</h2>
-          <p>{w.consultDetailLead}</p>
-          <div className="provider-chip-row">
-            <span className="provider-meta-chip"><MapPin className="size-3.5" aria-hidden />{region}</span>
-            <span className="client-status-chip" data-tone="mint">{invitation ? quoteStatusLabel(invitation.status, locale) : w.consultOnInvite}</span>
-          </div>
-        </div>
-        <div className="provider-workbench-meta">
-          <span className="provider-deadline-box">
-            <Calendar className="size-4" aria-hidden />
-            <span>
-              <strong>{w.consultDeadlineLabel}</strong>
-              <em><bdi>{deadline}</bdi></em>
-            </span>
-          </span>
-        </div>
-      </header>
-      <nav className="client-tabs" aria-label={w.consultDetailTitle}>
-        <a href="#consult-overview" aria-current="page">{w.consultOverview}</a>
-        <a href="#consult-docs">{w.consultDocs}{documents.length ? ` (${documents.length})` : ""}</a>
-        <a href={messagesHref}>{w.consultExchanges}</a>
-        <a href={canStartQuote ? quoteHref : "#invitation-decision"}>{w.consultMyQuote}</a>
-      </nav>
-      <section className="provider-workbench-layout" id="consult-overview">
-        <div className="provider-workbench-main">
-          <div className="provider-consult-cards">
-            {invitation?.adminConsultation?<article className="client-card"><h3>{invitation.adminConsultation.subject}</h3><p className="whitespace-pre-wrap">{invitation.adminConsultation.context}</p><p>{locale==="ar"?"تاريخ الرد المطلوب":"Réponse attendue le"} : <time dateTime={invitation.adminConsultation.responseDeadline}>{formatDateTimeCasablanca(invitation.adminConsultation.responseDeadline,locale)}</time></p></article>:null}
-            <article className="client-card">
-              <CardHead icon={<Target className="size-4" />}>{w.consultObjectiveTitle}</CardHead>
-              <p>{objective}</p>
-            </article>
-            <article className="client-card">
-              <CardHead icon={<Box className="size-4" />}>{w.consultScopeTitle}</CardHead>
-              {scopeItems.length === 0 ? <p>{w.consultListEmpty}</p> : (
-                <ul className="client-feed">
-                  {scopeItems.map((item) => <li key={item}><span>{item}</span></li>)}
-                </ul>
-              )}
-              <p className="client-access-note">{w.consultScopeLimit}</p>
-            </article>
-            <article className="client-card">
-              <CardHead icon={<ClipboardCheck className="size-4" />}>{w.consultDeliverablesTitle}</CardHead>
-              {deliverables.length === 0 ? <p>{w.consultListEmpty}</p> : (
-                <ul className="client-feed">
-                  {deliverables.map((item) => <li key={item}><span>{item}</span></li>)}
-                </ul>
-              )}
-            </article>
-            <article className="client-card">
-              <CardHead icon={<TriangleAlert className="size-4" />}>{w.consultConstraintsTitle}</CardHead>
-              {constraints.length === 0 ? <p>{w.consultListEmpty}</p> : (
-                <ul className="client-feed">
-                  {constraints.map((item) => <li key={item}><span>{item}</span></li>)}
-                </ul>
-              )}
-            </article>
-            <article className="client-card" id="consult-docs">
-              <CardHead icon={<FolderOpen className="size-4" />}>{w.consultDocsTitle}{documents.length ? ` (${documents.length})` : ""}</CardHead>
-              {documents.length === 0 ? <p>{w.consultDocsEmpty}</p> : (
-                <ul className="client-feed provider-doc-list">
-                  {documents.map((doc) => {
-                    const href = doc.id && invitation ? consultationDocumentHref(invitation.id, doc.id) : null;
-                    return (
-                      <li key={doc.id ?? doc.title}>
-                        <FileText className="size-4" aria-hidden />
-                        <span><strong>{doc.title}</strong><small>{[doc.type, doc.size].filter(Boolean).join(" · ")}</small></span>
-                        {href ? <a href={href} className="client-feed-download" download aria-label={`${w.download} — ${doc.title}`}>{w.download}</a> : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </article>
-            <article className="client-card provider-fit">
-              <CardHead icon={<Settings2 className="size-4" />}>{w.consultFitTitle}</CardHead>
-              <p>{w.consultFitLead}</p>
-              <p className="client-access-note" role="status">
-                {locale === "ar"
-                  ? "لا تُعرض هنا نتيجة أهلية تلقائية. راجعوا نطاق الدعوة والوثائق أعلاه."
-                  : "Aucune compatibilité automatique n’est calculée ici. Relisez le périmètre et les documents de l’invitation."}
-              </p>
-              <ul className="client-feed">
-                {invitation?.regionCode && invitation.regionCode !== "—" ? (
-                  <li><span><strong>{w.consultFitZone}</strong><small>{moroccoRegionLabel(invitation.regionCode, locale)}</small></span></li>
-                ) : null}
-                {documents.length > 0 ? (
-                  <li><span><strong>{w.consultFitDocs}</strong><small dir="ltr">{documents.length}</small></span></li>
-                ) : null}
-              </ul>
-            </article>
-          </div>
-        </div>
-        <aside className="provider-workbench-rail client-stack">
-          <article className="client-card provider-invite-banner" id="invitation-decision">
-            <p className="client-status"><strong>{w.consultInProgress}</strong> — {w.consultInviteOpen}</p>
-            {needsDecision && invitation && decisionIdentity ? (
-              <InvitationDecisionForm item={invitation} locale={locale} m={quoteMessages} identity={decisionIdentity} />
-            ) : null}
-            {canStartQuote ? (
-              <Link href={quoteHref} className="client-cta provider-cta-soft">{w.consultStartQuote}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
-            ) : needsDecision ? (
-              <p className="client-access-note" role="status">{locale === "ar" ? "اقبلوا الدعوة قبل فتح العرض." : "Acceptez l’invitation avant d’ouvrir le devis."}</p>
-            ) : null}
-            <p className="client-access-note">{w.consultNoCompetitor}</p>
-          </article>
-          <article className="client-card">
-            <header><h3>{w.consultCalendar}</h3></header>
-            <ol className="client-journey provider-timeline">
-              <li data-state={quoteSent ? "done" : invitation ? "current" : "todo"}>
-                <span><Calendar className="size-4" aria-hidden /></span>
-                <small>{w.consultQuoteDue}<em><bdi>{deadline}</bdi></em></small>
-              </li>
-              <li data-state={quoteDecided ? "done" : quoteSent ? "current" : "todo"}><span /><small>{w.consultAnalysis}</small></li>
-              <li data-state={quoteDecided ? "done" : "todo"}><span /><small>{w.consultDecision}</small></li>
-            </ol>
-          </article>
-          <article className="client-card">
-            <header><h3>{w.consultAskTitle}</h3></header>
-            <p>{w.consultAskLead}</p>
-            <Link href={messagesHref} className="client-cta"><Send className="size-4" aria-hidden />{w.consultSend}</Link>
-          </article>
-        </aside>
-      </section>
-      {quotePanel ? <div id="consult-quote-panel">{quotePanel}</div> : null}
-    </main>
-  );
-}
-
-export function QuoteMultilineWorkbench({
-  locale,
-  query,
-  invitation,
-  quotePanel,
-  prefill,
-}: {
-  locale: Locale;
-  query: string;
-  quoteId: string;
-  invitation?: ProviderQuoteDashboard["invitations"][number] | null;
-  quotePanel?: ReactNode;
-  prefill?: QuotePrefill | undefined;
-  history?: ProviderQuoteRevision[] | null;
-}) {
-  const w = workbenchCopy(locale);
-  const currency = invitation?.currency ?? invitation?.quote?.currency ?? null;
-  const subtotal = invitation?.quote?.subtotalMinor && currency ? formatMinor(invitation.quote.subtotalMinor, currency, locale) : "—";
-  const tax = invitation?.quote?.taxMinor && currency ? formatMinor(invitation.quote.taxMinor, currency, locale) : "—";
-  const total = invitation?.quote?.totalMinor && currency ? formatMinor(invitation.quote.totalMinor, currency, locale) : "—";
-  const createdOn = invitation?.quote?.createdAt ? formatMedium(locale, invitation.quote.createdAt) : "—";
-  const validity = invitation?.quote?.validUntil ? formatMedium(locale, invitation.quote.validUntil) : "—";
-  return (
-    <main className="client-page provider-workbench provider-quote-multiline">
-      <p className="provider-breadcrumb">
-        <Crumb href={`/${locale}/sous-traitant/devis${query}`}>{w.breadcrumbQuotes}</Crumb>
-        <span aria-hidden>›</span>
-        <span>{w.breadcrumbQuoteCreate}</span>
-      </p>
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.quoteCreateTitle}</h2>
-          <p>{w.quoteCreateLead}</p>
-        </div>
-        <div className="provider-workbench-meta">
-          <span className="provider-autosave"><FileText className="size-4" aria-hidden />{invitation?.quote?.currentVersionId ? (locale==="ar"?`نسخة الخادم v${invitation.quote.versionNumber??"—"} محفوظة`:`Version serveur v${invitation.quote.versionNumber??"—"} enregistrée`) : (locale === "ar" ? "لم تحفظ نسخة بعد" : "Aucune version enregistrée")}</span>
-          <span className="client-status-chip" data-tone="mint">{invitation?.quote?.status ? quoteStatusLabel(invitation.quote.status, locale) : w.quoteDraftStatus}</span>
-        </div>
-      </header>
-      <section className="provider-quote-meta client-card">
-        <div><small>{w.quoteConsultation}</small><strong>{invitation?.description ?? w.quoteCreateTitle}</strong></div>
-        <div><small>{w.quoteClient}</small><strong>{w.quoteClientMasked}</strong><p>{w.quoteClientHiddenLead}</p></div>
-        <div><small>{w.quoteCreatedOn}</small><strong><bdi>{createdOn}</bdi></strong></div>
-        <div><small>{w.quoteValidity}</small><strong>{validity}</strong></div>
-      </section>
-      <section className="provider-workbench-layout">
-        <div className="provider-workbench-main">
-          <article className="client-card">
-            <header className="client-priority-head">
-              <h3>{w.quoteLines}</h3>
-              {invitation?.status === "ACCEPTED" ? (
-                <Link href={`/${locale}/sous-traitant/devis/${invitation.quote?.id ?? invitation.id}/revision${query}`} className="client-ghost-link">
-                  <Plus className="size-4" aria-hidden />{w.quoteAddLine}
-                </Link>
-              ) : null}
-            </header>
-            {quotePanel ?? <p role="status">{w.consultListEmpty}</p>}
-            {prefill ? (
-              <section className="provider-quote-notes">
-                {prefill.inclusions ? <article><h4>{w.quoteInclusions}</h4><p>{prefill.inclusions}</p></article> : null}
-                {prefill.exclusions ? <article><h4>{w.quoteExclusions}</h4><p>{prefill.exclusions}</p></article> : null}
-                {prefill.warranty ? <article><h4>{w.quoteWarranty}</h4><p>{prefill.warranty}</p></article> : null}
-              </section>
-            ) : null}
-          </article>
-        </div>
-        <aside className="provider-workbench-rail client-stack">
-          <article className="client-card">
-            <header><h3>{w.quoteRecap}</h3></header>
-            <dl className="provider-money">
-              <div><dt>{w.quoteSubtotal}</dt><dd dir="ltr">{subtotal}</dd></div>
-              <div><dt>{w.quoteTax}</dt><dd dir="ltr">{tax}</dd></div>
-              <div className="provider-money-total"><dt>{w.quoteTotal}</dt><dd dir="ltr">{total}</dd></div>
-            </dl>
-            <p className="client-verified">{w.quoteServerCalc}</p>
-            <p className="client-access-note">{w.quoteNoPeerAmounts}</p>
-          </article>
-          <article className="client-card">
-            <header><h3>{w.quoteChecks}</h3></header>
-            <ul className="client-feed">
-              <li><span>{locale === "ar" ? "تظهر نتائج التحقق في نموذج العرض قبل الحفظ والإرسال." : "Les contrôles du formulaire déterminent les champs manquants avant enregistrement et envoi."}</span></li>
-              <li><span>{locale === "ar" ? "حالة النسخة المحفوظة" : "État de la version enregistrée"} : {invitation?.quote?.status ? quoteStatusLabel(invitation.quote.status, locale) : "—"}</span></li>
-            </ul>
-            <div className="provider-workbench-actions">
-              <Link href={`/${locale}/sous-traitant/devis${query}`} className="client-ghost-link">{w.breadcrumbQuotes}</Link>
-              {invitation?.quote?.id ? <Link href={`/${locale}/sous-traitant/devis/${invitation.quote.id}/apercu${query}`} className="client-ghost-link">{w.quotePreview}</Link> : null}
-              {invitation?.status === "ACCEPTED" ? <Link href={`/${locale}/sous-traitant/devis/${invitation.quote?.id ?? invitation.id}/revision${query}`} className="client-cta">{w.quoteContinue}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link> : null}
-            </div>
-          </article>
-        </aside>
-      </section>
-    </main>
-  );
-}
-
-function revisionFieldLabel(field:string,locale:Locale){
- if(field.startsWith("line:"))return `${locale==="ar"?"السطر":"Ligne"} ${field.slice(5)}`;
- const labels:Record<string,[string,string]>={options:["Options","خيارات"],optionPriceBasis:["Base fiscale des options","القاعدة الضريبية للخيارات"],paymentTerms:["Modalités de paiement","شروط الدفع"],maintenanceTerms:["Maintenance","الصيانة"],attachments:["Pièces jointes","المرفقات"],currency:["Devise","العملة"],solution:["Solution","الحل"],deliverables:["Livrables","المخرجات"],inclusions:["Inclusions","المشمول"],exclusions:["Exclusions","الاستثناءات"],prerequisites:["Prérequis","المتطلبات"],warranty:["Garantie","الضمان"],correctionTerms:["Corrections","التصحيحات"],proposedStartDate:["Début prévu","البداية المتوقعة"],durationDays:["Durée (jours)","المدة بالأيام"],validUntil:["Validité (Casablanca)","الصلاحية بتوقيت الدار البيضاء"]};
- return labels[field]?.[locale==="ar"?1:0]??field;
-}
-
-export function QuoteRevisionWorkbench({
-  locale,
-  query,
-  quoteId,
-  invitation,
-  quotePanel,
-  history,
-}: {
-  locale: Locale;
-  query: string;
-  quoteId: string;
-  invitation?: ProviderQuoteDashboard["invitations"][number] | null;
-  quotePanel?: ReactNode;
-  prefill?: QuotePrefill | undefined;
-  history?: ProviderQuoteRevision[] | null;
-}) {
-  const w = workbenchCopy(locale);
-  const currency = invitation?.currency ?? invitation?.quote?.currency ?? null;
-  const total = invitation?.quote?.totalMinor && currency ? formatMinor(invitation.quote.totalMinor, currency, locale) : "—";
-
-  return (
-    <main className="client-page provider-workbench provider-quote-revision">
-      <p className="provider-breadcrumb">
-        <Crumb href={`/${locale}/sous-traitant/devis${query}`}>{w.quoteBackToList}</Crumb>
-      </p>
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.quoteReviseTitle}</h2>
-          <p>{w.quoteReviseLead}</p>
-        </div>
-        <article className="provider-consult-summary client-card">
-          <p><strong>{invitation?.description ?? w.quoteCreateTitle}</strong></p>
-          <p>{invitation ? quoteStatusLabel(invitation.status, locale) : null}</p>
-          <Link href={`/${locale}/sous-traitant/consultations/${invitation?.id ?? quoteId}${query}`} className="client-ghost-link">{w.quoteSeeConsult}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
-        </article>
-      </header>
-      <section className="provider-workbench-layout">
-        <div className="provider-workbench-main">
-          <article className="client-card">
-            <header><h3>{w.quoteVersionHistory}</h3></header>
-            {history === null ? <p role="alert">{locale === "ar" ? "تعذر تحميل سجل النسخ." : "Impossible de charger l’historique des versions."}</p> : !history?.length ? <p role="status">{locale === "ar" ? "لا توجد نسخة محفوظة." : "Aucune version enregistrée."}</p> : <ol className="client-journey provider-version-rail">
-              {history.map((item,index) => {const previous=history[index+1];const differences=item.snapshot&&previous?.snapshot?compareQuoteRevisions(previous.snapshot,item.snapshot,locale):null;return <li key={item.id} data-state={item.id === invitation?.quote?.currentVersionId ? "current" : "done"}><span>v{item.version}</span><time dateTime={item.createdAt}>{formatMedium(locale, item.createdAt, true)}</time><small>{item.changeReason}</small><small>{locale==="ar"?"المؤلف":"Auteur"}: {locale==="ar"?"مسجّل":"enregistré"}</small><details><summary>{locale==="ar"?"بصمة النسخة":"Empreinte de la version"}</summary><code dir="ltr">{item.contentHash}</code></details>{previous?<details><summary>{locale==="ar"?"مقارنة":"Comparer"} v{previous.version} → v{item.version}</summary>{differences===null?<p role="status">{locale==="ar"?"تعذر تحميل بيانات المقارنة.":"Données de comparaison indisponibles."}</p>:differences.length===0?<p>{locale==="ar"?"لا اختلاف في المحتوى التجاري.":"Aucun changement de contenu commercial."}</p>:<dl>{differences.map(change=><div key={change.field}><dt>{revisionFieldLabel(change.field,locale)}</dt><dd><del className="whitespace-pre-wrap">{change.before||"—"}</del> → <ins className="whitespace-pre-wrap">{change.after||"—"}</ins></dd></div>)}</dl>}</details>:null}</li>;})}
-            </ol>}
-            <p className="client-access-note">{w.quoteReviseNotice}</p>
-            {quotePanel}
-            <p className="client-verified">{w.quoteDoubleClick}</p>
-          </article>
-        </div>
-        <aside className="provider-workbench-rail client-stack">
-          <article className="client-card">
-            <header><h3>{w.quoteChangeSummary}</h3></header>
-            <p>{locale === "ar" ? "يُسجّل سبب كل تغيير مع النسخة غير القابلة للتعديل. راجع البيانات في النموذج قبل حفظ نسخة جديدة." : "Le motif de chaque changement accompagne sa version immuable. Vérifiez les données du formulaire avant d’enregistrer une nouvelle version."}</p>
-          </article>
-          <article className="client-card">
-            <header><h3>{w.quoteSubmitChecklist}</h3></header>
-            <p>{locale === "ar" ? "يُتحقق من المبالغ والضريبة والصلاحية عند الحفظ والإرسال." : "Les montants, la fiscalité et la validité sont contrôlés lors de l’enregistrement et de l’envoi."}</p>
-            <p className="provider-money-total"><strong dir="ltr">{total}</strong></p>
-            <p className="client-access-note">{w.quoteNoPeerAmounts}</p>
-            {invitation?.quote?.status === "SUBMITTED" ? <p className="client-verified">{w.quoteSubmitSuccess}</p> : null}
-          </article>
-        </aside>
-      </section>
-    </main>
-  );
-}
-
-export function MissionDeliveryWorkbench({
-  locale,
-  query,
-  mission,
-  client = null,
-  amount = null,
-  missionsPanel,
-}: {
-  locale: Locale;
-  query: string;
-  missionId: string;
-  mission?: ProviderMissionDashboard["missions"][number] | null;
+  mission: ProviderMissionDashboard["missions"][number];
   client?: string | null;
   /** Signed contract amount, already formatted. */
   amount?: string | null;
-  missionsPanel?: ReactNode;
+  missionsPanel: ReactNode;
 }) {
-  const w = workbenchCopy(locale);
-  const ar = locale === "ar";
-  const title = mission ? missionDisplayTitle(mission, locale) : w.missionDeliveryTitle;
-  const progress = mission ? missionProgress(mission) : null;
-  const next = progress?.nextMilestone ?? null;
-  const unspecified = ar ? "غير محدد" : "Non précisé";
-  const todo = progress && mission ? {
+  const ar = locale === "ar", w = workbenchCopy(locale);
+  const progress = missionProgress(mission), next = progress.nextMilestone;
+  const todo = {
     DELIVER: { text: ar ? "سلّموا العمل المطلوب مع إثباته." : "Déposez le livrable attendu avec sa preuve.", label: ar ? "إيداع التسليم" : "Déposer le livrable", href: `#deliverables-${mission.id}` },
     CHECKLIST: { text: ar ? "أكملوا نقاط قائمة التحقق التعاقدية." : "Terminez les points de la checklist contractuelle.", label: ar ? "فتح قائمة التحقق" : "Ouvrir la checklist", href: `#checklist-${mission.id}` },
     SUBMIT_MILESTONE: { text: ar ? "أرسلوا المرحلة إلى العميل ليصادق عليها." : "Envoyez le jalon au client pour validation.", label: ar ? "إرسال المرحلة" : "Soumettre le jalon", href: `#milestones-${mission.id}` },
-    WAIT_CLIENT: { text: ar ? "دور العميل الآن: تنتظرون قراره." : "C’est au client de décider : rien à faire pour l’instant.", label: null, href: null },
+    WAIT_CLIENT: { text: ar ? "تنتظرون قرار العميل." : "Le client doit donner sa réponse. Vous n’avez rien à faire.", label: null, href: null },
     NONE: { text: MISSION_DONE.has(mission.status) ? (ar ? "انتهت هذه المهمة." : "Cette mission est terminée.") : (ar ? "لا إجراء مطلوب منكم حاليا." : "Rien à faire pour l’instant."), label: null, href: null },
-  }[progress.nextAction] : null;
-
+  }[progress.nextAction];
+  const figures: WorkspaceFigure[] = [
+    { id: "status", label: ar ? "حالة المهمة" : "État de la mission", value: workflowStatusLabel(mission.status, locale), ...(client ? { note: `${ar ? "العميل" : "Client"} : ${client}` } : {}), tone: "violet", Icon: ClipboardList },
+    { id: "amount", label: ar ? "مبلغ العقد" : "Montant du contrat", value: amount ? <bdi dir="ltr">{amount}</bdi> : (ar ? "غير محدد" : "Non précisé"), tone: "mint", Icon: Coins },
+    { id: "milestones", label: ar ? "المراحل المصادق عليها" : "Jalons validés", value: progress.milestonesTotal > 0 ? <bdi dir="ltr">{`${progress.milestonesDone} / ${progress.milestonesTotal}`}</bdi> : (ar ? "لا مراحل" : "Aucun jalon"), tone: "peach", Icon: Flag },
+    { id: "next", label: ar ? "الأجل القادم" : "Prochaine échéance", value: next?.dueAt ? <time dateTime={next.dueAt}>{formatDateCasablanca(next.dueAt, locale)}</time> : (ar ? "لا أجل" : "Aucune"), ...(next ? { note: next.title } : {}), tone: "coral", Icon: CalendarClock },
+  ];
   return (
-    <main className="client-page provider-workbench provider-mission-delivery">
-      {mission ? <SignedScopePendingNotice pending={mission.signedScopePending ?? false} locale={locale} audience="provider" contractId={mission.contractId} query={query} /> : null}
-      <p className="provider-breadcrumb">
-        <Crumb href={`/${locale}/sous-traitant/missions${query}`}>{w.breadcrumbMissions}</Crumb>
-        <span aria-hidden>›</span>
-        <span>{title}</span>
-      </p>
-      <article className="client-card provider-mission-overview" aria-labelledby="mission-title">
-        <header>
-          <div>
-            <p className="client-space-label">{w.missionDeliveryTitle}</p>
-            <h2 id="mission-title">{title}</h2>
-          </div>
-          {mission ? <span className="client-status-chip" data-tone={mission.status === "CANCELLED" ? "neutral" : "mint"}>{workflowStatusLabel(mission.status, locale)}</span> : null}
-        </header>
-        <dl className="provider-contract-facts">
-          {client ? <div><dt>{ar ? "العميل" : "Client"}</dt><dd>{client}</dd></div> : null}
-          <div><dt>{ar ? "مبلغ العقد" : "Montant du contrat"}</dt><dd>{amount ? <bdi dir="ltr">{amount}</bdi> : unspecified}</dd></div>
-          <div><dt>{ar ? "المراحل المصادق عليها" : "Jalons validés"}</dt><dd>{progress && progress.milestonesTotal > 0 ? <bdi dir="ltr">{`${progress.milestonesDone} / ${progress.milestonesTotal}`}</bdi> : (ar ? "لا مراحل" : "Aucun jalon")}</dd></div>
-          <div><dt>{ar ? "الأجل القادم" : "Prochaine échéance"}</dt><dd>{next ? <>{next.title}{next.dueAt ? <> · <time dateTime={next.dueAt}>{formatMedium(locale, next.dueAt)}</time></> : null}</> : (ar ? "لا أجل" : "Aucune")}</dd></div>
-        </dl>
-        {todo ? (
-          <div className="provider-mission-next">
-            <p><strong>{ar ? "الإجراء التالي:" : "Prochaine action :"}</strong> {todo.text}</p>
-            {todo.href ? <a href={todo.href} className="client-cta">{todo.label}</a> : null}
-          </div>
-        ) : null}
-        <nav className="provider-mission-links" aria-label={ar ? "روابط المهمة" : "Liens de la mission"}>
-          <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-text-link">{ar ? "مراسلة العميل" : "Écrire au client"}</Link>
-          {mission?.contractId ? <Link href={`/${locale}/sous-traitant/contrats/${mission.contractId}${query}`} className="client-text-link">{ar ? "عرض العقد" : "Voir le contrat"}</Link> : null}
+    <main className="client-page client-stack provider-workbench provider-mission-delivery">
+      <p className="provider-breadcrumb"><Link href={`/${locale}/sous-traitant/missions${query}`} className="client-text-link">{ar ? "العودة إلى المهام" : "Retour aux missions"}</Link></p>
+      <SignedScopePendingNotice pending={mission.signedScopePending??false} locale={locale} audience="provider" contractId={mission.contractId} query={query}/>
+      <WorkspaceFigures title={w.missionDeliveryTitle} items={figures} />
+      <section className="client-card" aria-labelledby="mission-next-title">
+        <WorkspaceHeading id="mission-next-title" Icon={ListTodo} tone="coral" title={ar ? "الإجراء التالي" : "Prochaine action"} detail={todo.text}>
+          {todo.href ? <a href={todo.href} className="client-cta">{todo.label}</a> : null}
+        </WorkspaceHeading>
+        <nav className="ws-actions" aria-label={ar ? "روابط المهمة" : "Liens de la mission"}>
+          <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-ghost-link">{ar ? "مراسلة العميل" : "Écrire au client"}</Link>
+          {mission.contractId ? <Link href={`/${locale}/sous-traitant/contrats/${mission.contractId}${query}`} className="client-ghost-link">{ar ? "عرض العقد" : "Voir le contrat"}</Link> : null}
         </nav>
-      </article>
-      <section className="client-card" id="livraison" aria-label={ar ? "متابعة المهمة" : "Suivi de la mission"}>
-        {missionsPanel ?? <p role="status">{w.missionNoFile}</p>}
-        {progress && progress.deliverablesToHandOver > 0 ? <p className="client-access-note">{w.missionGoodToKnow}</p> : null}
+      </section>
+      <section id="livraison" aria-label={ar ? "متابعة المهمة" : "Suivi de la mission"}>
+        {missionsPanel}
+        {progress.deliverablesToHandOver > 0 ? <p className="client-access-note">{w.missionGoodToKnow}</p> : null}
       </section>
     </main>
   );
 }
 
-export function InvoiceSettlementWorkbench({
-  locale,
-  query,
-  invoice,
-  billingPanel,
-  dossier,
-}: {
-  locale: Locale;
-  query: string;
-  invoiceId: string;
-  invoice?: BillingDashboard["invoices"][number] | null;
-  billingPanel?: ReactNode;
-  dossier?:ProviderInvoiceDossier|null;
-}) {
-  const w = workbenchCopy(locale);
-  const currency = invoice?.currency ?? null;
-  const total = invoice && currency ? formatMinor(invoice.totalMinor, currency, locale) : "—";
-  const paid = invoice && currency ? formatMinor(invoice.paidMinor, currency, locale) : "—";
-  const outstanding = invoice && currency ? formatMinor(invoice.outstandingMinor, currency, locale) : "—";
-  const settled = Boolean(invoice && invoice.outstandingMinor === "0");
-  const declared = Boolean(invoice && invoice.paidMinor !== "0");
-  return (
-    <main className="client-page provider-workbench provider-invoice-settlement">
-      <p className="provider-breadcrumb">
-        <Crumb href={`/${locale}/sous-traitant/facturation${query}`}>{w.breadcrumbBilling}</Crumb>
-        <span aria-hidden>›</span>
-        <span>{w.breadcrumbInvoice}</span>
-      </p>
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.invoiceTitle}</h2>
-          <p>{w.invoiceLead}</p>
-        </div>
-      </header>
-      <section className="provider-invoice-top">
-        <article className="client-card provider-invoice-summary">
-          <header className="client-priority-head">
-            <div>
-              <p className="client-space-label" dir="ltr">{invoice?.number ?? (locale === "ar" ? "فاتورة" : "Facture")}</p>
-              <span className="client-status-chip" data-tone={settled ? "mint" : "peach"}>{settled ? w.invoiceSettled : (invoice?workflowStatusLabel(invoice.paymentStatus,locale):"—")}</span>
-            </div>
-          </header>
-          <dl className="provider-money">
-            <div><dt>{w.invoiceTtc}</dt><dd dir="ltr">{total}</dd></div>
-            <div><dt>{w.invoiceStepDeclared}</dt><dd dir="ltr">{paid}</dd></div>
-            <div><dt>{w.invoiceOutstanding}</dt><dd dir="ltr">{outstanding}</dd></div>
-          </dl>
-          {invoice ? null : <p role="status">{w.invoiceNoAmount}</p>}
-        </article>
-        <article className="client-card provider-blocker" data-scope="service">
-          <TriangleAlert className="size-4" aria-hidden />
-          <p>{w.invoicePaymentNotProof}</p>
-          <div className="provider-workbench-actions">
-            <a href="#provider-payment-proof" className="client-cta">{w.invoiceAddProof}</a>
-            <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-ghost-link">{w.invoiceReportGap}</Link>
-          </div>
-        </article>
-      </section>
-      {dossier && currency ? <InvoiceFacts dossier={dossier} locale={locale} currency={currency} query={query}/> : <p role="alert">{locale === "ar" ? "تعذر تحميل تفاصيل الملف. لا يمكن تأكيد الوثائق أو التسليمات." : "Le détail du dossier est indisponible. Les documents et livraisons ne peuvent pas être confirmés."}</p>}
-      <section className="provider-invoice-bottom">
-        <article className="client-card">
-          <header><h3>{w.invoiceFollow}</h3></header>
-          <ol className="client-journey provider-invoice-steps">
-            <li data-state={invoice?.editionStatus==="READY" ? "done" : "todo"}><span><ClipboardCheck className="size-4" aria-hidden /></span><small>{invoice?.editionStatus==="READY"?(locale === "ar" ? "الفاتورة متاحة" : "Facture disponible"):(locale === "ar" ? "إصدار الفاتورة قيد الانتظار" : "Édition de la facture en attente")}</small></li>
-            <li data-state={declared ? "done" : "todo"}><span><Check className="size-4" aria-hidden /></span><small>{locale === "ar" ? "تخصيص الدفع" : "Paiement affecté"}</small></li>
-            <li data-state={settled ? "current" : "todo"}><span><Check className="size-4" aria-hidden /></span><small>{locale === "ar" ? "الرصيد صفر" : "Solde nul"}</small></li>
-          </ol>
-        </article>
-        <article className="client-card" id={billingPanel ? undefined : "provider-payment-proof"}>
-          <header><h3>{w.invoiceProofs}</h3></header>
-          <p className="client-access-note">{w.invoiceReconcileNote}</p>
-        </article>
-      </section>
-      {billingPanel}
-    </main>
-  );
-}
-
-export function MessagesNotificationsWorkbench({
-  locale,
-  query,
-}: {
-  locale: Locale;
-  query: string;
-  threadId?: string;
-}) {
-  const w = workbenchCopy(locale);
-  const notificationsQuery = queryWithWorkspace(query, "provider");
-  return (
-    <main className="client-page provider-workbench provider-messages">
-      <header className="provider-workbench-hero">
-        <div>
-          <h2>{w.messagesTitle}</h2>
-          <p>{w.messagesLead}</p>
-        </div>
-      </header>
-      <nav className="client-tabs" aria-label={w.messagesTitle}>
-        <Link href={`/${locale}/sous-traitant/messages${query}`} aria-current="page">{w.messagesTab}</Link>
-        <Link href={`/${locale}/notifications${notificationsQuery}`}>{w.notifTab}</Link>
-      </nav>
-      <section className="provider-messages-grid" id="messages">
-        <article className="client-card">
-          <p role="status">{w.notifEmpty}</p>
-          <Link href={`/${locale}/sous-traitant/messages${query}`} className="client-cta">{w.messagesTab}</Link>
-        </article>
-        <aside className="client-stack" id="notifications">
-          <article className="client-card">
-            <header><h3>{w.notifTab}</h3></header>
-            <p role="status">{w.notifEmpty}</p>
-            <Link href={`/${locale}/notifications${notificationsQuery}`} className="client-text-link">{w.managePrefs}</Link>
-          </article>
-        </aside>
-      </section>
-    </main>
-  );
-}
-
-export function CompanySecurityWorkbench({
-  locale,
-  query,
-  organizationName,
-  legal = null,
-  mfaEnabled = null,
-  sessions = [],
-  members = [],
-  sessionsUnavailable = false,
-  membersUnavailable = false,
-  securityUnavailable = false,
-}: {
+/** The company as the platform knows it, who works in it, and how the account is protected. */
+export function CompanySecurityWorkbench({ locale, query, organizationName, legal = null, mfaEnabled = null, sessions = [], members = [], sessionsUnavailable = false, membersUnavailable = false, securityUnavailable = false }: {
   locale: Locale;
   query: string;
   organizationName?: string | null;
   /** Legal name and sector from the legal identity; null when unreadable. */
   legal?: { legalName: string; sector: string | null; activity: string | null } | null;
-  userEmail?: string | null;
   mfaEnabled?: boolean | null;
   sessions?: readonly { id: string; label: string; lastSeen: string; isCurrent: boolean }[];
   members?: readonly { id: string; name: string; role: string }[];
@@ -644,119 +74,58 @@ export function CompanySecurityWorkbench({
   membersUnavailable?: boolean;
   securityUnavailable?: boolean;
 }) {
-  const w = workbenchCopy(locale);
-  const name = organizationName
-    ? organizationDisplayName(organizationDisplayLabel(organizationName, locale))
-    : (locale === "ar" ? "مؤسستكم" : "Votre entreprise");
-  const mfaLabel = mfaEnabled === true ? w.mfaOn : mfaEnabled === false ? w.mfaOff : "—";
+  const ar = locale === "ar", w = workbenchCopy(locale);
+  const own = queryWithWorkspace(query, "provider"), identity = `/${locale}/sous-traitant/identite${query}`;
+  const name = organizationName ? organizationDisplayName(organizationDisplayLabel(organizationName, locale)) : (ar ? "مؤسستكم" : "Votre entreprise");
   return (
-    <main className="client-page provider-workbench provider-company-security">
-      <div className="provider-settings-layout">
-      <div className="client-stack">
-      <section className="provider-company-layout">
-        <div className="client-stack">
-          <article className="client-card" id="profil">
-            <header className="client-priority-head">
-              <h3>{w.companyIdentity}</h3>
-              <Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{w.companyEdit}</Link>
-            </header>
-            <ul className="client-feed">
-              <li><Building2 className="size-4" aria-hidden /><span><strong>{name}</strong></span></li>
-              <li><span><strong>{w.companyLegalName}</strong><small>{legal?.legalName || name}</small></span></li>
-              <li><span><strong>{w.companySector}</strong>{legal?.sector ? <small>{legal.sector}</small> : <small><Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{legal ? (locale === "ar" ? "أضيفوا قطاع نشاطكم" : "Renseignez votre secteur d’activité") : (locale === "ar" ? "تعذرت قراءة القطاع، افتحوا الهوية القانونية" : "Secteur illisible : ouvrez votre identité juridique")}</Link></small>}</span></li>
-              {legal?.activity ? <li><span><strong>{locale === "ar" ? "النشاط" : "Activité"}</strong><small>{legal.activity}</small></span></li> : null}
-            </ul>
-          </article>
-          <article className="client-card">
-            <header className="client-priority-head"><h3>{w.companyAccounting}</h3><Link href={`/${locale}/sous-traitant/identite${query}`} className="client-text-link">{w.companyEdit}</Link></header>
-            <p>{locale === "ar" ? "أضيفوا جهة الاتصال المحاسبية في هويتكم القانونية لتتوصل بالفواتير." : "Ajoutez le contact comptable dans votre identité juridique pour qu’il reçoive les factures."}</p>
-          </article>
-          <article className="client-card" id="equipe">
-            <header className="client-priority-head"><h3>{w.companyOrgScope}</h3><span className="client-status-chip" data-tone="mint">{w.companyPrimaryOrg}</span></header>
-            {membersUnavailable ? <p role="alert">{locale === "ar" ? "تعذر تحميل الفريق. أعد تحميل الصفحة للمحاولة مجددا." : "Chargement de l’équipe indisponible. Rechargez la page pour réessayer."}</p> : members.length === 0 ? <p role="status">{locale === "ar" ? "لا يوجد عضو ظاهر في هذا النطاق." : "Aucun membre visible dans ce périmètre."}</p> : (
-              <ul className="client-feed">
-                {members.map((member) => (
-                  <li key={member.id}><span><strong>{member.name}</strong><small>{member.role}</small></span></li>
-                ))}
-              </ul>
-            )}
-            <p className="client-access-note">{w.companyNoOtherOrg}</p>
-          </article>
-        </div>
-        <div className="client-stack">
-          <article className="client-card">
-            <header><h3>{w.authSecurity}</h3></header>
-            <p>{w.authSecurityLead}</p>
-            {securityUnavailable ? <p role="alert">{locale === "ar" ? "حالة حماية الحساب غير متاحة حاليا." : "État de protection du compte indisponible."}</p> : null}
-            <ul className="client-feed">
-              <li><Lock className="size-4" aria-hidden /><span><strong>{w.mfaTitle}</strong><small>{w.mfaLead}</small></span><em className="client-status-chip" data-tone={mfaEnabled ? "mint" : "peach"}>{mfaLabel}</em></li>
-              <li><span><strong>{w.verifyMethods}</strong><small>{w.verifyApp}</small></span><Link href={`/${locale}/securite/compte${query}`} className="client-text-link">{w.modify}</Link></li>
-            </ul>
-          </article>
-          <article className="client-card" id="sessions">
-            <header className="client-priority-head"><h3>{w.activeSessions}</h3><Link href={`/${locale}/securite/sessions${query}`} className="client-text-link">{w.seeHistory}</Link></header>
-            {sessionsUnavailable ? <p role="alert">{locale === "ar" ? "تعذر تحميل الجلسات. راجعوا سجل الجلسات أو أعيدوا المحاولة." : "Chargement des sessions indisponible. Consultez leur historique ou réessayez."}</p> : sessions.length === 0 ? <p role="status">{w.sessionsEmpty}</p> : (
-              <div className="client-table-wrap" role="region" aria-label={w.activeSessions} tabIndex={0}>
-                <table className="client-space-table">
-                  <thead><tr><th>{w.sessionDevice}</th><th>{w.sessionLast}</th><th>{w.sessionStatus}</th></tr></thead>
-                  <tbody>
-                    {sessions.map((session) => (
-                      <tr key={session.id}>
-                        <td>{session.label}</td>
-                        <td>{session.lastSeen}</td>
-                        <td><span className="client-status-chip" data-tone={session.isCurrent ? "mint" : "sky"}>{session.isCurrent ? w.sessionCurrent : w.sessionActive}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </article>
-          <article className="client-card">
-            <header className="client-priority-head"><h3>{w.securityHistory}</h3><Link href={`/${locale}/securite/compte${query}`} className="client-text-link">{w.seeHistory}</Link></header>
-            <p>{locale === "ar" ? "راجعوا أحداث الحماية في صفحة أمان الحساب." : "Consultez les événements de sécurité dans la page de protection du compte."}</p>
-          </article>
-        </div>
-      </section>
+    <main className="client-page client-stack provider-workbench provider-company-security">
+      <WorkspaceFigures title={w.companyTitle} items={[
+        { id: "team", label: ar ? "أشخاص في الفريق" : "Personnes dans l’équipe", value: membersUnavailable ? "—" : members.length, tone: "violet", Icon: Users },
+        { id: "mfa", label: ar ? "رمز التحقق عند الدخول" : "Code de vérification à la connexion", value: securityUnavailable || mfaEnabled === null ? "—" : mfaEnabled ? w.mfaOn : w.mfaOff, tone: mfaEnabled ? "mint" : "coral", Icon: ShieldCheck, href: `/${locale}/securite/compte${own}` },
+        { id: "sessions", label: ar ? "أجهزة متصلة" : "Appareils connectés", value: sessionsUnavailable ? "—" : sessions.length, tone: "peach", Icon: MonitorSmartphone, href: `/${locale}/securite/sessions${own}` },
+      ]} />
+      <div className="ws-pair">
+        <article className="client-card" id="profil" aria-labelledby="company-identity-title">
+          <WorkspaceHeading id="company-identity-title" Icon={Building2} title={name} detail={ar ? "تظهر هذه المعلومات على عقودكم وفواتيركم." : "Ces informations figurent sur vos contrats et vos factures."} />
+          <dl className="ws-lines">
+            <div><dt>{w.companyLegalName}</dt><dd>{legal?.legalName || name}</dd></div>
+            <div><dt>{w.companySector}</dt><dd>{legal?.sector ?? <Link href={identity} className="client-text-link">{legal ? (ar ? "أضيفوا قطاع نشاطكم" : "Renseignez votre secteur d’activité") : (ar ? "تعذرت قراءة القطاع، افتحوا الهوية القانونية" : "Secteur illisible : ouvrez votre identité juridique")}</Link>}</dd></div>
+            {legal?.activity ? <div><dt>{ar ? "النشاط" : "Activité"}</dt><dd>{legal.activity}</dd></div> : null}
+          </dl>
+          <Link href={identity} className="client-ghost-link">{ar ? "تعديل الهوية وجهة الاتصال المحاسبية" : "Modifier l’identité et le contact comptable"}</Link>
+        </article>
+        <article className="client-card" id="equipe" aria-labelledby="company-team-title">
+          <WorkspaceHeading id="company-team-title" Icon={Users} tone="mint" title={ar ? "الفريق" : "L’équipe"} detail={ar ? "الأشخاص الذين يمكنهم العمل باسم المؤسسة." : "Les personnes qui peuvent agir pour l’entreprise."} />
+          {membersUnavailable ? <p role="alert">{ar ? "تعذر تحميل الفريق. أعد تحميل الصفحة للمحاولة مجددا." : "Chargement de l’équipe indisponible. Rechargez la page pour réessayer."}</p>
+            : members.length === 0 ? <p role="status">{ar ? "لا يوجد عضو ظاهر." : "Aucun membre visible."}</p>
+            : <ul className="client-feed">{members.map((member) => <li key={member.id}><span><strong>{member.name}</strong><small>{member.role}</small></span></li>)}</ul>}
+          <Link href={`/${locale}/invitations${own}`} className="client-ghost-link">{ar ? "دعوة شخص" : "Inviter une personne"}</Link>
+        </article>
       </div>
-      </div>
+      <article className="client-card" id="sessions" aria-labelledby="company-security-title">
+        <WorkspaceHeading id="company-security-title" Icon={Lock} tone="coral" title={ar ? "حماية حسابي" : "Protection de mon compte"} detail={ar ? "إذا لم تعرفوا جهازا، أنهوا جلسته وغيروا كلمة المرور." : "Si vous ne reconnaissez pas un appareil, fermez sa session et changez votre mot de passe."}>
+          <Link href={`/${locale}/securite/compte${own}`} className="client-ghost-link">{ar ? "إعدادات الأمان" : "Réglages de sécurité"}</Link>
+        </WorkspaceHeading>
+        {securityUnavailable ? <p role="alert">{ar ? "حالة حماية الحساب غير متاحة حاليا." : "État de protection du compte indisponible."}</p> : null}
+        {sessionsUnavailable ? <p role="alert">{ar ? "تعذر تحميل الجلسات." : "Chargement des sessions indisponible."}</p> : sessions.length === 0 ? <p role="status">{ar ? "لا توجد جلسة نشطة." : "Aucune session active."}</p> : (
+          <div className="client-table-wrap" role="region" aria-labelledby="company-security-title" tabIndex={0}>
+            <table className="client-space-table">
+              <thead><tr><th scope="col">{ar ? "الجهاز" : "Appareil"}</th><th scope="col">{ar ? "آخر نشاط" : "Dernière activité"}</th><th scope="col">{ar ? "الحالة" : "État"}</th></tr></thead>
+              <tbody>{sessions.map((session) => <tr key={session.id}><td>{session.label}</td><td><bdi>{session.lastSeen}</bdi></td><td><span className="client-status-chip" data-tone={session.isCurrent ? "mint" : "sky"}>{session.isCurrent ? w.sessionCurrent : w.sessionActive}</span></td></tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </article>
     </main>
   );
 }
 
+/** The address names a file this company may not read, or that no longer exists. */
 export function ProviderOutOfScope({ locale, query }: { locale: Locale; query: string }) {
+  const w = workbenchCopy(locale);
   return (
     <main className="client-page">
-      <ScopeNote locale={locale} query={query} />
+      <WorkspaceEmpty Icon={Lock} title={w.outOfScope} detail={w.outOfScopeLead}><Link href={`/${locale}/sous-traitant/consultations${query}`} className="client-cta">{locale === "ar" ? "عرض طلباتي" : "Voir mes demandes"}</Link></WorkspaceEmpty>
     </main>
   );
-}
-
-export function ProviderLiveQuotePanel(props: {
-  dashboard: ProviderQuoteDashboard;
-  locale: Locale;
-  m: ProviderQuoteMessages;
-  identities: Record<string, { decision: string; revision: string; submit: string; correlation: string }>;
-  prefills?: Record<string, QuotePrefill>;
-  hideDecision?: boolean;
-}) {
-  return <section className="provider-live-ops"><QuotePanel {...props} /></section>;
-}
-
-export function ProviderLiveMissionsPanel(props: {
-  dashboard: ProviderMissionDashboard;
-  locale: Locale;
-  messages: ProviderMissionMessages;
-}) {
-  return <div className="provider-live-ops"><MissionsPanel {...props} /></div>;
-}
-
-export function ProviderLiveBillingPanel(props: {
-  dashboard: BillingDashboard;
-  missions: MissionOption[];
-  locale: Locale;
-  m: BillingMessages;
-  keys: string[];
-}) {
-  return <section className="provider-live-ops"><BillingPanel {...props} /></section>;
 }

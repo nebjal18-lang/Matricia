@@ -1,3 +1,4 @@
+import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
@@ -25,14 +26,14 @@ export default async function SubscriptionInvoicePage({
   if (result.status === "error") {
     return (
       <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={c.latestInvoices} lead={c.subPageLead} kicker={c.kicker}>
-        <p role="alert" className="client-card">{locale === "ar" ? "تعذر عرض تفاصيل الدورة." : "Le détail du cycle ne peut pas être affiché."}</p>
+        <WorkspaceFailure locale={locale} reason="UNAVAILABLE" returnPath={`/${locale}/client/abonnement/cycles/${cycleId}`} />
       </ClientAppShell>
     );
   }
   const cycle = result.dashboard.subscription?.cycles.find((item) => item.id === cycleId);
   if (!cycle) notFound();
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={c.latestInvoices} lead={result.dashboard.organizationName} kicker={c.kicker}>
+    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="subscription" title={locale === "ar" ? `فترة الاشتراك رقم ${cycle.cycleNumber}` : `Période d’abonnement n° ${cycle.cycleNumber}`} lead={locale === "ar" ? "ما دفعتموه، وعن أي فترة." : "Ce que vous avez payé, et pour quelle période."} kicker={c.kicker}>
       <SubscriptionInvoice locale={locale} query={space.selectedQuery} organizationName={result.dashboard.organizationName} cycle={cycle} />
     </ClientAppShell>
   );

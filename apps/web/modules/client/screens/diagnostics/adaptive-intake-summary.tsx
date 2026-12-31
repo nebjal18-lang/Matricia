@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { getDiagnosticDomainCopy } from "@/modules/public/data/journey/diagnostic-domain-copy";
 import { isSpecificDomain } from "@/modules/public/data/journey/diagnostic-domains";
 import { getAdaptivePrediagnosticCopy } from "@/modules/public/data/prediagnostic/copy";

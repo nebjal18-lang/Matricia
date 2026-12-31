@@ -17,9 +17,9 @@ describe("subscription plan administration model", () => {
     }
   });
   it("labels shares without floating point", () => {
-    expect(basisPointsLabel(8000, "fr")).toBe("80 %");
-    expect(basisPointsLabel(8050, "fr")).toBe("80,50 %");
-    expect(basisPointsLabel(5, "ar")).toBe("0٫05 %");
+    expect(basisPointsLabel(8000)).toBe("80 %");
+    expect(basisPointsLabel(8050)).toBe("80,50 %");
+    expect(basisPointsLabel(5)).toBe("0,05 %");
   });
   it("translates every plan and failure in both locales", () => {
     for (const locale of ["fr", "ar"] as const) {

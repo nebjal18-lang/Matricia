@@ -1,20 +1,20 @@
 "use client";
 import { franchiseReviewAvailability } from "../../../../../../packages/workflows/src/franchise-review";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState,useId,useState } from "react";
 import {
-  bindFranchiseApplicationMandate,
-  decideFranchiseApplicationMandate,
-  linkFranchiseApplicationOrganization,
-  proposeFranchiseFromApplication,
-  resendFranchiseInvitationCode,
-  reviewFranchiseApplication,
-  type FranchiseApplicationReviewState,
+bindFranchiseApplicationMandate,
+decideFranchiseApplicationMandate,
+linkFranchiseApplicationOrganization,
+proposeFranchiseFromApplication,
+resendFranchiseInvitationCode,
+reviewFranchiseApplication,
+type FranchiseApplicationReviewState,
 } from "./actions";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
 import { isFranchiseApplicationOpen } from "./model";
 
 const idle: FranchiseApplicationReviewState = { status: "idle" };
-const control = "mt-1 min-h-11 w-full rounded-md border border-[var(--ad-border,var(--mat-border))] bg-background px-3";
 
 export type FranchiseApplicationReviewCopy = {
   reason: string; reasonHint: string; company: string; documents: string; close: string; link: string; organization: string; noOrganization: string;
@@ -40,9 +40,9 @@ export type FranchiseApplicationReviewModel = {
 
 function Notice({ state, copy }: { state: FranchiseApplicationReviewState; copy: FranchiseApplicationReviewCopy }) {
   if (state.status === "idle") return null;
-  if (state.status === "success") return <p role="status" className="text-sm text-[var(--ad-forest,var(--mat-navy))]">{copy.saved}{state.mailed === undefined ? "" : ` ${state.mailed ? copy.mailed : copy.notMailed}`}</p>;
+  if (state.status === "success") return <p role="status" className="client-access-note">{copy.saved}{state.mailed === undefined ? "" : ` ${state.mailed ? copy.mailed : copy.notMailed}`}</p>;
   const text = { DENIED: copy.denied, CONFLICT: copy.conflict, VALIDATION: copy.reason, MFA_REQUIRED: copy.mfa, UNAVAILABLE: copy.unavailable }[state.reason];
-  return <p role="alert" className="text-sm text-destructive">{text}</p>;
+  return <p role="alert" className="client-access-note" data-tone="coral">{text}</p>;
 }
 
 function Hidden({ locale, application }: { locale: "fr" | "ar"; application: FranchiseApplicationReviewModel }) {
@@ -56,32 +56,26 @@ function ProposeMandate({ locale, application, copy, idempotencyKey }: { locale:
   return (
     <details className="admin-franchise-action" open>
       <summary>{copy.proposeTitle}</summary>
-      <form action={action} className="admin-franchise-action__body">
+      <form action={action} className="admin-franchise-action__body ws-form">
         <Hidden locale={locale} application={application} />
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
         {application.isIt ? (
-          <><p className="text-sm text-muted-foreground">{copy.itRule}</p><input type="hidden" name="entryFeeMode" value="EXEMPT" /><input type="hidden" name="entryFee" value="0" /><input type="hidden" name="entryFeeTermMonths" value="0" /></>
+          <><p className="ws-form__wide">{copy.itRule}</p><input type="hidden" name="entryFeeMode" value="EXEMPT" /><input type="hidden" name="entryFee" value="0" /><input type="hidden" name="entryFeeTermMonths" value="0" /></>
         ) : (
           <>
-            <label htmlFor={`${prefix}-fee`} className="text-sm font-medium">{copy.entryFee}</label>
-            <input id={`${prefix}-fee`} name="entryFee" required inputMode="decimal" className={control} dir="ltr" />
-            <label htmlFor={`${prefix}-mode`} className="text-sm font-medium">{copy.entryFeeMode}</label>
-            <select id={`${prefix}-mode`} name="entryFeeMode" value={mode} onChange={(event) => setMode(event.target.value as typeof mode)} className={control}>
+            <WorkspaceField id={`${prefix}-fee`} label={copy.entryFee}><input id={`${prefix}-fee`} name="entryFee" required inputMode="decimal" dir="ltr" /></WorkspaceField>
+            <WorkspaceField id={`${prefix}-mode`} label={copy.entryFeeMode}><select id={`${prefix}-mode`} name="entryFeeMode" value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>
               {(["UPFRONT", "INSTALLMENT", "REVENUE_WITHHOLDING"] as const).map((value) => <option key={value} value={value}>{copy.modes[value]}</option>)}
-            </select>
+            </select></WorkspaceField>
             {mode === "UPFRONT" ? <input type="hidden" name="entryFeeTermMonths" value="0" /> : (
-              <><label htmlFor={`${prefix}-term`} className="text-sm font-medium">{copy.entryFeeTerm}</label>
-              <input id={`${prefix}-term`} name="entryFeeTermMonths" type="number" min={1} max={6} required defaultValue={3} className={control} /></>
+              <><WorkspaceField id={`${prefix}-term`} label={copy.entryFeeTerm}><input id={`${prefix}-term`} name="entryFeeTermMonths" type="number" min={1} max={6} required defaultValue={3} /></WorkspaceField></>
             )}
           </>
         )}
-        <label htmlFor={`${prefix}-duration`} className="text-sm font-medium">{copy.mandateTerm}</label>
-        <input id={`${prefix}-duration`} name="mandateTermMonths" type="number" min={12} max={120} required defaultValue={36} className={control} />
-        <label htmlFor={`${prefix}-conditions`} className="text-sm font-medium">{copy.conditions}</label>
-        <textarea id={`${prefix}-conditions`} name="specialConditions" maxLength={2000} rows={3} className={control} />
-        <label htmlFor={`${prefix}-reason`} className="text-sm font-medium">{copy.reason}</label>
-        <input id={`${prefix}-reason`} name="reason" required minLength={3} maxLength={1000} className={control} />
-        <button disabled={pending || state.status === "success"} className="client-cta w-fit">{pending ? copy.pending : copy.propose}</button>
+        <WorkspaceField id={`${prefix}-duration`} label={copy.mandateTerm}><input id={`${prefix}-duration`} name="mandateTermMonths" type="number" min={12} max={120} required defaultValue={36} /></WorkspaceField>
+        <WorkspaceField id={`${prefix}-conditions`} label={copy.conditions} wide><textarea id={`${prefix}-conditions`} name="specialConditions" maxLength={2000} rows={3} /></WorkspaceField>
+        <WorkspaceField id={`${prefix}-reason`} label={copy.reason} wide><input id={`${prefix}-reason`} name="reason" required minLength={3} maxLength={1000} /></WorkspaceField>
+        <button disabled={pending || state.status === "success"} className="admin-primary-cta">{pending ? copy.pending : copy.propose}</button>
         <Notice state={state} copy={copy} />
       </form>
     </details>
@@ -95,20 +89,19 @@ function ApproveMandate({ locale, application, copy, idempotencyKey }: { locale:
   return (
     <details className="admin-franchise-action" open>
       <summary>{copy.approveTitle}</summary>
-      <form action={action} className="admin-franchise-action__body">
+      <form action={action} className="admin-franchise-action__body ws-form">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="applicationId" value={application.id} />
         <input type="hidden" name="invitationId" value={application.invitationId} />
         <input type="hidden" name="approvalRequestId" value={application.approval.id} />
         <input type="hidden" name="rowVersion" value={application.approval.rowVersion} />
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-        {application.approval.requestedByMe ? <p className="text-sm text-muted-foreground">{copy.fourEyes}</p> : (
+        {application.approval.requestedByMe ? <p className="ws-form__wide">{copy.fourEyes}</p> : (
           <>
-            <label htmlFor={reasonId} className="text-sm font-medium">{copy.reason}</label>
-            <input id={reasonId} name="reason" required minLength={3} maxLength={1000} className={control} />
+            <WorkspaceField id={reasonId} label={copy.reason} wide><input id={reasonId} name="reason" required minLength={3} maxLength={1000} /></WorkspaceField>
             <div className="flex flex-wrap gap-2">
-              <button name="decision" value="APPROVE" disabled={pending || state.status === "success"} className="client-cta">{pending ? copy.pending : copy.approve}</button>
-              <button name="decision" value="REJECT" disabled={pending || state.status === "success"} className="admin-btn-outline">{copy.reject}</button>
+              <button name="decision" value="APPROVE" disabled={pending || state.status === "success"} className="admin-primary-cta">{pending ? copy.pending : copy.approve}</button>
+              <button name="decision" value="REJECT" disabled={pending || state.status === "success"} className="admin-soft-cta">{copy.reject}</button>
             </div>
           </>
         )}
@@ -124,13 +117,12 @@ function ResendCode({ locale, application, copy, idempotencyKey }: { locale: "fr
   return (
     <details className="admin-franchise-action">
       <summary>{copy.resendTitle}</summary>
-      <form action={action} className="admin-franchise-action__body">
+      <form action={action} className="admin-franchise-action__body ws-form">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="applicationId" value={application.id} />
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-        <label htmlFor={reasonId} className="text-sm font-medium">{copy.reason}</label>
-        <input id={reasonId} name="reason" required minLength={3} maxLength={1000} className={control} />
-        <button disabled={pending || state.status === "success"} className="admin-btn-outline w-fit">{pending ? copy.pending : copy.resend}</button>
+        <WorkspaceField id={reasonId} label={copy.reason} wide><input id={reasonId} name="reason" required minLength={3} maxLength={1000} /></WorkspaceField>
+        <button disabled={pending || state.status === "success"} className="admin-soft-cta">{pending ? copy.pending : copy.resend}</button>
         <Notice state={state} copy={copy} />
       </form>
     </details>
@@ -157,37 +149,33 @@ export function FranchiseApplicationReview({ locale, application, copy, keys }: 
       {open ? (
         <form
           action={reviewAction}
-          className="admin-franchise-review__primary"
+          className="ws-form"
           onSubmit={(event) => {
             setReasonTouched(true);
             if (reasonValue.trim().length < 3) event.preventDefault();
           }}
         >
           <Hidden locale={locale} application={application} />
-          <label htmlFor={`${prefix}-reason`} className="text-sm font-medium">{copy.reason}</label>
-          <p id={`${reasonFieldId}-hint`} className="admin-franchise-review__hint">{copy.reasonHint}</p>
-          <div className="admin-franchise-review__row">
+          <WorkspaceField id={`${prefix}-reason`} label={copy.reason} hint={copy.reasonHint} wide>
             <input
               id={`${prefix}-reason`}
               name="reason"
               required
               minLength={3}
               maxLength={1000}
-              className={control}
-              placeholder={copy.reasonHint}
-              aria-describedby={`${reasonFieldId}-hint${reasonInvalid ? ` ${reasonFieldId}-error` : ""}`}
+              aria-describedby={`${prefix}-reason-hint${reasonInvalid ? ` ${reasonFieldId}-error` : ""}`}
               aria-invalid={reasonInvalid ? true : undefined}
               value={reasonValue}
               onChange={(event) => setReasonValue(event.target.value)}
               onBlur={() => setReasonTouched(true)}
             />
-            <div className="admin-franchise-review__actions">
-              {application.status === "REGISTERED" ? <button name="toStatus" value="COMPANY_REVIEW" disabled={reviewPending} className="client-cta">{reviewPending ? copy.pending : copy.company}</button> : null}
-              {application.status === "COMPANY_REVIEW" ? <button name="toStatus" value="DOCUMENT_REVIEW" disabled={reviewPending} className="client-cta">{copy.documents}</button> : null}
-              <button name="toStatus" value="CLOSED" disabled={reviewPending} className="admin-btn-outline">{copy.close}</button>
+          </WorkspaceField>
+          {reasonInvalid ? <p id={`${reasonFieldId}-error`} role="alert" className="client-access-note" data-tone="coral">{copy.reasonHint}</p> : null}
+          <div className="ws-form__foot">
+              {application.status === "REGISTERED" ? <button name="toStatus" value="COMPANY_REVIEW" disabled={reviewPending} className="admin-primary-cta">{reviewPending ? copy.pending : copy.company}</button> : null}
+              {application.status === "COMPANY_REVIEW" ? <button name="toStatus" value="DOCUMENT_REVIEW" disabled={reviewPending} className="admin-primary-cta">{copy.documents}</button> : null}
+              <button name="toStatus" value="CLOSED" disabled={reviewPending} className="admin-soft-cta">{copy.close}</button>
             </div>
-          </div>
-          {reasonInvalid ? <p id={`${reasonFieldId}-error`} role="alert" className="text-sm text-destructive">{copy.reasonHint}</p> : null}
           {application.status === "DOCUMENT_REVIEW" && needsOrganization ? <p className="admin-franchise-review__hint" role="status">{copy.documentsBlocked}</p> : null}
           <Notice state={review} copy={copy} />
         </form>
@@ -196,16 +184,13 @@ export function FranchiseApplicationReview({ locale, application, copy, keys }: 
         application.organizations.length ? (
           <details className="admin-franchise-action" open>
             <summary>{copy.link}</summary>
-            <form action={linkAction} className="admin-franchise-action__body">
+            <form action={linkAction} className="admin-franchise-action__body ws-form">
               <Hidden locale={locale} application={application} />
-              <label htmlFor={`${prefix}-organization`} className="text-sm font-medium">{copy.organization}</label>
-              <select id={`${prefix}-organization`} name="organizationId" required className={control}>
+              <WorkspaceField id={`${prefix}-organization`} label={copy.organization}><select id={`${prefix}-organization`} name="organizationId" required>
                 {application.organizations.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
-              </select>
-              <label htmlFor={`${prefix}-link-reason`} className="text-sm font-medium">{copy.reason}</label>
-              <p className="admin-franchise-review__hint">{copy.reasonHint}</p>
-              <input id={`${prefix}-link-reason`} name="reason" required minLength={3} maxLength={1000} className={control} />
-              <button disabled={linkPending} className="client-cta w-fit">{linkPending ? copy.pending : copy.link}</button>
+              </select></WorkspaceField>
+              <WorkspaceField id={`${prefix}-link-reason`} label={copy.reason} hint={copy.reasonHint} wide><input id={`${prefix}-link-reason`} aria-describedby={`${prefix}-link-reason-hint`} name="reason" required minLength={3} maxLength={1000} /></WorkspaceField>
+              <button disabled={linkPending} className="admin-primary-cta">{linkPending ? copy.pending : copy.link}</button>
               <Notice state={link} copy={copy} />
             </form>
           </details>
@@ -222,22 +207,20 @@ export function FranchiseApplicationReview({ locale, application, copy, keys }: 
           {application.franchises.length ? (
             <details className="admin-franchise-action">
               <summary>{copy.bind}</summary>
-              <form action={bindAction} className="admin-franchise-action__body">
+              <form action={bindAction} className="admin-franchise-action__body ws-form">
                 <Hidden locale={locale} application={application} />
-                <label htmlFor={`${prefix}-franchise`} className="text-sm font-medium">{copy.franchise}</label>
-                <select id={`${prefix}-franchise`} name="franchiseId" required className={control}>
+                <WorkspaceField id={`${prefix}-franchise`} label={copy.franchise}><select id={`${prefix}-franchise`} name="franchiseId" required>
                   {application.franchises.map((franchise) => <option key={franchise.id} value={franchise.id}>{franchise.label}</option>)}
-                </select>
-                <label htmlFor={`${prefix}-bind-reason`} className="text-sm font-medium">{copy.reason}</label>
-                <input id={`${prefix}-bind-reason`} name="reason" required minLength={3} maxLength={1000} className={control} />
-                <button disabled={bindPending} className="client-cta w-fit">{bindPending ? copy.pending : copy.bind}</button>
+                </select></WorkspaceField>
+                <WorkspaceField id={`${prefix}-bind-reason`} label={copy.reason} wide><input id={`${prefix}-bind-reason`} name="reason" required minLength={3} maxLength={1000} /></WorkspaceField>
+                <button disabled={bindPending} className="admin-primary-cta">{bindPending ? copy.pending : copy.bind}</button>
                 <Notice state={bind} copy={copy} />
               </form>
             </details>
           ) : null}
         </>
       ) : null}
-      {missingPrerequisites ? <p role="alert">{locale === "fr" ? "Mandat incomplet : approbation ou invitation persistée manquante. Vérifiez le dossier avant de poursuivre." : "التفويض غير مكتمل: الموافقة أو الدعوة المحفوظة مفقودة. تحققوا من الملف قبل المتابعة."}</p> : null}
+      {missingPrerequisites ? <p role="alert" className="client-access-note" data-tone="coral">{locale === "fr" ? "Mandat incomplet : approbation ou invitation persistée manquante. Vérifiez le dossier avant de poursuivre." : "التفويض غير مكتمل: الموافقة أو الدعوة المحفوظة مفقودة. تحققوا من الملف قبل المتابعة."}</p> : null}
       {canApprove ? <ApproveMandate locale={locale} application={application} copy={copy} idempotencyKey={keys.approve} /> : null}
       {canResend ? <ResendCode locale={locale} application={application} copy={copy} idempotencyKey={keys.resend} /> : null}
     </div>

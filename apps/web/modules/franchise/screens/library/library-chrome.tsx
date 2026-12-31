@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
 import { catalogStatusLabel, catalogStatusTone } from "@/modules/franchise/data/library/workspace-model";
@@ -29,7 +29,7 @@ export function FranchiseSecurityPanel({ locale }: { locale: Locale }) {
   const c = libraryCopy(locale);
   return (
     <aside className="franchise-security-panel" aria-label={c.securityTitle}>
-      <details>
+      <details className="ws-more">
         <summary><ShieldAlert className="size-4" aria-hidden /> {c.securityTitle}</summary>
         <ul>
           {c.securityBullets.map((item) => <li key={item}>{item}</li>)}

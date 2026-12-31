@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { currentProviderTabPath, type ProviderNavKey, type ProviderSectionTab } from "./provider-nav";

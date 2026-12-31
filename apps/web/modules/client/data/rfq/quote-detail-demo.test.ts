@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { canApplyDemoOffer, demoClientOfferDetail, isDemoOfferId } from "./quote-detail-demo";
+import { afterEach,describe,expect,it } from "vitest";
+import { canApplyDemoOffer,demoClientOfferDetail,isDemoOfferId } from "./quote-detail-demo";
 
 describe("demo offer detail", () => {
   afterEach(() => {
@@ -26,7 +26,7 @@ describe("demo offer detail", () => {
       organizationQuery: "?organizationId=11111111-1111-4111-8111-111111111111",
     });
     expect(offer.lines).toHaveLength(3);
-    expect(offer.lines.reduce((sum, line) => sum + BigInt(line.totalMinor), BigInt(0)).toString()).toBe("4500000");
+    expect(offer.lines.reduce((sum, line) => sum + BigInt(line.totalMinor), BigInt(0)).toString()).toBe(offer.amounts.totalMinor);
     expect(offer.documents).toHaveLength(3);
     expect(JSON.stringify(offer)).not.toMatch(/exemple illustratif/i);
     expect(JSON.stringify(offer)).not.toMatch(/provider_organization/i);

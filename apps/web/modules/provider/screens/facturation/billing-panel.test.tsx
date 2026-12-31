@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { BillingDashboard } from "@/modules/provider/data/billing/model";
 import { BillingPanel } from "./billing-panel";
 import { getBillingMessages } from "./messages";
@@ -51,7 +51,7 @@ describe("BillingPanel overdue hold", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("nouvelles demandes");
     expect(html).toContain("missions en cours continuent");
-    expect(html).toContain("Échéance dépassée");
+    expect(html).toContain("facture Matricia est échue");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
   });
 });

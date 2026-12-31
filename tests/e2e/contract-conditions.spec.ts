@@ -35,6 +35,9 @@ async function confirmed(page: Page, message: string) {
 }
 
 async function fillProposal(page: Page) {
+  const fold = page.locator("#proposer-conditions");
+  await expect(fold).toBeVisible({ timeout: 60_000 });
+  if (!(await fold.evaluate((element) => (element as HTMLDetailsElement).open))) await fold.locator(":scope > summary").click();
   await page.getByLabel("Date d’effet", { exact: true }).fill("2027-01-04");
   await page.getByLabel("Conditions de suspension", { exact: true }).fill("Non-paiement après mise en demeure.");
   await page.getByLabel("Conditions de résiliation", { exact: true }).fill("Manquement grave non corrigé.");
@@ -77,7 +80,7 @@ test("le client et le sous-traitant conviennent des conditions puis suivent l'ob
   // The provider reaches the screen from its contract file and proposes, with one annex.
   await providerPage.goto(`${base}/fr/sous-traitant/contrats/${contract}?organizationId=${providerOrganization}`);
   await providerPage.getByRole("link", { name: "Conditions et obligations", exact: true }).click();
-  await expect(providerPage.getByRole("heading", { name: "Proposer des conditions" })).toBeVisible({ timeout: 60_000 });
+  await expect(providerPage.locator("#proposer-conditions")).toBeVisible({ timeout: 60_000 });
   await fillProposal(providerPage);
   await providerPage.getByRole("button", { name: "Ajouter une annexe" }).click();
   await providerPage.getByLabel("Titre en français").fill("Périmètre détaillé");

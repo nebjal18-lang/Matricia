@@ -36,6 +36,12 @@ export function casablancaWallClock(value: string | number | Date): Date | null 
  * transitions, so an outdated server or browser timezone database cannot shift it.
  */
 export function casablancaDateFormat(locales: string, options: Omit<Intl.DateTimeFormatOptions, "timeZone" | "timeZoneName"> = {}) {
+  // The short Arabic date is written « 19/11/2026 » with invisible marks that scramble it inside a sentence.
+  // Arabic screens therefore name the month, as everywhere else. `toISOString` throws on an invalid instant.
+  if (/^ar\b/u.test(locales) && (options.dateStyle === "medium" || options.dateStyle === "short")) {
+    const readable = options.timeStyle ? formatDateTimeCasablanca : formatDateCasablanca;
+    return { format: (value: string | number | Date) => readable(new Date(value).toISOString(), "ar") };
+  }
   // « fr-MA » shortens June to « jui. », too close to « juil. ». « fr-FR » writes « juin » and is otherwise the same.
   const format = new Intl.DateTimeFormat(locales === "fr-MA" ? "fr-FR" : locales, { ...options, timeZone: "UTC" });
   // An invalid instant stays invalid, so `format` throws exactly like the native formatter.

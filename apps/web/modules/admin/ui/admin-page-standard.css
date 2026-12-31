@@ -66,12 +66,6 @@
   color: var(--mat-navy-soft);
 }
 
-/* Related hub strip */
-.admin-workspace .admin-hub-related {
-  border-top: 1px solid var(--ad-border);
-  padding-top: 1.25rem;
-}
-
 .admin-workspace .admin-finance-zone {
   display: grid;
   gap: 1rem;

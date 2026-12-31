@@ -1,7 +1,7 @@
 "use client";
 import{useActionState,useId}from"react";
 import { workspaceSecurityHref } from "@/modules/shared/lib/auth/security-href";
-import Link from"next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import{reserveMemberBoxBenefit,releaseMemberBoxReservation}from"./actions";
 import type{MemberBoxActionState,MemberBoxWorkspace}from"./model";
 import type{MemberBoxMessages}from"./messages";

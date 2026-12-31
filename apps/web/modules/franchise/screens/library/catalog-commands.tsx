@@ -1,28 +1,26 @@
 "use client";
+import { codeFromName } from "@/modules/franchise/data/labels/code-from-name";
 import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
-import { ARABIC_INPUT_PATTERN, arabicInputHint } from "@/modules/shared/lib/i18n/arabic-text";
+import { ARABIC_INPUT_PATTERN,arabicInputHint } from "@/modules/shared/lib/i18n/arabic-text";
 import { namespacedCommandUuid } from "@/modules/shared/lib/catalogue-builder/namespaced-command-uuid";
 import { editorialFailureMessage } from "./command-errors";
 
-import { useActionState, useId } from "react";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
-import { Label } from "@/modules/shared/ui/label";
+import { useActionState,useId,useState } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
-import type { FranchiseCatalogRow, FranchiseCategoryNode, FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
+import type { FranchiseCatalogRow,FranchiseCategoryNode,FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
-  archiveFranchiseCatalogServiceAction,
-  cloneFranchiseCatalogQuestionnaireAction,
-  createFranchiseCategoryAction,
-  createFranchiseSubcategoryAction,
-  submitFranchiseHierarchyAction,
-  duplicateFranchiseCatalogServiceAction,
-  publishFranchiseQuestionnaireAction,
-  submitFranchiseCatalogPublicationAction,
-  submitFranchiseCatalogQuestionnaireAction,
-  submitFranchiseCatalogRuleAction,
-  type FranchiseServiceActionState,
+archiveFranchiseCatalogServiceAction,
+cloneFranchiseCatalogQuestionnaireAction,
+createFranchiseCategoryAction,
+createFranchiseSubcategoryAction,
+submitFranchiseHierarchyAction,
+duplicateFranchiseCatalogServiceAction,
+publishFranchiseQuestionnaireAction,
+submitFranchiseCatalogPublicationAction,
+submitFranchiseCatalogQuestionnaireAction,
+submitFranchiseCatalogRuleAction,
+type FranchiseServiceActionState,
 } from "./actions";
 
 const initial: FranchiseServiceActionState = { status: "idle" };
@@ -30,7 +28,7 @@ const initial: FranchiseServiceActionState = { status: "idle" };
 function actionMessage(state: FranchiseServiceActionState, locale: Locale, success: string) {
   const c = libraryCopy(locale);
   if (state.status === "error") {
-    if (state.reason === "MANDATE_REQUIRED" || state.reason === "UNAUTHENTICATED") return editorialFailureMessage(state.reason,locale);
+    if (state.reason === "MANDATE_REQUIRED" || state.reason === "UNAUTHENTICATED") return editorialFailureMessage(state.reason, locale);
     if (state.reason === "VALIDATION") return locale === "ar" ? "تحققوا من الحقول الإلزامية." : "Confirmez la soumission pour continuer.";
     if (state.reason === "FORBIDDEN") return c.forbidden;
     if (state.reason === "CONFLICT") return c.conflict;
@@ -59,9 +57,7 @@ export function FranchiseCatalogSubmitForm({
   const action = item.kind === "RULE" ? submitFranchiseCatalogRuleAction : submitFranchiseCatalogQuestionnaireAction;
   const [state, formAction, pending] = useActionState(action, initial);
   const prefix = useId();
-  const submittable = item.kind === "RULE"
-    ? item.status === "DRAFT"
-    : ["DRAFT", "LOCAL_TEST", "FRANCHISE_REVIEW"].includes(item.status);
+  const submittable = item.kind === "RULE" ? item.status === "DRAFT" : ["DRAFT", "LOCAL_TEST", "FRANCHISE_REVIEW"].includes(item.status);
   if (!item.draftVersionId || item.identityRowVersion == null || item.versionRowVersion == null) return null;
   if (item.kind === "QUESTIONNAIRE" && item.status === "APPROVED") {
     return <FranchiseQuestionnairePublishForm locale={locale} workspace={workspace} item={item} commandIdentity={commandIdentity} organizationId={organizationId} />;
@@ -69,25 +65,25 @@ export function FranchiseCatalogSubmitForm({
   if (!submittable) return <p className="client-access-note">{item.status === "PUBLISHED" ? c.publishedImmutable : c.locked}</p>;
   const success = item.kind === "RULE" ? c.ruleSubmitted : c.questionnaireSubmitted;
   return (
-    <form action={formAction} className="franchise-props-form">
+    <form action={formAction} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
       {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
-      {item.kind === "RULE"
-        ? <input type="hidden" name="ruleId" value={item.id} />
-        : <input type="hidden" name="questionnaireId" value={item.id} />}
+      {item.kind === "RULE" ? <input type="hidden" name="ruleId" value={item.id} /> : <input type="hidden" name="questionnaireId" value={item.id} />}
       <input type="hidden" name="draftVersionId" value={item.draftVersionId} />
       <input type="hidden" name="identityRowVersion" value={String(item.identityRowVersion)} />
       <input type="hidden" name="versionRowVersion" value={String(item.versionRowVersion)} />
       <input type="hidden" name="idempotencyKey" defaultValue={commandIdentity.idempotencyKey} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.submitMatricia}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.submitMatricia}</Button>
-      <div id={`${prefix}-status`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.submitMatricia}
+      </button>
+      <div id={`${prefix}-status`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, success)}
       </div>
     </form>
@@ -113,7 +109,7 @@ export function FranchisePublishReleaseForm({
   const success = state.status === "success" && state.outcome === "IN_REVIEW" ? c.publicationSubmitted : c.publicationScheduled;
   if (!ready) return <p className="client-access-note">{c.noApprovedSnapshot}</p>;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
@@ -121,12 +117,14 @@ export function FranchisePublishReleaseForm({
       <input type="hidden" name="libraryRowVersion" value={String(workspace.mandate.libraryRowVersion)} />
       <input type="hidden" name="idempotencyKey" defaultValue={commandIdentity.idempotencyKey} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.publishConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.publishSnapshot}</Button>
-      <div id={`${prefix}-status`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.publishSnapshot}
+      </button>
+      <div id={`${prefix}-status`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, success)}
       </div>
     </form>
@@ -151,7 +149,7 @@ function FranchiseQuestionnairePublishForm({
   const [state, formAction, pending] = useActionState(publishFranchiseQuestionnaireAction, initial);
   const prefix = useId();
   return (
-    <form action={formAction} className="franchise-props-form">
+    <form action={formAction} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
@@ -161,12 +159,14 @@ function FranchiseQuestionnairePublishForm({
       <input type="hidden" name="versionRowVersion" value={String(item.versionRowVersion ?? 1)} />
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, "questionnaire-publish")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.publishConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.publishSnapshot}</Button>
-      <div id={`${prefix}-status`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.publishSnapshot}
+      </button>
+      <div id={`${prefix}-status`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.questionnairePublished)}
       </div>
     </form>
@@ -192,7 +192,7 @@ export function FranchiseDuplicateServiceForm({
   const prefix = useId();
   if (!service.command) return null;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
@@ -202,27 +202,39 @@ export function FranchiseDuplicateServiceForm({
       <input type="hidden" name="subcategoryId" value={service.subcategoryId ?? ""} />
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, "service-duplicate")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="franchise-field">{c.newCode}
-        <input name="code" required defaultValue={`${service.code}_COPY`.slice(0, 80)} dir="ltr" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{c.labelFr}</span>
+        <input name="nameFr" required defaultValue={service.nameFr ?? service.title} />
       </label>
-      <label className="franchise-field">{c.newSlug}
-        <input name="slug" required defaultValue={`${service.command.slug}-copy`} dir="ltr" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{c.labelAr}</span>
+        <input name="nameAr" required defaultValue={service.nameAr ?? ""} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" />
       </label>
-      <label className="franchise-field">{c.labelFr}
-        <input name="nameFr" required defaultValue={service.nameFr ?? service.title} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{locale === "ar" ? "سبب التغيير" : "Motif de la version"}</span>
+        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "استنساخ الخدمة" : "Duplication du service"} />
       </label>
-      <label className="franchise-field">{c.labelAr}
-        <input name="nameAr" required defaultValue={service.nameAr ?? ""} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
-      </label>
-      <label className="franchise-field">{locale === "ar" ? "سبب التغيير" : "Motif de la version"}
-        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "استنساخ الخدمة" : "Duplication du service"} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
-      </label>
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <details className="ws-more ws-form__wide">
+        <summary>{locale === "ar" ? "رموز النسخة (مملوءة تلقائياً)" : "Codes de la copie (remplis automatiquement)"}</summary>
+        <div className="ws-form">
+          <label className="ws-field">
+            <span>{c.newCode}</span>
+            <input name="code" required defaultValue={`${service.code}_COPY`.slice(0, 80)} dir="ltr" />
+          </label>
+          <label className="ws-field">
+            <span>{c.newSlug}</span>
+            <input name="slug" required defaultValue={`${service.command.slug}-copy`} dir="ltr" />
+          </label>
+        </div>
+      </details>
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.duplicateConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.duplicateService}</Button>
-      <div id={`${prefix}-dup`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.duplicateService}
+      </button>
+      <div id={`${prefix}-dup`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.serviceDuplicated)}
       </div>
     </form>
@@ -248,7 +260,7 @@ export function FranchiseArchiveServiceForm({
   const prefix = useId();
   if (!service.command || service.status === "ARCHIVED" || service.status === "IN_REVIEW") return null;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
@@ -259,15 +271,18 @@ export function FranchiseArchiveServiceForm({
       <input type="hidden" name="versionRowVersion" value={String(service.command.versionRowVersion)} />
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, "service-archive")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="franchise-field">{locale === "ar" ? "سبب التغيير" : "Motif de la version"}
-        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "أرشفة الخدمة" : "Archivage du service"} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{locale === "ar" ? "سبب التغيير" : "Motif de la version"}</span>
+        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "أرشفة الخدمة" : "Archivage du service"} />
       </label>
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.archiveConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11" variant="outline">{pending ? c.saveDraft : c.archiveService}</Button>
-      <div id={`${prefix}-arch`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-ghost-link">
+        {pending ? c.saveDraft : c.archiveService}
+      </button>
+      <div id={`${prefix}-arch`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.serviceArchived)}
       </div>
     </form>
@@ -295,7 +310,7 @@ export function FranchiseCloneQuestionnaireForm({
   if (!item.draftVersionId) return null;
   if (!release) return <p className="client-access-note">{c.noCloneRelease}</p>;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={workspace.mandate.libraryId} />
       <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId} />
@@ -305,62 +320,93 @@ export function FranchiseCloneQuestionnaireForm({
       <input type="hidden" name="targetReleaseId" value={release.id} />
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, "questionnaire-clone")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <label className="franchise-field">{c.newCode}
-        <input name="code" required defaultValue={`${item.code}_COPY`.slice(0, 80)} dir="ltr" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{c.newCode}</span>
+        <input name="code" required defaultValue={`${item.code}_COPY`.slice(0, 80)} dir="ltr" />
       </label>
-      <label className="franchise-field">{locale === "ar" ? "سبب التغيير" : "Motif de la version"}
-        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "استنساخ الاستبيان" : "Clonage du questionnaire"} className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
+      <label className="ws-field">
+        <span>{locale === "ar" ? "سبب التغيير" : "Motif de la version"}</span>
+        <input name="changeReason" required minLength={3} maxLength={500} defaultValue={locale === "ar" ? "استنساخ الاستبيان" : "Clonage du questionnaire"} />
       </label>
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.cloneConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.cloneQuestionnaire}</Button>
-      <div id={`${prefix}-clone`} role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.cloneQuestionnaire}
+      </button>
+      <div id={`${prefix}-clone`} className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.questionnaireCloned)}
       </div>
     </form>
   );
 }
 
-function HierarchyFields({
-  locale, prefix, codeDefault,
-}: {
-  locale: Locale; prefix: string; codeDefault: string;
-}) {
+function HierarchyFields({ locale, prefix, codeDefault }: { locale: Locale; prefix: string; codeDefault: string }) {
   const c = libraryCopy(locale);
+  const ar = locale === "ar";
+  const [code, setCode] = useState(codeDefault);
+  const [ownCode, setOwnCode] = useState(false);
   return (
     <>
-      <div>
-        <Label htmlFor={`${prefix}-fr`}>{c.labelFr}</Label>
-        <Input id={`${prefix}-fr`} name="nameFr" required minLength={2} maxLength={240} dir="ltr" className="min-h-11" />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-ar`}>{c.labelAr}</Label>
-        <Input id={`${prefix}-ar`} name="nameAr" required minLength={2} maxLength={240} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" className="min-h-11" />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-code`}>{c.technicalKey}</Label>
-        <Input id={`${prefix}-code`} name="code" required defaultValue={codeDefault} pattern="[A-Z][A-Z0-9_-]{1,79}" dir="ltr" className="min-h-11 font-mono" />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-dfr`}>{locale === "ar" ? "الوصف (FR)" : "Description (FR)"}</Label>
-        <textarea id={`${prefix}-dfr`} name="descriptionFr" required minLength={3} maxLength={1000} dir="ltr" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-dar`}>{locale === "ar" ? "الوصف (AR)" : "Description (AR)"}</Label>
-        <textarea id={`${prefix}-dar`} name="descriptionAr" required minLength={3} maxLength={1000} dir="rtl" lang="ar" className="min-h-11 w-full rounded-md border border-input bg-background px-3" />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-reason`}>{locale === "ar" ? "سبب التغيير" : "Motif de la version"}</Label>
-        <Input id={`${prefix}-reason`} name="changeReason" required minLength={3} maxLength={500} className="min-h-11" />
-      </div>
+      <label className="ws-field">
+        <span>{ar ? "الاسم بالفرنسية" : "Nom en français"}</span>
+        <input
+          name="nameFr"
+          required
+          minLength={2}
+          maxLength={240}
+          lang="fr"
+          dir="ltr"
+          onChange={(event) => {
+            if (!ownCode) setCode(codeFromName(event.target.value, codeDefault));
+          }}
+        />
+      </label>
+      <label className="ws-field">
+        <span>{ar ? "الاسم بالعربية" : "Nom en arabe"}</span>
+        <input name="nameAr" required minLength={2} maxLength={240} pattern={ARABIC_INPUT_PATTERN} title={arabicInputHint[locale]} dir="rtl" lang="ar" />
+      </label>
+      <label className="ws-field">
+        <span>{ar ? "الوصف بالفرنسية" : "Description en français"}</span>
+        <textarea name="descriptionFr" rows={3} required minLength={3} maxLength={1000} lang="fr" dir="ltr" />
+      </label>
+      <label className="ws-field">
+        <span>{ar ? "الوصف بالعربية" : "Description en arabe"}</span>
+        <textarea name="descriptionAr" rows={3} required minLength={3} maxLength={1000} dir="rtl" lang="ar" />
+      </label>
+      <label className="ws-field ws-form__wide">
+        <span>{ar ? "سبب الإضافة" : "Motif de l’ajout"}</span>
+        <input name="changeReason" required minLength={3} maxLength={500} />
+      </label>
+      <details className="ws-more ws-form__wide">
+        <summary>{ar ? "الرمز (يُملأ تلقائياً)" : "Code (rempli automatiquement)"}</summary>
+        <label className="ws-field" htmlFor={`${prefix}-code`}>
+          <span>{c.technicalKey}</span>
+          <input
+            id={`${prefix}-code`}
+            name="code"
+            required
+            value={code}
+            onChange={(event) => {
+              setOwnCode(true);
+              setCode(event.target.value);
+            }}
+            pattern="[A-Z][A-Z0-9_\-]{1,79}"
+            dir="ltr"
+          />
+        </label>
+      </details>
     </>
   );
 }
 
 export function FranchiseCategoryCreateForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity,
+  locale,
+  libraryId,
+  franchiseId,
+  organizationId,
+  commandIdentity: initialCommandIdentity,
 }: {
   locale: Locale;
   libraryId: string;
@@ -373,7 +419,7 @@ export function FranchiseCategoryCreateForm({
   const [state, action, pending] = useActionState(createFranchiseCategoryAction, initial);
   const prefix = useId();
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={libraryId} />
       {franchiseId ? <input type="hidden" name="franchiseId" value={franchiseId} /> : null}
@@ -381,12 +427,14 @@ export function FranchiseCategoryCreateForm({
       <input type="hidden" name="idempotencyKey" defaultValue={commandIdentity.idempotencyKey} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="CAT_NEW" />
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.hierarchyConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createCategory}</Button>
-      <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.createCategory}
+      </button>
+      <div className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.categoryCreated)}
       </div>
     </form>
@@ -394,7 +442,12 @@ export function FranchiseCategoryCreateForm({
 }
 
 export function FranchiseSubcategoryCreateForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity, categories,
+  locale,
+  libraryId,
+  franchiseId,
+  organizationId,
+  commandIdentity: initialCommandIdentity,
+  categories,
 }: {
   locale: Locale;
   libraryId: string;
@@ -409,26 +462,32 @@ export function FranchiseSubcategoryCreateForm({
   const prefix = useId();
   if (categories.length === 0) return <p className="client-access-note">{c.emptyCategories}</p>;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={libraryId} />
       {franchiseId ? <input type="hidden" name="franchiseId" value={franchiseId} /> : null}
       {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, "subcategory-create")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <div>
-        <Label htmlFor={`${prefix}-parent`}>{c.category}</Label>
-        <select id={`${prefix}-parent`} name="categoryId" required className="min-h-11 w-full rounded-md border border-input bg-background px-3">
-          {categories.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+      <label className="ws-field ws-form__wide">
+        <span>{c.category}</span>
+        <select name="categoryId" required>
+          {categories.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
+            </option>
+          ))}
         </select>
-      </div>
+      </label>
       <HierarchyFields locale={locale} prefix={prefix} codeDefault="SUB_NEW" />
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.hierarchyConfirm}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.createSubcategory}</Button>
-      <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.createSubcategory}
+      </button>
+      <div className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.subcategoryCreated)}
       </div>
     </form>
@@ -436,7 +495,13 @@ export function FranchiseSubcategoryCreateForm({
 }
 
 export function FranchiseHierarchySubmitForm({
-  locale, libraryId, franchiseId, organizationId, commandIdentity: initialCommandIdentity, objectType, item,
+  locale,
+  libraryId,
+  franchiseId,
+  organizationId,
+  commandIdentity: initialCommandIdentity,
+  objectType,
+  item,
 }: {
   locale: Locale;
   libraryId: string;
@@ -451,7 +516,7 @@ export function FranchiseHierarchySubmitForm({
   const [state, action, pending] = useActionState(submitFranchiseHierarchyAction, initial);
   if (item.status !== "DRAFT" || !item.draftVersionId || !item.identityRowVersion || !item.versionRowVersion) return null;
   return (
-    <form action={action} className="franchise-props-form">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="libraryId" value={libraryId} />
       {franchiseId ? <input type="hidden" name="franchiseId" value={franchiseId} /> : null}
@@ -463,13 +528,15 @@ export function FranchiseHierarchySubmitForm({
       <input type="hidden" name="versionRowVersion" value={String(item.versionRowVersion)} />
       <input type="hidden" name="idempotencyKey" defaultValue={namespacedCommandUuid(commandIdentity.idempotencyKey, objectType === "CATEGORY" ? "category-submit" : "subcategory-submit")} />
       <input type="hidden" name="correlationId" defaultValue={commandIdentity.correlationId} />
-      <p className="client-access-note">{item.title}</p>
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border p-3 text-sm">
-        <input className="mt-0.5 size-5" type="checkbox" name="confirmed" value="yes" required />
+      <strong className="ws-form__wide">{item.title}</strong>
+      <label className="ws-check">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{c.submitMatricia}</span>
       </label>
-      <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.saveDraft : c.submitMatricia}</Button>
-      <div role={state.status === "error" ? "alert" : "status"} aria-live="polite">
+      <button type="submit" disabled={pending} className="client-cta">
+        {pending ? c.saveDraft : c.submitMatricia}
+      </button>
+      <div className="ws-form__wide" role={state.status === "error" ? "alert" : "status"} aria-live="polite">
         {actionMessage(state, locale, c.hierarchySubmitted)}
       </div>
     </form>

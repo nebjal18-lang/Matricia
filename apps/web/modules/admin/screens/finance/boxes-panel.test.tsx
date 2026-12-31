@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { AdminBoxesDashboard } from "@/modules/admin/data/boxes/model";
 import { BoxesPanel } from "./boxes-panel";
 import { getCommerceMessages } from "./commerce-messages";
@@ -7,7 +7,6 @@ import { getCommerceMessages } from "./commerce-messages";
 vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
 
 vi.mock("./commerce-actions", () => ({
-  commerceIdle: { status: "idle" },
   createBenefitAction: async () => ({ status: "idle" }),
   activateBenefitAction: async () => ({ status: "idle" }),
   createBoxAction: async () => ({ status: "idle" }),
@@ -68,59 +67,49 @@ const dashboard: AdminBoxesDashboard = {
   redemptions: [],
 };
 
+const benefit = dashboard.benefits[0]!, box = dashboard.boxes[0]!, organizationId = "77777777-7777-4777-8777-777777777777";
+const keys = Object.fromEntries(["benefit", "box", "link", "wallet", benefit.id, box.id].map((name, index) => [name, `99999999-9999-4999-8999-99999999999${index}`]));
+const render = (locale: "fr" | "ar", value = dashboard, organization: string | null = organizationId) =>
+  renderToStaticMarkup(<BoxesPanel locale={locale} dashboard={value} m={getCommerceMessages(locale)} auditOrganizationId={organization} keys={keys} />);
+
 describe("BoxesPanel", () => {
-  it("affiche le catalogue, l’alerte de coût et les commandes versionnées", () => {
-    const html = renderToStaticMarkup(
-      <BoxesPanel
-        locale="fr"
-        dashboard={dashboard}
-        m={getCommerceMessages("fr")}
-        auditOrganizationId="77777777-7777-4777-8777-777777777777"
-        keys={{ benefit: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", activateBenefit: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", box: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", activateBox: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", link: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", wallet: "ffffffff-ffff-4fff-8fff-ffffffffffff", credits: "99999999-9999-4999-8999-999999999999" }}
-      />,
-    );
+  it("shows each Box with its cost, its warning and the step to publish it", () => {
+    const html = render("fr");
     expect(html).toContain("Box Gold");
     expect(html).toContain("Approbation requise avant publication");
-    expect(html).toContain("Ajouter un service (avantage)");
-    expect(html).toContain("offre unique");
-    expect(html).toContain("1. Services de l’offre");
-    expect(html).toContain("2. Offre Box multi-services");
-    expect(html).toContain("3. Lien plan ↔ Box");
-    expect(html).toContain("4. Ouvrir le compte crédits de l’entreprise");
-    expect(html).toContain("Composer l’offre : plusieurs services");
-    expect(html).toContain('name="slotsJson"');
-    expect(html).toContain("Service / catégorie");
+    expect(html).toContain("Publier la Box");
+    expect(html).toContain(`name="boxVersionId" value="${box.id}"`);
+    expect(html).toContain(`name="idempotencyKey" value="${keys[box.id]}"`);
+    expect(html).toContain("Contenu de la Box");
     expect(html).toContain("/fr/administration/finance/credits?organizationId=");
-    expect(html).toContain("Attributions de crédits et journal");
-    expect(html).not.toContain("Attributions de crédits sous double contrôle");
-    expect(html).not.toContain("Crédits du cycle d’abonnement payé");
     expect(html).toContain("/fr/administration/avantages/regles");
-    expect(html).toContain("/fr/administration/avantages/livraisons");
-    expect(html).toContain('data-state="current"');
-    expect(html).not.toContain("v{item.version}");
-    expect(html).not.toContain('value="SUBSCRIPTION_GRANT"');
-    expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
-    expect(html).not.toMatch(/placeholder="/i);
+    for (const code of ["GOLD_BOX", "CONSULT_IT", "SEMI_CUSTOM"]) expect(html).not.toContain(`>${code}`);
   });
 
-  it("place l’ouverture du compte crédits après le catalogue, sans attributions", () => {
-    const html = renderToStaticMarkup(
-      <BoxesPanel
-        locale="fr"
-        dashboard={dashboard}
-        m={getCommerceMessages("fr")}
-        auditOrganizationId="77777777-7777-4777-8777-777777777777"
-        keys={{ benefit: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", activateBenefit: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", box: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", activateBox: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", link: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", wallet: "ffffffff-ffff-4fff-8fff-ffffffffffff", credits: "99999999-9999-4999-8999-999999999999" }}
-      />,
-    );
-    const services = html.indexOf("1. Services de l’offre");
-    const offer = html.indexOf("2. Offre Box multi-services");
-    const lien = html.indexOf("3. Lien plan");
-    const wallet = html.indexOf("4. Ouvrir le compte crédits");
-    expect(services).toBeGreaterThan(-1);
-    expect(offer).toBeGreaterThan(services);
-    expect(lien).toBeGreaterThan(offer);
-    expect(wallet).toBeGreaterThan(lien);
-    expect(html.indexOf("Ouvrir le compte crédits client")).toBeGreaterThan(lien);
+  it("reads amounts in dirhams and keeps the internal code out of the forms", () => {
+    const html = render("fr");
+    expect(html).toContain('name="internalCostMinor"');
+    expect(html).toContain('inputMode="decimal"');
+    expect(html).not.toContain("centimes");
+    expect(html).toMatch(/type="hidden" name="code"/u);
+  });
+
+  it("offers no writing form before a company is chosen or without the right", () => {
+    expect(render("fr", dashboard, null)).not.toContain("<form");
+    expect(render("fr", { ...dashboard, capabilities: { can_write: false, can_activate: false } })).not.toContain("<form");
+  });
+
+  it("links a plan only to a published Box", () => {
+    expect(render("fr")).toContain("Il faut un abonnement en vente et une Box publiée.");
+    const plan = { id: "88888888-8888-4888-8888-888888888888", plan_code: "GOLD", plan_version: 1, version: 1, status: "ACTIVE", currency: "MAD", monthly_price_minor: "50000", monthly_credit_grant: "10" };
+    const html = render("fr", { ...dashboard, plans: [plan], boxes: [{ ...box, status: "ACTIVE", needs_approval: false }] });
+    expect(html).toContain('name="budgetRule"');
+    expect(html).toContain("Lier la Box");
+  });
+
+  it("speaks Arabic", () => {
+    const html = render("ar");
+    expect(html).toContain("صناديقكم");
+    expect(html).toContain("صندوق ذهب");
   });
 });

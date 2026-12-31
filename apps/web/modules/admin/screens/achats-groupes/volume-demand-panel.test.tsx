@@ -1,5 +1,6 @@
+import { businessReference } from "@/modules/shared/lib/format/business-reference";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import type { AdminVolumeDemand } from "@/modules/admin/data/catalog/model";
 import { VolumeDemandPanel } from "./volume-demand-panel";
 
@@ -13,8 +14,8 @@ const demand: AdminVolumeDemand = {
 describe("VolumeDemandPanel", () => {
   it("affiche l’historique et le forecast négocié", () => {
     const html = renderToStaticMarkup(<VolumeDemandPanel locale="fr" demand={demand} />);
-    expect(html).toContain("VOL_IT_2026");
-    expect(html).toContain("IT_HOUR");
+    expect(html).toContain(businessReference("VOL_IT_2026"));
+    expect(html).toContain(businessReference("IT_HOUR"));
     expect(html).toContain("168");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
   });

@@ -30,8 +30,8 @@ export function isDirectoryFixture(row: DirectoryPersonInput): boolean {
 
 export function fixturesHiddenLabel(count: number, locale: Locale): string {
   return locale === "ar"
-    ? `${count} عنصر اختبار / تجريبي مخفي.`
-    : `${count} élément(s) de test / démo masqué(s).`;
+    ? `${count} سطر لحسابات اختبار مخفي.`
+    : count === 1 ? "1 ligne de compte de test masquée." : `${count} lignes de comptes de test masquées.`;
 }
 
 function looksLikeTechnicalIdentity(value: string): boolean {
@@ -95,7 +95,7 @@ export function personDisplayLabel(
       .trim();
     if (cleaned.length >= 2) return titleCaseWords(cleaned);
   }
-  return locale === "ar" ? "حساب" : "Compte";
+  return locale === "ar" ? "حساب بلا اسم" : "Compte sans nom";
 }
 
 export function personContactLine(row: { email?: string | null; phone?: string | null; preferredLocale?: string | null; userId?: string }): string {

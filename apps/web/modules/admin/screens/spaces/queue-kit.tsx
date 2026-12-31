@@ -1,44 +1,37 @@
-import { PagedTable } from "@/modules/shared/ui/paged-rows";
-import { ShortReference } from "@/modules/shared/ui/short-reference";
+import { accord } from "@/modules/shared/lib/format/accord";
+import { LinkPagedTable } from "@/modules/shared/ui/link-paged-table";
 import { randomUUID } from "node:crypto";
 import { loadDisputeDecisionContext } from "@/modules/shared/lib/dispute-economics/server";
-import{AdminDecisionHistory}from"@/modules/admin/screens/history/panel";
+import { AdminDecisionHistory } from "@/modules/admin/screens/history/panel";
 import { adminFixturesHiddenLabel } from "@/modules/admin/data/spaces/actor-presentation";
-import { adminPillCode, filterAdminRows } from "@/modules/admin/data/spaces/filters";
-import Link from "next/link";
-import{AdminConversationMessages}from"@/modules/admin/screens/conversations/messages";
-import {
-  ArrowRight, Download, Eye, MoreHorizontal, Pencil, Plus, Search, ShieldAlert,
-} from "lucide-react";
+import { adminPillCode,filterAdminRows } from "@/modules/admin/data/spaces/filters";
+import Link from "@/modules/shared/ui/intent-link";
+import { AdminConversationMessages } from "@/modules/admin/screens/conversations/messages";
+import { ArrowRight,Download,Eye,MoreHorizontal,ListChecks,Plus,Search,ShieldAlert,FileText,MessagesSquare,Route,Scale,History } from "lucide-react";
 import type { ReactNode } from "react";
-import { ActorIntentForm } from "@/modules/admin/screens/spaces/actor-forms";
 import type { AdminSpaceId } from "@/modules/admin/data/spaces/admin-nav";
 import {
-  dataColumns,
-  decisionChoices,
-  decisionGuards,
-  detailNote,
-  spaceDetailCards,
-  spaceLayoutFamily,
-  spaceSectionCards,
-  wizardFields,
+dataColumns,
+detailNote,
+spaceLayoutFamily,
+spaceSectionCards,
 } from "@/modules/admin/data/spaces/layout-blueprint";
 import type { HubMetrics } from "@/modules/admin/data/spaces/hub-metrics";
-import { spaceCreateHref, spaceHref, spaceSpec, statusTone, type SpaceSpec } from "@/modules/admin/data/spaces/screen-catalog";
-import { governedMutationSpaces, spaceNextStep } from "@/modules/admin/data/spaces/space-journey";
+import { spaceCreateHref,spaceHref,spaceSpec,statusTone,type SpaceSpec } from "@/modules/admin/data/spaces/screen-catalog";
+import { spaceNextStep } from "@/modules/admin/data/spaces/space-journey";
+import { administrationDecides,recordActions,recordRule } from "@/modules/admin/data/spaces/record-authority";
 import type { SpaceRow } from "@/modules/admin/data/spaces/space-data";
 import { columnLooksLikeStatus as statusColumnLooksLikeStatus } from "@/modules/admin/data/spaces/queue-status-column";
-import { cellText, localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { cellText,localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { WorkspaceHeading,WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import { HubKpiStrip } from "./hub-charts";
 import { PipelineGlyph } from "./pipeline-step";
 import {
-  CompanyDecisionForm,
-  DocumentDecisionForm,
-  DisputeDecisionForm,
-  GovernanceDecisionForm,
-  QualificationDecisionForm,
-  SpaceMutationForm,
-  SpaceSensitiveActions,
+CompanyDecisionForm,
+DocumentDecisionForm,
+DisputeDecisionForm,
+GovernanceDecisionForm,
+QualificationDecisionForm,
 } from "./space-forms";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -57,11 +50,13 @@ function columnLooksLikeProgress(column: string): boolean {
   return /(progress|progression|score|resultat|نتيجة|تقدم)/u.test(normalized);
 }
 
-function QueueProgress({ label, percent }: { label: string; percent: number }) {
+/** The bar only appears when the share is known: an empty bar would read as « nothing done ». */
+function QueueProgress({ label, percent }: { label: string; percent: string | undefined }) {
+  if (!percent) return <>{label}</>;
   return (
     <div className="admin-queue-progress" title={label}>
       <div className="admin-queue-progress__track" aria-hidden>
-        <span style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
+        <span style={{ width: `${Math.max(0, Math.min(100, Number.parseFloat(percent) || 0))}%` }} />
       </div>
       <span>{label}</span>
     </div>
@@ -77,6 +72,7 @@ export function SpaceQueueBoard({
   search,
   vue,
   includeFixtures = false,
+  page = 1,
   metrics,
   children,
 }: {
@@ -88,6 +84,7 @@ export function SpaceQueueBoard({
   search?: string;
   vue?: string;
   includeFixtures?: boolean;
+  page?: number;
   metrics?: HubMetrics;
   children?: ReactNode;
 }) {
@@ -95,7 +92,7 @@ export function SpaceQueueBoard({
   const family = spaceLayoutFamily(space);
   const pills = spec.pills(locale);
   const pipeline = spec.pipeline(locale);
-  const columns = dataColumns(spec.columns(locale));
+  const allColumns = dataColumns(spec.columns(locale));
   const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
   const orgId = params.get("organizationId");
   const operationalRows = includeFixtures ? rows : rows.filter((row) => !row.fixture);
@@ -104,7 +101,9 @@ export function SpaceQueueBoard({
   // Annuaire franchises = actifs par défaut ; vue=all pour tout voir
   const effectiveVue = space === "franchises" && (vue === undefined || vue === "") ? "ACTIVE" : vue === "all" && space === "franchises" ? undefined : vue;
   const filteredRows = filterAdminRows(operationalRows, space, effectiveVue, search);
-  const visibleRows = filteredRows;
+  // Requests and disputes: the ones waiting for an answer come before the closed ones.
+  const answered = (row: SpaceRow) => /DECIDED|DECISION_ISSUED|RESOLVED|CLOSED|ARCHIVED|APPROVED|AUTHORIZED|REJECTED/u.test(row.status);
+  const visibleRows = space === "gouvernance" || space === "litiges" ? [...filteredRows].sort((a, b) => Number(answered(a)) - Number(answered(b))) : filteredRows;
   const visibleTreat = filterAdminRows(
     (includeFixtures ? treat : treat.filter((row) => !row.fixture)),
     space,
@@ -119,6 +118,13 @@ export function SpaceQueueBoard({
     const qs = next.toString();
     return `/${locale}/administration/${space}${qs ? `?${qs}` : ""}`;
   })();
+  const pageHref = (next: number) => {
+    const target = new URLSearchParams(params);
+    if (search) target.set("q", search);
+    if (vue) target.set("vue", vue);
+    if (next > 1) target.set("page", String(next)); else target.delete("page");
+    return `/${locale}/administration/${space}${target.size ? `?${target.toString()}` : ""}`;
+  };
   const resetHref = (() => {
     const next = new URLSearchParams();
     if (orgId) next.set("organizationId", orgId);
@@ -126,6 +132,8 @@ export function SpaceQueueBoard({
     const qs = next.toString();
     return `/${locale}/administration/${space}${qs ? `?${qs}` : ""}`;
   })();
+  // One pill at most is lit: the one asked for, or the first « everything » pill. Preferences is another page.
+  const currentPill = vue ? pills.findIndex((_, index) => adminPillCode(space, index) === vue) : pills.findIndex((_, index) => !adminPillCode(space, index) && !(space === "messagerie" && index === 6));
   const pillHref = (_pill: string, index: number) => {
     if(space==="messagerie"&&index===6)return spaceHref(locale,space,query,"preferences");
     const next = new URLSearchParams(params);
@@ -141,22 +149,21 @@ export function SpaceQueueBoard({
   };
   const createHref = spaceCreateHref(locale, spec, query);
   const allDemoFilm = visibleRows.every((row) => row.demoFilm);
+  // A column that says « — » on every line, or repeats the title on every line, only pushes the useful ones off the screen.
+  const columns = allColumns
+    .map((label, index) => ({ label, index }))
+    .filter(({ index }) => index === 0 || visibleRows.some((row) => { const text = cellText(row.cells[index], locale); return text !== "—" && text !== row.title; }));
   return (
     <div className="client-page admin-space-queue" data-admin-layout="queue" data-admin-space={space} data-admin-family={family.list}>
       {metrics?.kpis.length ? (
-        <details className="client-card mb-4 p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Indicateurs de la page", "مؤشرات الصفحة")}</summary>
-          <div className="admin-hub-visual mt-3">
-            <HubKpiStrip kpis={metrics.kpis} label={t(locale, "Indicateurs de la page", "مؤشرات الصفحة")} />
-          </div>
-        </details>
+        <HubKpiStrip kpis={metrics.kpis} label={t(locale, "Indicateurs de la page", "مؤشرات الصفحة")} />
       ) : null}
       <section className="admin-two">
         <article className="client-card admin-queue-panel">
           {pills.length ? (
             <nav className="admin-pills admin-queue-pills" aria-label={spec.title(locale)}>
               {pills.map((pill, index) => (
-                <Link key={pill} href={pillHref(pill, index)} aria-current={(!adminPillCode(space, index) && !vue) || vue === adminPillCode(space, index) ? "page" : undefined}>{pill}</Link>
+                <Link key={pill} href={pillHref(pill, index)} aria-current={index === currentPill ? "page" : undefined}>{pill}</Link>
               ))}
             </nav>
           ) : null}
@@ -183,7 +190,7 @@ export function SpaceQueueBoard({
             <p role="status" className="client-access-note">
               {adminFixturesHiddenLabel(hiddenFixtures, locale)}{" "}
               <Link className="client-text-link" href={fixturesHref}>
-                {t(locale, "Afficher les données de démo", "إظهار بيانات العرض")}
+                {t(locale, "Les afficher", "إظهارها")}
               </Link>
             </p>
           ) : null}
@@ -204,23 +211,26 @@ export function SpaceQueueBoard({
               </Link>
             </nav>
           ) : null}
-          <p role="status">{visibleRows.length} {t(locale,"résultats filtrés","نتائج مصفاة")}</p>
+          <p role="status">{t(locale,accord(`${visibleRows.length} résultat(s)`),`${visibleRows.length} نتيجة`)}</p>
           {visibleRows.length === 0 ? null : (
-            <PagedTable
+            <LinkPagedTable
               locale={locale}
               label={spec.title(locale)}
               className="client-space-table admin-queue-table"
               head={(
                 <thead>
                   <tr>
-                    {columns.map((column) => <th key={column}>{column}</th>)}
+                    {columns.map((column) => <th key={column.label}>{column.label}</th>)}
                     <th>{t(locale, "Actions", "إجراءات")}</th>
                   </tr>
                 </thead>
               )}
-              rows={visibleRows.map((row) => (
+              items={visibleRows}
+              page={page}
+              href={pageHref}
+              row={(row) => (
                     <tr key={row.id}>
-                      {columns.map((column, index) => (
+                      {columns.map(({ label: column, index }) => (
                         <td key={`${row.id}-${column}`}>
                           {index === 0 ? (
                             <div className="admin-queue-title-cell">
@@ -232,16 +242,16 @@ export function SpaceQueueBoard({
                           ) : columnLooksLikeProgress(column) ? (
                             <QueueProgress
                               label={row.cells[index] ?? "—"}
-                              percent={Number.parseFloat(row.extras?.scorePercent ?? row.extras?.progressPercent ?? "0") || 0}
+                              percent={row.extras?.scorePercent || row.extras?.progressPercent}
                             />
                           ) : cellText(row.cells[index], locale)}
                         </td>
                       ))}
                       <td>
-                        <RowMenu locale={locale} query={query} space={space} row={row} resourceType={spec.resourceType} />
+                        <RowMenu locale={locale} query={query} space={space} row={row} />
                       </td>
                     </tr>
-                  ))}
+              )}
             />
           )}
           {visibleRows.length === 0 ? (
@@ -261,13 +271,8 @@ export function SpaceQueueBoard({
           ) : null}
         </article>
         <aside className="client-stack">
-          <article className="client-card admin-treat-rail">
-            <header className="client-priority-head">
-              <div>
-                <h2><ShieldAlert className="size-4" aria-hidden /> {spec.treatTitle(locale)}</h2>
-              </div>
-            </header>
-            {visibleTreat.length === 0 ? <p className="client-access-note">{t(locale, "Aucun élément prioritaire.", "لا يوجد عنصر ذو أولوية.")}</p> : (
+          {visibleTreat.length === 0 ? null : <article className="client-card admin-treat-rail">
+            <WorkspaceHeading id="treat-list" Icon={ShieldAlert} tone="coral" title={spec.treatTitle(locale)} />
               <ul className="admin-treat">
                 {visibleTreat.slice(0, 6).map((row) => (
                   <li key={row.id}>
@@ -275,21 +280,15 @@ export function SpaceQueueBoard({
                       <strong>{row.title}</strong>
                       <small>{localizeStatus(row.status, locale)}</small>
                     </span>
-                    <Link href={decisionHref(locale, space, query, row)}>
-                      {space === "litiges" || space === "documents"
-                        ? t(locale, "Traiter", "معالجة")
-                        : t(locale, "Examiner", "معاينة")}
-                    </Link>
+                    <Link href={examineHref(locale, space, query, row)}>{t(locale, "Examiner", "معاينة")}</Link>
                   </li>
                 ))}
               </ul>
-            )}
             <Cta href={resetHref}>{t(locale, "Voir tout", "عرض الكل")}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Cta>
-          </article>
+          </article>}
           {family.list === "parcours-cycle" && pipeline.length ? (
-            <details className="client-card p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{spec.cycleTitle(locale)}</summary>
-              <ol className="admin-cycle mt-3">
+            <WorkspaceDisclosure Icon={Route} title={spec.cycleTitle(locale)}>
+              <ol className="admin-cycle">
                 {pipeline.map((step, index) => (
                   <li key={step.label}>
                     <PipelineGlyph index={index} tone={step.tone} />
@@ -297,17 +296,13 @@ export function SpaceQueueBoard({
                   </li>
                 ))}
               </ol>
-            </details>
+            </WorkspaceDisclosure>
           ) : null}
-          <article className="admin-note">
-            <p>{detailNote(locale, space)}</p>
-          </article>
         </aside>
       </section>
       {family.list === "actor-pipeline" && pipeline.length ? (
-        <details className="client-card p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{spec.cycleTitle(locale)}</summary>
-          <ol className="admin-pipeline mt-3" data-count={String(pipeline.length)}>
+        <WorkspaceDisclosure Icon={Route} title={spec.cycleTitle(locale)}>
+          <ol className="admin-pipeline" data-count={String(pipeline.length)}>
             {pipeline.map((step, index) => (
               <li key={step.label}>
                 <PipelineGlyph index={index} tone={step.tone} />
@@ -316,7 +311,7 @@ export function SpaceQueueBoard({
               </li>
             ))}
           </ol>
-        </details>
+        </WorkspaceDisclosure>
       ) : null}
       {children}
     </div>
@@ -327,51 +322,28 @@ function columnLooksLikeStatus(column: string) {
   return statusColumnLooksLikeStatus(column);
 }
 
-function rowActionLabel(locale: Locale, space: AdminSpaceId) {
-  if (space === "litiges" || space === "documents") return t(locale, "Traiter", "معالجة");
-  return t(locale, "Examiner", "معاينة");
-}
-
-function RowMenu({ locale, query, space, row, resourceType }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow; resourceType: string }) {
-  const examineHref = decisionHref(locale, space, query, row);
-  const sensitive = space !== "demandes" && space !== "matching" && space !== "devis";
-  const allowFreeEdit = !governedMutationSpaces.has(space);
+function RowMenu({ locale, query, space, row }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow }) {
+  const actions = recordActions(locale, space, query, row);
   return (
     <details className="admin-row-menu" suppressHydrationWarning>
       <summary aria-label={t(locale, "Actions", "إجراءات")} suppressHydrationWarning><MoreHorizontal className="size-4" aria-hidden /></summary>
       <div>
-        <Link href={row.href}><Eye className="size-3.5" aria-hidden />{t(locale, "Consulter", "عرض")}</Link>
-        {allowFreeEdit ? <Link href={spaceHref(locale, space, query, row.id, "modifier")}><Pencil className="size-3.5" aria-hidden />{t(locale, "Modifier", "تعديل")}</Link> : null}
-        <Link href={examineHref}><Search className="size-3.5" aria-hidden />{rowActionLabel(locale, space)}</Link>
+        <Link href={row.href}><Eye className="size-3.5" aria-hidden />{t(locale, "Voir le dossier", "عرض الملف")}</Link>
+        {row.demoFilm ? null : actions.map((action) => <Link key={action.id} href={action.href}><ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />{action.label}</Link>)}
         {row.chain?.length ? (
           <nav className="admin-row-chain" aria-label={t(locale, "Étapes liées au dossier", "الخطوات المرتبطة بالملف")}>
             <small>{t(locale, "Étapes liées", "الخطوات المرتبطة")}</small>
             {row.chain.map((link) => <Link key={link.key} href={link.href}>{link.label}</Link>)}
           </nav>
         ) : null}
-        {sensitive ? (
-          <>
-            <ActorIntentForm locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={resourceType} intent="SUSPEND_ENTITY" reason="Suspension demandée depuis la liste d’administration." label={t(locale, "Suspendre", "تعليق")} />
-            <ActorIntentForm locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={resourceType} intent="RESTRICT_ENTITY" reason="Restriction / archivage demandé depuis la liste d’administration. Aucune suppression définitive." label={t(locale, "Archiver", "أرشفة")} tone="danger" />
-          </>
-        ) : null}
       </div>
     </details>
   );
 }
 
-function decisionHref(locale: Locale, space: AdminSpaceId, query: string, row: SpaceRow) {
-  if (space === "qualification") return spaceHref(locale, space, query, row.id, "decision");
-  if (space === "gouvernance") return spaceHref(locale, space, query, row.id, "decision");
-  if (space === "diagnostics") return spaceHref(locale, space, query, row.id, "revue");
-  if (space === "matching") return spaceHref(locale, space, query, row.id, "consultation");
-  if (space === "litiges") return spaceHref(locale, space, query, row.id, "decision");
-  if (space === "jalons") return spaceHref(locale, space, query, row.id, "revue");
-  if (space === "contrats") return spaceHref(locale, space, query, row.id, "activation");
-  if (space === "avenants") return spaceHref(locale, space, query, row.id, "activer");
-  if (space === "missions") return spaceHref(locale, space, query, row.id, "cycle");
-  if (space === "documents") return spaceHref(locale, space, query, row.id, "reutilisation");
-  return row.href;
+/** Where « Examiner » leads: the decision page when the administration decides, the record otherwise. */
+function examineHref(locale: Locale, space: AdminSpaceId, query: string, row: SpaceRow) {
+  return administrationDecides(space) ? (recordActions(locale, space, query, row)[0]?.href ?? row.href) : row.href;
 }
 
 export function SpaceHeaderActions({
@@ -400,480 +372,160 @@ export function SpaceHeaderActions({
       {spec.id === "contrats" ? <Cta href={`/${locale}/administration/signatures${query}`} tone="soft">{t(locale, "Signatures", "التوقيعات")}</Cta> : null}
       {spec.id === "messagerie" ? <Cta href={spaceHref(locale, "messagerie", query, "preferences")} tone="soft">{t(locale, "Préférences", "التفضيلات")}</Cta> : null}
       {listActions && createHref && spec.createLabel ? (
-        <Cta href={createHref} tone="primary"><Plus className="size-4" aria-hidden />{spec.createLabel(locale)}</Cta>
+        spec.id === "providers"
+          ? <Cta href={createHref} tone="primary"><Plus className="size-4" aria-hidden />{spec.createLabel(locale)}</Cta>
+          : <Cta href={createHref} tone="soft"><ListChecks className="size-4" aria-hidden />{spec.createLabel(locale)}</Cta>
       ) : null}
       {listActions && spec.exportable ? (
         <Cta href={`/${locale}/administration/export/${spec.id}${query}`} tone="white" download><Download className="size-4" aria-hidden />{t(locale, "Exporter les résultats filtrés", "تصدير النتائج المصفاة")}</Cta>
       ) : null}
       {listActions && spec.id === "devis" ? <Cta href={spaceHref(locale, spec.id, query, "comparer")} tone="soft">{t(locale, "Comparer", "مقارنة")}</Cta> : null}
-      {listActions && spec.id === "diagnostics" ? <Cta href={`/${locale}/administration/operations${query}`} tone="soft">{t(locale, "Archiver / restaurer", "أرشفة / استعادة")}</Cta> : null}
     </>
   );
 }
 
-export function SpaceDetailBoard({
-  locale,
-  query,
-  space,
-  row,
-  children,
-}: {
-  locale: Locale;
-  query: string;
-  space: AdminSpaceId;
-  row: SpaceRow;
-  children?: ReactNode;
-}) {
-  const spec = spaceSpec(space);
+/** Every column of the list, with its name: the record says at least as much as the line that led to it. */
+function rowFacts(locale: Locale, space: AdminSpaceId, row: SpaceRow): Array<{ label: string; value: string }> {
+  return dataColumns(spaceSpec(space).columns(locale))
+    .map((label, index) => ({ label, value: columnLooksLikeStatus(label) ? localizeStatus(row.cells[index] ?? row.status, locale) : cellText(row.cells[index], locale) }))
+    .filter((fact, index, all) => fact.value !== "—" && fact.value !== "" && all.findIndex((other) => other.value === fact.value && other.label === fact.label) === index);
+}
+
+function Facts({ items }: { items: ReadonlyArray<{ label: string; value: string }> }) {
+  return <dl className="admin-facts">{items.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>;
+}
+
+/** What can be done with the record, in one place: who decides, the real actions, then the linked steps. */
+function RecordActions({ locale, query, space, row, complianceCaseId }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow; complianceCaseId?: string | null }) {
+  const rule = recordRule(locale, space);
+  const actions = row.demoFilm ? [] : recordActions(locale, space, query, row, complianceCaseId);
+  const next = space === "providers" ? null : spaceNextStep(locale, space, query);
+  return (
+    <section className="client-card client-stack" aria-labelledby="record-actions">
+      <WorkspaceHeading id="record-actions" Icon={ListChecks} tone="coral" title={rule?.title ?? t(locale, "Que voulez-vous faire ?", "ماذا تريدون أن تفعلوا؟")} detail={rule?.detail} />
+      {actions.length || next ? (
+        <div className="client-actions">
+          {actions.map((action) => <Cta key={action.id} href={action.href} tone={action.primary ? "primary" : "soft"}>{action.label}</Cta>)}
+          {next ? <Cta href={next.href} tone="soft">{next.label}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Cta> : null}
+        </div>
+      ) : null}
+      {row.chain?.length ? (
+        <nav className="client-actions" aria-label={t(locale, "Étapes liées au dossier", "الخطوات المرتبطة بالملف")}>
+          <span>{t(locale, "Voir aussi :", "انظروا أيضاً:")}</span>
+          {row.chain.map((link) => <Link key={link.key} className="client-text-link" href={link.href}>{link.label}</Link>)}
+        </nav>
+      ) : null}
+    </section>
+  );
+}
+
+export function SpaceDetailBoard({ locale, query, space, row, complianceCaseId, children }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow; complianceCaseId?: string | null; children?: ReactNode }) {
   const family = spaceLayoutFamily(space);
-  const tabs = spec.tabs(locale);
-  const kpis = spaceDetailCards(locale, space, row);
-  const allSections = spaceSectionCards(locale, space, row).map((card, index) => ({ ...card, index }));
-  const facts = allSections.filter((card) => card.items.length <= 1);
-  const sections = allSections.filter((card) => card.items.length > 1);
-  const tabTarget = (index: number) => `detail-onglet-${index + 1}`;
+  const actor = space === "providers" || space === "franchises";
+  const sections = actor ? spaceSectionCards(locale, space, row).slice(0, 2).map((card) => ({ ...card, items: card.items.filter((item) => cellText(item.value, locale) !== "—") })).filter((card) => card.items.length) : [];
   const providerOrgId = space === "providers" ? (row.organizationId ?? row.id) : null;
-  const next = spaceNextStep(locale, space, query);
-  const allowFreeEdit = !governedMutationSpaces.has(space);
   return (
     <div className="client-page" data-admin-layout="detail" data-admin-space={space} data-admin-family={family.detail}>
+      {row.demoFilm ? <p className="client-access-note" role="status"><span className="client-status-chip" data-tone="sky">{t(locale, "Démonstration", "عرض توضيحي")}</span> {t(locale, "Ce dossier est un exemple : rien n’y est enregistré.", "هذا الملف مثال: لا يُحفظ فيه شيء.")}</p> : null}
+      {family.detail === "thread" ? (
+        <ConversationLayout locale={locale} query={query} row={row} />
+      ) : (
+        <section className="client-card client-stack" aria-labelledby="record-facts">
+          <WorkspaceHeading id="record-facts" Icon={FileText} title={t(locale, "L’essentiel du dossier", "أهم معطيات الملف")} />
+          <Facts items={rowFacts(locale, space, row)} />
+          {sections.map((card) => (
+            <div key={card.title} className="client-stack">
+              <h3>{card.title}</h3>
+              <Facts items={card.items.map((item) => ({ label: item.label, value: cellText(item.value, locale) }))} />
+            </div>
+          ))}
+          {space === "litiges" || space === "diagnostics" || space === "matching" ? <p>{detailNote(locale, space)}</p> : null}
+        </section>
+      )}
       {providerOrgId ? (
-        <section className="admin-dossier-next mb-4" aria-label={t(locale, "Prochaine étape prestataire", "الخطوة التالية لمقدم الخدمة")}>
-          <p className="admin-dossier-next__lead">
-            {t(
-              locale,
-              "Admin décide sur identité, qualification et capacité. Le prestataire dépose les preuves.",
-              "تقرر الإدارة الهوية والتأهيل والقدرة. يودع مقدم الخدمة الأدلة.",
-            )}
-          </p>
-          <div className="admin-dossier-next__actions">
-            {next ? (
-              <Cta href={next.href} tone="primary">
-                <ArrowRight className="size-4 rtl-mirror" aria-hidden />
-                {next.label}
-              </Cta>
-            ) : (
-              <Cta href={`/${locale}/administration/qualification${query}`} tone="primary">
-                {t(locale, "Décider la qualification par service", "تقرير التأهيل حسب الخدمة")}
-              </Cta>
-            )}
-            <Cta href={`/${locale}/administration/providers/${providerOrgId}/identite${query}`} tone="ghost">
-              {t(locale, "Revoir l’identité", "مراجعة الهوية")}
-            </Cta>
-            <Cta href={`/${locale}/administration/capacite${query}`} tone="ghost">
-              {t(locale, "Capacité & documents", "القدرة والوثائق")}
-            </Cta>
+        <section className="client-card client-stack admin-dossier-next" aria-labelledby="provider-next">
+          <WorkspaceHeading id="provider-next" Icon={ShieldAlert} tone="peach" title={t(locale, "Contrôler ce sous-traitant", "مراقبة هذا المقاول")} detail={t(locale, "Il dépose les preuves, vous décidez.", "هو يودع الأدلة وأنتم تقررون.")} />
+          <div className="client-actions">
+            <Cta href={`/${locale}/administration/qualification${query}`} tone="soft">{t(locale, "Ses services", "خدماته")}</Cta>
+            <Cta href={`/${locale}/administration/providers/${providerOrgId}/identite${query}`} tone="soft">{t(locale, "Son identité", "هويته")}</Cta>
+            <Cta href={`/${locale}/administration/capacite${query}`} tone="soft">{t(locale, "Ses documents", "وثائقه")}</Cta>
           </div>
         </section>
-      ) : next ? (
-        <p className="mb-4 client-actions">
-          <Cta href={next.href} tone="primary"><ArrowRight className="size-4 rtl-mirror" aria-hidden />{next.label}</Cta>
-        </p>
       ) : null}
-      <nav className="admin-detail-tabs" aria-label={spec.title(locale)}>
-        {tabs.map((tab, index) => (
-          <a key={`${tab}-${index}`} href={`#${tabTarget(index)}`} aria-current={index === 0 ? "page" : undefined}>{tab}</a>
-        ))}
-      </nav>
-      {family.detail === "thread" ? (
-        <ConversationLayout locale={locale} query={query} space={space} row={row} />
-      ) : family.detail === "document" ? (
-        <DocumentLayout locale={locale} query={query} space={space} row={row} />
-      ) : (
-        <>
-          <details id={tabTarget(0)} className="client-card scroll-mt-24 p-4">
-            <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Indicateurs du dossier", "مؤشرات الملف")}</summary>
-          <section className="admin-kpi-strip mt-4" data-count={String(kpis.length)}>
-            {kpis.map((card) => (
-              <article key={card.title} className="client-card" data-tone={card.tone}>
-                <header><h2>{card.title}</h2></header>
-                <p><strong>{cellText(card.items[0]?.value, locale)}</strong></p>
-                {card.items[1] ? <small>{card.items[1].label}</small> : null}
-              </article>
-            ))}
-          </section>
-          </details>
-          {facts.length ? (
-            <article className="client-card">
-              <header><h2>{t(locale, "L’essentiel du dossier", "أهم معطيات الملف")}</h2></header>
-              <dl className="admin-facts">
-                {facts.map((card) => (
-                  <div key={card.title} id={tabTarget(Math.min(card.index + 1, Math.max(tabs.length - 1, 1)))} className="scroll-mt-24">
-                    <dt>{card.title}</dt>
-                    <dd>{card.items[0] ? (card.items[0].label === card.title ? cellText(card.items[0].value, locale) : `${card.items[0].label} : ${cellText(card.items[0].value, locale)}`) : "—"}</dd>
-                  </div>
-                ))}
-              </dl>
-            </article>
-          ) : null}
-          <section className="admin-fiche-lower">
-            {sections.map((card) => (
-              <article key={card.title} id={tabTarget(Math.min(card.index + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24" data-tone={card.tone}>
-                <header className="client-priority-head"><h2>{card.title}</h2></header>
-                <dl className="admin-dl">
-                  {card.items.map((item) => (
-                    <div key={`${card.title}-${item.label}`}><dt>{item.label}</dt><dd>{cellText(item.value, locale)}</dd></div>
-                  ))}
-                </dl>
-              </article>
-            ))}
-            {tabs.slice(allSections.length + 1).length ? (
-              <article id={tabTarget(Math.min(allSections.length + 1, Math.max(tabs.length - 1, 1)))} className="client-card scroll-mt-24">
-                <header className="client-priority-head"><h2>{t(locale, "Suite du dossier", "تتمة الملف")}</h2></header>
-                <p>{detailNote(locale, space)}</p>
-              </article>
-            ) : null}
-          </section>
-        </>
-      )}
-      <section className="admin-two">
-        <article className="client-card">
-          <header><h2>{t(locale, "Actions", "إجراءات")}</h2></header>
-          <div className="client-offer-actions">
-            {allowFreeEdit ? <Cta href={spaceHref(locale, space, query, row.id, "modifier")} tone="soft"><Pencil className="size-4" aria-hidden />{t(locale, "Modifier", "تعديل")}</Cta> : null}
-            <Cta href={decisionHref(locale, space, query, row)} tone="primary"><Eye className="size-4" aria-hidden />{t(locale, "Examiner", "معاينة")}</Cta>
-          </div>
-        </article>
-        <SpaceSensitiveActions locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={spec.resourceType} />
-      </section>
-      {family.detail === "thread" || family.detail === "document" || !tabs.slice(allSections.length + 1).length ? <p className="admin-note">{detailNote(locale, space)}</p> : null}
+      {/* What waits for a decision comes first: replacing a provider is the next step of a decided dispute. */}
       {children}
+      <RecordActions locale={locale} query={query} space={space} row={row} complianceCaseId={complianceCaseId} />
     </div>
   );
 }
 
-function ConversationLayout({ locale, query, space, row }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow }) {
-  if(row.extras?.kind==="NOTIFICATION")return <article className="client-card"><h2>{row.title}</h2><p>{localizeStatus(row.status,locale)}</p><p>{t(locale,"Tentatives","المحاولات")} : {row.extras.attemptCount}</p>{row.extras.errorCode?<p>{t(locale,"Erreur de livraison","خطأ التسليم")} : {localizeStatus(row.extras.errorCode,locale)}</p>:null}<p>{row.cells[3]} · {row.cells[4]}</p></article>;
+function ConversationLayout({ locale, query, row }: { locale: Locale; query: string; row: SpaceRow }) {
+  if (row.extras?.kind === "NOTIFICATION") return (
+    <section className="client-card client-stack" aria-labelledby="record-notification">
+      <WorkspaceHeading id="record-notification" Icon={FileText} title={t(locale, "Message envoyé par la plateforme", "رسالة أرسلتها المنصة")} />
+      <Facts items={[{ label: t(locale, "État", "الحالة"), value: localizeStatus(row.status, locale) }, { label: t(locale, "Essais d’envoi", "محاولات الإرسال"), value: row.extras.attemptCount || "0" }, ...(row.extras.errorCode ? [{ label: t(locale, "Raison de l’échec", "سبب الفشل"), value: localizeStatus(row.extras.errorCode, locale) }] : [])]} />
+    </section>
+  );
   return (
-    <section className="admin-two">
-      <article className="client-card">
-        <header><h2>{t(locale, "Conversation du dossier", "محادثة الملف")}</h2></header>
-        <AdminConversationMessages threadId={row.id} locale={locale} initial={row.conversation}/>
-      </article>
-      <aside className="client-stack">
-        <article className="client-card">
-          <h2>{t(locale, "Participants", "المشاركون")}</h2>
-          <p>{row.cells[1] ?? row.title}</p>
-          <Cta href={row.organizationId ? `/${locale}/administration/entreprises/${row.organizationId}${query}` : row.href}>{t(locale, "Ouvrir la fiche liée", "فتح البطاقة المرتبطة")}</Cta>
-        </article>
-        <article className="client-card">
-          <h2>{t(locale, "Contexte", "السياق")}</h2>
-          <p>{row.cells[2] ?? spaceSpec(space).title(locale)}</p>
-        </article>
-      </aside>
+    <section className="client-card client-stack" aria-labelledby="record-thread">
+      <WorkspaceHeading id="record-thread" Icon={MessagesSquare} title={t(locale, "Conversation du dossier", "محادثة الملف")} detail={[row.cells[1], row.cells[2]].filter((text) => text && text !== "—").join(" · ") || undefined}>
+        {row.organizationId ? <Cta href={`/${locale}/administration/entreprises/${row.organizationId}${query}`} tone="soft">{t(locale, "Fiche de l’entreprise", "بطاقة المؤسسة")}</Cta> : null}
+      </WorkspaceHeading>
+      {row.demoFilm && !row.conversation ? <p>{t(locale, "Les messages d’un exemple ne sont pas enregistrés.", "رسائل المثال غير محفوظة.")}</p> : <AdminConversationMessages threadId={row.id} locale={locale} initial={row.conversation} />}
     </section>
   );
 }
 
-function DocumentLayout({ locale, query, space, row }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow }) {
-  const spec = spaceSpec(space);
-  const columns = dataColumns(spec.columns(locale));
-  return (
-    <section className="admin-two">
-      <article className="client-card">
-        <header><h2>{t(locale, "Aperçu et versions", "المعاينة والنسخ")}</h2></header>
-        <div className="admin-doc-preview">{row.title}</div>
-        <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Aperçu et versions", "المعاينة والنسخ")}>
-          <table className="client-space-table">
-            <thead>
-              <tr>
-                <th>{t(locale, "Version", "النسخة")}</th>
-                <th>{t(locale, "Type", "النوع")}</th>
-                <th>{t(locale, "État", "الحالة")}</th>
-                <th>{t(locale, "Expiration", "الانتهاء")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{row.extras?.version ?? "1"}</td>
-                <td>{row.extras?.kind ? localizeStatus(String(row.extras.kind), locale) : (columns[2] ?? "—")}</td>
-                <td><span className="client-status-chip" data-tone={row.tone}>{localizeStatus(row.status, locale)}</span></td>
-                <td>{row.cells[8] ?? row.cells[6] ?? row.cells[4] ?? "—"}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-      <aside className="client-stack">
-        <article className="client-card">
-          <h2>{t(locale, "Métadonnées", "البيانات")}</h2>
-          <dl className="admin-dl">
-            {columns.slice(0, 6).map((column, index) => (
-              <div key={column}><dt>{column}</dt><dd>{cellText(row.cells[index], locale)}</dd></div>
-            ))}
-          </dl>
-          <Cta href={spaceHref(locale, space, query, row.id, "reutilisation")} tone="soft">{t(locale, "Réutilisation et partage", "إعادة الاستخدام والمشاركة")}</Cta>
-        </article>
-      </aside>
-    </section>
-  );
-}
-
-export async function SpaceDecisionBoard({
-  locale,
-  query,
-  space,
-  row,
-}: {
-  locale: Locale;
-  query: string;
-  space: AdminSpaceId;
-  row: SpaceRow;
-}) {
-  const spec = spaceSpec(space);
+export async function SpaceDecisionBoard({ locale, query, space, row }: { locale: Locale; query: string; space: AdminSpaceId; row: SpaceRow }) {
   const family = spaceLayoutFamily(space);
-  const kpis = spaceDetailCards(locale, space, row).slice(0, 3);
-  const choices = decisionChoices(locale, space);
-  const guards = decisionGuards(locale, space);
-  const pipeline = spec.pipeline(locale);
-  const decisionContext = family.decision === "dispute" ? await loadDisputeDecisionContext(row.id) : null;
+  const dispute = family.decision === "dispute";
+  const decisionContext = dispute ? await loadDisputeDecisionContext(row.id) : null;
+  const closed = recordActions(locale, space, query, row).length === 0;
   return (
     <div className="client-page" data-admin-layout="decision" data-admin-space={space} data-admin-family={family.decision}>
-      <details className="client-card p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Indicateurs du dossier", "مؤشرات الملف")}</summary>
-      <section className="admin-kpi-strip mt-4" data-count={String(kpis.length)}>
-        {kpis.map((card) => (
-          <article key={card.title} className="client-card" data-tone={card.tone}>
-            <header><h2>{card.title}</h2></header>
-            <dl className="admin-dl">
-              {card.items.slice(0, 1).map((item) => (
-                <div key={item.label}><dt>{item.label}</dt><dd>{cellText(item.value, locale)}</dd></div>
-              ))}
-            </dl>
-          </article>
-        ))}
+      <section className="client-card client-stack" aria-labelledby="decision-facts">
+        <WorkspaceHeading id="decision-facts" Icon={FileText} title={t(locale, "Ce que vous jugez", "ما ستقررون فيه")}>
+          <Cta href={row.href} tone="soft">{t(locale, "Voir le dossier", "عرض الملف")}</Cta>
+        </WorkspaceHeading>
+        <Facts items={rowFacts(locale, space, row)} />
       </section>
-      </details>
-      {family.decision === "dispute" ? (
-        <section className="admin-two">
-          <article className="client-card">
-            <header><h2>{t(locale, "Décision sur le litige", "القرار بشأن النزاع")}</h2></header>
-            <DisputeDecisionForm locale={locale} query={query} caseId={row.id} context={decisionContext!} commandKey={randomUUID()} />
-          </article>
-          <aside className="client-stack">
-            <article className="admin-banner" data-tone="danger">
-              <strong>{t(locale, "Décision irréversible", "قرار غير قابل للتراجع")}</strong>
-              <p>{t(locale, "Une fois soumise et approuvée, la décision est immuable.", "بعد الإرسال والمصادقة يصبح القرار غير قابل للتعديل.")}</p>
-            </article>
-            <details className="client-card p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{t(locale, "Plan de réaffectation contrôlée", "خطة إعادة التعيين المراقبة")}</summary>
-              <ol className="admin-cycle">
-                {pipeline.map((step, index) => (
-                  <li key={step.label}>
-                    <PipelineGlyph index={index} tone={step.tone} />
-                    <div><strong>{index + 1}. {step.label}</strong><small>{step.hint}</small></div>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </aside>
-        </section>
-      ) : (
-        <section className="admin-form-layout">
-          <div className="client-stack">
-            {space === "qualification" ? (
-              <QualificationDecisionForm locale={locale} query={query} qualificationId={row.id} organizationId={row.organizationId} rowVersion={row.extras?.rowVersion ?? "1"} />
-            ) : space === "gouvernance" ? (
-              <GovernanceDecisionForm locale={locale} query={query} approvalRequestId={row.id} rowVersion={row.extras?.rowVersion ?? "1"} />
-            ) : space === "providers" ? (
-              <CompanyDecisionForm locale={locale} organizationId={row.organizationId ?? row.id} rowVersion={row.extras?.rowVersion ?? "1"} partnerStatus={row.extras?.partner ?? "PENDING"} />
-            ) : space === "documents" || space === "capacite" ? (
-              <DocumentDecisionForm locale={locale} documentVersionId={row.id} />
-            ) : (
-              <DecisionForm locale={locale} query={query} space={space} row={row} choices={choices} />
-            )}
-          </div>
-          <aside className="client-stack">
-            {guards.map((guard) => (
-              <article key={guard.title} className="admin-banner" data-tone={guard.tone}>
-                <strong>{guard.title}</strong>
-                <p>{guard.body}</p>
-              </article>
-            ))}
-            <article className="client-card">
-              <h2>{t(locale, "Historique des décisions", "تاريخ القرارات")}</h2>
-              <AdminDecisionHistory resourceId={row.id}organizationId={row.organizationId}locale={locale}initial={row.historyPage}/>
-            </article>
-            <SpaceSensitiveActions locale={locale} organizationId={row.organizationId} resourceId={row.id} resourceType={spec.resourceType} />
-          </aside>
-        </section>
-      )}
-    </div>
-  );
-}
-
-function DecisionForm({
-  locale,
-  query,
-  space,
-  row,
-  choices,
-}: {
-  locale: Locale;
-  query: string;
-  space: AdminSpaceId;
-  row: SpaceRow;
-  choices: ReturnType<typeof decisionChoices>;
-}) {
-  const spec = spaceSpec(space);
-  return (
-    <SpaceMutationForm
-      locale={locale}
-      query={query}
-      space={space}
-      itemId={row.id}
-      organizationId={row.organizationId}
-      resourceType={spec.resourceType}
-      title={t(locale, "Votre décision", "قرارك")}
-      submitLabel={t(locale, "Soumettre la décision", "إرسال القرار")}
-      fields={
-        <div className="admin-field" data-span="2">
-          <div className="admin-radio-row" data-cards="true">
-          {choices.map((choice) => (
-            <label key={choice.value} data-tone={choice.tone}>
-              <input type="radio" name="decision" value={choice.value} defaultChecked={choice.value === "APPROVE" || choice.value === "START"} />
-              <strong>{choice.label}</strong>
-              <small>{choice.hint}</small>
-            </label>
-          ))}
-          </div>
+      <section className="admin-form-layout">
+        <div className="client-stack">
+          {closed ? (
+            <section className="client-card client-stack" aria-labelledby="decision-done">
+              <WorkspaceHeading id="decision-done" Icon={ListChecks} tone="mint" title={t(locale, "Décision déjà prise", "القرار متخذ سابقاً")} detail={localizeStatus(row.status, locale)} />
+              <div className="client-actions"><Cta href={row.href}>{t(locale, "Voir la suite dans le dossier", "عرض البقية في الملف")}</Cta><Cta href={`/${locale}/administration/${space}${query}`} tone="soft">{t(locale, "Retour à la liste", "العودة إلى القائمة")}</Cta></div>
+            </section>
+          ) : dispute ? (
+            <section className="client-card client-stack" aria-labelledby="dispute-decision">
+              <WorkspaceHeading id="dispute-decision" Icon={Scale} tone="coral" title={t(locale, "Votre décision", "قراركم")} detail={t(locale, "Lisez les preuves avant de trancher. Chaque partie peut ensuite faire un recours.", "اقرؤوا الأدلة قبل الفصل. يمكن لكل طرف الطعن بعد ذلك.")} />
+              <DisputeDecisionForm locale={locale} query={query} caseId={row.id} context={decisionContext!} commandKey={randomUUID()} />
+            </section>
+          ) : space === "qualification" ? (
+            <QualificationDecisionForm locale={locale} query={query} qualificationId={row.id} rowVersion={row.extras?.rowVersion ?? "1"} />
+          ) : space === "gouvernance" ? (
+            <GovernanceDecisionForm locale={locale} query={query} approvalRequestId={row.id} rowVersion={row.extras?.rowVersion ?? "1"} />
+          ) : space === "providers" ? (
+            <CompanyDecisionForm locale={locale} organizationId={row.organizationId ?? row.id} rowVersion={row.extras?.rowVersion ?? "1"} partnerStatus={row.extras?.partner ?? "PENDING"} />
+          ) : (
+            <DocumentDecisionForm locale={locale} documentVersionId={row.id} />
+          )}
         </div>
-      }
-    />
-  );
-}
-
-export function SpaceWizardBoard({
-  locale,
-  query,
-  space,
-  itemId,
-  row,
-}: {
-  locale: Locale;
-  query: string;
-  space: AdminSpaceId;
-  itemId?: string;
-  row?: SpaceRow | null;
-}) {
-  const spec = spaceSpec(space);
-  const steps = spec.pipeline(locale);
-  const fields = wizardFields(locale, space);
-  const targetId = itemId ?? row?.id;
-  if (!targetId) {
-    return (
-      <div className="client-page">
-        <article className="admin-empty-card">
-          <h3>{t(locale, "Création non disponible ici", "الإنشاء غير متاح هنا")}</h3>
-          <p>{t(locale, "Utilisez la préparation guidée ou ouvrez un dossier existant pour le modifier.", "استخدموا التحضير الموجّه أو افتحوا ملفاً موجوداً لتعديله.")}</p>
-          <Cta href={spaceHref(locale, space, query)}>{t(locale, "Retour à la liste", "العودة إلى القائمة")}</Cta>
-        </article>
-      </div>
-    );
-  }
-  return (
-    <div className="client-page" data-admin-layout="wizard" data-admin-space={space}>
-        {steps.length ? (
-          <ol className="admin-pipeline" data-count={String(steps.length)}>
-            {steps.map((step, index) => (
-              <li key={step.label} data-current={index === 0 ? "true" : undefined}>
-                <PipelineGlyph index={index} tone={step.tone} />
-                <strong>{index + 1}. {step.label}</strong>
-                <small>{step.hint}</small>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-      <div className="admin-form-layout">
-      <section className="client-stack">
-        <SpaceMutationForm
-          locale={locale}
-          query={query}
-          space={space}
-          itemId={targetId}
-          organizationId={row?.organizationId}
-          resourceType={spec.resourceType}
-          title={itemId ? t(locale, "Modifier le dossier", "تعديل الملف") : (spec.createLabel?.(locale) ?? spec.title(locale))}
-          submitLabel={t(locale, "Soumettre à validation", "إرسال للمصادقة")}
-          fields={
-            <>
-              {fields.map((field) => (
-                <div key={field.id} className="admin-field" data-span={field.multiline ? "2" : undefined}>
-                  <label htmlFor={field.id}>{field.label}{field.required ? " *" : ""}</label>
-                  {field.multiline ? (
-                    <textarea id={field.id} name={field.name} required={field.required} minLength={3} defaultValue={field.value ?? row?.title} />
-                  ) : (
-                    <input id={field.id} name={field.name} required={field.required} minLength={3} defaultValue={field.value ?? (field.name === "title" ? row?.title : undefined)} />
-                  )}
-                </div>
-              ))}
-              <div className="admin-field">
-                <label htmlFor={`${space}-view`}>{t(locale, "Vue", "العرض")}</label>
-                <input id={`${space}-view`} name="view" defaultValue={itemId ? "modifier" : (spec.createView ?? "nouvelle")} readOnly />
-              </div>
-            </>
-          }
-        />
+        <aside className="client-stack">
+          <article className="client-card">
+            <WorkspaceHeading id="decision-guards" Icon={ShieldAlert} tone="peach" title={t(locale, "Avant de décider", "قبل القرار")} />
+            <ul className="ws-lines ws-lines--list">
+              <li>{t(locale, "Vous ne pouvez pas décider pour votre propre entreprise.", "لا يمكنكم القرار بشأن مؤسستكم.")}</li>
+              <li>{t(locale, "Votre nom, la date et le motif sont gardés.", "يُحفظ اسمكم والتاريخ والسبب.")}</li>
+              {dispute ? <li>{t(locale, "Si le travail n’est pas conforme, la mission est annulée et vous proposez un remplaçant.", "إذا كان العمل غير مطابق، تُلغى المهمة وتقترحون بديلاً.")}</li> : null}
+            </ul>
+          </article>
+          <article className="client-card">
+            <WorkspaceHeading id="decision-history" Icon={History} tone="peach" title={t(locale, "Historique des décisions", "تاريخ القرارات")} />
+            <AdminDecisionHistory resourceId={row.id} organizationId={row.organizationId} locale={locale} initial={row.historyPage} />
+          </article>
+        </aside>
       </section>
-      <aside className="client-stack">
-        <article className="client-card">
-          <h2>{t(locale, "Résumé", "ملخص")}</h2>
-          <p>{spec.lead(locale)}</p>
-          {row ? <p><strong>{row.title}</strong><br /><small dir="ltr"><ShortReference value={row.id}/></small></p> : null}
-        </article>
-        <article className="admin-note">
-          <p>{detailNote(locale, space)}</p>
-        </article>
-      </aside>
-      </div>
-    </div>
-  );
-}
-
-export function SpaceCompareBoard({
-  locale,
-  query,
-  space,
-  rows,
-}: {
-  locale: Locale;
-  query: string;
-  space: AdminSpaceId;
-  rows: SpaceRow[];
-}) {
-  const spec = spaceSpec(space);
-  const offers = rows.slice(0, 3);
-  const columns = dataColumns(spec.columns(locale)).slice(0, 8);
-  return (
-    <div className="client-page" data-admin-layout="compare" data-admin-space={space}>
-      <article className="admin-banner" data-tone="sky">
-        <strong>{t(locale, "La décision appartient au client.", "القرار يعود للعميل.")}</strong>
-        <p>{t(locale, "Cette comparaison est un support d’aide. Vérifiez l’équivalence des périmètres avant de conclure.", "هذه المقارنة أداة مساعدة. تحقق من تكافؤ النطاقات قبل الحسم.")}</p>
-      </article>
-      <div className="client-table-wrap" role="region" tabIndex={0} aria-label={t(locale, "Résumé", "ملخص")}>
-        <table className="client-space-table">
-          <thead>
-            <tr>
-              <th>{t(locale, "Critères de comparaison", "معايير المقارنة")}</th>
-              {offers.map((row, index) => <th key={row.id}>{t(locale, `Offre ${String.fromCharCode(65 + index)}`, `العرض ${String.fromCharCode(65 + index)}`)}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {columns.map((column, index) => (
-              <tr key={column}>
-                <th>{column}</th>
-                {offers.map((row) => <td key={`${row.id}-${column}`}>{cellText(row.cells[index], locale)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="client-offer-actions">
-        {offers[0] ? <Cta href={offers[0].href}>{t(locale, "Voir le détail", "عرض التفاصيل")}</Cta> : null}
-        <Cta href={spaceHref(locale, space, query)}>{t(locale, "Retour à la liste", "العودة إلى القائمة")}</Cta>
-        <Cta href={`/${locale}/client/demandes`} tone="soft">{t(locale, "Ouvrir la comparaison côté Client", "فتح المقارنة لدى العميل")}</Cta>
-      </div>
-      <p className="admin-note" role="status">{t(locale, "L’administration compare en lecture seule. Le Client habilité confirme le devis retenu dans son parcours.", "الإدارة تقارن للقراءة فقط. يأكد العميل المخوّل العرض المختار في مساره.")}</p>
     </div>
   );
 }

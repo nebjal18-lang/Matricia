@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { AdminFinanceDashboard } from "@/modules/admin/data/finance/model";
-import { FinancePanel } from "./finance-panel";
+import { FinancePanel,totalsByCurrency } from "./finance-panel";
 import { getAdminFinanceMessages } from "./messages";
 
 vi.mock("./actions", () => ({
@@ -102,19 +102,33 @@ describe("FinancePanel mockup board", () => {
         identity: { idempotencyKey: id, correlationId: id },
       }),
     );
-    expect(html).toContain("admin-finance-kpi");
-    expect(html).toContain("Encaissements du jour");
-    expect(html).toContain("Prestataires à payer");
+    expect(html).toContain("ws-figures");
+    expect(html).toContain("Reçu aujourd’hui");
+    expect(html).toContain("Commissions dues par les sous-traitants");
     expect(html).toContain("Paiements à rapprocher");
-    expect(html).toContain("File financière ouverte");
-    expect(html).toContain("Entrées");
-    expect(html).toContain("Sorties");
+    expect(html).toContain("À traiter");
+    expect(html).toContain("Clients");
+    expect(html).toContain("Sous-traitants");
     expect(html).toContain("admin-org-layout");
     expect(html).toContain("admin-treat-rail");
     expect(html).toContain("Valider le rapprochement");
-    expect(html).toContain("Argent sortant");
+    expect(html).not.toContain("Argent sortant");
     expect(html).toContain("INV-12");
-    expect(html).toContain("Historique et abonnements");
+    expect(html).toContain("Paiements reçus et abonnements");
     expect(html).toContain("Paiements déjà validés");
+  });
+});
+
+describe("money figures", () => {
+  const panel = (value: AdminFinanceDashboard) => renderToStaticMarkup(createElement(FinancePanel, { locale: "fr", dashboard: value, m: getAdminFinanceMessages("fr"), identity: { idempotencyKey: id, correlationId: id } }));
+  it("counts only the payments received today in Morocco", () => {
+    expect(panel(dashboard)).toContain("Aucun paiement aujourd’hui");
+    const event = dashboard.payment_events[0]!;
+    const html = panel({ ...dashboard, payment_events: [event, { ...event, id: "2", received_at: "2026-09-18T09:00:00.000Z", amount_minor: "7700" }] });
+    expect(html).toContain("1 paiement<");
+    expect(html).toMatch(/<bdi>77,00/u);
+  });
+  it("never adds two currencies together", () => {
+    expect(totalsByCurrency([{ minor: "100", currency: "MAD" }, { minor: "250", currency: "EUR" }, { minor: "50", currency: "MAD" }], "fr")).toMatch(/^1,50.*\+.*2,50/u);
   });
 });

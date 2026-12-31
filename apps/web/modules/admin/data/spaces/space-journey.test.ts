@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { governedMutationSpaces, spaceNextStep, spacePrevStep } from "./space-journey";
+import { spaceNextStep, spacePrevStep } from "./space-journey";
 import { adminFilmForSpace, filmHubChain, parcoursDossierChain } from "./admin-film";
 
 describe("space journey banners", () => {
@@ -14,19 +14,13 @@ describe("space journey banners", () => {
     expect(spaceNextStep("fr", "franchises", "")?.href).toBe("/fr/administration/candidatures-franchise");
     expect(spacePrevStep("fr", "qualification", "")?.href).toBe("/fr/administration/providers");
   });
-
-  it("marks governed spaces so free-form modifier stays closed", () => {
-    expect(governedMutationSpaces.has("demandes")).toBe(true);
-    expect(governedMutationSpaces.has("gouvernance")).toBe(true);
-    expect(governedMutationSpaces.has("providers")).toBe(false);
-  });
 });
 
 describe("admin film registry", () => {
   it("exposes why/owner/next for spaces", () => {
     const film = adminFilmForSpace("fr", "matching", "");
     expect(film?.step).toBe(7);
-    expect(film?.why).toMatch(/éligibilité/i);
+    expect(film?.why).toMatch(/peuvent recevoir la demande/);
     expect(film?.steps).toHaveLength(11);
     expect(film?.steps[6]?.state).toBe("current");
   });

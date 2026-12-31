@@ -1,30 +1,19 @@
 import { presentObligation } from "@/modules/admin/data/spaces/present-space-row";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { ActionPanel } from "@/modules/client/screens/litiges/action-panel";
 import { getDisputeMessages } from "@/modules/client/screens/litiges/messages";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
+import { DisputeRecord } from "@/modules/client/screens/litiges/dispute-record";
 import { DisputesBoard } from "@/modules/client/screens/spaces/disputes-board";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
-import { formatMinorAmount } from "@/modules/shared/lib/disputes/model";
 import { createServerDisputesRepository } from "@/modules/shared/lib/disputes/server-repository";
-import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
-function date(value: string | null, locale: "fr" | "ar") {
-  return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
-}
-
-export default async function DisputePage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; caseId: string }>;
-  searchParams: Promise<{ organizationId?: string }>;
-}) {
+export default async function DisputePage({ params, searchParams }: { params: Promise<{ locale: string; caseId: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const { locale, caseId } = await params;
   const { organizationId } = await searchParams;
   if (!isLocale(locale)) notFound();
@@ -37,18 +26,59 @@ export default async function DisputePage({
   const m = getDisputeMessages(locale);
   const c = spaceCopy(locale);
   if (result.status === "error" && result.reason === "INVALID_INPUT") notFound();
-  if (result.status === "error") return <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="disputes" title={m.title} lead={m.intro} kicker={c.kicker}>
-    <section role="alert" className="client-card"><h2>{locale === "ar" ? "تعذر تحميل ملف النزاع" : "Le dossier de litige n’a pas pu être chargé"}</h2>
-      <p>{result.reason === "FORBIDDEN" ? (locale === "ar" ? "لا تتيح صلاحياتكم الاطلاع على هذا الملف." : "Vos habilitations ne permettent pas de consulter ce dossier.") : (locale === "ar" ? "القراءة غير متاحة مؤقتا؛ لا يعني ذلك اختفاء الملف." : "La lecture est temporairement indisponible ; cela ne signifie pas que le dossier a disparu.")}</p>
-      <Link href={`/${locale}/client/litiges/${caseId}${space.selectedQuery}`} className="client-text-link">{locale === "ar" ? "إعادة المحاولة" : "Réessayer"}</Link>
-    </section></ClientAppShell>;
+  if (result.status === "error")
+    return (
+      <ClientAppShell
+        locale={locale}
+        selectedQuery={space.selectedQuery}
+        selectedOrganizationId={space.selectedOrganizationId}
+        userEmail={space.userEmail}
+        organizationName={space.organizationName}
+        organizations={space.organizations}
+        active="disputes"
+        title={m.title}
+        lead={m.intro}
+        kicker={c.kicker}
+      >
+        <section role="alert" className="client-card">
+          <h2>{locale === "ar" ? "تعذر تحميل ملف النزاع" : "Le dossier de litige n’a pas pu être chargé"}</h2>
+          <p>
+            {result.reason === "FORBIDDEN"
+              ? locale === "ar"
+                ? "لا تتيح صلاحياتكم الاطلاع على هذا الملف."
+                : "Vos habilitations ne permettent pas de consulter ce dossier."
+              : locale === "ar"
+                ? "القراءة غير متاحة مؤقتا؛ لا يعني ذلك اختفاء الملف."
+                : "La lecture est temporairement indisponible ; cela ne signifie pas que le dossier a disparu."}
+          </p>
+          <Link href={`/${locale}/client/litiges/${caseId}${space.selectedQuery}`} className="client-text-link">
+            {locale === "ar" ? "إعادة المحاولة" : "Réessayer"}
+          </Link>
+        </section>
+      </ClientAppShell>
+    );
   if (!result.value) notFound();
   const d = result.value;
   const keys = Object.fromEntries(["respond", "appeal", "decide", "propose", "approve", "activate"].map((x) => [x, randomUUID()]));
 
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="disputes" title={m.title} lead={presentObligation(d.obligationKey, locale)} kicker={c.kicker}>
-      {list.status === "error" ? <p role="alert" className="client-card">{locale === "ar" ? "تفاصيل هذا الملف متاحة، لكن تعذر تحديث قائمة النزاعات الأخرى." : "Ce dossier est disponible, mais la liste des autres litiges n’a pas pu être actualisée."}</p> : null}
+    <ClientAppShell
+      locale={locale}
+      selectedQuery={space.selectedQuery}
+      selectedOrganizationId={space.selectedOrganizationId}
+      userEmail={space.userEmail}
+      organizationName={space.organizationName}
+      organizations={space.organizations}
+      active="disputes"
+      title={`${locale === "ar" ? "نزاع" : "Litige"} : ${presentObligation(d.obligationKey, locale)}`}
+      lead={locale === "ar" ? "ما يؤخذ عليه، وما تم الرد به، والخطوة التالية." : "Ce qui est reproché, ce qui a été répondu, et l’étape suivante."}
+      kicker={c.kicker}
+    >
+      {list.status === "error" ? (
+        <p role="alert" className="client-card">
+          {locale === "ar" ? "تفاصيل هذا الملف متاحة، لكن تعذر تحديث قائمة النزاعات الأخرى." : "Ce dossier est disponible, mais la liste des autres litiges n’a pas pu être actualisée."}
+        </p>
+      ) : null}
       <DisputesBoard
         locale={locale}
         query={space.selectedQuery}
@@ -60,31 +90,7 @@ export default async function DisputePage({
       >
         <ActionPanel locale={locale} d={d} m={m} keys={keys} />
       </DisputesBoard>
-      <details className="client-ops">
-        <summary>{m.actions}</summary>
-        <p className="text-sm text-muted-foreground">{locale === "ar" ? "تعرض الآجال بالتوقيت العالمي UTC؛ يعتمد احتساب أيام العمل على تقويم العقد." : "Les échéances sont affichées en UTC ; les jours ouvrables sont calculés selon le calendrier contractuel."}</p>
-        <dl className="client-fact-grid">
-          <div><small>{m.policy}</small><span>{d.policyVersion}</span></div>
-          <div><small>{m.deadline}</small><span>{date(d.responseDueAt, locale)}</span></div>
-          <div><small>{m.reviewDeadline}</small><span>{date(d.reviewDueAt, locale)}</span></div>
-          <div><small>{locale === "ar" ? "أجل التصحيح" : "Échéance de correction"}</small><span>{date(d.correctionDueAt ?? null, locale)}</span></div>
-          <div><small>{m.appealDeadline}</small><span>{date(d.appealDueAt, locale)}</span></div>
-        </dl>
-        {d.decisions.map((item) => (
-          <article key={item.id} className="client-card">
-            <h3>{m.decisionNumber}{item.number} · {m.outcomes[item.outcome]}</h3>
-            <p>{item.reason}</p>
-          </article>
-        ))}
-        {d.appeal ? <article className="client-card"><h3>{m.appealTitle}</h3><p>{d.appeal.grounds}</p></article> : null}
-        {d.reassignment ? (
-          <article className="client-card">
-            <h3>{m.reassignment}</h3>
-            <p>{m.originalCost}: <strong dir="ltr">{formatMinorAmount(d.reassignment.originalCostMinor, d.reassignment.currency, locale)}</strong></p>
-            <p>{m.costDelta}: <strong dir="ltr">{formatMinorAmount(d.reassignment.costDeltaMinor ?? "0", d.reassignment.currency, locale)}</strong></p>
-          </article>
-        ) : null}
-      </details>
+      <DisputeRecord d={d} m={m} locale={locale} />
     </ClientAppShell>
   );
 }

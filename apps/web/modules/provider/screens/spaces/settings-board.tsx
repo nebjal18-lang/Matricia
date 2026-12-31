@@ -1,7 +1,8 @@
 import { queryWithWorkspace } from "@/modules/shared/lib/auth/workspace-navigation";
-import Link from "next/link";
-import { ArrowRight, Bell, Settings2 } from "lucide-react";
-import { ProviderPreferenceTable } from "./preference-table";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { ArrowRight,Bell,Settings2 } from "lucide-react";
+import { NotificationPreferenceTable } from "@/modules/shared/ui/notification-preference-table";
 import { getNotificationMessages } from "@/app/[locale]/notifications/messages";
 import type { NotificationDashboard } from "@/modules/shared/lib/notifications/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -35,17 +36,19 @@ const copy = {
   },
 } as const;
 
-
 export function ProviderSettingsBoard({
   locale,
   query,
   notifications,
   notificationsUnavailable = false,
+  creditsOpen = true,
 }: {
   locale: Locale;
   query: string;
   notifications: NotificationDashboard | null;
   notificationsUnavailable?: boolean;
+  /** Credits are closed at launch: no alert to set for them. */
+  creditsOpen?: boolean;
 }) {
   const c = copy[locale];
   const n = { ...getNotificationMessages(locale), digest: c.digestOrg };
@@ -57,32 +60,29 @@ export function ProviderSettingsBoard({
       <div className="provider-settings-layout">
         <div className="client-stack">
           <article className="client-card">
-            <header className="client-priority-head">
-              <div>
-                <h2><Settings2 className="size-4" aria-hidden /> {c.missionTitle}</h2>
-                <p>{c.missionLead}</p>
-              </div>
-              <Link href={servicesHref} className="client-ghost-link">{c.editCapacity}<ArrowRight className="size-4 rtl:rotate-180" aria-hidden /></Link>
-            </header>
-            <p className="client-access-note">{locale==="ar"?"التوافر والكيفيات والمناطق تضبط في صفحة واحدة: الخدمات والتوافر.":"Disponibilité, modalités et régions se règlent à un seul endroit : Services et disponibilité."}</p>
+            <WorkspaceHeading id="provider-settings-availability" Icon={Settings2} title={c.missionTitle} detail={locale === "ar" ? "تُضبط في صفحة الخدمات والتوفر." : "Se règlent sur la page Services et disponibilité."}>
+              <Link href={servicesHref} className="client-ghost-link">
+                {c.editCapacity}
+                <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+              </Link>
+            </WorkspaceHeading>
           </article>
 
           <article className="client-card" id="notifications">
-            <header className="client-priority-head">
-              <div>
-                <h2><Bell className="size-4" aria-hidden /> {c.notifTitle}</h2>
-                <p>{c.notifLead}</p>
-              </div>
-              <Link href={`/${locale}/notifications${notificationsQuery}`} className="client-text-link">{c.openCenter}</Link>
-            </header>
+            <WorkspaceHeading id="provider-settings-notifications" Icon={Bell} tone="peach" title={c.notifTitle} detail={c.notifLead}>
+              <Link href={`/${locale}/notifications${notificationsQuery}`} className="client-ghost-link">
+                {c.openCenter}
+              </Link>
+            </WorkspaceHeading>
             {notificationsUnavailable || !notifications ? (
               <p role="status">{c.notifUnavailable}</p>
             ) : (
               <>
                 <p className="client-access-note">{c.saveHint}</p>
-                <ProviderPreferenceTable
+                <NotificationPreferenceTable
+                  returnPath={`/${locale}/sous-traitant/parametres`}
                   organizationId={notifications.organizationId}
-                  categories={notifications.categories.filter((category) => !/ADMIN|FRANCHISE|DIAGNOSTIC|PLATFORM|MATRICIA/i.test(category.code) && !/administrateur|admin/i.test(category.label))}
+                  categories={notifications.categories.filter((category) => (creditsOpen || category.code !== "CREDITS") && !/ADMIN|FRANCHISE|DIAGNOSTIC|PLATFORM|MATRICIA/i.test(category.code) && !/administrateur|admin/i.test(category.label))}
                   preferences={notifications.preferences}
                   locale={locale}
                   m={n}

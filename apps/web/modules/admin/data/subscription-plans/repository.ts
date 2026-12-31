@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { readAllPages } from "@/modules/shared/lib/data/read-pages";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
 const uuid = z.string().uuid(), minor = z.string().regex(/^[0-9]{1,15}$/u), code = z.enum(["PREMIUM", "GOLD", "PLATINUM"]);
@@ -18,6 +19,20 @@ export function subscriptionPlanFailure(error: { code?: string; message?: string
   if (error?.code === "PT409" || error?.code === "40001") return "STALE";
   if (error?.code === "22023") return "VALIDATION";
   return "UNAVAILABLE";
+}
+
+export type PlanSubscribers = { total: number; byPlan: Partial<Record<"PREMIUM" | "GOLD" | "PLATINUM", number>> };
+const subscriberSchema = z.array(z.object({ subscription_plan_versions: z.object({ subscription_plans: z.object({ code }) }) }));
+
+/** Companies whose subscription gives access today, by offer. Null when they cannot be counted: no figure is shown rather than a wrong one. */
+export async function loadPlanSubscribers(): Promise<PlanSubscribers | null> {
+  const client = await getSupabaseServerClient();
+  const result = await readAllPages((from, to) => client.from("subscriptions").select("id,subscription_plan_versions!subscriptions_plan_version_id_fkey(subscription_plans(code))").in("status", ["TRIAL_ACTIVE", "ACTIVE", "PAST_DUE"]).order("id").range(from, to));
+  const rows = subscriberSchema.safeParse(result.data);
+  if (result.error || !rows.success) return null;
+  const byPlan: PlanSubscribers["byPlan"] = {};
+  for (const row of rows.data) { const plan = row.subscription_plan_versions.subscription_plans.code; byPlan[plan] = (byPlan[plan] ?? 0) + 1; }
+  return { total: rows.data.length, byPlan };
 }
 
 export async function loadSubscriptionPlanGovernance(): Promise<{ status: "success"; value: SubscriptionPlanGovernance } | { status: "error"; reason: SubscriptionPlanFailure }> {

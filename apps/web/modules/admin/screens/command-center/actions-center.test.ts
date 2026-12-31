@@ -23,24 +23,28 @@ function form(entries: Record<string, string>) {
   f.set("locale", "fr");
   f.set("idempotencyKey", user);
   f.set("workItemId", work);
-  f.set("actionType", "MANUAL_EXCEPTION");
-  f.set("targetEnvironment", "STAGING");
-  f.set("reason", "Exception contrôlée sur le dossier");
+  f.set("supportAccessMode", "READ_ONLY");
+  f.set("supportMinutes", "30");
+  f.set("reason", "Assistance demandée par le client");
   for (const [key, value] of Object.entries(entries)) f.set(key, value);
   return f;
 }
 
+const request = () => mocks.rpc.mock.calls.find(([name]) => name === "request_admin_operational_action")?.[1];
+
 beforeEach(() => {
   mocks.getUser.mockReset().mockResolvedValue({ data: { user: { id: user } } });
-  mocks.rpc.mockReset().mockResolvedValue({ data: { outcome: "ADMIN_OPERATION_RECORDED" }, error: null });
+  mocks.rpc.mockReset().mockImplementation(async (name: string) => (name === "get_admin_execution_environment_v1" ? { data: "STAGING", error: null } : { data: { outcome: "ADMIN_OPERATION_RECORDED" }, error: null }));
   mocks.maybeSingle.mockReset().mockResolvedValue({ data: { id: work, organization_id: org, resource_type: "SERVICE_REQUEST", resource_id: "R-1", assigned_to: user }, error: null });
 });
 
 describe("requestActionFromCenter", () => {
   it("déduit l’organisation, la ressource et l’empreinte du dossier, pas du navigateur", async () => {
-    const result = await requestActionFromCenter({ status: "idle" }, form({ organizationId: forged, resourceId: "FORGED", requestPayloadHash: "0".repeat(64) }));
+    const result = await requestActionFromCenter({ status: "idle" }, form({ organizationId: forged, resourceId: "FORGED", actionType: "SUSPEND_ENTITY", targetEnvironment: "PRODUCTION", requestPayloadHash: "0".repeat(64) }));
     expect(result).toEqual({ status: "success", outcome: "ADMIN_OPERATION_RECORDED" });
-    const args = mocks.rpc.mock.calls[0]![1] as Record<string, unknown>;
+    const args = request() as Record<string, unknown>;
+    expect(args.p_action_type).toBe("GRANT_SUPPORT_ACCESS");
+    expect(args.p_target_environment).toBe("STAGING");
     expect(args.p_organization_id).toBe(org);
     expect(args.p_resource_type).toBe("SERVICE_REQUEST");
     expect(args.p_resource_id).toBe("R-1");
@@ -57,8 +61,8 @@ describe("requestActionFromCenter", () => {
 
   it("accorde l’accès support au responsable du dossier pour une durée bornée", async () => {
     const before = Date.now();
-    await requestActionFromCenter({ status: "idle" }, form({ actionType: "GRANT_SUPPORT_ACCESS", supportAccessMode: "READ_ONLY", supportMinutes: "30" }));
-    const args = mocks.rpc.mock.calls[0]![1] as Record<string, unknown>;
+    await requestActionFromCenter({ status: "idle" }, form({ supportAccessMode: "READ_ONLY", supportMinutes: "30" }));
+    const args = request() as Record<string, unknown>;
     expect(args.p_support_user_id).toBe(user);
     const expires = Date.parse(String(args.p_support_expires_at));
     expect(expires - before).toBeGreaterThanOrEqual(29 * 60000);
@@ -67,8 +71,8 @@ describe("requestActionFromCenter", () => {
 
   it("refuse l’accès support sans responsable ou avec une durée hors liste", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: { id: work, organization_id: org, resource_type: "CASE", resource_id: "C-1", assigned_to: null }, error: null });
-    expect(await requestActionFromCenter({ status: "idle" }, form({ actionType: "GRANT_SUPPORT_ACCESS", supportAccessMode: "READ_ONLY", supportMinutes: "30" }))).toEqual({ status: "error", reason: "VALIDATION" });
-    expect(await requestActionFromCenter({ status: "idle" }, form({ actionType: "GRANT_SUPPORT_ACCESS", supportAccessMode: "READ_ONLY", supportMinutes: "600" }))).toEqual({ status: "error", reason: "VALIDATION" });
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(await requestActionFromCenter({ status: "idle" }, form({ supportAccessMode: "READ_ONLY", supportMinutes: "30" }))).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(await requestActionFromCenter({ status: "idle" }, form({ supportAccessMode: "READ_ONLY", supportMinutes: "600" }))).toEqual({ status: "error", reason: "VALIDATION" });
+    expect(request()).toBeUndefined();
   });
 });

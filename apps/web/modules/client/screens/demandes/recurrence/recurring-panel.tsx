@@ -1,24 +1,32 @@
 "use client";
-import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
-import { Label } from "@/modules/shared/ui/label";
-import { Textarea } from "@/modules/shared/ui/textarea";
-import { canonicalRecurringPayload, purgeRecurringIdentity, resolveRecurringIdentity, type RecurringCommand } from "@/modules/client/data/recurring/command-identity";
+import { formatCivilDay,formatDateCasablanca } from "@/modules/shared/lib/format/display";
+import Link from "@/modules/shared/ui/intent-link";
+import { useActionState,useEffect,useId,useRef,type FormEvent,type RefObject } from "react";
+import { CalendarSync,Copy,Eye,FilePlus2 } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { canonicalRecurringPayload,purgeRecurringIdentity,resolveRecurringIdentity,type RecurringCommand } from "@/modules/client/data/recurring/command-identity";
 import type { CommandIdentity } from "@/modules/client/data/recurring/contracts";
-import type { RecurringDashboard, RecurringPlan } from "@/modules/client/data/recurring/model";
-import { cloneRequestAction, createPlanAction, generateOccurrencesAction, transitionPlanAction, type RecurringActionState } from "./actions";
+import type { RecurringDashboard,RecurringPlan } from "@/modules/client/data/recurring/model";
+import { cloneRequestAction,createPlanAction,generateOccurrencesAction,transitionPlanAction,type RecurringActionState } from "./actions";
 import type { ClientRecurringMessages } from "./messages";
 
 const idle: RecurringActionState = { status: "idle" };
-const control = "min-h-11 w-full";
-type Props = { dashboard: RecurringDashboard; locale: "fr" | "ar"; messages: ClientRecurringMessages; today: string; horizon: string; identities: { clone: CommandIdentity; create: CommandIdentity; plans: Record<string, { transition: CommandIdentity; generate: CommandIdentity }> }; canOpenNew?: boolean; selectedQuery?: string };
+type Props = {
+  dashboard: RecurringDashboard;
+  locale: "fr" | "ar";
+  messages: ClientRecurringMessages;
+  today: string;
+  horizon: string;
+  identities: { clone: CommandIdentity; create: CommandIdentity; plans: Record<string, { transition: CommandIdentity; generate: CommandIdentity }> };
+  canOpenNew?: boolean;
+  selectedQuery?: string;
+};
 
 function useCommandIdentity(action: RecurringCommand, state: RecurringActionState, fallback: CommandIdentity) {
-  const idempotency = useRef<HTMLInputElement>(null), correlation = useRef<HTMLInputElement>(null), submitted = useRef(fallback.idempotencyKey);
+  const idempotency = useRef<HTMLInputElement>(null),
+    correlation = useRef<HTMLInputElement>(null),
+    submitted = useRef(fallback.idempotencyKey);
   function onSubmitCapture(event: FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const button = submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement ? submitter : null;
@@ -28,35 +36,327 @@ function useCommandIdentity(action: RecurringCommand, state: RecurringActionStat
     if (idempotency.current) idempotency.current.value = identity.idempotencyKey;
     if (correlation.current) correlation.current.value = identity.correlationId;
   }
-  useEffect(() => { if (state.status === "success") purgeRecurringIdentity(window.sessionStorage, action, submitted.current); }, [action, state.status]);
+  useEffect(() => {
+    if (state.status === "success") purgeRecurringIdentity(window.sessionStorage, action, submitted.current);
+  }, [action, state.status]);
   return { idempotency, correlation, onSubmitCapture };
 }
 
-function IdentityFields({ locale, identity, refs: { idempotency, correlation } }: { locale: "fr" | "ar"; identity: CommandIdentity; refs: { idempotency: RefObject<HTMLInputElement | null>; correlation: RefObject<HTMLInputElement | null> } }) {
-  return <><input type="hidden" name="locale" value={locale} /><input ref={idempotency} type="hidden" name="idempotencyKey" defaultValue={identity.idempotencyKey} /><input ref={correlation} type="hidden" name="correlationId" defaultValue={identity.correlationId} /></>;
+function IdentityFields({
+  locale,
+  identity,
+  refs: { idempotency, correlation },
+}: {
+  locale: "fr" | "ar";
+  identity: CommandIdentity;
+  refs: { idempotency: RefObject<HTMLInputElement | null>; correlation: RefObject<HTMLInputElement | null> };
+}) {
+  return (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input ref={idempotency} type="hidden" name="idempotencyKey" defaultValue={identity.idempotencyKey} />
+      <input ref={correlation} type="hidden" name="correlationId" defaultValue={identity.correlationId} />
+    </>
+  );
 }
 
 function Feedback({ state, messages }: { state: RecurringActionState; messages: ClientRecurringMessages }) {
   let text = "";
-  if (state.status === "success") text = state.operation === "CLONED" ? messages.successClone : state.operation === "PLAN_CREATED" ? messages.successCreate : state.operation === "PLAN_TRANSITIONED" ? messages.successTransition : `${messages.successGenerate} ${messages.generatedCount} : ${state.generatedCount ?? 0}.`;
-  if (state.status === "error") text = state.reason === "VALIDATION" ? messages.validation : state.reason === "UNAUTHENTICATED" ? messages.unauthenticated : state.reason === "FORBIDDEN" ? messages.forbidden : state.reason === "CONFLICT" ? messages.conflict : state.reason === "NOT_ELIGIBLE" ? messages.notEligible : state.reason === "NOT_ACTIVE" ? messages.notActive : state.reason === "INVALID_TRANSITION" ? messages.invalidTransition : state.reason === "BOUNDS_EXCEEDED" ? messages.bounds : messages.unavailable;
-  return <p role={state.status === "error" ? "alert" : "status"} aria-live="polite" className={state.status === "error" ? "min-h-5 text-sm text-destructive" : "min-h-5 text-sm text-primary"}>{text}</p>;
+  if (state.status === "success")
+    text =
+      state.operation === "CLONED"
+        ? messages.successClone
+        : state.operation === "PLAN_CREATED"
+          ? messages.successCreate
+          : state.operation === "PLAN_TRANSITIONED"
+            ? messages.successTransition
+            : `${messages.successGenerate} ${messages.generatedCount} : ${state.generatedCount ?? 0}.`;
+  if (state.status === "error")
+    text =
+      state.reason === "VALIDATION"
+        ? messages.validation
+        : state.reason === "UNAUTHENTICATED"
+          ? messages.unauthenticated
+          : state.reason === "FORBIDDEN"
+            ? messages.forbidden
+            : state.reason === "CONFLICT"
+              ? messages.conflict
+              : state.reason === "NOT_ELIGIBLE"
+                ? messages.notEligible
+                : state.reason === "NOT_ACTIVE"
+                  ? messages.notActive
+                  : state.reason === "INVALID_TRANSITION"
+                    ? messages.invalidTransition
+                    : state.reason === "BOUNDS_EXCEEDED"
+                      ? messages.bounds
+                      : messages.unavailable;
+  return (
+    <p role={state.status === "error" ? "alert" : "status"} aria-live="polite" className="ws-form__status">
+      {text}
+    </p>
+  );
 }
 
-function Field({ id, label, optional, children }: { id: string; label: string; optional?: string; children: ReactNode }) { return <div className="min-w-0 space-y-2"><Label htmlFor={id}>{label}{optional ? <span className="ms-1 text-sm font-normal text-muted-foreground">({optional})</span> : null}</Label>{children}</div>; }
-function RequestOptions({ dashboard, messages }: { dashboard: RecurringDashboard; messages: ClientRecurringMessages }) { return <>{dashboard.requests.filter((request) => request.canManage).map((request) => <option key={request.id} value={request.id}>{request.description} · {messages.version} {request.versionNumber} · {messages.requestStatuses[request.status]}</option>)}</>; }
-function displayDate(value: string, locale: "fr" | "ar") { return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)); }
+function RequestOptions({ dashboard, messages }: { dashboard: RecurringDashboard; messages: ClientRecurringMessages }) {
+  return (
+    <>
+      {dashboard.requests
+        .filter((request) => request.canManage)
+        .map((request) => (
+          <option key={request.id} value={request.id}>
+            {request.description} · {messages.version} {request.versionNumber} · {messages.requestStatuses[request.status]}
+          </option>
+        ))}
+    </>
+  );
+}
+function displayDate(value: string, locale: "fr" | "ar") {
+  return formatCivilDay(value, locale);
+}
 
 export function RecurringPanel({ dashboard, locale, messages, today, horizon, identities, canOpenNew = true, selectedQuery = "" }: Props) {
-  const prefix = useId(), [cloneState, cloneAction, clonePending] = useActionState(cloneRequestAction, idle), [createState, createAction, createPending] = useActionState(createPlanAction, idle);
-  const cloneIdentity = useCommandIdentity("CLONE_REQUEST", cloneState, identities.clone), createIdentity = useCommandIdentity("CREATE_PLAN", createState, identities.create);
-  return <div className="space-y-8">{!dashboard.access.canManage ? <div role="status" className="rounded-2xl border bg-card p-5 shadow-sm"><h2 className="font-semibold">{messages.readOnlyTitle}</h2><p className="mt-2 text-sm text-muted-foreground">{messages.readOnly}</p></div> : null}<section aria-labelledby={`${prefix}-commands`}><h2 id={`${prefix}-commands`} className="sr-only">{messages.cloneTitle}</h2>{!dashboard.access.canManage || !canOpenNew ? null : dashboard.requests.filter((request) => request.canManage).length === 0 ? <div className="rounded-2xl border bg-card p-5 text-muted-foreground shadow-sm">{messages.emptyRequests}</div> : <div className="grid gap-5 lg:grid-cols-2"><article className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6"><h3 className="text-xl font-semibold">{messages.cloneTitle}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{messages.cloneDescription}</p><form action={cloneAction} onSubmitCapture={cloneIdentity.onSubmitCapture} className="mt-5 space-y-4"><IdentityFields locale={locale} identity={identities.clone} refs={cloneIdentity} /><Field id={`${prefix}-source`} label={messages.sourceRequest}><select id={`${prefix}-source`} name="sourceRequestId" required className="min-h-11 w-full rounded-md border bg-background px-3"><option value="">—</option><RequestOptions dashboard={dashboard} messages={messages} /></select></Field><Field id={`${prefix}-clone-date`} label={messages.desiredDate} optional={messages.optional}><Input id={`${prefix}-clone-date`} name="desiredDate" type="date" className={control} dir="ltr" /></Field><Field id={`${prefix}-clone-reason`} label={messages.reason}><Textarea id={`${prefix}-clone-reason`} name="reason" required minLength={3} maxLength={500} /></Field><Button disabled={clonePending} className="min-h-11 w-full sm:w-auto">{clonePending ? messages.clonePending : messages.clone}</Button><Feedback state={cloneState} messages={messages} />{cloneState.status === "success" && cloneState.requestId ? <Link className="inline-flex min-h-11 items-center font-medium text-primary underline" href={`/${locale}/client/demandes/${cloneState.requestId}${selectedQuery}`}>{messages.viewDraft}</Link> : null}</form></article><article className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6"><h3 className="text-xl font-semibold">{messages.createTitle}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{messages.createDescription}</p><form action={createAction} onSubmitCapture={createIdentity.onSubmitCapture} className="mt-5 space-y-4"><IdentityFields locale={locale} identity={identities.create} refs={createIdentity} /><Field id={`${prefix}-template`} label={messages.templateRequest}><select id={`${prefix}-template`} name="templateRequestId" required className="min-h-11 w-full rounded-md border bg-background px-3"><option value="">—</option><RequestOptions dashboard={dashboard} messages={messages} /></select></Field><Field id={`${prefix}-cadence`} label={messages.cadence}><select id={`${prefix}-cadence`} name="cadence" required className="min-h-11 w-full rounded-md border bg-background px-3"><option value="MONTHLY">{messages.cadences.MONTHLY}</option><option value="QUARTERLY">{messages.cadences.QUARTERLY}</option><option value="ANNUALLY">{messages.cadences.ANNUALLY}</option></select></Field><div className="grid gap-4 sm:grid-cols-2"><Field id={`${prefix}-start`} label={messages.startsOn}><Input id={`${prefix}-start`} name="startsOn" type="date" required className={control} dir="ltr" /></Field><Field id={`${prefix}-end`} label={messages.endsOn} optional={messages.optional}><Input id={`${prefix}-end`} name="endsOn" type="date" className={control} dir="ltr" /></Field></div><Field id={`${prefix}-create-reason`} label={messages.reason}><Textarea id={`${prefix}-create-reason`} name="reason" required minLength={3} maxLength={500} /></Field><Button disabled={createPending} className="min-h-11 w-full sm:w-auto">{createPending ? messages.createPending : messages.createPlan}</Button><Feedback state={createState} messages={messages} /></form></article></div>}</section><section aria-labelledby={`${prefix}-plans`}><h2 id={`${prefix}-plans`} className="text-2xl font-semibold">{messages.plansTitle}</h2>{dashboard.plans.length === 0 ? <div className="mt-4 rounded-2xl border bg-card p-5 text-muted-foreground shadow-sm">{messages.emptyPlans}</div> : <div className="mt-4 space-y-5">{dashboard.plans.map((plan) => <PlanCard key={plan.id} plan={plan} dashboard={dashboard} locale={locale} messages={messages} today={today} horizon={horizon} identity={identities.plans[plan.id]} canOpenNew={canOpenNew} selectedQuery={selectedQuery} />)}</div>}</section></div>;
+  const prefix = useId(),
+    [cloneState, cloneAction, clonePending] = useActionState(cloneRequestAction, idle),
+    [createState, createAction, createPending] = useActionState(createPlanAction, idle);
+  const cloneIdentity = useCommandIdentity("CLONE_REQUEST", cloneState, identities.clone),
+    createIdentity = useCommandIdentity("CREATE_PLAN", createState, identities.create);
+  return (
+    <div className="client-stack">
+      {!dashboard.access.canManage ? <WorkspaceEmpty Icon={Eye} title={messages.readOnlyTitle} detail={messages.readOnly} /> : null}
+      {!dashboard.access.canManage || !canOpenNew ? null : dashboard.requests.filter((request) => request.canManage).length === 0 ? (
+        <WorkspaceEmpty Icon={FilePlus2} title={messages.emptyRequests}>
+          <Link className="admin-primary-cta" href={`/${locale}/client/demandes/nouvelle${selectedQuery}`}>
+            {locale === "ar" ? "إنشاء طلب" : "Créer une demande"}
+          </Link>
+        </WorkspaceEmpty>
+      ) : (
+        <>
+          <section className="client-card client-stack" aria-labelledby={`${prefix}-clone-title`}>
+            <WorkspaceHeading id={`${prefix}-clone-title`} Icon={Copy} tone="violet" title={messages.cloneTitle} detail={messages.cloneDescription} />
+            <form action={cloneAction} onSubmitCapture={cloneIdentity.onSubmitCapture} className="ws-form">
+              <IdentityFields locale={locale} identity={identities.clone} refs={cloneIdentity} />
+              <WorkspaceField id={`${prefix}-source`} label={messages.sourceRequest} wide>
+                <select id={`${prefix}-source`} name="sourceRequestId" required>
+                  <option value="">—</option>
+                  <RequestOptions dashboard={dashboard} messages={messages} />
+                </select>
+              </WorkspaceField>
+              <WorkspaceField id={`${prefix}-clone-date`} label={`${messages.desiredDate} (${messages.optional.toLowerCase()})`}>
+                <input id={`${prefix}-clone-date`} name="desiredDate" type="date" dir="ltr" />
+              </WorkspaceField>
+              <WorkspaceField id={`${prefix}-clone-reason`} label={messages.reason} wide>
+                <textarea rows={3} id={`${prefix}-clone-reason`} name="reason" required minLength={3} maxLength={500} />
+              </WorkspaceField>
+              <button type="submit" disabled={clonePending} className="admin-primary-cta">
+                {clonePending ? messages.clonePending : messages.clone}
+              </button>
+              <Feedback state={cloneState} messages={messages} />
+              {cloneState.status === "success" && cloneState.requestId ? (
+                <Link className="client-text-link" href={`/${locale}/client/demandes/${cloneState.requestId}${selectedQuery}`}>
+                  {messages.viewDraft}
+                </Link>
+              ) : null}
+            </form>
+          </section>
+          <section className="client-card client-stack" aria-labelledby={`${prefix}-create-title`}>
+            <WorkspaceHeading id={`${prefix}-create-title`} Icon={CalendarSync} tone="mint" title={messages.createTitle} detail={messages.createDescription} />
+            <form action={createAction} onSubmitCapture={createIdentity.onSubmitCapture} className="ws-form">
+              <IdentityFields locale={locale} identity={identities.create} refs={createIdentity} />
+              <WorkspaceField id={`${prefix}-template`} label={messages.templateRequest} wide>
+                <select id={`${prefix}-template`} name="templateRequestId" required>
+                  <option value="">—</option>
+                  <RequestOptions dashboard={dashboard} messages={messages} />
+                </select>
+              </WorkspaceField>
+              <WorkspaceField id={`${prefix}-cadence`} label={messages.cadence}>
+                <select id={`${prefix}-cadence`} name="cadence" required>
+                  <option value="MONTHLY">{messages.cadences.MONTHLY}</option>
+                  <option value="QUARTERLY">{messages.cadences.QUARTERLY}</option>
+                  <option value="ANNUALLY">{messages.cadences.ANNUALLY}</option>
+                </select>
+              </WorkspaceField>
+              <>
+                <WorkspaceField id={`${prefix}-start`} label={messages.startsOn}>
+                  <input id={`${prefix}-start`} name="startsOn" type="date" required dir="ltr" />
+                </WorkspaceField>
+                <WorkspaceField id={`${prefix}-end`} label={`${messages.endsOn} (${messages.optional.toLowerCase()})`}>
+                  <input id={`${prefix}-end`} name="endsOn" type="date" dir="ltr" />
+                </WorkspaceField>
+              </>
+              <WorkspaceField id={`${prefix}-create-reason`} label={messages.reason} wide>
+                <textarea rows={3} id={`${prefix}-create-reason`} name="reason" required minLength={3} maxLength={500} />
+              </WorkspaceField>
+              <button type="submit" disabled={createPending} className="admin-primary-cta">
+                {createPending ? messages.createPending : messages.createPlan}
+              </button>
+              <Feedback state={createState} messages={messages} />
+            </form>
+          </section>
+        </>
+      )}
+      <section className="client-card client-stack" aria-labelledby={`${prefix}-plans`}>
+        <WorkspaceHeading
+          id={`${prefix}-plans`}
+          Icon={CalendarSync}
+          tone="peach"
+          title={messages.plansTitle}
+          detail={dashboard.plans.length === 0 ? messages.emptyPlans : messages.safety}
+        />
+        {dashboard.plans.length === 0 ? null : (
+          <div className="ws-cards" data-wide="true">
+            {dashboard.plans.map((plan) => (
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                dashboard={dashboard}
+                locale={locale}
+                messages={messages}
+                today={today}
+                horizon={horizon}
+                identity={identities.plans[plan.id]}
+                canOpenNew={canOpenNew}
+                selectedQuery={selectedQuery}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
 
-function PlanCard({ plan, dashboard, locale, messages, today, horizon, identity, canOpenNew, selectedQuery }: { plan: RecurringPlan; dashboard: RecurringDashboard; locale: "fr" | "ar"; messages: ClientRecurringMessages; today: string; horizon: string; identity: { transition: CommandIdentity; generate: CommandIdentity }; canOpenNew: boolean; selectedQuery: string }) {
-  const template = dashboard.requests.find((request) => request.id === plan.templateRequestId), prefix = useId();
-  const [transitionState, transitionAction, transitionPending] = useActionState(transitionPlanAction, idle), [generateState, generateAction, generatePending] = useActionState(generateOccurrencesAction, idle);
-  const transitionIdentity = useCommandIdentity("TRANSITION_PLAN", transitionState, identity.transition), generateIdentity = useCommandIdentity("GENERATE_OCCURRENCES", generateState, identity.generate);
-  return <article className="min-w-0 rounded-2xl border bg-card p-4 shadow-sm sm:p-6"><header className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm text-muted-foreground">{messages.template}</p><h3 className="mt-1 break-words text-xl font-semibold">{template?.description ?? messages.template}</h3></div><Badge variant={plan.status === "ACTIVE" ? "default" : "secondary"}>{messages.statuses[plan.status]}</Badge></header><dl className="mt-5 grid gap-3 rounded-xl bg-muted/40 p-4 sm:grid-cols-2 lg:grid-cols-4"><Stat label={messages.cadence} value={messages.cadences[plan.cadence]} /><Stat label={messages.version} value={String(plan.currentVersion)} /><Stat label={messages.schedule} value={`${displayDate(plan.startsOn, locale)} — ${plan.endsOn ? displayDate(plan.endsOn, locale) : messages.openEnded}`} /><Stat label={messages.updated} value={formatDateCasablanca(plan.updatedAt, locale)} /></dl><div className="mt-5 grid gap-5 xl:grid-cols-2"><section aria-labelledby={`${prefix}-occurrences`}><h4 id={`${prefix}-occurrences`} className="font-semibold">{messages.occurrences} <span dir="ltr">({plan.occurrences.length})</span></h4>{plan.occurrences.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{messages.noOccurrences}</p> : <ol className="mt-3 max-h-72 space-y-2 overflow-auto pe-1">{plan.occurrences.map((occurrence) => <li key={occurrence.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><time dateTime={occurrence.scheduledOn}>{displayDate(occurrence.scheduledOn, locale)}</time><Link className="min-h-11 rounded-md px-3 py-2 font-medium text-primary underline" href={`/${locale}/client/demandes/${occurrence.generatedRequestId}${selectedQuery}`}>{messages.viewDraft}</Link></li>)}</ol>}</section>{dashboard.access.canManage && plan.canManage ? <section aria-labelledby={`${prefix}-actions`} className="space-y-4"><h4 id={`${prefix}-actions`} className="font-semibold">{messages.planActions}</h4>{plan.status !== "ENDED" ? <form action={transitionAction} onSubmitCapture={transitionIdentity.onSubmitCapture} className="space-y-3 rounded-xl border p-4"><IdentityFields locale={locale} identity={identity.transition} refs={transitionIdentity} /><input type="hidden" name="planId" value={plan.id} /><input type="hidden" name="expectedRowVersion" value={plan.rowVersion} /><Field id={`${prefix}-transition-reason`} label={messages.transitionReason}><Input id={`${prefix}-transition-reason`} name="reason" required minLength={3} maxLength={500} className={control} /></Field><div className="flex flex-col gap-2 sm:flex-row"><Button name="action" value={plan.status === "ACTIVE" ? "PAUSE" : "RESUME"} disabled={transitionPending} variant="outline" className="min-h-11 flex-1">{transitionPending ? messages.transitionPending : plan.status === "ACTIVE" ? messages.pause : messages.resume}</Button><Button name="action" value="END" disabled={transitionPending} variant="destructive" className="min-h-11 flex-1">{transitionPending ? messages.transitionPending : messages.end}</Button></div><Feedback state={transitionState} messages={messages} /></form> : null}{plan.status === "ACTIVE" && canOpenNew ? <form action={generateAction} onSubmitCapture={generateIdentity.onSubmitCapture} className="space-y-3 rounded-xl border p-4"><IdentityFields locale={locale} identity={identity.generate} refs={generateIdentity} /><input type="hidden" name="planId" value={plan.id} /><h5 className="font-medium">{messages.generateTitle}</h5><Field id={`${prefix}-through`} label={messages.throughDate}><Input id={`${prefix}-through`} name="throughDate" type="date" min={today} max={horizon} required className={control} dir="ltr" aria-describedby={`${prefix}-bounds`} /></Field><Field id={`${prefix}-max`} label={messages.maxOccurrences}><Input id={`${prefix}-max`} name="maxOccurrences" type="number" min={1} max={24} step={1} defaultValue={12} required className={control} dir="ltr" aria-describedby={`${prefix}-bounds`} /></Field><p id={`${prefix}-bounds`} className="text-sm text-muted-foreground">{messages.generationLimit}</p><Button disabled={generatePending} className="min-h-11 w-full sm:w-auto">{generatePending ? messages.generatePending : messages.generate}</Button><Feedback state={generateState} messages={messages} /></form> : null}</section> : null}</div></article>;
+function PlanCard({
+  plan,
+  dashboard,
+  locale,
+  messages,
+  today,
+  horizon,
+  identity,
+  canOpenNew,
+  selectedQuery,
+}: {
+  plan: RecurringPlan;
+  dashboard: RecurringDashboard;
+  locale: "fr" | "ar";
+  messages: ClientRecurringMessages;
+  today: string;
+  horizon: string;
+  identity: { transition: CommandIdentity; generate: CommandIdentity };
+  canOpenNew: boolean;
+  selectedQuery: string;
+}) {
+  const template = dashboard.requests.find((request) => request.id === plan.templateRequestId),
+    prefix = useId();
+  const [transitionState, transitionAction, transitionPending] = useActionState(transitionPlanAction, idle),
+    [generateState, generateAction, generatePending] = useActionState(generateOccurrencesAction, idle);
+  const transitionIdentity = useCommandIdentity("TRANSITION_PLAN", transitionState, identity.transition),
+    generateIdentity = useCommandIdentity("GENERATE_OCCURRENCES", generateState, identity.generate);
+  return (
+    <article>
+      <div className="ws-cards__head">
+        <h3>{template?.description ?? messages.template}</h3>
+        <span className="client-status-chip" data-tone={plan.status === "ACTIVE" ? "mint" : plan.status === "PAUSED" ? "peach" : "slate"}>
+          {messages.statuses[plan.status]}
+        </span>
+      </div>
+      <dl className="ws-lines">
+        <Stat label={messages.cadence} value={messages.cadences[plan.cadence]} />
+        <Stat label={messages.schedule} value={`${displayDate(plan.startsOn, locale)} — ${plan.endsOn ? displayDate(plan.endsOn, locale) : messages.openEnded}`} />
+        <Stat label={messages.updated} value={formatDateCasablanca(plan.updatedAt, locale)} />
+      </dl>
+      <section aria-labelledby={`${prefix}-occurrences`}>
+        <h4 id={`${prefix}-occurrences`}>
+          {messages.occurrences} <span dir="ltr">({plan.occurrences.length})</span>
+        </h4>
+        {plan.occurrences.length === 0 ? (
+          <p className="client-access-note">{messages.noOccurrences}</p>
+        ) : (
+          <ol className="ws-lines ws-lines--list">
+            {plan.occurrences.map((occurrence) => (
+              <li key={occurrence.id}>
+                <time dateTime={occurrence.scheduledOn}>{displayDate(occurrence.scheduledOn, locale)}</time>
+                <Link className="client-text-link" href={`/${locale}/client/demandes/${occurrence.generatedRequestId}${selectedQuery}`}>
+                  {messages.viewDraft}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      {dashboard.access.canManage && plan.canManage ? (
+        <WorkspaceDisclosure id={`${prefix}-actions`} Icon={CalendarSync} title={messages.planActions}>
+          {plan.status !== "ENDED" ? (
+            <form action={transitionAction} onSubmitCapture={transitionIdentity.onSubmitCapture} className="ws-form">
+              <IdentityFields locale={locale} identity={identity.transition} refs={transitionIdentity} />
+              <input type="hidden" name="planId" value={plan.id} />
+              <input type="hidden" name="expectedRowVersion" value={plan.rowVersion} />
+              <WorkspaceField id={`${prefix}-transition-reason`} label={messages.transitionReason}>
+                <input id={`${prefix}-transition-reason`} name="reason" required minLength={3} maxLength={500} />
+              </WorkspaceField>
+              <div className="ws-form__foot">
+                <button type="submit" name="action" value={plan.status === "ACTIVE" ? "PAUSE" : "RESUME"} disabled={transitionPending} className="admin-soft-cta">
+                  {transitionPending ? messages.transitionPending : plan.status === "ACTIVE" ? messages.pause : messages.resume}
+                </button>
+                <button type="submit" name="action" value="END" disabled={transitionPending} className="client-ghost-link">
+                  {transitionPending ? messages.transitionPending : messages.end}
+                </button>
+              </div>
+              <Feedback state={transitionState} messages={messages} />
+            </form>
+          ) : null}
+          {plan.status === "ACTIVE" && canOpenNew ? (
+            <form action={generateAction} onSubmitCapture={generateIdentity.onSubmitCapture} className="ws-form">
+              <IdentityFields locale={locale} identity={identity.generate} refs={generateIdentity} />
+              <input type="hidden" name="planId" value={plan.id} />
+              <h5 className="ws-form__wide">{messages.generateTitle}</h5>
+              <WorkspaceField id={`${prefix}-through`} label={messages.throughDate}>
+                <input
+                  id={`${prefix}-through`}
+                  name="throughDate"
+                  type="date"
+                  min={today}
+                  max={horizon}
+                  required
+
+                  dir="ltr"
+                  aria-describedby={`${prefix}-bounds`}
+                />
+              </WorkspaceField>
+              <WorkspaceField id={`${prefix}-max`} label={messages.maxOccurrences}>
+                <input
+                  id={`${prefix}-max`}
+                  name="maxOccurrences"
+                  type="number"
+                  min={1}
+                  max={24}
+                  step={1}
+                  defaultValue={12}
+                  required
+
+                  dir="ltr"
+                  aria-describedby={`${prefix}-bounds`}
+                />
+              </WorkspaceField>
+              <p id={`${prefix}-bounds`} className="client-access-note ws-form__wide">
+                {messages.generationLimit}
+              </p>
+              <button type="submit" disabled={generatePending} className="admin-primary-cta">
+                {generatePending ? messages.generatePending : messages.generate}
+              </button>
+              <Feedback state={generateState} messages={messages} />
+            </form>
+          ) : null}
+        </WorkspaceDisclosure>
+      ) : null}
+    </article>
+  );
 }
-function Stat({ label, value }: { label: string; value: string }) { return <div className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>; }
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}

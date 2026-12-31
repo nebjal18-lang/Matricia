@@ -43,7 +43,7 @@ export function PrivacyExportDownload({ locale, requestId }: { locale: Locale; r
       anchor.download = name;
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1_000);
-      setNotice({ tone: "success", text: ar ? "نُزّل التصدير." : "Export téléchargé." });
+      setNotice({ tone: "success", text: ar ? "نُزّلت النسخة." : "Copie téléchargée." });
     } catch {
       setNotice({ tone: "error", text: privacyExportRefusal(null, locale) });
     } finally {
@@ -55,8 +55,8 @@ export function PrivacyExportDownload({ locale, requestId }: { locale: Locale; r
     <div className="grid gap-2">
       <button type="button" className="admin-soft-cta justify-self-start" disabled={pending} onClick={download}>
         {pending
-          ? (ar ? "جارٍ التصدير…" : "Export en cours…")
-          : (ar ? "إنشاء وتنزيل التصدير الشخصي المحمي" : "Générer et télécharger l’export personnel protégé")}
+          ? (ar ? "جارٍ التحضير…" : "Préparation…")
+          : (ar ? "تنزيل نسخته" : "Télécharger sa copie")}
       </button>
       {notice ? <p role={notice.tone === "error" ? "alert" : "status"}>{notice.text}</p> : null}
     </div>

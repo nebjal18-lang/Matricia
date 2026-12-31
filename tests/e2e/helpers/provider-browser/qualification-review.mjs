@@ -80,7 +80,7 @@ try {
   await page.goto(`${origin}/fr/administration/providers/${owner.actor.organizationId}/identite`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.locator('input[name="confirmed"]').check();
   await page.locator('textarea[name="reason"]').fill('TEST uniquement — revalidation du profil exact après la nouvelle décision administrative de partenariat.');
-  await page.getByRole('button', { name: 'Vérifier l’identité courante', exact: true }).tap();
+  await page.getByRole('button', { name: 'Confirmer cette identité', exact: true }).tap();
   await expect.poll(async () => (await call(owner.client, 'get_my_provider_legal_identity_v1', { p_organization_id: owner.actor.organizationId })).currently_verified, { timeout: 20000 }).toBe(true);
   proof.steps.push({ step: 'current_identity_revalidated_after_company_decision_change', passed: true });
  }

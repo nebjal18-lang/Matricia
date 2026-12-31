@@ -19,8 +19,3 @@ export function spacePrevStep(locale: Locale, space: AdminSpaceId, query: string
     label: locale === "ar" ? "الخطوة السابقة" : "Étape précédente",
   };
 }
-
-export const governedMutationSpaces: ReadonlySet<AdminSpaceId> = new Set([
-  "devis", "contrats", "missions", "jalons", "territoires", "franchises", "gouvernance",
-  "avenants", "diagnostics", "demandes", "matching", "litiges", "messagerie", "documents",
-]);

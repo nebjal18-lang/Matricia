@@ -35,7 +35,7 @@ for(const locale of ['fr','ar'] as const){
    await analysis.getByRole('button').click();
    const response=await actionResponse;
    expect(response.status(),'Diagnostic server action must return a healthy response').toBeLessThan(500);
-   const completionMessage=locale==='fr'?'Action enregistrée et auditée.':'تم تسجيل الإجراء وتدقيقه.';
+   const completionMessage=locale==='fr'?'Votre analyse est prête.':'تحليلكم جاهز.';
    const reportLabel=locale==='fr'?'Consulter le rapport créé':'عرض التقرير الذي تم إنشاؤه';
    const receipt=page.getByRole('status').filter({has:page.getByRole('link',{name:reportLabel,exact:true})});
    await expect(receipt).toContainText(completionMessage);

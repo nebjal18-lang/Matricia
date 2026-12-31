@@ -37,13 +37,14 @@ const LEGACY_TO_SECTION: Record<AdminLegacyNavKey, AdminSectionKey> = {
 
 /** Rubrique déduite du chemin (plus précis que la clé historique quand il est connu). */
 const PATH_TO_SECTION: Array<[RegExp, AdminSectionKey]> = [
-  [/^(command-center|operations|preparation)(\/|$)/, "overview"],
+  [/^questionnaires\/analytique(\/|$)/, "administration"],
+  [/^(command-center|operations|preparation|support|assistance)(\/|$)/, "overview"],
   [/^(finance\/(abonnements|offres|credits)|avantages|incitations)(\/|$)/, "subscriptions"],
   [/^achats-groupes(\/|$)/, "volume"],
   [/^(finance|facturation-clients|approbations-finance|fiscalite-maroc|classification-fiscale|statuts-tva|politiques-contrats)(\/|$)/, "finance"],
   [/^(catalogue|questionnaires|diagnostics|demandes|matching|devis|contrats|avenants|missions|jalons|documents|messagerie|litiges|parcours)(\/|$)/, "business"],
   [/^(entreprises|clients|providers|conformite-clients|revues-capacites|qualification|capacite|franchises|territoires|gouvernance|candidatures-franchise|gouvernance-franchise|relances-franchise|invitations-reseau|fusion-organisations|acteurs)(\/|$)/, "companies"],
-  [/^(audit|utilisateurs|notifications|signatures|configuration|confidentialite|anti-abus|clonage|marketing-autopilot|export|support|assistance)(\/|$)/, "administration"],
+  [/^(audit|utilisateurs|notifications|signatures|configuration|confidentialite|anti-abus|clonage|marketing-autopilot|export|securite|v4-1)(\/|$)/, "administration"],
 ];
 
 export function resolveAdminSection(active: string, path?: string): AdminSectionKey {
@@ -54,6 +55,40 @@ export function resolveAdminSection(active: string, path?: string): AdminSection
     }
   }
   return LEGACY_TO_SECTION[active as AdminLegacyNavKey] ?? "overview";
+}
+
+/** Pages reached from a list rather than from the menu: the list stays lit. */
+const PAGE_TO_LINK: Record<string, string> = {
+  "gouvernance-franchise": "franchise-governance",
+  "catalogue/questionnaires": "questionnaires",
+  // A help request or a support case opens from the day's list, whatever section its address suggests.
+  support: "today",
+  assistance: "today",
+  "v4-1": "expert-modules",
+  securite: "sessions",
+};
+
+/** `/fr/administration/devis?x=1` → `devis`; a shared page keeps its own path (`securite/sessions`). */
+export function adminPathOf(href: string): string {
+  return (href.split(/[?#]/u)[0] ?? "").replace(/^\/(?:fr|ar)\//u, "").replace(/^administration(?:\/|$)/u, "").replace(/\/+$/u, "");
+}
+const typeOf = (href: string) => new URLSearchParams(href.split("?")[1]?.split("#")[0] ?? "").get("type");
+
+/**
+ * The single menu entry to light for a page: the exact page first, then the closest page above it,
+ * then what the page itself says it belongs to. Never two entries, and none when nothing fits.
+ */
+export function resolveAdminLinkId(sections: AdminSection[], path: string, type: string | null = null, hint?: string): string | null {
+  const links = sections.flatMap((section) => section.links).filter((link) => !link.href.includes("#") && adminPathOf(link.href));
+  const exact = links.filter((link) => adminPathOf(link.href) === path);
+  const found = exact.find((link) => typeOf(link.href) === type) ?? exact.find((link) => typeOf(link.href) === null);
+  if (found) return found.id;
+  for (let parent = path.split("/").slice(0, -1); parent.length > 0; parent = parent.slice(0, -1)) {
+    const key = parent.join("/");
+    const above = PAGE_TO_LINK[key] ?? links.find((link) => adminPathOf(link.href) === key)?.id;
+    if (above) return above;
+  }
+  return PAGE_TO_LINK[path] ?? (links.some((link) => link.id === hint) ? (hint ?? null) : null);
 }
 
 function withParam(path: string, query: string, key: string, value: string) {
@@ -91,15 +126,19 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
       label: t("Entreprises", "المؤسسات"),
       href: `${a}/entreprises${q}`,
       links: [
+        link("actors", "acteurs", "Vue d’ensemble", "نظرة شاملة"),
         link("orgs", "entreprises", "Toutes les organisations", "كل المؤسسات"),
         link("clients", "clients", "Clients", "العملاء"),
         link("compliance", "conformite-clients", "Conformité clients", "امتثال العملاء"),
         link("providers", "providers", "Sous-traitants", "المقاولون من الباطن"),
         link("qualification", "qualification", "Qualification sous-traitants", "تأهيل المقاولين"),
+        link("capacity", "capacite", "Capacité et documents", "القدرة والوثائق"),
         link("capability-reviews", "revues-capacites", "Revues de capacités", "مراجعات القدرات"),
         link("franchises", "franchises", "Franchisés", "أصحاب الامتياز"),
         link("franchise-applications", "candidatures-franchise", "Candidatures franchise", "ترشيحات الامتياز"),
-        link("franchise-governance", "gouvernance-franchise", "Gouvernance franchise", "حوكمة الامتياز"),
+        link("territories", "territoires", "Territoires et mandats", "المناطق والتفويضات"),
+        link("franchise-governance", "gouvernance", "Gouvernance franchise", "حوكمة الامتياز"),
+        link("franchise-followups", "relances-franchise", "Relances franchise", "متابعات الامتياز"),
         link("network-invitations", "invitations-reseau", "Invitations réseau", "دعوات الشبكة"),
         link("merge", "fusion-organisations", "Fusion des doublons", "دمج المكررات"),
       ],
@@ -109,6 +148,7 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
       label: t("Business", "الأعمال"),
       href: `${a}/catalogue${q}`,
       links: [
+        link("journey", "parcours", "Vue d’ensemble", "نظرة شاملة"),
         link("libraries", "catalogue", "Bibliothèques", "المكتبات"),
         link("questionnaires", "catalogue/questionnaires/revues", "Questionnaires", "الاستبيانات"),
         link("prediagnostic", "catalogue/prediagnostic", "Prédiagnostic", "التقييم الأولي"),
@@ -117,7 +157,11 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("matching", "matching", "Mise en relation", "الربط"),
         link("devis", "devis", "Devis", "العروض"),
         link("contrats", "contrats", "Contrats", "العقود"),
+        link("avenants", "avenants", "Avenants", "الملاحق"),
         link("missions", "missions", "Missions", "المهام"),
+        link("jalons", "jalons", "Jalons et preuves", "المراحل والإثباتات"),
+        link("documents", "documents", "Documents", "الوثائق"),
+        link("messagerie", "messagerie", "Messagerie", "المراسلات"),
         link("litiges", "litiges", "Litiges", "النزاعات"),
       ],
     },
@@ -132,6 +176,7 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("credits", "finance/credits", "Crédits", "الأرصدة"),
         link("promotions", "incitations", "Promotions", "العروض الترويجية"),
         link("consumption", "avantages/livraisons", "Consommations", "الاستهلاكات"),
+        link("benefit-refunds", "avantages/remboursements", "Remboursements d’avantages", "استرجاع المزايا"),
       ],
     },
     {
@@ -149,7 +194,9 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("client-billing", "facturation-clients", "Factures clients", "فواتير العملاء"),
         link("provider-billing", "finance/prestataires", "Paiements sous-traitants", "مدفوعات المقاولين"),
         link("approvals", "approbations-finance", "Approbations", "المصادقات"),
-        link("commissions", "politiques-contrats", "Commissions", "العمولات"),
+        link("commission-rule", "finance/regle-commission", "Règle de commission", "قاعدة العمولة"),
+        link("partner-pot", "finance/caisse-partenaires", "Caisse partenaires", "صندوق الشركاء"),
+        link("contract-clauses", "politiques-contrats", "Clauses contractuelles", "بنود العقود"),
         link("rewards", "finance/recompenses", "Récompenses", "المكافآت"),
         link("credit-notes", "finance/avoirs", "Avoirs", "الإشعارات الدائنة"),
         { id: "overdue", href: `${a}/finance${q}#cloture`, label: t("Impayés et clôture", "المتأخرات والإقفال") },
@@ -174,9 +221,10 @@ export function buildAdminSections(locale: Locale, q: string): AdminSection[] {
         link("audit", "audit", "Journal d’audit", "سجل التدقيق"),
         link("anti-abuse", "anti-abus", "Règles anti-abus", "قواعد مكافحة الإساءة"),
         { id: "sessions", href: sessionsHref, label: t("Sessions", "الجلسات") },
-        link("clone", "clonage", "Outils experts : clonage", "أدوات الخبراء: الاستنساخ"),
-        link("marketing", "marketing-autopilot", "Outils experts : marketing", "أدوات الخبراء: التسويق"),
-        link("analytics", "questionnaires/analytique", "Outils experts : analyses", "أدوات الخبراء: التحليلات"),
+        link("expert-modules", "v4-1/procurement", "Suivi interne", "المتابعة الداخلية"),
+        link("clone", "clonage", "Copier un contenu", "نسخ محتوى"),
+        link("marketing", "marketing-autopilot", "Marketing", "التسويق"),
+        link("analytics", "questionnaires/analytique", "Analyse des questionnaires", "تحليل الاستبيانات"),
       ],
     },
   ];

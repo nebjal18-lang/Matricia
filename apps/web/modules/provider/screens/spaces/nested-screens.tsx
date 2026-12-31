@@ -1,54 +1,55 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { formatExactMinor } from "@/modules/provider/data/missions/model";
-import { invitationsAwaitingQuote, missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
+import { invitationsAwaitingQuote,missionDisplayTitle } from "@/modules/provider/data/spaces/list-rows";
 import { loadProviderContracts } from "@/modules/provider/data/missions/contracts";
 import { buildContractCard } from "@/modules/provider/data/missions/contract-card";
 import { loadRequestTitles } from "@/modules/provider/data/messages/request-titles";
-import { providerContextReadState, type ProviderReadState as ProviderContextState } from "@/modules/provider/data/spaces/organization-context";
+import { providerContextReadState,type ProviderReadState as ProviderContextState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { buildProviderNav } from "@/modules/provider/ui/provider-nav";
 import { loadProviderInvoiceDossier } from "@/modules/provider/data/billing/dossier";
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
-import { loadConsultationSharedDocuments, loadProviderQuotes, loadProviderQuoteHistory } from "@/modules/provider/data/quotes/repository";
-import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
-import { mergeConsultationDocuments, type ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
+import { loadConsultationSharedDocuments,loadProviderQuotes,loadProviderQuoteHistory } from "@/modules/provider/data/quotes/repository";
+import { mergeConsultationDocuments,type ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
-import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { resolveProviderNestedView } from "@/modules/provider/data/spaces/nested-views";
 import { workbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
 import { findProviderObjectThread } from "@/modules/provider/data/messages/direct-thread";
 import { loadProviderInbox } from "@/modules/provider/data/messages/inbox";
 import { parseMessageCursor } from "@/app/[locale]/messagerie/history-navigation";
 import { ProviderInboxBoard } from "@/modules/provider/screens/messages/inbox-board";
-import { ProviderDocumentsBoard } from "@/modules/provider/screens/spaces/boards";
 import { createInternalMessagingRepository } from "@/modules/shared/lib/internal-messaging/server-repository";
 import { getMessagingMessages } from "@/app/[locale]/messagerie/messages";
 import { providerFallbackPath } from "@/modules/shared/lib/connected-space/nested-fallbacks";
 import { loadQuotePrefills } from "@/modules/provider/screens/devis/prefill";
 import { getProviderQuoteMessages } from "@/modules/provider/screens/devis/messages";
 import { QuotePreviewWorkbench } from "@/modules/provider/screens/devis/quote-preview";
-import { QuoteSubmitForm } from "@/modules/provider/screens/devis/quote-panel";
+import { MissionsPanel } from "@/modules/provider/screens/missions/missions-panel";
+import { QuotePanel,QuoteSubmitForm } from "@/modules/provider/screens/devis/quote-panel";
+import { ConsultationDetailWorkbench } from "@/modules/provider/screens/devis/consultation-detail";
+import { QuoteEditorWorkbench } from "@/modules/provider/screens/devis/quote-editor";
+import { InvoiceSettlementWorkbench } from "@/modules/provider/screens/facturation/invoice-settlement";
+import { MatriciaPaymentForm } from "@/modules/provider/screens/facturation/declaration-forms";
+import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
+import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { headline } from "@/modules/shared/lib/format/headline";
+import { FileText } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceEmpty } from "@/modules/shared/ui/workspace-figures";
 import { loadBillingMissionOptions } from "@/modules/provider/screens/facturation/options";
 import { getBillingMessages } from "@/modules/provider/screens/facturation/messages";
 import { getProviderMissionMessages } from "@/modules/provider/screens/missions/messages";
 import {
-  CompanySecurityWorkbench,
-  ConsultationDetailWorkbench,
-  InvoiceSettlementWorkbench,
-  MissionDeliveryWorkbench,
-  ProviderLiveBillingPanel,
-  ProviderLiveMissionsPanel,
-  ProviderLiveQuotePanel,
-  ProviderOutOfScope,
-  QuoteMultilineWorkbench,
-  QuoteRevisionWorkbench,
+CompanySecurityWorkbench,
+MissionDeliveryWorkbench,
+ProviderOutOfScope,
 } from "@/modules/provider/screens/spaces/workbenches";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
+import { isLocale,type Locale } from "@/modules/shared/lib/i18n/locale";
 import { getAccountSecurity } from "@/app/[locale]/securite/compte/actions";
 import { listMySessions } from "@/app/[locale]/securite/sessions/actions";
 import { loadProviderTeam } from "@/modules/provider/data/company/team";
@@ -147,20 +148,15 @@ export async function ProviderConsultationDetailPage({
     : null;
   if (!invitation) {
     return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" title={w.consultDetailTitle} lead={w.outOfScopeLead}>
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" record title={locale === "ar" ? "طلب غير متاح" : "Demande indisponible"}>
         <ProviderOutOfScope locale={locale as Locale} query={space.selectedQuery} />
       </ProviderAppShell>
     );
   }
-  const m = getProviderQuoteMessages(locale as Locale);
-  const prefills = result.status === "success" && invitation?.quote?.currentVersionId
-    ? await loadQuotePrefills(result.dashboard.organizationId, [{ invitationId: invitation.id, versionId: invitation.quote.currentVersionId }], locale as Locale)
-    : {};
-  if(prefills===null)return <ProviderReadFailure locale={locale as Locale} space={space} active="consult" reason="QUERY_FAILED"/>;
   const identities = invitation ? quoteIdentities([invitation.id]) : {};
   const decision = invitation ? identities[invitation.id] : undefined;
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" title={invitation?.description ?? w.consultDetailTitle} lead={w.consultDetailLead}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="consult" record title={headline(invitation.description).title || w.consultDetailTitle} lead={locale === "ar" ? "اقرؤوا الطلب، اطرحوا أسئلتكم، ثم أجيبوا قبل الأجل." : "Lisez la demande, posez vos questions, puis répondez avant la date limite."}>
       <ConsultationDetailWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}
@@ -168,7 +164,6 @@ export async function ProviderConsultationDetailPage({
         invitation={invitation}
         canManage={result.status === "success" ? result.dashboard.canManage : false}
         decisionIdentity={decision ? { decision: decision.decision, correlation: decision.correlation } : undefined}
-        quotePanel={result.status === "success" && invitation ? <ProviderLiveQuotePanel dashboard={{ ...result.dashboard, invitations: [invitation] }} locale={locale as Locale} m={m} identities={identities} prefills={prefills} hideDecision /> : null}
       />
     </ProviderAppShell>
   );
@@ -194,14 +189,36 @@ export async function ProviderQuoteWorkbenchPage({
   const invitation = result.status === "success" ? findInvitation(result.dashboard, quoteId === "nouveau" ? query.invitationId ?? "" : quoteId) : null;
   if ((quoteId !== "nouveau" || query.invitationId) && !invitation) {
     return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.outOfScope} lead={w.outOfScopeLead}>
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" record title={locale === "ar" ? "عنصر غير متاح" : "Élément indisponible"}>
         <ProviderOutOfScope locale={locale as Locale} query={space.selectedQuery} />
       </ProviderAppShell>
     );
   }
   if(!invitation && quoteId==="nouveau"){
     const accepted=invitationsAwaitingQuote(result.dashboard.invitations);
-    return <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.quoteCreateTitle}><main className="client-page"><section className="client-card"><h2>{accepted.length?(locale==="ar"?"اختاروا الطلب المرتبط بالعرض":"Choisissez la demande à chiffrer"):(locale==="ar"?"لا عرض للإعداد":"Aucun devis à préparer")}</h2>{accepted.length?<p>{locale==="ar"?"يرتبط كل عرض بطلب قبلتموه.":"Chaque devis est lié à une demande que vous avez acceptée."}</p>:null}{accepted.length?<form method="get" action={`/${locale}/sous-traitant/devis/nouveau`} className="grid gap-3"><input type="hidden" name="organizationId" value={space.selectedOrganizationId??""}/><label htmlFor="quote-invitation">{locale==="ar"?"الطلب":"Demande"}</label><select className="min-h-11 rounded border px-3" id="quote-invitation" name="invitationId" required><option value="">{locale==="ar"?"اختاروا طلبا":"Choisir une demande"}</option>{accepted.map(item=><option key={item.id} value={item.id}>{item.description || (locale==="ar"?"طلب مقبول":"Demande acceptée")}</option>)}</select><button className="client-cta" type="submit">{locale==="ar"?"فتح ملف العرض":"Ouvrir le devis"}</button></form>:<p role="status">{locale==="ar"?"لا طلب مقبول ينتظر عرضا. اقبلوا طلبا أولا، ثم أعدوا عرضكم.":"Aucune demande acceptée n’attend de devis. Acceptez d’abord une demande, puis préparez votre devis."}</p>}<a className="client-text-link" href={`/${locale}/sous-traitant/consultations${space.selectedQuery}`}>{locale==="ar"?"عرض الطلبات":"Voir les demandes"}</a></section></main></ProviderAppShell>;
+    const ar = locale === "ar", consultations = `/${locale}/sous-traitant/consultations${space.selectedQuery}`;
+    return (
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" record title={w.quoteCreateTitle} lead={accepted.length ? (ar ? "اختاروا الطلب المراد تسعيره. يرتبط كل عرض بطلب قبلتموه." : "Choisissez la demande à chiffrer. Chaque devis répond à une demande que vous avez acceptée.") : undefined}>
+        <main className="client-page client-stack">
+          {accepted.length === 0 ? (
+            <WorkspaceEmpty Icon={FileText} title={ar ? "لا عرض للإعداد" : "Aucun devis à préparer"} detail={ar ? "لا طلب مقبول ينتظر عرضا. اقبلوا طلبا أولا، ثم أعدوا عرضكم." : "Aucune demande acceptée n’attend de devis. Acceptez d’abord une demande, puis préparez votre devis."}><Link className="client-cta" href={consultations}>{ar ? "عرض الطلبات" : "Voir les demandes"}</Link></WorkspaceEmpty>
+          ) : (
+            <ul className="ws-cards">
+              {accepted.map((item) => (
+                <li key={item.id}>
+                  <h2>{headline(item.description).title || (ar ? "طلب مقبول" : "Demande acceptée")}</h2>
+                  <dl className="ws-lines">
+                    <div><dt>{ar ? "الرد قبل" : "Répondre avant le"}</dt><dd><bdi>{formatDateTimeCasablanca(item.deadline, locale as Locale)}</bdi></dd></div>
+                    <div><dt>{ar ? "العرض" : "Devis"}</dt><dd>{item.quote ? quoteStatusLabel(item.quote.status, locale as Locale) : (ar ? "غير مبدوء" : "Pas encore commencé")}</dd></div>
+                  </dl>
+                  <Link className="client-cta" href={`/${locale}/sous-traitant/devis/${item.quote?.id ?? item.id}${space.selectedQuery}`}>{ar ? "إعداد هذا العرض" : "Préparer ce devis"}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </main>
+      </ProviderAppShell>
+    );
   }
   if(invitation && invitation.status!=="ACCEPTED"){
     redirect(`/${locale}/sous-traitant/consultations/${invitation.id}${space.selectedQuery}`);
@@ -212,17 +229,17 @@ export async function ProviderQuoteWorkbenchPage({
     : {};
   if(prefills===null)return <ProviderReadFailure locale={locale as Locale} space={space} active="quotes" reason="QUERY_FAILED"/>;
   const panel = result.status === "success" && invitation
-    ? <ProviderLiveQuotePanel dashboard={{ ...result.dashboard, invitations: [invitation] }} locale={locale as Locale} m={m} identities={quoteIdentities([invitation.id])} prefills={prefills} />
+    ? <QuotePanel dashboard={{ ...result.dashboard, invitations: [invitation] }} locale={locale as Locale} m={m} identities={quoteIdentities([invitation.id])} prefills={prefills} />
     : null;
   const revisions = result.status === "success" && invitation?.quote ? await loadProviderQuoteHistory(result.dashboard.organizationId, invitation.quote.id) : [];
   const revisionSnapshots:Record<string,import("@/modules/provider/screens/devis/prefill").QuotePrefill>={};
   if(revisions===null)return <ProviderReadFailure locale={locale as Locale} space={space} active="quotes" reason="QUERY_FAILED"/>;
   for(let offset=0;offset<revisions.length;offset+=25){const batch=await loadQuotePrefills(result.dashboard.organizationId,revisions.slice(offset,offset+25).map(item=>({invitationId:item.id,versionId:item.id})),locale as Locale);if(batch===null)return <ProviderReadFailure locale={locale as Locale} space={space} active="quotes" reason="QUERY_FAILED"/>;Object.assign(revisionSnapshots,batch);}
   const history=revisions?.map(item=>{const snapshot=revisionSnapshots[item.id];return {...item,...(snapshot === undefined ? {} : {snapshot})};})??null;
-  const Workbench = mode === "revise" ? QuoteRevisionWorkbench : QuoteMultilineWorkbench;
+  if (!invitation) notFound();
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={mode === "revise" ? w.quoteReviseTitle : w.quoteCreateTitle} lead={mode === "revise" ? w.quoteReviseLead : w.quoteCreateLead}>
-      <Workbench history={history} locale={locale as Locale} query={space.selectedQuery} quoteId={quoteId} invitation={invitation} quotePanel={panel} prefill={invitation ? prefills[invitation.id] : undefined} />
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" record title={headline(invitation.description).title || w.quoteCreateTitle} lead={invitation.quote ? w.quoteReviseTitle : w.quoteCreateTitle}>
+      <QuoteEditorWorkbench locale={locale as Locale} query={space.selectedQuery} invitation={invitation} quotePanel={panel} history={history} showHistory={mode === "revise"} />
     </ProviderAppShell>
   );
 }
@@ -245,7 +262,7 @@ export async function ProviderQuotePreviewPage({
   const invitation = result.status === "success" ? findInvitation(result.dashboard, quoteId) : null;
   if (!invitation) {
     return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.outOfScope} lead={w.outOfScopeLead}>
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" record title={locale === "ar" ? "عنصر غير متاح" : "Élément indisponible"}>
         <ProviderOutOfScope locale={locale as Locale} query={space.selectedQuery} />
       </ProviderAppShell>
     );
@@ -257,7 +274,7 @@ export async function ProviderQuotePreviewPage({
   if(prefills===null)return <ProviderReadFailure locale={locale as Locale} space={space} active="quotes" reason="QUERY_FAILED"/>;
   const identities = invitation ? quoteIdentities([invitation.id]) : {};
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" title={w.quotePreviewTitle} lead={w.quotePreviewLead}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="quotes" record title={headline(invitation.description).title || w.quotePreviewTitle} lead={w.quotePreviewTitle}>
       <QuotePreviewWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}
@@ -291,7 +308,7 @@ export async function ProviderMissionDeliveryPage({
   const mission = result.status === "success" ? result.dashboard.missions.find((item) => item.id === missionId) ?? null : null;
   if (!mission) {
     return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={w.outOfScope} lead={w.outOfScopeLead}>
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" record title={locale === "ar" ? "عنصر غير متاح" : "Élément indisponible"}>
         <ProviderOutOfScope locale={locale as Locale} query={space.selectedQuery} />
       </ProviderAppShell>
     );
@@ -302,15 +319,14 @@ export async function ProviderMissionDeliveryPage({
   const contract = contracts?.status === "success" ? contracts.value.contracts.find((item) => item.id === mission.contractId) ?? null : null;
   const card = contract ? buildContractCard(contract, []) : null;
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" title={missionDisplayTitle(mission, locale as Locale)} lead={w.missionDeliveryLead}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="missions" record title={headline(missionDisplayTitle(mission, locale as Locale)).title} lead={w.missionDeliveryLead}>
       <MissionDeliveryWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}
-        missionId={missionId}
         mission={mission}
         client={card?.client ?? null}
         amount={mission.contract ? formatExactMinor(mission.contract.priceMinor, mission.contract.currency, locale as Locale) : null}
-        missionsPanel={result.status === "success" && mission ? <ProviderLiveMissionsPanel dashboard={{ ...result.dashboard, missions: [mission] }} locale={locale as Locale} messages={messages} /> : null}
+        missionsPanel={result.status === "success" && mission ? <MissionsPanel dashboard={{ ...result.dashboard, missions: [mission] }} locale={locale as Locale} messages={messages} /> : null}
       />
     </ProviderAppShell>
   );
@@ -327,14 +343,13 @@ export async function ProviderInvoiceSettlementPage({
   const space = await spaceOrRedirect(locale, query.organizationId);
   const contextBoundary=providerContextBoundary(locale as Locale,space,"billing",query.organizationId);
   if(contextBoundary)return contextBoundary;
-  const w = workbenchCopy(locale as Locale);
   const result = await loadProviderBilling(space.selectedOrganizationId ?? undefined, invoiceId);
   redirectIfUnauth(locale, result.status === "error" ? result.reason : undefined, query.organizationId);
   if (result.status === "error") return <ProviderReadFailure locale={locale as Locale} space={space} active="billing" reason={result.reason} />;
   const invoice = result.status === "success" ? result.dashboard.invoices.find((item) => item.id === invoiceId || item.number === invoiceId) ?? null : null;
   if (!invoice) {
     return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={w.outOfScope} lead={w.outOfScopeLead}>
+      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" record title={locale === "ar" ? "عنصر غير متاح" : "Élément indisponible"}>
         <ProviderOutOfScope locale={locale as Locale} query={space.selectedQuery} />
       </ProviderAppShell>
     );
@@ -343,14 +358,14 @@ export async function ProviderInvoiceSettlementPage({
   const missions = result.status === "success" ? await loadBillingMissionOptions(result.dashboard.organizationId, locale as Locale) : [];
   const dossier = result.status === "success" ? await loadProviderInvoiceDossier(result.dashboard.organizationId,invoice.id) : null;
   return (
-    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={w.invoiceTitle} lead={w.invoiceLead}>
+    <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" record title={`${locale === "ar" ? "الفاتورة" : "Facture"} ${invoice.number}`} lead={locale === "ar" ? "عمولة ماتريسيا على مهامكم." : "La commission de Matricia sur vos missions."}>
       <InvoiceSettlementWorkbench
         locale={locale as Locale}
         query={space.selectedQuery}
-        invoiceId={invoiceId}
         invoice={invoice}
         dossier={dossier}
-        billingPanel={result.status === "success" ? <ProviderLiveBillingPanel dashboard={result.dashboard} missions={missions} locale={locale as Locale} m={m} keys={Array.from({ length: 6 }, () => randomUUID())} /> : null}
+        missionNames={Object.fromEntries(missions.map((mission) => [mission.id, mission.title]))}
+        paymentForm={invoice.outstandingMinor === "0" ? null : <MatriciaPaymentForm dashboard={result.dashboard} invoiceId={invoice.id} locale={locale as Locale} m={m} keyValue={randomUUID()} />}
       />
     </ProviderAppShell>
   );
@@ -462,23 +477,7 @@ export async function ProviderNestedPage({
   const space = await spaceOrRedirect(locale, query.organizationId);
   const contextBoundary=providerContextBoundary(locale,space,nested.active,query.organizationId);
   if(contextBoundary)return contextBoundary;
-  if (nested.kind === "documents") {
-    const c = providerCopy(locale as Locale);
-    const documents = await loadProviderDashboard(space.selectedOrganizationId ?? undefined);
-    const view = query.vue === "qualification" ? "qualification" as const : "all" as const;
-    return (
-      <ProviderAppShell locale={locale as Locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="documents" title={c.docsTitle} lead={c.docsLead}>
-        <ProviderDocumentsBoard
-          locale={locale as Locale}
-          query={space.selectedQuery}
-          documents={documents.status === "success" ? documents.dashboard.documents : []}
-          loadError={documents.status === "error"}
-          search={query.q ?? ""}
-          view={view}
-        />
-      </ProviderAppShell>
-    );
-  }
+  if (nested.kind === "documents") redirect(`/${locale}/sous-traitant/documents${space.selectedQuery}`);
   const destination = providerFallbackPath(slug);
   if (destination === slug.join("/")) notFound();
   redirect(`/${locale}/sous-traitant/${destination}${space.selectedQuery}`);
@@ -510,7 +509,6 @@ export async function ProviderCompanyPage({
         query={space.selectedQuery}
         organizationName={space.organizationName}
         legal={legal.status === "success" ? legal : null}
-        userEmail={space.userEmail}
         mfaEnabled={security.status === "success" ? security.factors.some((factor) => factor.status === "verified") : null}
         sessionsUnavailable={sessions.status !== "success"}
         membersUnavailable={roles.status !== "success"}

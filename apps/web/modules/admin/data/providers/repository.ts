@@ -1,7 +1,7 @@
 import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { z } from "zod";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
-import { sumMoneyByCurrency, type AdminProviderDashboard } from "./model";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { sumMoneyByCurrency,type AdminProviderDashboard } from "./model";
 
 const id = z.string().uuid();
 const money = z.union([z.string().regex(/^\d+$/u), z.number().int().nonnegative()]).transform((value): string => String(value));
@@ -13,6 +13,7 @@ const reviewSlaPolicy = z.object({ business_days: z.number().int().min(1).max(30
 const qualification = z.object({ id, provider_service_id: id, row_version: z.number().int().positive(), current_decision_id: id.nullable() });
 const decision = z.object({ id, status: z.string() });
 const catalogService = z.object({ id, code: z.string() });
+const serviceVersionName = z.object({ service_id: id, version: z.number().int(), name_fr: z.string(), name_ar: z.string().nullable() });
 const document = z.object({ id, provider_organization_id: id, family_id: id, version_number: z.number().int().positive(), status: z.string(), expires_on: z.string().nullable(), storage_object_path: z.string().optional() });
 const family = z.object({ id, document_kind: z.string(), code: z.string() });
 const statement = z.object({ id, provider_organization_id: id, statement_number: z.string(), period_start: z.string(), period_end: z.string(), currency: z.string(), total_minor: money });
@@ -92,7 +93,32 @@ function eligibilityFrom(data: unknown, qualificationStatus: string) {
 
 const providerRoles = ["SUPER_ADMIN", "MATRICIA_ADMIN", "COMPLIANCE_MANAGER", "FINANCE_MANAGER", "READ_ONLY_AUDITOR"] as const;
 
-export async function loadAdminProviders(): Promise<Result> {
+/** What each lighter read needs. The full read also computes qualifications, documents, controls and rights of every company. */
+const READ_TABLES = {
+  names: new Set(["provider_profiles"]),
+  money: new Set(["provider_profiles", "provider_invoice_balances", "provider_payments", "provider_payment_allocations", "provider_credit_notes"]),
+} as const;
+type MoneyResult = { status: "success"; dashboard: Pick<AdminProviderDashboard, "invoices" | "payments" | "creditNotes" | "limitsReached"> } | Extract<Result, { status: "error" }>;
+
+/** Names only, for a choice list. */
+export async function loadAdminProviderNames(): Promise<{ status: "success"; providers: Array<{ id: string; name: string }> } | Extract<Result, { status: "error" }>> {
+  const result = await readProviders(undefined, "names");
+  return result.status === "error" ? result : { status: "success", providers: result.dashboard.providers.map((item) => ({ id: item.organizationId, name: item.organizationName })) };
+}
+
+/** Invoices, payments and credit notes of every company, without their qualifications and documents. */
+export async function loadAdminProviderMoney(): Promise<MoneyResult> {
+  const result = await readProviders(undefined, "money");
+  if (result.status === "error") return result;
+  const { invoices, payments, creditNotes, limitsReached } = result.dashboard;
+  return { status: "success", dashboard: { invoices, payments, creditNotes, limitsReached } };
+}
+
+export async function loadAdminProviders(organizationId?: string): Promise<Result> {
+  return readProviders(organizationId, "all");
+}
+
+async function readProviders(organizationId: string | undefined, scope: "all" | keyof typeof READ_TABLES): Promise<Result> {
   const access = await loadMyPlatformAccess();
   if (access.status === "error") return { status: "error", reason: access.reason };
   if (!hasPlatformRole(access.roles, providerRoles)) return { status: "error", reason: "FORBIDDEN" };
@@ -105,6 +131,7 @@ export async function loadAdminProviders(): Promise<Result> {
   const canFinance = !readOnly && (central || roleSet.has("FINANCE_MANAGER"));
 
   async function allRows(table:string,columns:string,order:string,ascending=false,filter?:{column:string;ids:string[]}){
+    if(scope!=="all"&&!READ_TABLES[scope].has(table))return{data:[],error:null};
     const rows:unknown[]=[];
     for(let offset=0;offset<2000;offset+=500){
       let query=client.from(table).select(columns).order(order,{ascending});
@@ -117,26 +144,29 @@ export async function loadAdminProviders(): Promise<Result> {
     return{data:null,error:{code:"ADMIN_BOUNDED_EXPORT_JOB_REQUIRED"}};
   }
   async function byIds(table:string,columns:string,column:string,values:string[]){const rows:unknown[]=[];for(const ids of boundedFilterChunks(values)){const result=await allRows(table,columns,table==="provider_document_scan_jobs"?"storage_object_path":"id",true,{column,ids});if(result.error)return result;rows.push(...(result.data??[]));}return{data:rows,error:null};}
+  // One company's file reads that company's rows only; the full read stays for the pages that compare them all.
+  const ofProvider = organizationId ? { column: "provider_organization_id", ids: [organizationId] } : undefined;
+  const inOrganization = organizationId ? { column: "organization_id", ids: [organizationId] } : undefined;
   const [profilesResult, servicesResult, documentsResult, statementsResult, invoicesResult, paymentsResult, allocationsResult, accountsResult, creditNotesResult, plansResult, planDecisionsResult, casesResult, caseDecisionsResult, matchProfilesResult] = await Promise.all([
-    allRows("provider_profiles","provider_organization_id,company_status,overall_status,partner_contract_status,row_version,review_requested_at,updated_at","updated_at",false),
-    allRows("provider_services","id,provider_organization_id,service_id,request_status","updated_at",false),
-    allRows("provider_document_versions","id,provider_organization_id,family_id,version_number,status,expires_on,storage_object_path","created_at",false),
-    allRows("provider_statements","id,provider_organization_id,statement_number,period_start,period_end,currency,total_minor","issued_at",false),
-    allRows("provider_invoice_balances","id,provider_organization_id,statement_id,invoice_number,currency,total_minor,paid_minor,outstanding_minor,credited_minor,payment_status,due_on","due_on",false),
-    allRows("provider_payments","id,provider_organization_id,payment_reference,currency,amount_minor,paid_on","paid_on",false),
-    allRows("provider_payment_allocations","payment_id,amount_minor","created_at",false),
-    allRows("financial_accounts","id,organization_id,code,currency","code",true),
-    allRows("provider_credit_notes","id,provider_organization_id,invoice_id,credit_number,currency,total_minor,issued_on","issued_on",false),
-    allRows("provider_payment_plans","id,provider_organization_id,invoice_id,reason","created_at",false),
-    allRows("provider_payment_plan_decisions","plan_id,decision_version,status","decision_version",false),
-    allRows("provider_collection_cases","id,provider_organization_id,invoice_id,reason","opened_at",false),
-    allRows("provider_collection_case_decisions","case_id,decision_version,status","decision_version",false),
-    allRows("provider_match_profiles","provider_organization_id,financial_status,quality_status","provider_organization_id",true),
+    allRows("provider_profiles","provider_organization_id,company_status,overall_status,partner_contract_status,row_version,review_requested_at,updated_at","updated_at",false,ofProvider),
+    allRows("provider_services","id,provider_organization_id,service_id,request_status","updated_at",false,ofProvider),
+    allRows("provider_document_versions","id,provider_organization_id,family_id,version_number,status,expires_on,storage_object_path","created_at",false,ofProvider),
+    allRows("provider_statements","id,provider_organization_id,statement_number,period_start,period_end,currency,total_minor","issued_at",false,ofProvider),
+    allRows("provider_invoice_balances","id,provider_organization_id,statement_id,invoice_number,currency,total_minor,paid_minor,outstanding_minor,credited_minor,payment_status,due_on","due_on",false,ofProvider),
+    allRows("provider_payments","id,provider_organization_id,payment_reference,currency,amount_minor,paid_on","paid_on",false,ofProvider),
+    allRows("provider_payment_allocations","payment_id,amount_minor","created_at",false,ofProvider),
+    allRows("financial_accounts","id,organization_id,code,currency","code",true,inOrganization),
+    allRows("provider_credit_notes","id,provider_organization_id,invoice_id,credit_number,currency,total_minor,issued_on","issued_on",false,ofProvider),
+    allRows("provider_payment_plans","id,provider_organization_id,invoice_id,reason","created_at",false,ofProvider),
+    allRows("provider_payment_plan_decisions","plan_id,decision_version,status","decision_version",false,ofProvider),
+    allRows("provider_collection_cases","id,provider_organization_id,invoice_id,reason","opened_at",false,ofProvider),
+    allRows("provider_collection_case_decisions","case_id,decision_version,status","decision_version",false,ofProvider),
+    allRows("provider_match_profiles","provider_organization_id,financial_status,quality_status","provider_organization_id",true,ofProvider),
   ]);
 
   const profiles = await readRows(z.array(profile), profilesResult);
   // Échéances de revue en jours ouvrés : calculées par la base ; en cas d'échec aucun indicateur n'est inventé.
-  const [deadlinesResult, reviewSlaResult] = await Promise.all([client.rpc("list_provider_review_deadlines_v1"), client.rpc("get_provider_review_sla_v1")]);
+  const [deadlinesResult, reviewSlaResult] = scope === "all" ? await Promise.all([client.rpc("list_provider_review_deadlines_v1"), client.rpc("get_provider_review_sla_v1")]) : [{ data: [], error: null }, { data: null, error: null }];
   const deadlineRows = deadlinesResult.error ? null : z.array(reviewDeadline).safeParse(deadlinesResult.data);
   const dueByOrganization = new Map((deadlineRows?.success ? deadlineRows.data : []).map((row) => [row.provider_organization_id, row.review_due_at] as const));
   const slaRow = reviewSlaResult.error ? null : reviewSlaPolicy.safeParse(reviewSlaResult.data);
@@ -164,16 +194,16 @@ export async function loadAdminProviders(): Promise<Result> {
   const serviceIds = uniqueIds(services.data.map((item) => item.service_id));
   const serviceRowIds = uniqueIds(services.data.map((item) => item.id));
   const familyIds = uniqueIds(documents.data.map((item) => item.family_id));
-  const scans = documents.data.length ? await byIds("provider_document_scan_jobs","storage_object_path,scan_status","storage_object_path",documents.data.flatMap((item)=>item.storage_object_path?[item.storage_object_path]:[])) : {data:[],error:null};
-  const scanRows = z.array(z.object({storage_object_path:z.string(),scan_status:z.string()})).safeParse(scans.data);
-  const scanByDocument = new Map(!scans.error && scanRows.success ? scanRows.data.map((row) => [row.storage_object_path,row.scan_status] as const) : []);
-
-  const [catalogResult, qualificationResult, familyResult, supervisionResult] = await Promise.all([
+  const [scans, catalogResult, serviceNameResult, qualificationResult, familyResult, supervisionResult] = await Promise.all([
+    documents.data.length ? byIds("provider_document_scan_jobs","storage_object_path,scan_status","storage_object_path",documents.data.flatMap((item)=>item.storage_object_path?[item.storage_object_path]:[])) : Promise.resolve({ data: [] as unknown[], error: null }),
     serviceIds.length ? byIds("catalog_services","id,code","id",serviceIds) : Promise.resolve({ data: [], error: null }),
+    serviceIds.length ? byIds("catalog_service_versions","service_id,version,name_fr,name_ar","service_id",serviceIds) : Promise.resolve({ data: [], error: null }),
     serviceRowIds.length ? byIds("provider_qualifications","id,provider_service_id,row_version,current_decision_id","provider_service_id",serviceRowIds) : Promise.resolve({ data: [], error: null }),
     familyIds.length ? byIds("provider_document_families","id,document_kind,code","id",familyIds) : Promise.resolve({ data: [], error: null }),
     client.rpc("list_admin_provider_organization_names_v1", {p_organization_ids:profiles.data.map((item)=>item.provider_organization_id)}),
   ]);
+  const scanRows = z.array(z.object({storage_object_path:z.string(),scan_status:z.string()})).safeParse(scans.data);
+  const scanByDocument = new Map(!scans.error && scanRows.success ? scanRows.data.map((row) => [row.storage_object_path,row.scan_status] as const) : []);
 
   const catalog = catalogResult.error ? { status: "ok" as const, data: [] as z.infer<typeof catalogService>[] } : await readRows(z.array(catalogService), catalogResult);
   const qualifications = await readRows(z.array(qualification), qualificationResult);
@@ -198,6 +228,9 @@ export async function loadAdminProviders(): Promise<Result> {
   }
   const name = (organizationId: string) => names.get(organizationId) ?? fallbackName();
   const catalogById = new Map(catalog.data.map((item) => [item.id, item.code]));
+  // A display aid only: without a readable name the screens keep the code.
+  const nameRows = serviceNameResult.error ? null : z.array(serviceVersionName).safeParse(serviceNameResult.data);
+  const serviceNames = new Map((nameRows?.success ? [...nameRows.data].sort((left, right) => left.version - right.version) : []).map((item) => [item.service_id, { fr: item.name_fr, ar: item.name_ar ?? item.name_fr }] as const));
   const qualificationByService = new Map(qualifications.data.map((item) => [item.provider_service_id, item]));
   const decisionById = new Map(decisions.data.map((item) => [item.id, item.status]));
   const familyById = new Map(families.data.map((item) => [item.id, item]));
@@ -217,8 +250,8 @@ export async function loadAdminProviders(): Promise<Result> {
   if (payments.data.some((item) => (allocatedByPayment.get(item.id) ?? BigInt(0)) > BigInt(toMinor(item.amount_minor)))) return { status: "error", reason: "INVALID_RESPONSE" };
 
   const pendingIntentSchema=z.array(z.object({id,reference:z.string(),amount_minor:money,currency:z.string(),scan_status:z.string(),expired:z.boolean(),status:z.string()}));
-  const intentsByProvider = canFinance ? await grouped("list_providers_billing_intents_v1", "p_provider_organization_ids", profiles.data.map((item) => item.provider_organization_id)) : new Map<string, unknown>();
-  const pendingResults = canFinance ? profiles.data.map((profile) => {
+  const intentsByProvider = canFinance && scope === "all" ? await grouped("list_providers_billing_intents_v1", "p_provider_organization_ids", profiles.data.map((item) => item.provider_organization_id)) : new Map<string, unknown>();
+  const pendingResults = canFinance && scope === "all" ? profiles.data.map((profile) => {
     const parsed = pendingIntentSchema.safeParse(intentsByProvider.get(profile.provider_organization_id));
     return !parsed.success ? null : parsed.data.map((item) => ({ id: item.id, providerName: name(profile.provider_organization_id), reference: item.reference, amountMinor: item.amount_minor, currency: item.currency, scanStatus: item.scan_status, expired: item.expired, status: item.status }));
   }) : [];
@@ -264,6 +297,7 @@ export async function loadAdminProviders(): Promise<Result> {
           providerName: name(item.provider_organization_id),
           serviceId: item.service_id,
           serviceCode: catalogById.get(item.service_id) ?? fallbackServiceCode(),
+          serviceName: serviceNames.get(item.service_id) ?? null,
           requestStatus: item.request_status,
           qualificationId: qualificationRow?.id ?? null,
           qualificationRowVersion: qualificationRow?.row_version ?? null,

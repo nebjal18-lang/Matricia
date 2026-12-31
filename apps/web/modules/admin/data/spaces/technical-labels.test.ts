@@ -19,10 +19,10 @@ describe("libellés lisibles des codes admin", () => {
     expect(adminStatusLabel("ACTIVE", "fr")).toBe("Active");
   });
   it("convertit les points de base sans flottant", () => {
-    expect(basisPointsLabel(750, "fr")).toBe("7,5 %");
-    expect(basisPointsLabel(1000, "fr")).toBe("10 %");
-    expect(basisPointsLabel(1234, "fr")).toBe("12,34 %");
-    expect(basisPointsLabel(5, "fr")).toBe("0,05 %");
+    expect(basisPointsLabel(750)).toBe("7,5 %");
+    expect(basisPointsLabel(1000)).toBe("10 %");
+    expect(basisPointsLabel(1234)).toBe("12,34 %");
+    expect(basisPointsLabel(5)).toBe("0,05 %");
   });
   it("rend les règles de récompense lisibles", () => {
     expect(rewardRuleLabel("BONUS_9343D121_AR", "fr")).toBe("Bonus de parrainage · version arabe");

@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import { searchClientWorkspace } from "@/modules/client/data/search/workspace-search";
@@ -39,7 +39,7 @@ export default async function ClientSearchPage({
       lead={c.searchResultsLead}
       kicker={spaceCopy(locale).kicker}
     >
-      <SearchResultsBoard locale={locale} query={result.query} hits={result.hits} unavailable={result.unavailable} {...(result.moreResults === undefined ? {} : {moreResults: result.moreResults})} />
+      <SearchResultsBoard organizationId={space.selectedOrganizationId} locale={locale} query={result.query} hits={result.hits} unavailable={result.unavailable} {...(result.moreResults === undefined ? {} : {moreResults: result.moreResults})} />
     </ClientAppShell>
   );
 }

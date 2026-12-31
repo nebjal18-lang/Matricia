@@ -1,22 +1,36 @@
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import{randomUUID}from"node:crypto";
-import Link from"next/link";
-import{notFound,redirect}from"next/navigation";
-import{z}from"zod";
-import{isLocale}from"@/modules/shared/lib/i18n/locale";
-import{getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
-import{AdminModulePage}from"@/modules/admin/ui/admin-module-page";
-import{AdminOffFilmGate}from"@/modules/admin/ui/admin-off-film-gate";
-import{loadBenefitFulfillment}from"@/modules/shared/lib/benefit-fulfillment/data";
-import{BenefitFulfillmentCard}from"@/modules/shared/lib/benefit-fulfillment/panel";
+import { randomUUID } from "node:crypto";
+import { notFound,redirect } from "next/navigation";
+import { z } from "zod";
+import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
+import { AdminReviewQueue } from "@/modules/admin/ui/admin-review-queue";
+import { Gift } from "lucide-react";
+
+import { loadBenefitFulfillment } from "@/modules/shared/lib/benefit-fulfillment/data";
+import { BenefitFulfillmentCard } from "@/modules/shared/lib/benefit-fulfillment/panel";
 export default async function BenefitOperations({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{page?:string;organizationId?:string}>}){
  const{locale}=await params,q=await searchParams;if(!isLocale(locale))notFound();
  const parsed=z.object({page:z.coerce.number().int().min(1).max(100000).default(1),organizationId:z.string().uuid().optional()}).safeParse(q);if(!parsed.success)notFound();
  const client=await getSupabaseServerClient();const{data:auth}=await client.auth.getUser();if(!auth.user)redirect(connexionHref(locale,{next:`/${locale}/administration/avantages/livraisons`}));
  const result=await loadBenefitFulfillment(locale,parsed.data.organizationId??null,parsed.data.page),ar=locale==="ar";
  const href=(page:number)=>`/${locale}/administration/avantages/livraisons?page=${page}${parsed.data.organizationId?`&organizationId=${parsed.data.organizationId}`:""}`;
- return <AdminModulePage locale={locale}active="finance"path="avantages/livraisons"title={ar?"تنفيذ المزايا واستلامها":"Exécution et réception des avantages"}lead={ar?"تنفيذ موثق، واستلام مستقل من العميل، ثم احتساب الرصيد المقبول.":"Exécution tracée, réception indépendante du client, puis consommation des crédits acceptés."}>
-  <AdminOffFilmGate locale={locale} role={ar?"تنفيذ واستلام المزايا":"Exécution et réception des avantages"} />
-  <div className="client-page grid gap-4">{!result?<p role="alert">{ar?"الوصول مرفوض أو البيانات غير متاحة.":"Accès refusé ou données indisponibles."}</p>:<section className="grid gap-4">{result.rows.length===0?<p className="client-card">{ar?"لا توجد حجوزات في هذا النطاق.":"Aucune réservation dans ce périmètre."}</p>:result.rows.map(row=><BenefitFulfillmentCard key={row.id}row={row}locale={locale}requestKey={randomUUID()}admin/>)}<nav className="workspace-pager" aria-label={ar?"صفحات المزايا":"Pages des avantages"}>{result.page>1?<Link className="client-soft-link" href={href(result.page-1)}>{ar?"السابق":"Précédent"}</Link>:null}{result.has_next?<Link className="client-soft-link" href={href(result.page+1)}>{ar?"التالي":"Suivant"}</Link>:null}</nav></section>}
- </div></AdminModulePage>;
+ const base=`/${locale}/administration`;
+ return <AdminModulePage locale={locale} active="finance" path="avantages/livraisons" title={ar?"تنفيذ المزايا":"Avantages en cours"} lead={ar?"المزايا التي حجزها العملاء: الموعد، التنفيذ، ثم تأكيد الاستلام.":"Les avantages réservés par les clients : rendez-vous, exécution, puis réception confirmée."}>
+  <div className="client-page">
+   <AdminReviewQueue locale={locale} Icon={Gift} total={result?Number(result.total).toLocaleString(ar?"ar-MA-u-nu-latn":"fr-FR"):"—"} page={result?.page??1} hasNext={result?.has_next??false} href={href} failedPath={result?undefined:href(parsed.data.page)} copy={ar?{
+    figure:"مزايا محجوزة",listTitle:"المزايا",listLead:"لا تُحتسب الأرصدة إلا بعد أن يؤكد العميل الاستلام.",
+    emptyTitle:"لا توجد ميزة محجوزة",emptyLead:"لم يحجز أي عميل ميزة إلى الآن.",
+    steps:["يحجز العميل ميزة بأرصدته.","يحدد الفريق موعداً ثم ينفذ الخدمة ويقدم تقريراً.","يؤكد العميل الاستلام أو يرفضه.","بعد التأكيد فقط تُحتسب الأرصدة."],
+    links:[{href:`${base}/finance/offres`,label:"عرض العروض المتاحة"},{href:`${base}/avantages/regles`,label:"قواعد المزايا"}]}
+   :{
+    figure:"Avantages réservés",listTitle:"Avantages",listLead:"Les crédits ne sont consommés qu’après la réception confirmée par le client.",
+    emptyTitle:"Aucun avantage réservé",emptyLead:"Aucun client n’a encore réservé d’avantage.",
+    steps:["Le client réserve un avantage avec ses crédits.","L’équipe fixe un rendez-vous, réalise le service et dépose un compte rendu.","Le client confirme la réception, ou la refuse.","Les crédits sont consommés seulement après cette confirmation."],
+    links:[{href:`${base}/finance/offres`,label:"Voir les offres disponibles"},{href:`${base}/avantages/regles`,label:"Règles des avantages"}]}}>
+    {(result?.rows??[]).map(row=><BenefitFulfillmentCard key={row.id} row={row} locale={locale} requestKey={randomUUID()} admin/>)}
+   </AdminReviewQueue>
+  </div>
+ </AdminModulePage>;
 }

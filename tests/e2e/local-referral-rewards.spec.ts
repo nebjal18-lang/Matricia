@@ -28,7 +28,7 @@ for(const locale of ['fr','ar'] as const)test(`MAT-FUNC-034/035 ${locale} referr
    await form.getByRole('button',{name:phase==='review'?(locale==='fr'?'Enregistrer la décision':'تسجيل القرار'):(locale==='fr'?'Attribuer les crédits':'منح الأرصدة'),exact:true}).click();
    await expect(form).toHaveCount(0);
    const updated=page.locator('li').filter({has:page.locator('bdi',{hasText:item.code})});
-   await expect(updated).toContainText(phase==='review'?(locale==='fr'?'Approuvée — attribution financière en attente':'معتمدة — بانتظار التنفيذ المالي'):(locale==='fr'?'Crédits accordés':'أرصدة ممنوحة'));
+   await expect(updated).toContainText(phase==='review'?(locale==='fr'?'Approuvé, crédits à attribuer':'معتمدة — بانتظار التنفيذ المالي'):(locale==='fr'?'Crédits accordés':'أرصدة ممنوحة'));
   }else{
    const section=page.locator('section[aria-labelledby="referral-reward-decisions"]');
    for(const details of await section.locator('xpath=ancestor::details').all())if(!await details.evaluate(e=>(e as HTMLDetailsElement).open))await details.locator(':scope > summary').click();

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach,describe,expect,it,vi } from "vitest";
 import { formatCalendarDateLabels } from "@/modules/admin/data/catalogue-calendar/date-labels";
 import { CatalogCalendarPanel } from "./panel";
 import { calendarCopy } from "./copy";
@@ -41,8 +41,8 @@ for (const locale of ["fr", "ar"] as const)
             context.conflicts = [];
             context.requests = [];
             const html = renderToStaticMarkup(<CatalogCalendarPanel locale={locale} context={context} dateLabels={{[id]:{from:"Date serveur approuvée",until:null}}} returnPath={`/${locale}/administration/catalogue/calendrier`}/>);
-            expect(html).toContain(calendarCopy[locale].empty);
-            expect(html).toContain(calendarCopy[locale].noRequests);
+            expect(html).toContain(calendarCopy[locale].emptyTitle);
+            expect(html).toContain(calendarCopy[locale].emptyLead);
         });
     });
 
@@ -55,8 +55,12 @@ for (const locale of ["fr", "ar"] as const) it(`serializes server date labels on
     factory.mockImplementation(function () { return { format: () => "1 nov. 2026, 21:57" } as unknown as Intl.DateTimeFormat; });
     const browser = renderToStaticMarkup(<CatalogCalendarPanel locale={locale} context={JSON.parse(original)} dateLabels={dateLabels} returnPath="/fr/administration/catalogue/calendrier"/>);
     expect(browser).toBe(server);
-    expect(browser).toContain("1 nov. 2026, 22:57");
-    expect(factory).toHaveBeenCalledTimes(1);
+    const labels = Object.values(dateLabels as Record<string, { from: string }>).map((label) => label.from);
+    expect(labels.length).toBeGreaterThan(0);
+    expect(browser).toContain(labels[0]);
+    // French goes once through the server formatter. Arabic names its months itself and never asks the host.
+    if (locale === "fr") expect(labels[0]).toBe("1 nov. 2026, 22:57"); else expect(labels[0]).toMatch(/^\d{1,2} \p{Script=Arabic}+ 2026، \d{2}:\d{2}$/u);
+    expect(factory).toHaveBeenCalledTimes(locale === "fr" ? 1 : 0);
     expect(JSON.stringify(context)).toBe(original);
 });
 afterEach(() => vi.restoreAllMocks());

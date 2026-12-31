@@ -1,41 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const SECTIONS: Record<string, { fr: string; ar: string }> = {
-  gouvernance: { fr: "Marketing Autopilot — Gouvernance", ar: "التسويق الآلي — الحوكمة" },
+  gouvernance: { fr: "Autorisations de publication", ar: "تفويضات النشر" },
   calendrier: { fr: "Calendrier éditorial", ar: "التقويم التحريري" },
-  connexions: { fr: "Connexions sociales", ar: "الارتباطات الاجتماعية" },
-  attribution: { fr: "Attribution CTA", ar: "إسناد الدعوة" },
+  connexions: { fr: "Comptes sociaux", ar: "الحسابات الاجتماعية" },
+  attribution: { fr: "Résultats", ar: "النتائج" },
 };
 
-/** Annonce la section ouverte par ancre sans changer la route. */
+/** Opens the section named by the anchor, and says its name in the tab title. */
 export function MarketingSectionFocus({ locale }: { locale: Locale }) {
-  const [label, setLabel] = useState<string | null>(null);
-
   useEffect(() => {
     const sync = () => {
       const id = window.location.hash.replace(/^#/, "");
       const entry = SECTIONS[id];
-      if (!entry) {
-        setLabel(null);
-        return;
-      }
-      const text = locale === "ar" ? entry.ar : entry.fr;
-      setLabel(text);
-      document.title = `${text} · Matricia`;
+      if (!entry) return;
+      document.title = `${locale === "ar" ? entry.ar : entry.fr} · Matricia`;
+      const section = document.getElementById(id);
+      if (section instanceof HTMLDetailsElement) section.open = true;
+      section?.scrollIntoView({ block: "start" });
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [locale]);
 
-  if (!label) return null;
-  return (
-    <p className="client-access-note mb-4" role="status" data-marketing-section={label}>
-      {locale === "ar" ? "القسم النشط: " : "Section active : "}
-      <strong>{label}</strong>
-    </p>
-  );
+  return null;
 }

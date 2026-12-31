@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), rpc: vi.fn(), notFound: vi.fn(), redirect: vi.fn() }));
@@ -26,7 +26,7 @@ vi.mock("@/modules/admin/ui/admin-app-shell", () => ({
 vi.mock("@/modules/admin/screens/spaces/actor-forms", () => ({
   EditUserRolesForm: ({ organizationId }: { organizationId: string }) => <form data-organization-target={organizationId} />,
 }));
-vi.mock("@/modules/admin/screens/spaces/actor-boards", () => ({ UserFicheBoard: () => <section data-user-fiche /> }));
+vi.mock("@/modules/admin/screens/spaces/user-fiche", () => ({ UserFicheBoard: () => <section data-user-fiche /> }));
 vi.mock("@/modules/admin/screens/account-access/panel", () => ({ AccountAccessPanel: () => <form data-account-access /> }));
 
 import UserPage from "./page";

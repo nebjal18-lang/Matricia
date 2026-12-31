@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { QuotePreviewWorkbench } from "./quote-preview";
 
 const id = (value: number) => `${String(value).padStart(8, "0")}-0000-4000-8000-000000000000`;
@@ -45,7 +45,6 @@ describe("QuotePreviewWorkbench", () => {
     expect(html).toContain("Retourner modifier");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).toContain(`/api/provider/quotes/${invitation.quote.id}/draft?locale=fr`);
-    expect(html).toContain("Aucune pièce jointe — facultatives");
     expect(html).not.toContain("Plans</a>");
   });
 

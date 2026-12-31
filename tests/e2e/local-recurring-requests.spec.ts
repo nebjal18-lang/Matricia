@@ -45,7 +45,7 @@ for (const locale of ['fr', 'ar'] as const) {
         await create.locator('[name="startsOn"]').fill(today);
         await create.locator('[name="reason"]').fill(`E2E ${cadence} ${info.project.name}`);
         await create.getByRole('button').click();
-        await expect(create.getByRole('status')).toContainText(locale === 'fr' ? 'Le plan récurrent a été créé.' : 'تم إنشاء الخطة المتكررة.');
+        await expect(create.getByRole('status')).toContainText(locale === 'fr' ? 'La demande sera répétée aux dates choisies.' : 'تم إنشاء الخطة المتكررة.');
         await page.reload();
         const after = await page.locator('input[name="planId"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
         const added = [...new Set(after)].filter(id => !before.has(id));
@@ -54,6 +54,7 @@ for (const locale of ['fr', 'ar'] as const) {
         const generate = plan.locator('form').filter({ has: page.locator('[name="throughDate"]') });
         const horizon = await generate.locator('[name="throughDate"]').getAttribute('max');
         if (!horizon) throw new Error('BOUNDED_GENERATION_HORIZON_REQUIRED');
+        await plan.locator('summary').first().click();
         await generate.locator('[name="throughDate"]').fill(horizon);
         await generate.locator('[name="maxOccurrences"]').fill('2');
         await generate.getByRole('button').click();

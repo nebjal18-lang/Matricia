@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { networkStateLabel } from "@/modules/franchise/data/network/filters";

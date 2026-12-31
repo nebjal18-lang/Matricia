@@ -1655,7 +1655,7 @@ button.client-cta {
   }
 }
 
-.client-ops {
+.client-ops:not(.ws-disclosure) {
   position: relative;
   z-index: 1;
   margin: 0 1rem 1.6rem;
@@ -1668,18 +1668,18 @@ button.client-cta {
 
 
 @media (min-width: 720px) {
-  .client-ops {
+  .client-ops:not(.ws-disclosure) {
     margin-inline: 1.6rem;
   }
 }
 
-.client-ops summary {
+.client-ops:not(.ws-disclosure) summary {
   min-height: 2.6rem;
   cursor: pointer;
   font-weight: 650;
 }
 
-.client-ops[open] {
+.client-ops[open]:not(.ws-disclosure) {
   padding-bottom: 1rem;
 }
 

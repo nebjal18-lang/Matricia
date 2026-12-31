@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { Building2, ChevronRight } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderReadState as ReadState } from "@/modules/provider/data/spaces/organization-context";

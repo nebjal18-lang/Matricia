@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CockpitActionGroups, CockpitFeed, CockpitHero, CockpitMetricGrid } from "./cockpit";
+import { CockpitActionGroups,CockpitFeed,CockpitHero,CockpitMetricGrid } from "./cockpit";
 
 describe("cockpit SIP primitives", () => {
   it("affiche la date et le contexte réel sans badge LIVE", () => {
@@ -67,10 +67,9 @@ describe("cockpit SIP primitives", () => {
     expect(franchise).not.toContain("bg-muted/40");
     expect(providers).toContain("renderAdminSpacePage");
     expect(finance).toContain("AdminModulePage");
-    expect(finance).toContain("FinanceSorties");
+    expect(finance).toContain("ClosurePanel");
     expect(finance).toContain("FinancePanel");
-    expect(finance).toContain("admin-section-head");
-    expect(finance).toContain('id="boxes"');
+    expect(finance).toContain('id="pnl"');
     const shell = await readFile(new URL("../../admin/ui/admin-app-shell.tsx", import.meta.url), "utf8");
     expect(shell).toContain("admin-page-standard.css");
     expect(shell).toContain("shared/ui/workspace-standard.css");

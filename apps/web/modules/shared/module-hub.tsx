@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {
   ArrowUpRight,
   BadgeCheck,

@@ -1,6 +1,6 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { ReactNode } from "react";
 import {messageHistoryHref,parseMessageCursor} from "./history-navigation";
 import { notFound, redirect } from "next/navigation";

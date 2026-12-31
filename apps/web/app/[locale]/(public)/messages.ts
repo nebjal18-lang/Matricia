@@ -87,14 +87,14 @@ const publicMessages = {
       roles: [
         { title: "Vos responsabilités", description: "Gérer votre bibliothèque de services mandatée, préparer et soumettre à Matricia les services, questions et règles d’usage, animer les professionnels qualifiés." },
         { title: "Notre accompagnement", description: "Un cadre méthodologique, un processus de validation clair, des formations et un support continu pour le développement de votre réseau local." },
-        { title: "Une gouvernance de confiance", description: "Un territoire défini par le contrat versionné, des standards de qualité définis par Matricia, un pilotage régulier et des indicateurs de performance." },
+        { title: "Une gouvernance de confiance", description: "Un territoire défini par votre contrat, des standards de qualité définis par Matricia, un pilotage régulier et des indicateurs de performance." },
       ],
       frameworkTitle: "Les étapes",
       framework: [
         "Candidature. Vous nous présentez votre profil et votre projet pour un territoire donné.",
         "Évaluation. Nous étudions l’adéquation de votre profil, de votre territoire et de vos ambitions.",
         "Bibliothèque mandatée. Vous préparez une bibliothèque de services, de questions et de règles pour validation par Matricia.",
-        "Contrat. Nous officialisons la collaboration et le territoire prévu au contrat versionné.",
+        "Contrat. Nous officialisons la collaboration et le territoire prévu à votre contrat.",
         "Développement du réseau. Vous accompagnez des professionnels qualifiés et répondez aux besoins des entreprises locales.",
         "Pilotage. Vous suivez la qualité et la performance avec le support de Matricia.",
       ],

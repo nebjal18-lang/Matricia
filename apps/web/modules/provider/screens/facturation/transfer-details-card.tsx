@@ -1,5 +1,7 @@
+import { Landmark } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { formatIban, formatRib, type MatriciaTransferDetails } from "@/modules/shared/lib/platform-configuration/bank-details";
+import { formatIban,formatRib,type MatriciaTransferDetails } from "@/modules/shared/lib/platform-configuration/bank-details";
 
 const copy = {
   fr: {
@@ -25,17 +27,17 @@ const copy = {
 /** Les nombres restent de gauche à droite, même dans une page arabe. */
 function Value({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="break-words font-medium" dir="auto">{value}</dd>
+    <div>
+      <dt>{label}</dt>
+      <dd dir="auto">{value}</dd>
     </div>
   );
 }
 
 function Digits({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+    <div>
+      <dt>{label}</dt>
       <dd className="break-all font-mono font-medium tabular-nums" dir="ltr" style={{ unicodeBidi: "isolate" }}>{value}</dd>
     </div>
   );
@@ -44,21 +46,16 @@ function Digits({ label, value }: { label: string; value: string }) {
 export function MatriciaTransferDetailsCard({ locale, details }: { locale: Locale; details: MatriciaTransferDetails | null }) {
   const c = copy[locale];
   return (
-    <section aria-labelledby="matricia-transfer-title" className="rounded-2xl border bg-card p-4 shadow-sm sm:p-6" data-testid="matricia-transfer-details">
-      <h2 id="matricia-transfer-title" className="text-lg font-semibold">{c.title}</h2>
+    <section aria-labelledby="matricia-transfer-title" className="client-card" data-testid="matricia-transfer-details">
+      <WorkspaceHeading id="matricia-transfer-title" Icon={Landmark} tone="mint" title={c.title} detail={details ? c.reference : c.notPublished} />
       {details ? (
-        <>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+        <dl className="ws-lines">
             <Value label={c.holder} value={details.holder} />
             <Value label={c.bank} value={details.bankName} />
             <Digits label={c.rib} value={formatRib(details.rib)} />
             {details.iban ? <Digits label={c.iban} value={formatIban(details.iban)} /> : null}
-          </dl>
-          <p className="mt-3 text-sm text-muted-foreground">{c.reference}</p>
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">{c.notPublished}</p>
-      )}
+        </dl>
+      ) : null}
     </section>
   );
 }

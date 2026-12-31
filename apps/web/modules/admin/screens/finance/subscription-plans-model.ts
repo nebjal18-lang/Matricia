@@ -19,9 +19,9 @@ export function planLabel(code: SubscriptionPlanCode, locale: Locale) {
 }
 
 /** 8000 → "80 %" without floating-point arithmetic. */
-export function basisPointsLabel(basisPoints: number, locale: Locale) {
+export function basisPointsLabel(basisPoints: number) {
   const whole = Math.trunc(basisPoints / 100), rest = basisPoints % 100;
-  const value = rest ? `${whole}${locale === "ar" ? "٫" : ","}${String(rest).padStart(2, "0")}` : String(whole);
+  const value = rest ? `${whole},${String(rest).padStart(2, "0")}` : String(whole);
   return `${value} %`;
 }
 
@@ -37,8 +37,8 @@ export function subscriptionPlanCopy(locale: Locale) {
     monthly: fr ? "Prix mensuel" : "السعر الشهري",
     annual: fr ? "Prix annuel" : "السعر السنوي",
     credits: fr ? "Crédits par mois" : "الأرصدة شهرياً",
-    core: fr ? "Part Core" : "حصة Core",
-    coreHint: fr ? "En points de base : 10 000 = 100 %. Le reste alimente le pot avantages." : "بنقاط الأساس: 10000 = 100٪. ويغذي الباقي صندوق المزايا.",
+    core: fr ? "Part de la plateforme" : "حصة المنصة",
+    coreHint: fr ? "En pourcentage du prix. Le reste alimente le pot des avantages offerts aux abonnés." : "كنسبة من السعر. ويغذي الباقي صندوق المزايا المقدمة للمشتركين.",
     version: fr ? "Version" : "النسخة",
     since: fr ? "Depuis le" : "منذ",
     validFrom: fr ? "Date d’effet" : "تاريخ السريان",
@@ -47,6 +47,24 @@ export function subscriptionPlanCopy(locale: Locale) {
     amountHint: fr ? "Montant en dirhams, ex. 299 ou 299,50 (sans séparateur de milliers)." : "المبلغ بالدرهم، مثل 299 أو 299,50 (دون فاصل الآلاف).",
     reason: fr ? "Motif du changement" : "سبب التغيير",
     reasonHint: fr ? "10 caractères minimum, conservé dans le journal d’audit." : "10 أحرف على الأقل، ويُحفظ في سجل التدقيق.",
+    figures: fr ? "Chiffres clés des offres" : "الأرقام الأساسية للعروض",
+    offersOnSale: fr ? "Offres en vente" : "عروض معروضة للبيع",
+    subscribers: fr ? "Entreprises abonnées" : "مؤسسات مشتركة",
+    subscribersNote: fr ? "Essais en cours compris" : "بما فيها الفترات التجريبية الجارية",
+    subscriberCount: (count: number) => fr ? `${count} abonné${count > 1 ? "s" : ""}` : `${count} مشترك`,
+    waitingCount: fr ? "Prix à approuver" : "أسعار تنتظر الاعتماد",
+    waitingNote: fr ? "Votre décision ou celle d’un autre administrateur" : "قراركم أو قرار مسؤول آخر",
+    nothingWaiting: fr ? "Rien à décider" : "لا قرار مطلوب",
+    waitingTitle: fr ? "À approuver" : "في انتظار الاعتماد",
+    waitingLead: fr ? "Un prix proposé n’est jamais visible des clients avant cette décision." : "لا يظهر أي سعر مقترح للعملاء قبل هذا القرار.",
+    soldToday: fr ? "Prix vendu aujourd’hui" : "السعر المعروض اليوم",
+    samePrice: fr ? "Identique" : "نفس السعر",
+    notSold: fr ? "Pas encore en vente" : "غير معروض بعد",
+    proposedOn: fr ? "Proposé le" : "اقتُرح في",
+    currentLead: fr ? "Ce que voient les clients aujourd’hui sur la page des abonnements." : "ما يراه العملاء اليوم في صفحة الاشتراكات.",
+    perMonth: fr ? "par mois" : "شهرياً",
+    proposeLead: fr ? "Une nouvelle version, à faire approuver par un autre administrateur.." : "نسخة جديدة تحتاج إلى اعتماد مسؤول آخر.",
+    historyLead: fr ? "Prix publiés ou refusés, du plus récent au plus ancien." : "أسعار منشورة أو مرفوضة، من الأحدث إلى الأقدم.",
     propose: fr ? "Proposer cette version" : "اقتراح هذه النسخة",
     proposeTitle: fr ? "Proposer un prix" : "اقتراح سعر",
     proposals: fr ? "Propositions récentes" : "الاقتراحات الأخيرة",

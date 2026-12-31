@@ -1,3 +1,5 @@
+import { answerOptionLabel } from "@/modules/shared/lib/i18n/answer-options";
+
 const SCALE = 1_000_000n;
 const SCORE = /^(0|[1-9]\d{0,13})(\.\d{1,6})?$/u;
 const CHOICE = new Set(["SINGLE_CHOICE", "MULTIPLE_CHOICE"]);
@@ -23,8 +25,8 @@ export function toQuestionChoices(options: unknown): QuestionChoice[] {
   if (!Array.isArray(options)) return [];
   return options.flatMap((item) => {
     if (typeof item === "string" && item.trim()) {
-      const label = item.trim();
-      return [{ value: label, labelFr: label, labelAr: label }];
+      const value = item.trim();
+      return [{ value, labelFr: answerOptionLabel(value, "fr"), labelAr: answerOptionLabel(value, "ar") }];
     }
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
     const record = item as Record<string, unknown>;
@@ -41,7 +43,7 @@ export function scoredChoices(options: unknown): ScoredChoice[] {
   return options.map((item, index) => {
     if (typeof item === "string") {
       const label = item.trim();
-      return { value: `OPT_${index + 1}`, labelFr: label, labelAr: label, score: "" };
+      return { value: `OPT_${index + 1}`, labelFr: answerOptionLabel(label, "fr"), labelAr: answerOptionLabel(label, "ar"), score: "" };
     }
     const record = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : {};
     const parsed = parseScore(record.score);

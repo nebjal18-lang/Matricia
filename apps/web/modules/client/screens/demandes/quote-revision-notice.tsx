@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type {QuoteRevisionInProgress} from "@/modules/client/data/rfq/publication-state";
 export function QuoteRevisionNotice({locale,requestId,query,revisions}:{locale:"fr"|"ar";requestId:string;query:string;revisions:QuoteRevisionInProgress[]}) {
  if(!revisions.length)return null;

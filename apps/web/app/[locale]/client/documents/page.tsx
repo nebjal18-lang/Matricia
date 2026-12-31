@@ -1,5 +1,5 @@
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { AdminReusePanel } from "@/modules/client/screens/documents/admin-reuse-panel";

@@ -193,17 +193,17 @@ describe("buildFranchiseDashboardModel — finance", () => {
   it("shows the franchisee share of the latest closure and the remaining entry fee, in exact minor units", () => {
     const model = build({ governance: governance({ closure: true, ledger: [{ entryType: "DUE", amountMinor: "1000000" }, { entryType: "WITHHOLDING", amountMinor: "-250000" }, { entryType: "PAYMENT", amountMinor: "-100000" }, { entryType: "REVERSAL", amountMinor: "50000" }] }) });
     expect(model.finance).toMatchObject({
-      distributable: "4 000,00 MAD",
-      franchiseeShare: "2 000,00 MAD",
+      distributable: "4.000,00\u00a0MAD",
+      franchiseeShare: "2.000,00\u00a0MAD",
       sharePercent: "50 %",
       period: "1 nov. 2026 – 30 nov. 2026",
-      entryFee: { mode: "Retenue sur votre part", remaining: "7 000,00 MAD", dueOn: "2026-06-30" },
+      entryFee: { mode: "Retenue sur votre part", remaining: "7.000,00\u00a0MAD", dueOn: "2026-06-30" },
     });
   });
 
   it("formats minor amounts without floating point", () => {
-    expect(formatMinorAmount("123456789012345678", "MAD", "fr")).toBe("1 234 567 890 123 456,78 MAD");
-    expect(formatMinorAmount("-5", "MAD", "ar")).toBe("-0,05 د.م.");
+    expect(formatMinorAmount("123456789012345678", "MAD", "fr")).toBe("1.234.567.890.123.456,78\u00a0MAD");
+    expect(formatMinorAmount("-5", "MAD", "ar")).toMatch(/^\u200f?\u200e?-0,05\sد\.م\.\u200f?$/u);
   });
 });
 

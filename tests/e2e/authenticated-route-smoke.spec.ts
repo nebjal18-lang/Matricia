@@ -21,11 +21,11 @@ const surfaces: Record<Role, readonly Surface[]> = {
     { route: "tableau-de-bord?workspace=client", heading: { fr: /^Bonjour[,.]/u, ar: /^مرحباً[,.]/u } },
   ],
   provider: [
-    { route: "sous-traitant/qualification", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
-    { route: "sous-traitant/devis", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
+    { route: "sous-traitant/qualification", heading: { fr: "Votre qualification", ar: "تأهيلكم" } },
+    { route: "sous-traitant/devis", heading: { fr: "Vos devis", ar: "عروضكم" } },
     { route: "sous-traitant/missions", heading: { fr: "Missions", ar: "المهام" } },
     { route: "sous-traitant/facturation", heading: { fr: "Facturation", ar: "الفوترة" } },
-    { route: "sous-traitant/marketing", heading: { fr: "Développer mon activité", ar: "تطوير نشاطي" } },
+    { route: "sous-traitant/marketing", heading: { fr: "Marketing", ar: "التسويق" } },
     { route: "tableau-de-bord?workspace=provider", heading: { fr: /^Bonjour[,.]/u, ar: /^مرحباً[،.]/u } },
   ],
   franchise: [
@@ -38,12 +38,12 @@ const surfaces: Record<Role, readonly Surface[]> = {
   ],
   admin: [
     { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" } },
-    { route: "administration/parcours", heading: { fr: "Parcours & dossiers", ar: "المسارات والملفات" } },
+    { route: "administration/parcours", heading: { fr: "Parcours et dossiers", ar: "المسارات والملفات" } },
     { route: "administration/entreprises", heading: { fr: "Organisations", ar: "المؤسسات" } },
   ],
 };
 
-const financeGate: Surface = { route: "administration/finance", heading: { fr: "Paiements et abonnements", ar: "المدفوعات والاشتراكات" } };
+const financeGate: Surface = { route: "administration/finance", heading: { fr: "Finance", ar: "المالية" } };
 const deniedSurfaces: Record<Role, readonly Surface[]> = {
   client: [surfaces.provider[0], surfaces.franchise[2], financeGate],
   provider: [surfaces.client[0], financeGate],

@@ -12,10 +12,10 @@ const clientSurfaces = [
   { route: "messagerie", heading: { fr: "Messages", ar: "الرسائل" } },
 ] as const;
 const providerSurfaces = [
-  { route: "sous-traitant/qualification", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
-  { route: "sous-traitant/devis", heading: { fr: "Demandes & devis", ar: "الطلبات والعروض" } },
+  { route: "sous-traitant/qualification", heading: { fr: "Votre qualification", ar: "تأهيلكم" } },
+  { route: "sous-traitant/devis", heading: { fr: "Vos devis", ar: "عروضكم" } },
   { route: "sous-traitant/missions", heading: { fr: "Missions", ar: "المهام" } },
-  { route: "sous-traitant/reputation", heading: { fr: "Mon entreprise", ar: "مؤسستي" } },
+  { route: "sous-traitant/reputation", heading: { fr: "Votre réputation", ar: "سمعتكم" } },
   { route: "messagerie", heading: { fr: "Messages", ar: "الرسائل" } },
 ] as const;
 
@@ -81,7 +81,7 @@ test("provider upload is scanned before client accepts the delivery and mileston
     await deliveryForm.getByLabel(/Fichier de preuve/).setInputFiles({name:"preuve-p25.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7\nP25 deterministic proof\n")});
     await deliveryForm.getByLabel("Note de preuve").fill("Preuve déterministe P25");
     await deliveryForm.getByRole("button",{name:"Soumettre le livrable"}).click();
-    await expect(deliveryForm.getByRole("status")).toContainText("Opération enregistrée et auditée",{timeout:45_000});
+    await expect(deliveryForm.getByRole("status")).toContainText("C’est enregistré.",{timeout:45_000});
   }finally{await provider.context.close()}
   const client=await session(browser,clientState!,"fr",false);
   try{

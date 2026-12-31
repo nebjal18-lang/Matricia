@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState,useId } from "react";
 import { Button } from "@/modules/shared/ui/button";
 import { Label } from "@/modules/shared/ui/label";
 import { Textarea } from "@/modules/shared/ui/textarea";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
-  createClientComplianceQuestion,
-  evaluateClientCompliance,
-  reviewClientComplianceResponse,
-  type ComplianceWorkflowState,
+createClientComplianceQuestion,
+evaluateClientCompliance,
+reviewClientComplianceResponse,
+type ComplianceWorkflowState,
 } from "./actions";
 import type { ComplianceMessages } from "./messages";
 
@@ -36,7 +36,7 @@ function WorkflowStatus({ state, messages, id }: {
       id={id}
       role={error ? "alert" : "status"}
       aria-live="polite"
-      className={error ? "min-h-5 text-sm text-destructive" : "min-h-5 text-sm text-primary"}
+      className="ws-form__status"
     >
       {error ?? success ?? ""}
     </p>
@@ -61,12 +61,11 @@ export function EvaluateComplianceForm({ complianceCaseId, idempotencyKey, local
   const [state, action, pending] = useActionState(evaluateClientCompliance, initialState);
   const statusId = useId();
   return (
-    <form action={action} className="space-y-3" aria-describedby={statusId}>
+    <form action={action} className="ws-form" aria-describedby={statusId}>
       <HiddenFields locale={locale} idempotencyKey={idempotencyKey} />
       <input type="hidden" name="complianceCaseId" value={complianceCaseId} />
-      <p className="text-sm leading-6 text-muted-foreground">{messages.evaluateHint}</p>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm leading-5">
-        <input type="checkbox" name="confirmed" value="yes" required className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <label className="ws-check ws-form__wide">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{messages.evaluateConfirm}</span>
       </label>
       <Button type="submit" variant="outline" className="min-h-11 w-full sm:w-auto" disabled={pending}>
@@ -91,37 +90,37 @@ export function CreateComplianceQuestionForm({ anomalyId, idempotencyKey, reques
   const documentId = useId();
   const dueId = useId();
   return (
-    <form action={action} className="mt-4 space-y-4 rounded-lg border bg-background p-4" aria-describedby={statusId}>
+    <form action={action} className="ws-form" aria-describedby={statusId}>
       <HiddenFields locale={locale} idempotencyKey={idempotencyKey} />
       <input type="hidden" name="anomalyId" value={anomalyId} />
       <input type="hidden" name="requestAnchor" value={requestAnchor} />
-      <div className="space-y-2">
+      <div className="ws-field">
         <Label htmlFor={questionFrId}>{messages.questionFr}</Label>
         <Textarea id={questionFrId} name="questionFr" dir="ltr" lang="fr" minLength={3} maxLength={1000} required rows={3} />
       </div>
-      <div className="space-y-2">
+      <div className="ws-field">
         <Label htmlFor={questionArId}>{messages.questionAr}</Label>
         <Textarea id={questionArId} name="questionAr" dir="rtl" lang="ar" minLength={3} maxLength={1000} required rows={3} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+      <div className="ws-form__wide grid gap-4 sm:grid-cols-2">
+        <div className="ws-field">
           <Label htmlFor={documentId}>{messages.expectedDocument}</Label>
-          <select id={documentId} name="expectedDocumentType" defaultValue="NONE" className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+          <select id={documentId} name="expectedDocumentType" defaultValue="NONE">
             <option value="NONE">{messages.noExpectedDocument}</option>
             <option value="REGISTRATION_DOCUMENT">{messages.evidenceTypes.REGISTRATION_DOCUMENT}</option>
             <option value="REPRESENTATIVE_AUTHORITY">{messages.evidenceTypes.REPRESENTATIVE_AUTHORITY}</option>
             <option value="TAX_DOCUMENT">{messages.evidenceTypes.TAX_DOCUMENT}</option>
           </select>
         </div>
-        <div className="space-y-2">
+        <div className="ws-field">
           <Label htmlFor={dueId}>{messages.dueIn}</Label>
-          <select id={dueId} name="dueDays" defaultValue="7" className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+          <select id={dueId} name="dueDays" defaultValue="7">
             {[1, 3, 5, 7, 14, 30].map((days) => <option key={days} value={days}>{days} {messages.days}</option>)}
           </select>
         </div>
       </div>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm leading-5">
-        <input type="checkbox" name="confirmed" value="yes" required className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <label className="ws-check ws-form__wide">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{messages.questionConfirm}</span>
       </label>
       <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
@@ -141,16 +140,16 @@ export function ReviewComplianceResponseForm({ questionId, idempotencyKey, local
   const [state, action, pending] = useActionState(reviewClientComplianceResponse, initialState);
   const statusId = useId();
   return (
-    <form action={action} className="mt-4 space-y-3" aria-describedby={statusId}>
+    <form action={action} className="ws-form" aria-describedby={statusId}>
       <HiddenFields locale={locale} idempotencyKey={idempotencyKey} />
       <input type="hidden" name="questionId" value={questionId} />
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm leading-5">
-        <input type="checkbox" name="confirmed" value="yes" required className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <label className="ws-check ws-form__wide">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{messages.responseConfirm}</span>
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="ws-form__foot">
         <Button type="submit" name="accepted" value="yes" className="min-h-11" disabled={pending}>{pending ? messages.reviewingResponse : messages.acceptResponse}</Button>
-        <Button type="submit" name="accepted" value="no" variant="destructive" className="min-h-11" disabled={pending}>{pending ? messages.reviewingResponse : messages.rejectResponse}</Button>
+        <Button type="submit" name="accepted" value="no" variant="outline" className="min-h-11" disabled={pending}>{pending ? messages.reviewingResponse : messages.rejectResponse}</Button>
       </div>
       <WorkflowStatus state={state} messages={messages} id={statusId} />
     </form>

@@ -1,3 +1,4 @@
+import { formatMinorAmount } from "@/modules/shared/lib/format/display";
 import { z } from "zod";
 
 export const uuid = z.string().uuid();
@@ -56,12 +57,6 @@ export type MarketingDashboard = {
 };
 
 export function parseJsonObject(value: string) { try { const parsed: unknown = JSON.parse(value); return z.record(z.string(), z.unknown()).safeParse(parsed); } catch { return { success: false as const }; } }
-const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
-function localizeDigits(value: string) { return value.replace(/\d/g, (digit) => arabicDigits[Number(digit)]!); }
-function groupInteger(value: string, separator: string) { return value.replace(/\B(?=(\d{3})+(?!\d))/g, separator); }
 export function formatMinor(value: string, currency: string, locale: "fr" | "ar") {
-  const minor = BigInt(value), zero = BigInt(0), hundred = BigInt(100), negative = minor < zero, absolute = negative ? -minor : minor;
-  const whole = (absolute / hundred).toString(), fraction = (absolute % hundred).toString().padStart(2, "0");
-  if (locale === "ar") return `${negative ? "−" : ""}${localizeDigits(groupInteger(whole, "٬"))}٫${localizeDigits(fraction)}\u00a0${currency}`;
-  return `${negative ? "−" : ""}${groupInteger(whole, "\u202f")},${fraction}\u00a0${currency}`;
+  return formatMinorAmount(value, currency, locale);
 }

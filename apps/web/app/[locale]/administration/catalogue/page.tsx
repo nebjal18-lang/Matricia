@@ -1,25 +1,19 @@
+import { BookOpen,CircleAlert,ClipboardList,GitBranch,Globe,Hourglass,LibraryBig,ListChecks,MessageCircleQuestion,Rocket } from "lucide-react";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
-import { buttonVariants } from "@/modules/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/modules/shared/ui/card";
 import { presentCatalogEntityLabel } from "@/modules/shared/lib/catalogue-builder/model";
 import { createServerCatalogBuilderRepository } from "@/modules/shared/lib/catalogue-builder/server-repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { cn } from "@/modules/shared/lib/utils";
 import { getBuilderMessages } from "@/modules/shared/catalogue-builders/messages";
-import { CatalogueContextForm } from "@/modules/admin/screens/catalogue/catalogue-context-form";
-import { CatalogContextRequired } from "@/modules/admin/screens/catalogue/catalog-context-required";
 import { ReleaseWorkflow } from "@/modules/admin/screens/catalogue/release-workflow";
 import { QuestionBuilder } from "@/modules/shared/catalogue-builders/question-builder";
 import { QuestionnaireBuilder } from "@/modules/shared/catalogue-builders/questionnaire-builder";
 import { RuleBuilder } from "@/modules/shared/catalogue-builders/rule-builder";
-import { getRuleValidationMessages } from "@/modules/admin/screens/catalogue/validation/messages";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
-import { AdminStep1Gate } from "@/modules/admin/ui/admin-step1-gate";
-import { adminCopy } from "@/modules/admin/data/spaces/copy";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +21,10 @@ function queryValue(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-export default async function CatalogueReleaseAdministrationPage({ params, searchParams }: {
+export default async function CatalogueReleaseAdministrationPage({
+  params,
+  searchParams,
+}: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -46,144 +43,141 @@ export default async function CatalogueReleaseAdministrationPage({ params, searc
   const result = await repository.loadWorkspace(libraryId);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: catalogueHref }));
   const messages = getBuilderMessages(locale);
-  const validationMessages = getRuleValidationMessages(locale);
-  const c = adminCopy(locale);
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const libraries = result.status === "success" ? result.value.libraries : [], services = result.status === "success" ? result.value.services : [];
+  const online = libraries.filter((item) => item.currentReleaseId).length;
+  const contextHref = (library?: string, service?: string) => {
+    const next = new URLSearchParams();
+    const organizationId = queryValue(query.organizationId);
+    if (organizationId) next.set("organizationId", organizationId);
+    if (library) next.set("library", library);
+    if (service) next.set("service", service);
+    return `/${locale}/administration/catalogue${next.size ? `?${next}` : ""}`;
+  };
 
   const selectedLibrary = result.status === "success" ? result.value.libraries.find((item) => item.id === libraryId) : undefined;
   const selectedService = result.status === "success" ? result.value.services.find((item) => item.id === selectedServiceId) : undefined;
-  const ready = Boolean(selectedLibrary && selectedService);
 
   return (
-    <AdminModulePage
-      locale={locale}
-      active="catalog"
-      path="catalogue"
-      title={c.catalogWorkspaceTitle}
-      lead={c.hubCatalogLead}
-      querySuffix={context.toString()}
-      hubGroup="catalog"
-      hubMode="strip"
-    >
-      <details className="client-card mb-4 p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "الخطوة 1 — تجهيز المنصة" : "Étape 1 — préparer la plateforme"}</summary>
-        <div className="mt-4">
-          <AdminStep1Gate locale={locale} query={contextQuery} current="catalogue" />
-        </div>
-      </details>
-      <nav className="client-tabs mb-2" aria-label={locale === "ar" ? "خطوات الدليل" : "Étapes catalogue"}>
-        <a href={`${catalogueHref}#domaines`}>{locale === "ar" ? "1. السياق" : "1. Contexte"}</a>
-        <a href={`${catalogueHref}#questions`}>{locale === "ar" ? "2. التركيب" : "2. Composer"}</a>
-        <Link href={`/${locale}/administration/catalogue/validation${contextQuery}`}>{locale === "ar" ? "3. القواعد والتحقق" : "3. Règles & validation"}</Link>
-        <Link href={`/${locale}/administration/catalogue/revues${contextQuery}`}>{locale === "ar" ? "4. المراجعات" : "4. Revues"}</Link>
-        <Link href={`/${locale}/administration/catalogue/publications${contextQuery}`}>{locale === "ar" ? "5. النشر" : "5. Publier"}</Link>
-      </nav>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/administration/catalogue/calendrier${libraryId ? `?${new URLSearchParams({ library: libraryId })}` : ""}`}>
-          {locale === "ar" ? "جدول النشر" : "Calendrier des publications"}
-        </Link>
-        <Link href={`/${locale}/administration/catalogue/validation${contextQuery}`} className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
-          {validationMessages.title}
-        </Link>
-      </div>
-
+    <AdminModulePage locale={locale} active="catalog" path="catalogue" title={t("Catalogue des services", "دليل الخدمات")} lead={t("Les services que les clients peuvent demander, et les questions qu’on leur pose.", "الخدمات التي يمكن للعملاء طلبها والأسئلة المطروحة عليهم.")} querySuffix={context.toString()}>
+      <div className="client-page">
       {result.status === "error" ? (
-        <div id="domaines" tabIndex={-1} className="scroll-mt-24">
-          <Alert variant="destructive">
-            <AlertTitle>
-              {result.reason === "FORBIDDEN"
-                ? messages.forbiddenLoad
-                : result.reason === "INVALID_INPUT" || result.reason === "INVALID_RESPONSE"
-                  ? messages.invalidContext
-                  : messages.unavailable}
-            </AlertTitle>
-            <AlertDescription>
-              <a href={catalogueHref} className={cn(buttonVariants({ variant: "outline" }), "mt-2 min-h-11")}>{messages.retry}</a>
-            </AlertDescription>
-          </Alert>
-        </div>
+        <WorkspaceEmpty
+          Icon={CircleAlert}
+          title={result.reason === "FORBIDDEN" ? messages.forbiddenLoad : t("Le catalogue ne s’est pas chargé", "لم يتم تحميل الدليل")}
+          detail={result.reason === "FORBIDDEN" ? t("Demandez le rôle « Gestionnaire du catalogue » à un administrateur.", "اطلبوا دور « مدير الدليل » من مسؤول.") : t("Réessayez, ou repartez de la liste des bibliothèques.", "أعيدوا المحاولة أو عودوا إلى قائمة المكتبات.")}
+        >
+          <a className="admin-primary-cta" href={catalogueHref}>
+            {messages.retry}
+          </a>
+          <Link className="admin-soft-cta" href={`/${locale}/administration/catalogue`}>
+            {t("Toutes les bibliothèques", "كل المكتبات")}
+          </Link>
+        </WorkspaceEmpty>
       ) : (
         <>
-          {ready && selectedLibrary && selectedService ? (
-            <details id="domaines" tabIndex={-1} className="client-card scroll-mt-24 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">
-                {presentCatalogEntityLabel(locale, selectedLibrary)} · {presentCatalogEntityLabel(locale, selectedService)}
-              </summary>
-              <div className="mt-4">
-                <CatalogueContextForm
+          {!selectedLibrary ? (
+            <>
+              <WorkspaceFigures
+                title={t("Chiffres clés", "الأرقام الأساسية")}
+                items={[
+                  { id: "libraries", label: t("Bibliothèques", "المكتبات"), value: libraries.length, tone: "violet", Icon: LibraryBig },
+                  { id: "online", label: t("En ligne", "متاحة"), value: online, tone: "mint", Icon: Globe },
+                  { id: "offline", label: t("Pas encore en ligne", "غير متاحة بعد"), value: libraries.length - online, tone: "peach", Icon: Hourglass },
+                ]}
+              />
+              <section id="domaines" className="client-card scroll-mt-24" aria-labelledby="catalogue-libraries">
+                <WorkspaceHeading id="catalogue-libraries" Icon={LibraryBig} title={t("Choisissez une bibliothèque", "اختاروا مكتبة")} detail={t("Chacune regroupe les services d’un métier.", "تضم كل مكتبة خدمات مهنة.")} />
+                {libraries.length === 0 ? (
+                  <WorkspaceEmpty Icon={LibraryBig} title={t("Aucune bibliothèque", "لا توجد مكتبة")} detail={t("Aucune bibliothèque approuvée n’est visible avec votre compte.", "لا توجد مكتبة معتمدة ظاهرة لحسابكم.")} />
+                ) : (
+                  <PagedList
+                    className="ws-cards"
+                    pageSize={12}
+                    locale={locale}
+                    label={t("Bibliothèques", "المكتبات")}
+                    items={libraries.map((library) => (
+                      <li key={library.id}>
+                        <div className="ws-cards__head">
+                          <h3>{presentCatalogEntityLabel(locale, library)}</h3>
+                          <span className="client-status-chip" data-tone={library.currentReleaseId ? "mint" : "peach"}>
+                            {library.currentReleaseId ? t("En ligne", "متاحة") : t("À préparer", "قيد الإعداد")}
+                          </span>
+                        </div>
+                        <Link className="admin-soft-cta justify-self-start" href={contextHref(library.id)}>
+                          {t("Voir ses services", "عرض خدماتها")}
+                        </Link>
+                      </li>
+                    ))}
+                  />
+                )}
+              </section>
+            </>
+          ) : !selectedService ? (
+            <section id="domaines" className="client-card scroll-mt-24" aria-labelledby="catalogue-services">
+              <WorkspaceHeading id="catalogue-services" Icon={BookOpen} title={presentCatalogEntityLabel(locale, selectedLibrary)} detail={t("Choisissez le service à modifier.", "اختاروا الخدمة المراد تعديلها.")}>
+                <Link className="admin-soft-cta" href={contextHref()}>
+                  {t("Changer de bibliothèque", "تغيير المكتبة")}
+                </Link>
+              </WorkspaceHeading>
+              {selectedServiceId ? <p className="client-access-note">{t("Ce service n’appartient pas à cette bibliothèque. Choisissez-en un autre.", "هذه الخدمة لا تنتمي إلى هذه المكتبة. اختاروا خدمة أخرى.")}</p> : null}
+              {services.length === 0 ? (
+                <WorkspaceEmpty Icon={BookOpen} title={t("Aucun service", "لا توجد خدمة")} detail={t("Cette bibliothèque n’a pas encore de service.", "لا تضم هذه المكتبة أي خدمة بعد.")} />
+              ) : (
+                <PagedList
+                  className="ws-cards"
+                  pageSize={24}
                   locale={locale}
-                  organizationId={queryValue(query.organizationId)}
-                  libraryId={selectedLibrary.id}
-                  serviceId={selectedService.id}
-                  libraries={result.value.libraries.map((library) => ({
-                    id: library.id,
-                    label: presentCatalogEntityLabel(locale, library),
-                  }))}
-                  services={result.value.services.map((service) => ({
-                    id: service.id,
-                    label: presentCatalogEntityLabel(locale, service),
-                  }))}
-                  labels={{
-                    library: messages.library,
-                    service: messages.service,
-                    chooseLibrary: messages.chooseLibrary,
-                    chooseService: messages.chooseService,
-                    chooseServiceFirst: messages.chooseServiceFirst,
-                    open: messages.open,
-                  }}
-                />
-              </div>
-            </details>
-          ) : (
-          <Card id="domaines" tabIndex={-1} className="scroll-mt-24 data-[catalog-focus=true]:ring-2 data-[catalog-focus=true]:ring-ring">
-            <CardHeader>
-              <CardTitle><h2>{messages.selection}</h2></CardTitle>
-              <p className="text-sm text-muted-foreground">{c.catalogSelectContext}</p>
-            </CardHeader>
-            <CardContent>
-              {result.value.libraries.length === 0 ? <p className="text-sm text-muted-foreground">{messages.noLibraries}</p> : (
-                <CatalogueContextForm
-                  locale={locale}
-                  organizationId={queryValue(query.organizationId)}
-                  libraryId={selectedLibrary?.id ?? null}
-                  serviceId={selectedService?.id ?? null}
-                  libraries={result.value.libraries.map((library) => ({
-                    id: library.id,
-                    label: presentCatalogEntityLabel(locale, library),
-                  }))}
-                  services={result.value.services.map((service) => ({
-                    id: service.id,
-                    label: presentCatalogEntityLabel(locale, service),
-                  }))}
-                  labels={{
-                    library: messages.library,
-                    service: messages.service,
-                    chooseLibrary: messages.chooseLibrary,
-                    chooseService: messages.chooseService,
-                    chooseServiceFirst: messages.chooseServiceFirst,
-                    open: messages.open,
-                  }}
+                  label={t("Services", "الخدمات")}
+                  items={services.map((service) => (
+                    <li key={service.id}>
+                      <div className="ws-cards__head">
+                        <h3>{presentCatalogEntityLabel(locale, service)}</h3>
+                        <span className="client-status-chip" data-tone={service.status === "PUBLISHED" ? "mint" : service.status === "ARCHIVED" ? "sky" : "peach"}>
+                          {messages.entityStatuses[service.status]}
+                        </span>
+                      </div>
+                      <Link className="admin-soft-cta justify-self-start" href={contextHref(selectedLibrary.id, service.id)}>
+                        {t("Modifier", "تعديل")}
+                      </Link>
+                    </li>
+                  ))}
                 />
               )}
-              {selectedLibrary && result.value.services.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">{messages.noServices}</p> : null}
-            </CardContent>
-          </Card>
+            </section>
+          ) : (
+            <section id="domaines" className="client-card scroll-mt-24" aria-labelledby="catalogue-service">
+              <WorkspaceHeading id="catalogue-service" Icon={BookOpen} title={presentCatalogEntityLabel(locale, selectedService)} detail={presentCatalogEntityLabel(locale, selectedLibrary)}>
+                <Link className="admin-soft-cta" href={contextHref(selectedLibrary.id)}>
+                  {t("Changer de service", "تغيير الخدمة")}
+                </Link>
+              </WorkspaceHeading>
+              <nav className="client-tabs" aria-label={t("Étapes", "الخطوات")}>
+                <a href={`${catalogueHref}#questions`}>{t("1. Questions", "1. الأسئلة")}</a>
+                <a href={`${catalogueHref}#questionnaires`}>{t("2. Questionnaire", "2. الاستبيان")}</a>
+                <a href={`${catalogueHref}#regles`}>{t("3. Règles", "3. القواعد")}</a>
+                <a href={`${catalogueHref}#publications`}>{t("4. Mise en ligne", "4. النشر")}</a>
+              </nav>
+            </section>
           )}
-          {ready && selectedLibrary && selectedService ? (
+          {selectedLibrary && selectedService ? (
             <>
-              <details id="questionnaires" className="client-card scroll-mt-24 space-y-4 p-4">
-                <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "الاستبيانات" : "Questionnaires"}</summary>
+              <WorkspaceDisclosure id="questions" open Icon={MessageCircleQuestion} title={t("Ajouter une question", "إضافة سؤال")} detail={t("Écrite en français et en arabe, puis relue par une autre personne.", "تُكتب بالفرنسية والعربية ثم يراجعها شخص آخر.")}>
+                <QuestionBuilder
+                  locale={locale}
+                  library={selectedLibrary}
+                  service={selectedService}
+                  messages={messages}
+                  commandIdentity={{ idempotencyKey: randomUUID(), correlationId: randomUUID() }}
+                />
+              </WorkspaceDisclosure>
+              <WorkspaceDisclosure id="questionnaires" Icon={ClipboardList} tone="mint" title={t("Créer un questionnaire", "إنشاء استبيان")} detail={t("Il regroupe les questions posées au client ou au sous-traitant.", "يجمع الأسئلة المطروحة على العميل أو المتعاقد.")}>
                 <QuestionnaireBuilder locale={locale} library={selectedLibrary} messages={messages} commandIdentity={{ idempotencyKey: randomUUID(), correlationId: randomUUID() }} />
-              </details>
-              <details id="questions" className="client-card scroll-mt-24 space-y-4 p-4" open>
-                <summary className="min-h-11 cursor-pointer font-semibold">{c.catalogComposeTitle}</summary>
-                <QuestionBuilder locale={locale} library={selectedLibrary} service={selectedService} messages={messages} commandIdentity={{ idempotencyKey: randomUUID(), correlationId: randomUUID() }} />
-              </details>
-              <details id="regles" className="client-card scroll-mt-24 space-y-4 p-4">
-                <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "القواعد" : "Règles"}</summary>
+              </WorkspaceDisclosure>
+              <WorkspaceDisclosure id="regles" Icon={GitBranch} tone="peach" title={t("Ajouter une règle", "إضافة قاعدة")} detail={t("Une réponse peut montrer, cacher ou bloquer une étape.", "يمكن لإجابة أن تُظهر أو تخفي أو توقف مرحلة.")}>
                 <RuleBuilder locale={locale} library={selectedLibrary} messages={messages} commandIdentity={{ idempotencyKey: randomUUID(), correlationId: randomUUID() }} />
-              </details>
-              <details id="publications" className="client-card scroll-mt-24 space-y-4 p-4">
-                <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "النشر" : "Publication"}</summary>
+              </WorkspaceDisclosure>
+              <WorkspaceDisclosure id="publications" Icon={Rocket} tone="coral" title={t("Préparer la mise en ligne", "تحضير النشر")} detail={t("Rassemblez les services approuvés, puis envoyez à la relecture.", "اجمعوا الخدمات المعتمدة ثم أرسلوها للمراجعة.")}>
                 <ReleaseWorkflow
                   locale={locale}
                   library={selectedLibrary}
@@ -197,20 +191,32 @@ export default async function CatalogueReleaseAdministrationPage({ params, searc
                     submit: { idempotencyKey: randomUUID(), correlationId: randomUUID() },
                   }}
                 />
-              </details>
+              </WorkspaceDisclosure>
             </>
-          ) : (
-            <div id="questions" className="scroll-mt-24">
-              <CatalogContextRequired
-                title={c.catalogComposeTitle}
-                needContext={selectedLibrary ? c.catalogNeedService : c.catalogNeedContext}
-                goContext={selectedLibrary ? c.catalogGoService : c.catalogGoContext}
-                missing={selectedLibrary ? "service" : "library"}
-              />
-            </div>
-          )}
+          ) : null}
+          <section className="client-card" aria-labelledby="catalogue-next">
+            <WorkspaceHeading id="catalogue-next" Icon={ListChecks} tone="mint" title={t("Vérifier et mettre en ligne", "التحقق والنشر")} detail={t("Les étapes après l’écriture.", "المراحل بعد الكتابة.")} />
+            <ul className="ws-cards">
+              {[
+                { href: `/${locale}/administration/catalogue/validation${contextQuery}`, title: t("Tester les règles", "اختبار القواعد"), text: t("Répondez comme un client et voyez ce qui se passe.", "أجيبوا كعميل وشاهدوا النتيجة.") },
+                { href: `/${locale}/administration/catalogue/revues${contextQuery}`, title: t("Relire les changements", "مراجعة التغييرات"), text: t("Approuvez ou refusez ce qu’une autre personne a écrit.", "وافقوا على ما كتبه شخص آخر أو ارفضوه.") },
+                { href: `/${locale}/administration/catalogue/publications${contextQuery}`, title: t("Versions en ligne", "الإصدارات المتاحة"), text: t("Voyez ce que les clients utilisent aujourd’hui.", "شاهدوا ما يستخدمه العملاء اليوم.") },
+                { href: `/${locale}/administration/catalogue/calendrier${libraryId ? `?${new URLSearchParams({ library: libraryId })}` : ""}`, title: t("Dates des versions", "تواريخ الإصدارات"), text: t("Corrigez deux versions qui se chevauchent.", "صححوا إصدارين متداخلين.") },
+              ].map((item) => (
+                <li key={item.href}>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                  <Link className="admin-soft-cta justify-self-start" href={item.href}>
+                    {t("Ouvrir", "فتح")}
+                    <span className="sr-only"> — {item.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </>
       )}
+      </div>
     </AdminModulePage>
   );
 }

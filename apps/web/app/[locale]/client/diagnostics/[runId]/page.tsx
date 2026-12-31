@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { createServerDiagnosticsRepository } from "@/modules/shared/lib/diagnostics-opportunities/server-repository";
 import { createServerAssistedIntelligenceRepository } from "@/modules/shared/lib/assisted-intelligence/server-repository";
@@ -9,28 +9,65 @@ import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { AnalyseDetailleeView } from "@/modules/client/screens/diagnostics/analyse-detaillee-view";
 import { AssistanceCue } from "@/modules/client/screens/diagnostics/assistance-cue";
 import { messages } from "@/modules/client/screens/diagnostics/messages";
-import {uuid}from"@/modules/shared/lib/diagnostics-opportunities/model";
-import {getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
+import { uuid } from "@/modules/shared/lib/diagnostics-opportunities/model";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { clientHref } from "@/modules/client/screens/diagnostics/journey";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 
-export default async function Result({ params, searchParams }: { params: Promise<{ locale: string; runId: string }>; searchParams: Promise<{ organizationId?: string; anomalyId?: string }> }) {
+export default async function Result({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; runId: string }>;
+  searchParams: Promise<{ organizationId?: string; anomalyId?: string }>;
+}) {
   const [{ locale, runId }, query] = await Promise.all([params, searchParams]);
-  if (!isLocale(locale)||!uuid.safeParse(runId).success||(query.organizationId&&!uuid.safeParse(query.organizationId).success)) notFound();
+  if (!isLocale(locale) || !uuid.safeParse(runId).success || (query.organizationId && !uuid.safeParse(query.organizationId).success)) notFound();
   const space = await resolveClientSpace({ locale, organizationId: query.organizationId });
-  if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/${runId}?${new URLSearchParams({...query})}` }));
+  if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/${runId}?${new URLSearchParams({ ...query })}` }));
   const [result, assistanceResult] = await Promise.all([
-    (await createServerDiagnosticsRepository(query.organizationId??undefined)).detail(runId),
+    (await createServerDiagnosticsRepository(query.organizationId ?? undefined)).detail(runId),
     createServerAssistedIntelligenceRepository().then((repository) => repository.dashboard()),
   ]);
-  if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/${runId}?${new URLSearchParams({...query})}` }));
-  if(result.status==="error"){if(result.reason==="INVALID_INPUT"||result.reason==="FORBIDDEN")notFound();return<ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="needs"><main className="client-page"><p role="alert">{locale==="fr"?"Le diagnostic est momentanément indisponible. Réessayez pour relire le bilan conservé.":"التشخيص غير متاح مؤقتاً. حاولوا مجدداً لقراءة التشخيص المحفوظ."}</p></main></ClientAppShell>;}
-  if(!result.value)notFound();
+  if (result.status === "error" && result.reason === "UNAUTHENTICATED")
+    redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/${runId}?${new URLSearchParams({ ...query })}` }));
+  if (result.status === "error") {
+    if (result.reason === "INVALID_INPUT" || result.reason === "FORBIDDEN") notFound();
+    return (
+      <ClientAppShell
+        locale={locale}
+        selectedQuery={space.selectedQuery}
+        selectedOrganizationId={space.selectedOrganizationId}
+        userEmail={space.userEmail}
+        organizationName={space.organizationName}
+        organizations={space.organizations}
+        active="needs"
+        title={locale === "ar" ? "نتيجة التشخيص" : "Résultat du bilan"}
+      >
+        <main className="client-page">
+          <p role="alert" className="client-card">
+            {locale === "fr"
+              ? "Le diagnostic est momentanément indisponible. Réessayez pour relire le bilan conservé."
+              : "التشخيص غير متاح مؤقتاً. حاولوا مجدداً لقراءة التشخيص المحفوظ."}
+          </p>
+        </main>
+      </ClientAppShell>
+    );
+  }
+  if (!result.value) notFound();
   const detail = result.value;
-  if(detail.organizationId!==space.selectedOrganizationId){if(query.organizationId)notFound();redirect(`/${locale}/client/diagnostics/${runId}?${new URLSearchParams({organizationId:detail.organizationId,...(query.anomalyId?{anomalyId:query.anomalyId}:{})})}`);}
-  const versionId=uuid.safeParse(detail.explanation.questionnaire_version_id),client=await getSupabaseServerClient();
-  const scope=versionId.success?await client.from("questionnaire_versions").select("title_fr,title_ar").eq("id",versionId.data).eq("library_id",detail.libraryId).maybeSingle():null;
-  const scopeName=!scope?.error&&scope?.data?(locale==="fr"?scope.data.title_fr:scope.data.title_ar):null;
+  if (detail.organizationId !== space.selectedOrganizationId) {
+    if (query.organizationId) notFound();
+    redirect(
+      `/${locale}/client/diagnostics/${runId}?${new URLSearchParams({ organizationId: detail.organizationId, ...(query.anomalyId ? { anomalyId: query.anomalyId } : {}) })}`,
+    );
+  }
+  const versionId = uuid.safeParse(detail.explanation.questionnaire_version_id),
+    client = await getSupabaseServerClient();
+  const scope = versionId.success
+    ? await client.from("questionnaire_versions").select("title_fr,title_ar").eq("id", versionId.data).eq("library_id", detail.libraryId).maybeSingle()
+    : null;
+  const scopeName = !scope?.error && scope?.data ? (locale === "fr" ? scope.data.title_fr : scope.data.title_ar) : null;
   const m = messages(locale);
   const c = spaceCopy(locale);
   const solutionsHref = clientHref(`/${locale}/client/diagnostics/solutions`, space.selectedQuery);
@@ -47,11 +84,14 @@ export default async function Result({ params, searchParams }: { params: Promise
       selectedQuery={space.selectedQuery}
       selectedOrganizationId={space.selectedOrganizationId}
       userEmail={space.userEmail}
-      organizationName={space.organizationName} organizations={space.organizations}
+      organizationName={space.organizationName}
+      organizations={space.organizations}
       active="needs"
       kicker={c.kicker}
+      title={locale === "ar" ? "نتيجة التشخيص" : "Résultat du bilan"}
+      lead={locale === "ar" ? "نتيجتكم، وما يجب معالجته، ومن أين تبدؤون." : "Votre note, les points à traiter, et par où commencer."}
     >
-      <main className="client-page">
+      <main className="client-page client-stack">
         <AnalyseDetailleeView
           detail={detail}
           locale={locale}
@@ -60,7 +100,7 @@ export default async function Result({ params, searchParams }: { params: Promise
           assistanceHref={assistanceHref}
           evolutionHref={evolutionHref}
           listHref={listHref}
-          {...(query.anomalyId === undefined ? {} : {anomalyId:query.anomalyId})}
+          {...(query.anomalyId === undefined ? {} : { anomalyId: query.anomalyId })}
           scopeName={scopeName}
           decisionKeys={Array.from({ length: 4 }, () => randomUUID())}
         />

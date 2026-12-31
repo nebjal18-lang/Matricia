@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { AdminCommandCenter } from "@/modules/admin/data/command-center/model";
 import { dossierHref } from "@/modules/admin/data/command-center/view-model";

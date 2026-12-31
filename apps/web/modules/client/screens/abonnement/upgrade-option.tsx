@@ -1,7 +1,7 @@
 "use client";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import {useActionState,useState} from "react";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {formatExactMoney} from "@/modules/shared/lib/contracts-missions/model";
 import {prepareUpgradeQuote,type UpgradeQuoteState} from "./upgrade-actions";
 import {PaymentIntentButton} from "./payment-intent-button";

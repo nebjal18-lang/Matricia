@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState, useState } from "react";
 import type { WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
 import { WizardShell } from "@/modules/franchise/ui/wizard/wizard-shell";

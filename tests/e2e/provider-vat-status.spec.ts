@@ -89,7 +89,7 @@ test("un sous-traitant exonéré, validé par la finance, envoie son devis à 0 
 
     // 4) The quote offers only the exemption rule and is saved at 0 %.
     await providerPage.setViewportSize({ width: 1280, height: 900 });
-    await providerPage.goto(`${base}/fr/sous-traitant/consultations/${consultation}?organizationId=${organization}`);
+    await providerPage.goto(`${base}/fr/sous-traitant/devis/${consultation}?organizationId=${organization}`);
     const form = providerPage.locator("form").filter({ has: providerPage.locator('input[name="rfqProviderId"]') });
     const next = form.getByRole("button", { name: "Suivant" });
     await form.locator('[name="solution"]').fill("Audit et rapport pour le client.");
@@ -104,7 +104,7 @@ test("un sous-traitant exonéré, validé par la finance, envoie son devis à 0 
     await next.click();
     await form.locator('[name="lineLabel"]').fill("Forfait audit");
     await form.locator('[name="quantity"]').fill("1");
-    await form.locator('[name="unitCode"]').fill("FORFAIT");
+    await form.locator('[name="unitCode"]').selectOption("FORFAIT");
     await form.locator('[name="unitPrice"]').fill("100");
     const tax = form.locator('select[name="taxRuleVersionId"]');
     await expect.poll(() => tax.locator("option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value).filter(Boolean))).toEqual([rule.id]);
@@ -112,7 +112,7 @@ test("un sous-traitant exonéré, validé par la finance, envoie son devis à 0 
     await next.click();
     await form.locator('[name="changeReason"]').fill("Première version du devis");
     await expect(form.getByText("Vous êtes exonéré de TVA à cette date")).toBeVisible();
-    await form.getByRole("button", { name: "Créer la nouvelle version" }).click();
+    await form.getByRole("button", { name: "Enregistrer le devis" }).click();
 
     await expect.poll(async () => (await sql`select 1 from public.quote_versions v join public.quotes q on q.id=v.quote_id where q.rfq_provider_id=${consultation}`).length, { timeout: 60_000 }).toBe(1);
     const [saved] = await sql<{ rate: number; item_rule: string; tax: string; total: string; regime: string }[]>`
@@ -121,7 +121,7 @@ test("un sous-traitant exonéré, validé par la finance, envoie son devis à 0 
     expect(saved).toEqual({ rate: 0, item_rule: rule.id, tax: "0", total: "10000", regime: "EXEMPT" });
 
     // 5) The exempt quote is sent to the client with the provider's verified identity.
-    await providerPage.goto(`${base}/fr/sous-traitant/consultations/${consultation}?organizationId=${organization}`);
+    await providerPage.goto(`${base}/fr/sous-traitant/devis/${consultation}/apercu?organizationId=${organization}`);
     const submission = providerPage.locator("form").filter({ has: providerPage.locator('[name="registeredAddress"]') });
     await submission.locator('[name="registeredAddress"]').fill("10 rue de test, Casablanca");
     await submission.locator('[name="confirmed"]').check();

@@ -1,13 +1,15 @@
-import { formatDateCasablanca, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-import{PagedBillingTable}from"./paged-history";
-import{workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
-import Link from "next/link";
-import { formatMinor, type BillingDashboard, type ProviderCommissionReceipt } from "@/modules/provider/data/billing/model";
+import Link from "@/modules/shared/ui/intent-link";
+import type { ReactNode } from "react";
+import { CalendarClock,CalendarRange,Coins,FileText,Receipt,ScrollText,type LucideIcon } from "lucide-react";
+import { formatDateCasablanca,formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { getBillingMessages, type BillingMessages } from "@/modules/provider/screens/facturation/messages";
+import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { formatMinor,type BillingDashboard,type ProviderCommissionReceipt } from "@/modules/provider/data/billing/model";
+import { summarizeMatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
+import { getBillingMessages,type BillingMessages } from "@/modules/provider/screens/facturation/messages";
+import { PagedBillingTable } from "./paged-history";
 import { SchedulePlanForm } from "./schedule-plan-form";
-import { SchedulePlanDialog } from "./schedule-plan-dialog";
-import { summarizeMatriciaBalance, type MatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
 
 export type LedgerKind = "pre-releve" | "factures" | "echeancier" | "commissions";
 
@@ -41,15 +43,20 @@ export function LedgerCycleNav({ locale, query, active }: { locale: Locale; quer
   );
 }
 
-export function ProviderLedgerBoard({
-  locale,
-  query,
-  kind,
-  dashboard,
-  receipts,
-  planKey,
-  today,
-}: {
+function Ledger({ id, Icon, title, detail, head, locale, rows }: { id: string; Icon: LucideIcon; title: string; detail?: string | undefined; head: readonly string[]; locale: Locale; rows: ReactNode }) {
+  return (
+    <section className="client-card" aria-labelledby={id}>
+      <WorkspaceHeading id={id} Icon={Icon} title={title} detail={detail} />
+      <PagedBillingTable locale={locale}>
+        <thead><tr>{head.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{rows}</tbody>
+      </PagedBillingTable>
+    </section>
+  );
+}
+
+/** What the sous-traitant owes Matricia: the balance on top, then one list per tab. */
+export function ProviderLedgerBoard({ locale, query, kind, dashboard, receipts = [], planKey, today, missionNames = {}, missionClients = {} }: {
   locale: Locale;
   query: string;
   kind: LedgerKind;
@@ -58,157 +65,105 @@ export function ProviderLedgerBoard({
   planKey?: string | undefined;
   /** Casablanca calendar date (YYYY-MM-DD) used to flag overdue invoices. */
   today?: string | undefined;
+  missionNames?: Record<string, string>;
+  /** Mission → name of its client, as signed in the contract. */
+  missionClients?: Record<string, string>;
 }) {
+  const ar = locale === "ar", tr = (fr: string, arabic: string) => (ar ? arabic : fr);
   const m = getBillingMessages(locale);
-  const lead = kind === "pre-releve" ? m.preReleveLead : kind === "factures" ? m.facturesMatriciaLead : kind === "echeancier" ? m.echeancierLead : m.commissionsLead;
   const balance = summarizeMatriciaBalance(dashboard.invoices, today ?? new Date().toISOString().slice(0, 10));
+  const open = dashboard.invoices.filter((row) => row.outstandingMinor !== "0").slice().sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  const money = (value: string, currency: string) => <bdi dir="ltr">{formatMinor(value, currency, locale)}</bdi>;
+  const invoiceLink = (id: string, number: string) => <Link href={`/${locale}/sous-traitant/facturation/${id}${query}`} className="client-text-link"><bdi>{number}</bdi></Link>;
+  const status = (value: string, settled: boolean) => <span className="client-status-chip" data-tone={settled ? "mint" : value === "OVERDUE" ? "coral" : "peach"}>{workflowStatusLabel(value, locale)}</span>;
   return (
     <main className="client-page client-stack">
-      <MatriciaBalanceSummary locale={locale} balance={balance} />
+      <WorkspaceFigures title={tr("Résumé de ce que je dois à Matricia", "ملخص المستحقات لماتريسيا")} items={[
+        { id: "due", label: tr("Je dois à Matricia", "ما أدين به لماتريسيا"), value: <bdi dir="ltr">{balance.due.length === 0 ? formatMinor("0", "MAD", locale) : balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" + ")}</bdi>, ...(balance.due.length === 0 ? { note: tr("Rien à payer", "لا شيء مستحق") } : {}), tone: "coral", Icon: Coins },
+        { id: "next", label: tr("À payer avant le", "الأداء قبل"), value: balance.nextDueOn ? <bdi>{formatDateCasablanca(balance.nextDueOn, locale)}</bdi> : tr("Aucune échéance", "لا أجل"), tone: "peach", Icon: CalendarClock },
+        { id: "open", label: tr("Factures à payer", "فواتير للأداء"), value: open.length, tone: "violet", Icon: FileText },
+      ]} />
+      {balance.overdue ? <p role="alert" className="client-access-note">{m.overdueHold}</p> : null}
       <LedgerCycleNav locale={locale} query={query} active={kind} />
-      <article className="client-card">
-        <p>{lead}</p>
-        {kind === "pre-releve" ? <PayablesTable locale={locale} dashboard={dashboard} m={m} /> : null}
-        {kind === "factures" ? <InvoicesTable locale={locale} query={query} dashboard={dashboard} m={m} /> : null}
-        {kind === "echeancier" ? <ScheduleTables locale={locale} query={query} dashboard={dashboard} m={m} planKey={balance.planEligible ? planKey : undefined} /> : null}
-        {kind === "commissions" ? <CommissionsTable locale={locale} query={query} receipts={receipts ?? []} m={m} /> : null}
-      </article>
+      {kind === "pre-releve" ? (dashboard.payables.length === 0
+        ? <WorkspaceEmpty Icon={ScrollText} title={m.empty} detail={tr("Une ligne apparaît ici quand un paiement de votre client est confirmé.", "يظهر سطر هنا عند تأكيد أداء من عميلكم.")} />
+        : <Ledger id="ledger-payables" Icon={ScrollText} title={m.preReleve} detail={m.preReleveLead} locale={locale} head={[tr("Mission", "المهمة"), m.event, m.date, m.amount]} rows={dashboard.payables.map((row) => (
+            <tr key={row.id}>
+              <td>{(row.missionId && missionNames[row.missionId]) || tr("Mission non précisée", "مهمة غير محددة")}{row.missionId && missionClients[row.missionId] ? <small className="ws-cell-note"><bdi>{missionClients[row.missionId]}</bdi></small> : null}</td>
+              <td>{eventLabel(row.eventType, m)}</td>
+              <td>{formatDateCasablanca(row.occurredOn, locale)}</td>
+              <td>{money(row.totalDueMinor, row.currency)}</td>
+            </tr>
+          ))} />) : null}
+      {kind === "factures" ? (dashboard.invoices.length === 0
+        ? <WorkspaceEmpty Icon={FileText} title={m.empty} detail={tr("Matricia émet une facture par mois quand vos clients vous ont payé.", "تصدر ماتريسيا فاتورة كل شهر عندما يؤدي لكم عملاؤكم.")} />
+        : <Ledger id="ledger-invoices" Icon={FileText} title={m.facturesMatricia} detail={m.facturesMatriciaLead} locale={locale} head={[m.number, m.due, m.amount, m.outstanding, m.status]} rows={dashboard.invoices.map((row) => (
+            <tr key={row.id}>
+              <td>{invoiceLink(row.id, row.number)}</td>
+              <td>{formatDateCasablanca(row.dueOn, locale)}</td>
+              <td>{money(row.totalMinor, row.currency)}</td>
+              <td>{money(row.outstandingMinor, row.currency)}</td>
+              <td>{status(row.paymentStatus, row.outstandingMinor === "0")}</td>
+            </tr>
+          ))} />) : null}
+      {kind === "echeancier" ? <Schedule locale={locale} dashboard={dashboard} m={m} open={open} money={money} invoiceLink={invoiceLink} status={status} planKey={balance.planEligible ? planKey : undefined} /> : null}
+      {kind === "commissions" ? (receipts.length === 0
+        ? <WorkspaceEmpty Icon={Receipt} title={m.empty} detail={tr("Un reçu est ajouté après le paiement de chaque facture de commission.", "يضاف إيصال بعد أداء كل فاتورة عمولة.")} />
+        : <Ledger id="ledger-receipts" Icon={Receipt} title={m.commissionsTitle} detail={m.commissionsLead} locale={locale} head={[m.receipt, m.invoice, m.commission, m.tax, m.date]} rows={receipts.map((row) => (
+            <tr key={row.id}>
+              <td><bdi>{row.reference}</bdi></td>
+              <td>{invoiceLink(row.invoiceId, row.invoiceNumber)}</td>
+              <td>{money(row.commissionMinor, row.currency)}</td>
+              <td>{money(row.taxMinor, row.currency)}</td>
+              <td><bdi>{formatDateTimeCasablanca(row.recordedAt, locale)}</bdi></td>
+            </tr>
+          ))} />) : null}
     </main>
   );
 }
 
-function MatriciaBalanceSummary({ locale, balance }: { locale: Locale; balance: MatriciaBalance }) {
-  const ar = locale === "ar";
-  const dateLabel = balance.nextDueOn
-    ? new Intl.DateTimeFormat(ar ? "ar-MA" : "fr-FR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${balance.nextDueOn}T00:00:00Z`))
-    : null;
+/** Dates to pay, agreed plans and payments already recorded. An empty list is not drawn. */
+function Schedule({ locale, dashboard, m, open, money, invoiceLink, status, planKey }: {
+  locale: Locale;
+  dashboard: BillingDashboard;
+  m: BillingMessages;
+  open: BillingDashboard["invoices"];
+  money: (value: string, currency: string) => ReactNode;
+  invoiceLink: (id: string, number: string) => ReactNode;
+  status: (value: string, settled: boolean) => ReactNode;
+  planKey?: string | undefined;
+}) {
+  const ar = locale === "ar", tr = (fr: string, arabic: string) => (ar ? arabic : fr);
   return (
-    <section className="client-card provider-balance" aria-label={ar ? "ملخص المستحقات لماتريسيا" : "Résumé de ce que je dois à Matricia"}>
-      <div>
-        <small>{ar ? "المبلغ المستحق" : "Montant dû"}</small>
-        <strong dir="ltr">{balance.due.length === 0 ? formatMinor("0", "MAD", locale) : balance.due.map((item) => formatMinor(item.amountMinor, item.currency, locale)).join(" · ")}</strong>
-      </div>
-      <div>
-        <small>{ar ? "الاستحقاق القادم" : "Prochaine échéance"}</small>
-        <strong>{dateLabel ?? (ar ? "لا يوجد" : "Aucune")}</strong>
-      </div>
-      {balance.overdue ? <p role="status" className="provider-balance-alert">{getBillingMessages(locale).overdueHold}</p> : null}
-    </section>
-  );
-}
-
-function PayablesTable({ locale, dashboard, m }: { locale: Locale; dashboard: BillingDashboard; m: BillingMessages }) {
-  if (dashboard.payables.length === 0) return <p>{m.empty}</p>;
-  return (
-    <PagedBillingTable locale={locale}>
-      <thead><tr><th>{m.date}</th><th>{m.event}</th><th>{m.amount}</th></tr></thead>
-      <tbody>
-        {dashboard.payables.map((row) => (
-          <tr key={row.id}>
-            <td>{formatDateCasablanca(row.occurredOn, locale)}</td>
-            <td>{eventLabel(row.eventType, m)}</td>
-            <td dir="ltr">{formatMinor(row.totalDueMinor, row.currency, locale)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </PagedBillingTable>
-  );
-}
-
-function InvoicesTable({ locale, query, dashboard, m }: { locale: Locale; query: string; dashboard: BillingDashboard; m: BillingMessages }) {
-  if (dashboard.invoices.length === 0) return <p>{m.empty}</p>;
-  return (
-    <PagedBillingTable locale={locale}>
-      <thead><tr><th>{m.number}</th><th>{m.due}</th><th>{m.amount}</th><th>{m.outstanding}</th><th>{m.status}</th></tr></thead>
-      <tbody>
-        {dashboard.invoices.map((row) => (
-          <tr key={row.id}>
-            <td><Link href={`/${locale}/sous-traitant/facturation/${row.id}${query}`} className="client-text-link" dir="ltr">{row.number}</Link></td>
-            <td>{formatDateCasablanca(row.dueOn, locale)}</td>
-            <td dir="ltr">{formatMinor(row.totalMinor, row.currency, locale)}</td>
-            <td dir="ltr">{formatMinor(row.outstandingMinor, row.currency, locale)}</td>
-            <td>{workflowStatusLabel(row.paymentStatus,locale)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </PagedBillingTable>
-  );
-}
-
-function ScheduleTables({ locale, query, dashboard, m, planKey }: { locale: Locale; query: string; dashboard: BillingDashboard; m: BillingMessages; planKey?: string | undefined }) {
-  const open = dashboard.invoices.filter((row) => row.outstandingMinor !== "0").slice().sort((a, b) => a.dueOn.localeCompare(b.dueOn));
-  return (
-    <div className="client-stack">
-      {open.length === 0 ? <p>{m.empty}</p> : (
-        <PagedBillingTable locale={locale}>
-          <thead><tr><th>{m.invoice}</th><th>{m.dueSoon}</th><th>{m.outstanding}</th><th>{m.status}</th></tr></thead>
-          <tbody>
-            {open.map((row) => (
-              <tr key={row.id}>
-                <td><Link href={`/${locale}/sous-traitant/facturation/${row.id}${query}`} className="client-text-link" dir="ltr">{row.number}</Link></td>
-                <td>{formatDateCasablanca(row.dueOn, locale)}</td>
-                <td dir="ltr">{formatMinor(row.outstandingMinor, row.currency, locale)}</td>
-                <td>{workflowStatusLabel(row.paymentStatus,locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </PagedBillingTable>
-      )}
-      <h3>{m.paymentPlans}</h3>
-      {dashboard.paymentPlans.length === 0 ? <p>{m.empty}</p> : (
-        <PagedBillingTable locale={locale}>
-          <thead><tr><th>{m.invoice}</th><th>{m.status}</th><th>{m.installment}</th></tr></thead>
-          <tbody>
-            {dashboard.paymentPlans.map((plan) => (
-              <tr key={plan.id}>
-                <td dir="ltr">{plan.invoiceNumber}</td>
-                <td>{workflowStatusLabel(plan.status,locale)}</td>
-                <td>{plan.installments.map((item) => `${formatDateCasablanca(item.dueOn, locale)} · ${(plan.currency?formatMinor(item.amountMinor,plan.currency,locale):(locale==="ar"?"المبلغ غير متاح: عملة الفاتورة غير محملة":"Montant indisponible : devise de la facture non chargée"))}`).join(" · ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </PagedBillingTable>
-      )}
+    <>
+      {open.length === 0 ? <WorkspaceEmpty Icon={CalendarRange} title={tr("Aucune échéance à venir", "لا أجل قادم")} detail={tr("Vous n’avez aucune facture Matricia à payer.", "ليست لديكم أي فاتورة ماتريسيا للأداء.")} />
+        : <Ledger id="ledger-schedule" Icon={CalendarClock} title={tr("À payer", "للأداء")} detail={m.echeancierLead} locale={locale} head={[m.invoice, m.dueSoon, m.outstanding, m.status]} rows={open.map((row) => (
+            <tr key={row.id}>
+              <td>{invoiceLink(row.id, row.number)}</td>
+              <td>{formatDateCasablanca(row.dueOn, locale)}</td>
+              <td>{money(row.outstandingMinor, row.currency)}</td>
+              <td>{status(row.paymentStatus, false)}</td>
+            </tr>
+          ))} />}
       {planKey ? (
-        <SchedulePlanDialog label={m.requestPlan} closeLabel={locale === "ar" ? "إغلاق" : "Fermer"}>
+        <WorkspaceDisclosure Icon={CalendarRange} tone="peach" title={m.requestPlan} detail={m.planHint}>
           <SchedulePlanForm dashboard={dashboard} locale={locale} m={m} keyValue={planKey} />
-        </SchedulePlanDialog>
+        </WorkspaceDisclosure>
       ) : null}
-      <h3>{m.payments}</h3>
-      {dashboard.payments.length === 0 ? <p>{m.empty}</p> : (
-        <PagedBillingTable locale={locale}>
-          <thead><tr><th>{m.reference}</th><th>{m.paidOn}</th><th>{m.amount}</th></tr></thead>
-          <tbody>
-            {dashboard.payments.map((row) => (
-              <tr key={row.id}>
-                <td dir="ltr">{row.reference}</td>
-                <td>{formatDateCasablanca(row.paidOn, locale)}</td>
-                <td dir="ltr">{formatMinor(row.amountMinor, row.currency, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </PagedBillingTable>
-      )}
-    </div>
-  );
-}
-
-function CommissionsTable({ locale, query, receipts, m }: { locale: Locale; query: string; receipts: ProviderCommissionReceipt[]; m: BillingMessages }) {
-  if (receipts.length === 0) return <p>{m.empty}</p>;
-  return (
-    <PagedBillingTable locale={locale}>
-      <thead><tr><th>{m.receipt}</th><th>{m.invoice}</th><th>{m.commission}</th><th>{m.tax}</th><th>{m.date}</th></tr></thead>
-      <tbody>
-        {receipts.map((row) => (
-          <tr key={row.id}>
-            <td dir="ltr">{row.reference}</td>
-            <td><Link href={`/${locale}/sous-traitant/facturation/${row.invoiceId}${query}`} className="client-text-link" dir="ltr">{row.invoiceNumber}</Link></td>
-            <td dir="ltr">{formatMinor(row.commissionMinor, row.currency, locale)}</td>
-            <td dir="ltr">{formatMinor(row.taxMinor, row.currency, locale)}</td>
-            <td dir="ltr">{formatDateTimeCasablanca(row.recordedAt, locale)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </PagedBillingTable>
+      {dashboard.paymentPlans.length > 0 ? <Ledger id="ledger-plans" Icon={CalendarRange} title={m.paymentPlans} locale={locale} head={[m.invoice, m.status, m.installment]} rows={dashboard.paymentPlans.map((plan) => (
+        <tr key={plan.id}>
+          <td><bdi>{plan.invoiceNumber}</bdi></td>
+          <td>{workflowStatusLabel(plan.status, locale)}</td>
+          <td>{plan.installments.map((item) => <span key={`${item.dueOn}-${item.amountMinor}`} className="block">{formatDateCasablanca(item.dueOn, locale)} · {plan.currency ? money(item.amountMinor, plan.currency) : tr("Montant indisponible : devise de la facture non chargée", "المبلغ غير متاح: عملة الفاتورة غير محملة")}</span>)}</td>
+        </tr>
+      ))} /> : null}
+      {dashboard.payments.length > 0 ? <Ledger id="ledger-payments" Icon={Coins} title={tr("Paiements enregistrés", "المدفوعات المسجلة")} locale={locale} head={[m.reference, m.paidOn, m.amount]} rows={dashboard.payments.map((row) => (
+        <tr key={row.id}>
+          <td><bdi>{row.reference}</bdi></td>
+          <td>{formatDateCasablanca(row.paidOn, locale)}</td>
+          <td>{money(row.amountMinor, row.currency)}</td>
+        </tr>
+      ))} /> : null}
+    </>
   );
 }

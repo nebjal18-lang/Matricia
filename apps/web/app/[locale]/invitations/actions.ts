@@ -4,7 +4,7 @@ import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure"
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
+import { isLocale,type Locale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
 const invitationRoles = [
@@ -48,7 +48,8 @@ const invitationRoleRowSchema = z.object({ invitation_id: uuidSchema, role_code:
 
 export type InvitationRole = (typeof invitationRoles)[number];
 export type InvitationStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
-export type InvitationOrganization = { id: string; displayName: string };
+export type InvitationRoleKind = "CLIENT" | "PROVIDER" | "FRANCHISE";
+export type InvitationOrganization = { id: string; displayName: string; /** Trades the inviter manages there: only their roles are offered. */ kinds: InvitationRoleKind[] };
 export type SafeInvitation = {
   id: string;
   organizationName: string | null;
@@ -125,9 +126,14 @@ export async function listInvitations(): Promise<InvitationsQueryResult> {
       .map((membership) => membership.organization_id),
   );
   const organizationNames = new Map(organizations.data.map((organization) => [organization.id, organization.display_name]));
+  const inviterKinds = (organizationId: string): InvitationRoleKind[] => {
+    const mine = new Set(memberships.data.filter((membership) => membership.organization_id === organizationId).map((membership) => membership.id));
+    const codes = memberRoles.data.filter((role) => role.revoked_at === null && mine.has(role.membership_id) && inviterRoles.has(role.role_code)).map((role) => role.role_code);
+    return (["CLIENT", "PROVIDER", "FRANCHISE"] as const).filter((kind) => codes.some((code) => code.startsWith(`${kind}_`)));
+  };
   const visibleOrganizations = organizations.data
     .filter((organization) => eligibleOrganizationIds.has(organization.id))
-    .map((organization) => ({ id: organization.id, displayName: organization.display_name }));
+    .map((organization) => ({ id: organization.id, displayName: organization.display_name, kinds: inviterKinds(organization.id) }));
 
   const invitationIds = invitations.data.map((invitation) => invitation.id);
   const { data: rawInvitationRoles, error: invitationRolesError } = invitationIds.length > 0

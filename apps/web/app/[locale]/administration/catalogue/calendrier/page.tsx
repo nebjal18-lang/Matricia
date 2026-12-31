@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { sensitivePageContext } from "@/modules/admin/ui/sensitive-page-context";
@@ -36,7 +36,7 @@ export default async function CatalogCalendarPage({ params, searchParams }: {
     if (result.status === "error" && result.reason === "UNAUTHENTICATED")
         redirect(connexionHref(locale, { next: self }));
     const href = (page: number) => { const next = new URLSearchParams(parameters); next.set("page", String(page)); return `/${locale}/administration/catalogue/calendrier?${next}`; };
-    return context.wrap(<div className="client-page min-w-0 space-y-5"><AdminStep1Gate locale={locale} current="calendrier" /><Link href={`/${locale}/administration/catalogue${typeof query.library === "string" ? `?${new URLSearchParams({ library: query.library })}` : ""}`} className="inline-flex min-h-11 items-center underline">{c.back}</Link>
+    return context.wrap(<div className="client-page"><AdminStep1Gate locale={locale} current="calendrier" /><Link href={`/${locale}/administration/catalogue${typeof query.library === "string" ? `?${new URLSearchParams({ library: query.library })}` : ""}`} className="inline-flex min-h-11 items-center underline">{c.back}</Link>
  {result.status === "error" ? result.reason === "VALIDATION" ? <section role="alert" className="rounded-xl border p-4"><p>{c.invalidQuery}</p><Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/administration/catalogue/calendrier`}>{c.refresh}</Link></section> : <WorkspaceFailure locale={locale} reason={result.reason === "CONFLICT" ? "QUERY_FAILED" : result.reason} returnPath={self} supportReference="CATALOG_RELEASE_CALENDAR"/> : <><CatalogCalendarPanel locale={locale} context={result.value} dateLabels={formatCalendarDateLabels(locale, result.value)} returnPath={self}/>{result.value.page > 1 || result.value.hasMore ? <nav aria-label={c.pages} className="flex flex-wrap items-center gap-4"><span>{c.page} {result.value.page}</span>{result.value.page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page - 1)}>{c.previous}</Link> : null}{result.value.hasMore && result.value.page < 10000 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page + 1)}>{c.next}</Link> : null}</nav> : null}{result.value.hasMore && result.value.page === 10000 ? <p role="status">{c.refine}</p> : null}</>}
  </div>);
 }

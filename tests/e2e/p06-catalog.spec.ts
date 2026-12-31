@@ -28,7 +28,7 @@ const copy = {
     search: "Rechercher un service dans cette bibliothèque",
     action: "Rechercher",
     detail: "Voir le détail du service",
-    characteristics: "Caractéristiques",
+    characteristics: "Bon à savoir",
   },
   ar: {
     title: "اعثر على الخدمة المناسبة لاحتياجك",
@@ -36,7 +36,7 @@ const copy = {
     search: "البحث عن خدمة في هذه المكتبة",
     action: "بحث",
     detail: "عرض تفاصيل الخدمة",
-    characteristics: "الخصائص",
+    characteristics: "معلومات مفيدة",
   },
 } as const;
 

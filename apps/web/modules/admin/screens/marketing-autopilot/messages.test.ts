@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { getMarketingMessages } from "./messages";
 
 describe("marketing business labels", () => {
@@ -9,7 +9,7 @@ describe("marketing business labels", () => {
     expect(Object.keys(codes.channels)).toHaveLength(4);
     expect(Object.keys(codes.feedback)).toHaveLength(6);
     expect(codes.purposes.SOCIAL_PUBLISHING).toBe("Publication sur les réseaux sociaux");
-    expect(codes.statuses.VALIDATED_BY_RULES).toBe("Validé par les règles");
+    expect(codes.statuses.VALIDATED_BY_RULES).toBe("Contrôle automatique réussi");
   });
   it("fournit des libellés arabes distincts pour chaque famille", () => {
     const codes = getMarketingMessages("ar").codes;

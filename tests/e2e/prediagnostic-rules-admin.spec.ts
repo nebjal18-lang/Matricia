@@ -33,7 +33,8 @@ test("fr : la bibliothèque propose, un second administrateur décide, la versio
     await managerPage.goto("/fr/administration/catalogue/prediagnostic");
     await expect(managerPage.locator("[data-live-version]")).toHaveAttribute("data-live-version", String(live));
     await expectAccessible(managerPage);
-    const form = managerPage.locator("form").filter({ has: managerPage.locator("#prediag-thresholds-title") });
+    const form = managerPage.locator("form").filter({ has: managerPage.locator("#prediag-thresholds-reason") });
+    await managerPage.locator("details").filter({ has: form }).locator("summary").first().click();
     await form.locator("#prediag-maxQuestions").fill("14");
     await form.locator("#prediag-thresholds-reason").fill("Seuil de questions relevé pour le test local.");
     await form.getByRole("button", { name: "Proposer" }).click();
@@ -73,7 +74,7 @@ test("ar 360 : un auditeur lit les règles sans pouvoir proposer", async ({ brow
     await page.goto("/ar/administration/catalogue/prediagnostic");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByText("قراءة فقط").first()).toBeVisible();
-    await expect(page.locator("#prediag-thresholds-title")).toHaveCount(0);
+    await expect(page.locator("#prediag-thresholds-reason")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await expectAccessible(page);
   } finally { await auditor.context.close(); }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { ArrowUpRight, Bell, Search } from "lucide-react";
 import type { ReactNode } from "react";

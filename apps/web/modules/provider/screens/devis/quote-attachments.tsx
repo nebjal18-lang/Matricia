@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {useState,useTransition} from "react";
 import {Button} from "@/modules/shared/ui/button";
 import {Input} from "@/modules/shared/ui/input";

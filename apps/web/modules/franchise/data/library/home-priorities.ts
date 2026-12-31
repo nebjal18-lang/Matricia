@@ -31,7 +31,7 @@ export function franchiseHomePriorities(counts: FranchiseHomeCounts, locale: Loc
   });
   if (counts.inReview > 0) items.push({
     key: "inReview",
-    title: ar ? `${counts.inReview} عنصر قيد المراجعة لدى Matricia` : `${counts.inReview} ${plural(counts.inReview, "élément en cours d’examen", "éléments en cours d’examen")} par Matricia`,
+    title: ar ? `${counts.inReview} عنصر قيد المراجعة لدى ماتريسيا` : `${counts.inReview} ${plural(counts.inReview, "élément en cours d’examen", "éléments en cours d’examen")} par Matricia`,
     detail: ar ? "لا إجراء مطلوب منكم: ستُشعرون عند صدور القرار." : "Aucune action de votre part : vous serez prévenu dès la décision.",
     href: `${base}/validations/en-cours${query}`,
     action: ar ? "متابعة" : "Suivre",

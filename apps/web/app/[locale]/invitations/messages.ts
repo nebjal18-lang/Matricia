@@ -1,5 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import type { InvitationRole, InvitationStatus } from "./actions";
+import type { InvitationRole,InvitationStatus } from "./actions";
 
 const fr = {
   navigationLabel: "Navigation des invitations",
@@ -7,13 +7,13 @@ const fr = {
   language: "العربية",
   eyebrow: "Passeport Matricia",
   title: "Invitations et rôles",
-  description: "Invitez un utilisateur Matricia dans votre organisation avec uniquement les rôles nécessaires, ou répondez aux invitations qui vous sont adressées.",
+  description: "Invitez une personne dans votre entreprise, ou répondez à une invitation reçue.",
   createTitle: "Créer une invitation",
   createDescription: "La personne peut être nouvelle ou déjà inscrite. Aucun rôle n’est accordé avant son acceptation.",
   noEligibleOrganization: "Vous n’avez actuellement aucun rôle autorisant l’envoi d’invitations.",
   organizationLabel: "Organisation",
   userIdLabel: "Adresse courriel de la personne",
-  userIdHint: "Une invitation sécurisée sera envoyée. L’adresse ne révèle jamais si un compte Matricia existe déjà.",
+  userIdHint: "Elle recevra un e-mail avec un lien pour accepter.",
   rolesLegend: "Rôles proposés",
   expiryLabel: "Durée de validité",
   expiry: { "1": "1 jour", "7": "7 jours", "14": "14 jours", "30": "30 jours" },
@@ -64,13 +64,13 @@ const ar = {
   language: "Français",
   eyebrow: "جواز ماتريسيا",
   title: "الدعوات والأدوار",
-  description: "ادعُ مستخدم ماتريسيا إلى مؤسستك بالأدوار اللازمة فقط، أو أجب عن الدعوات الموجهة إليك.",
+  description: "ادعوا شخصا إلى مؤسستكم أو أجيبوا عن دعوة توصلتم بها.",
   createTitle: "إنشاء دعوة",
   createDescription: "يمكن أن يكون الشخص جديداً أو مسجلاً مسبقاً. لا يُمنح أي دور قبل قبول الدعوة.",
   noEligibleOrganization: "لا تملك حالياً دوراً يسمح بإرسال الدعوات.",
   organizationLabel: "المؤسسة",
   userIdLabel: "البريد الإلكتروني للشخص",
-  userIdHint: "سيتم إرسال دعوة آمنة، ولن تكشف الاستجابة ما إذا كان حساب ماتريسيا موجوداً مسبقاً.",
+  userIdHint: "سيتوصل برسالة إلكترونية فيها رابط للقبول.",
   rolesLegend: "الأدوار المقترحة",
   expiryLabel: "مدة الصلاحية",
   expiry: { "1": "يوم واحد", "7": "7 أيام", "14": "14 يوماً", "30": "30 يوماً" },

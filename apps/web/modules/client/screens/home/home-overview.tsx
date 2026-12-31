@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { CalendarDays, Check, CheckCircle2, FileText, ListChecks, Mail, MessageCircle, Sparkles } from "lucide-react";
 import type { HomeComparison, HomeProgress } from "@/modules/client/data/home/extras-model";
 import { clientHomeSteps, isResumeRequestStatus, splitProjectTitle, type ClientFeaturedProject, type ClientHomeCounts, type ClientHomeInsights, type ClientPriorityRow, type ClientPrioritySituation } from "@/modules/client/data/home/view-model";

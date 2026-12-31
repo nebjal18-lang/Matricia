@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound, redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";

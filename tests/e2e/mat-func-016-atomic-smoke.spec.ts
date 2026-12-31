@@ -4,5 +4,5 @@ registerMatFuncAtomicUiSmoke({
   requirementId: "016",
   role: "provider",
   route: "sous-traitant/reputation",
-  heading: { fr: "Mon entreprise", ar: "مؤسستي" }
+  heading: { fr: "Votre réputation", ar: "سمعتكم" }
 });

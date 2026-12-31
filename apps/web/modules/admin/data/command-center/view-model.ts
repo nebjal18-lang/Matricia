@@ -1,5 +1,5 @@
 import { organizationDisplayLabel } from "@/modules/shared/lib/directory-presentation";
-import { casablancaDayKey, formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
+import { casablancaDayKey,formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import type { AdminWorkItem } from "./model";
 
 export type AdminWorkSummary = {
@@ -223,6 +223,25 @@ const resourceTypeFr: Record<string, string> = {
   quote: "Devis",
   dispute: "Litige",
   diagnostic: "Diagnostic",
+  inventory_pool: "Stock d’avantages",
+  client_compliance: "Conformité du client",
+  service_request: "Demande",
+  billing_exception: "Exception de facturation",
+  questionnaire: "Questionnaire",
+  client_assistance_request: "Demande d’assistance",
+  franchise_control_plan_owner: "Plan d’action franchise",
+  franchise_performance: "Performance de la franchise",
+  payment: "Paiement",
+  catalog_service_version: "Service du catalogue",
+  dispute_case: "Litige",
+  provider_document: "Document du sous-traitant",
+  provider_document_version: "Document du sous-traitant",
+  franchise_governance_signal_review: "Signalement franchise",
+  franchise_governance_review: "Revue de la franchise",
+  privacy_retention_action: "Conservation des données",
+  notification_template_review: "Modèle de notification",
+  mission_scope_reconciliation: "Périmètre de mission",
+  membership_capability_review: "Revue des droits",
 };
 
 const resourceTypeAr: Record<string, string> = {
@@ -240,12 +259,34 @@ const resourceTypeAr: Record<string, string> = {
   quote: "عرض سعر",
   dispute: "نزاع",
   diagnostic: "تشخيص",
+  inventory_pool: "مخزون المزايا",
+  client_compliance: "مطابقة العميل",
+  service_request: "طلب",
+  billing_exception: "استثناء في الفوترة",
+  questionnaire: "استبيان",
+  client_assistance_request: "طلب مساعدة",
+  franchise_control_plan_owner: "خطة عمل الامتياز",
+  franchise_performance: "أداء الامتياز",
+  payment: "دفعة",
+  catalog_service_version: "خدمة في الكتالوج",
+  dispute_case: "نزاع",
+  provider_document: "وثيقة المقاول من الباطن",
+  provider_document_version: "وثيقة المقاول من الباطن",
+  franchise_governance_signal_review: "إشعار الامتياز",
+  franchise_governance_review: "مراجعة الامتياز",
+  privacy_retention_action: "حفظ البيانات",
+  notification_template_review: "قالب الإشعار",
+  mission_scope_reconciliation: "نطاق المهمة",
+  membership_capability_review: "مراجعة الصلاحيات",
 };
 
+/** The name of a kind of file, or null when it is not a known kind. */
+export function knownResourceLabel(resourceType: string, locale: "fr" | "ar"): string | null {
+  return (locale === "ar" ? resourceTypeAr : resourceTypeFr)[resourceType.trim().toLowerCase()] ?? null;
+}
+
 export function actionResourceLabel(resourceType: string, locale: "fr" | "ar") {
-  const key = resourceType.trim().toLowerCase();
-  const map = locale === "ar" ? resourceTypeAr : resourceTypeFr;
-  return map[key] ?? (locale === "ar" ? "مورد" : "Ressource");
+  return knownResourceLabel(resourceType, locale) ?? (locale === "ar" ? "مورد" : "Ressource");
 }
 
 export function shortReference(value: string, keep = 8) {

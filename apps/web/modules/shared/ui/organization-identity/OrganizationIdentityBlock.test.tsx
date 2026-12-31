@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 
 import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity/OrganizationIdentityBlock";
 
@@ -35,8 +35,8 @@ describe("OrganizationIdentityBlock", () => {
       <OrganizationIdentityBlock locale="fr" identity={identity} />,
     );
     expect(html).toContain("Identité de l’organisation");
-    expect(html).toContain("Identifiants canoniques");
-    expect(html).toContain("Représentant autorisé");
+    expect(html).toContain("Numéros officiels");
+    expect(html).toContain("Représentant");
     expect(html).toContain("SARL");
     expect(html).toContain("123456789012345");
     expect(html).toContain("Gérante statutaire");

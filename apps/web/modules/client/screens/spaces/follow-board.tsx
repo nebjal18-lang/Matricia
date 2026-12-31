@@ -1,23 +1,13 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { SignedScopePendingNotice } from "@/modules/shared/ui/signed-scope-pending-notice";
-import Link from "next/link";
-import { ArrowRight, Bell, Calendar, ChevronRight, FileText, MessageSquare, Scale } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { BriefcaseBusiness,Calendar,CheckCircle2,FileSignature,FileText,FolderOpen,ListChecks } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { ReactNode } from "react";
-import { demoClientSpaces } from "@/modules/client/data/spaces/demo";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
-import { JourneyGlyph } from "@/modules/shared/ui/journey-glyph";
 import type { ContractMissionDashboard } from "@/modules/shared/lib/contracts-missions/model";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-
-function Cta({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="client-ghost-link">
-      {children}
-      <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-    </Link>
-  );
-}
 
 function formatDue(value: string | null, locale: Locale, fallback: string) {
   if (!value) return fallback;
@@ -36,232 +26,136 @@ function isAwaitingDeliverable(status: string) {
   return status === "SUBMITTED" || status === "PENDING_ACCEPTANCE" || status === "IN_REVIEW";
 }
 
-export function FollowBoard({
-  locale,
-  query,
-  organizationName,
-  mission,
-  children,
-}: {
-  locale: Locale;
-  query: string;
-  organizationName?: string | null;
-  mission: ContractMissionDashboard["missions"][number] | null;
-  children?: ReactNode;
-}) {
-  const c = spaceCopy(locale);
-  const folders = mission
-    ? [{ id: mission.id, title: organizationName ?? c.misTitle, status: workflowStatusLabel(mission.status, locale), tone: "mint" as const, href: `/${locale}/client/missions/${mission.id}/jalons${query}` }]
-    : [];
-  const steps = mission
-    ? mission.milestones.map((item, index, all) => {
-        const done = isTerminalMilestone(item.status);
-        const current = !done && (index === 0 || all.slice(0, index).every((row) => isTerminalMilestone(row.status)));
-        const detail = done
-          ? (locale === "ar" ? "مكتمل" : "Terminé")
-          : current
-            ? c.inProgress
-            : formatDue(item.dueAt, locale, c.comingSoon);
-        return { id: item.id, title: item.title, detail, state: (done ? "done" : current ? "current" : "todo") as "done" | "current" | "todo" };
-      })
-    : [];
-  const offerHref = `/${locale}/client/demandes${query}`;
-  const offers = [] as ReturnType<typeof demoClientSpaces>["compareOffers"];
-  const files = (mission?.deliverables ?? []).map((item) => ({
-    id: item.id,
-    title: item.label,
-    href: `/${locale}/client/missions/${mission!.id}/jalons${query}`,
-    kind: "file" as const,
-  }));
-
-  const openMilestones = (mission?.milestones ?? []).filter((item) => !isTerminalMilestone(item.status));
-  const awaitingDeliverables = (mission?.deliverables ?? []).filter((item) => isAwaitingDeliverable(item.status));
-  const priorities: Array<{ id: string; href: string; label: string; chip: string; tone: "peach" | "violet" | "sky" }> = [];
-  if (mission) {
-    if (mission.signedScopePending) priorities.push({
-      id: "signed-scope-preparation",
-      href: `/${locale}/client/contrats${query}#contrat-${mission.contractId}`,
-      label: locale === "ar" ? "تحضير التزامات الملحق الموقّع" : "Préparer les obligations de l’avenant signé",
-      chip: c.actionRequired,
-      tone: "violet",
-    });
-    if (awaitingDeliverables.length > 0) {
-      priorities.push({
-        id: "deliverable",
-        href: `/${locale}/client/missions/${mission.id}/jalons${query}`,
-        label: c.examineDeliverableNow,
-        chip: c.awaiting,
-        tone: "sky",
-      });
-    }
-    if (openMilestones.length > 0) {
-      priorities.push({
-        id: "milestone",
-        href: `/${locale}/client/missions/${mission.id}/jalons${query}`,
-        label: openMilestones[0]!.title,
-        chip: c.actionRequired,
-        tone: "peach",
-      });
-    }
-  } else {
-    priorities.push({
-      id: "resume-request",
-      href: offerHref,
-      label: locale === "ar" ? "لا مهمة جارية — افتحوا طلبكم" : "Aucune mission en cours — ouvrir vos demandes",
-      chip: c.toCompleteChip,
-      tone: "peach",
-    });
-  }
-  const upcomingDeadlines = (mission?.milestones ?? [])
-    .filter((item) => !isTerminalMilestone(item.status))
-    .slice(0, 3);
-
-  return (
-    <main className="client-page client-follow-page">
-      {mission ? <SignedScopePendingNotice pending={mission.signedScopePending} locale={locale} audience="client" contractId={mission.contractId} query={query} /> : null}
-      <section className="client-board client-board-compare">
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{c.treatNow}</h2>
-            <Link href={`/${locale}/client/missions${query}`} className="client-text-link">{c.seeAll}</Link>
-          </header>
-          {priorities.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <ul className="client-feed">
-              {priorities.map((item) => (
-                <li key={item.id}>
-                  <Link href={item.href}>
-                    <span className="client-feed-icon" data-tone={item.tone}><FileText className="size-4" aria-hidden /></span>
-                    <span>{item.label}</span>
-                    <em><span className="client-status-chip" data-tone={item.tone}>{item.chip}</span></em>
-                    <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{c.foldersNow}</h2>
-            <Link href={`/${locale}/client/missions${query}`} className="client-text-link">{c.seeAll}</Link>
-          </header>
-          {folders.length === 0 ? <p>{locale === "ar" ? "لا ملف جارٍ للعرض." : "Aucun dossier en cours à afficher."}</p> : (
-            <ul className="client-feed">
-              {folders.map((row) => (
-                <li key={row.id}>
-                  <Link href={row.href}>
-                    <span className="client-feed-icon" data-tone={row.tone} />
-                    <span>{row.title}</span>
-                    <em><span className="client-status-chip" data-tone={row.tone}>{row.status}</span></em>
-                    <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-      </section>
-      <article className="client-card">
-        <header className="client-priority-head">
-          <h2>{c.myRequestsMissions}</h2>
-          <Cta href={mission ? `/${locale}/client/missions/${mission.id}${query}` : `/${locale}/client/missions${query}`}>{c.openTheFolder}</Cta>
-        </header>
-        {steps.length === 0 ? <p>{c.emptyBoard}</p> : (
-          <ol className="client-journey">
-            {steps.map((step, index) => (
-              <li key={step.id} data-state={step.state}>
-                <span><JourneyGlyph index={index} /></span>
-                <strong>{step.title}</strong>
-                <small>{step.detail}</small>
-              </li>
-            ))}
-          </ol>
-        )}
-      </article>
-      <article className="client-card">
-        <header className="client-priority-head">
-          <h2>{c.offersToCompare}</h2>
-          <Link href={offerHref} className="client-text-link">{c.seeDetail}</Link>
-        </header>
-        {offers.length === 0 ? (
-          <p>{c.compareLead}</p>
-        ) : (
-          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={c.offersToCompare}>
-            <table className="client-space-table">
-              <thead>
-                <tr>
-                  <th>{c.need}</th>
-                  {offers.map((offer) => <th key={offer.slot}>{locale === "ar" ? `عرض ${offer.slot}` : `Offre ${offer.slot.toUpperCase()}`}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                <tr><th>{locale === "ar" ? "النطاق" : "Périmètre"}</th>{offers.map((offer) => <td key={`${offer.slot}-p`}>{offer.tagline}</td>)}</tr>
-                <tr><th>{c.durationLabel}</th>{offers.map((offer) => <td key={`${offer.slot}-d`}>{offer.weeks} {locale === "ar" ? "أسابيع" : "semaines"}</td>)}</tr>
-                <tr><th>{c.exclusions}</th>{offers.map((offer) => <td key={`${offer.slot}-e`}>{offer.exclusions[0]}</td>)}</tr>
-                <tr><th>{locale === "ar" ? "الشروط" : "Conditions"}</th>{offers.map((offer) => <td key={`${offer.slot}-c`}>{offer.guarantees}</td>)}</tr>
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="client-next-action">
-          <Link href={offerHref} className="client-next-action-link">
-            <Scale className="size-4" aria-hidden />
-            <span>{c.nextDecision} : {c.compareCta}</span>
-            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+/** One mission: what waits for the client, where the work stands, then its deliverables. */
+export function FollowBoard({ locale, query, mission, children }: { locale: Locale; query: string; mission: ContractMissionDashboard["missions"][number] | null; children?: ReactNode }) {
+  const c = spaceCopy(locale),
+    ar = locale === "ar";
+  if (!mission) {
+    return (
+      <main className="client-page client-stack">
+        <WorkspaceEmpty
+          Icon={FolderOpen}
+          title={ar ? "لا مهمة جارية" : "Aucune mission en cours"}
+          detail={ar ? "تبدأ المهمة بعد اختيار عرض وتوقيع العقد." : "Une mission commence après le choix d’un devis et la signature du contrat."}
+        >
+          <Link href={`/${locale}/client/demandes${query}`} className="client-cta">
+            {ar ? "فتح طلباتي" : "Ouvrir mes demandes"}
           </Link>
-        </div>
-      </article>
-      <section className="client-follow-triple">
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.documentsRenewals}</h2><Link href={`/${locale}/client/documents${query}`} className="client-text-link">{c.seeAll}</Link></header>
-          {files.length === 0 ? <p>{c.emptyBoard}</p> : (
-            <ul className="client-feed">
-              {files.slice(0, 3).map((file) => (
-                <li key={file.id}>
-                  <Link href={file.href}>
-                    <FileText className="size-4" aria-hidden />
-                    <span>{file.title}</span>
-                    <em><span className="client-status-chip" data-tone="peach">{c.toCompleteChip}</span></em>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.nextDeadlines}</h2><Link href={`/${locale}/client/missions${query}`} className="client-text-link">{c.seeAll}</Link></header>
+        </WorkspaceEmpty>
+        {children}
+      </main>
+    );
+  }
+  const milestones = mission.milestones;
+  const done = milestones.filter((item) => isTerminalMilestone(item.status));
+  const openMilestones = milestones.filter((item) => !isTerminalMilestone(item.status));
+  const awaiting = mission.deliverables.filter((item) => isAwaitingDeliverable(item.status));
+  const next = openMilestones[0];
+  const jalonsHref = `/${locale}/client/missions/${mission.id}/jalons${query}`;
+  const contractHref = `/${locale}/client/contrats${query}#contrat-${mission.contractId}`;
+  const amendmentWaits = mission.signedScopePending === true;
+  return (
+    <main className="client-page client-stack">
+      <SignedScopePendingNotice pending={mission.signedScopePending} locale={locale} audience="client" contractId={mission.contractId} query={query} />
+      <WorkspaceFigures
+        title={c.misTitle}
+        items={[
+          { id: "status", label: ar ? "حالة المهمة" : "État de la mission", value: workflowStatusLabel(mission.status, locale), tone: "mint", Icon: BriefcaseBusiness },
+          {
+            id: "steps",
+            label: ar ? "مراحل منجزة" : "Jalons terminés",
+            value: (
+              <bdi dir="ltr">
+                {done.length} / {milestones.length}
+              </bdi>
+            ),
+            tone: "violet",
+            Icon: ListChecks,
+            href: jalonsHref,
+          },
+          {
+            id: "next",
+            label: ar ? "الموعد القادم" : "Prochaine échéance",
+            value: next ? formatDue(next.dueAt, locale, c.comingSoon) : ar ? "لا موعد" : "Aucune",
+            ...(next ? { note: next.title } : {}),
+            tone: "peach",
+            Icon: Calendar,
+          },
+          { id: "review", label: ar ? "تسليمات للفحص" : "Livrables à examiner", value: <bdi>{awaiting.length}</bdi>, tone: awaiting.length ? "coral" : "mint", Icon: FileText, href: jalonsHref },
+        ]}
+      />
+      <section className="client-card" aria-labelledby="mission-now-title">
+        <WorkspaceHeading
+          id="mission-now-title"
+          Icon={awaiting.length ? FileText : amendmentWaits ? FileSignature : CheckCircle2}
+          tone={awaiting.length || amendmentWaits ? "coral" : "mint"}
+          title={c.treatNow}
+          detail={
+            awaiting.length
+              ? ar ? "سلم المقاول العمل: افحصوه ثم اقبلوه أو اطلبوا تصحيحا." : "Le prestataire a livré : examinez, puis acceptez ou demandez une correction."
+              : amendmentWaits
+                ? ar ? "تنتظر مواعيد الملحق أن تحضروا التزاماته." : "Les échéances de l’avenant attendent que vous prépariez ses obligations."
+                : ar ? "لا شيء ينتظركم. نخبركم عند التسليم القادم." : "Rien ne vous attend. Nous vous prévenons au prochain livrable."
+          }
+        >
+          {amendmentWaits ? (
+            <Link href={contractHref} className={awaiting.length ? "client-ghost-link" : "client-cta"}>
+              {ar ? "تحضير التزامات الملحق" : "Préparer les obligations de l’avenant"}
+            </Link>
+          ) : null}
+          <Link href={jalonsHref} className={awaiting.length ? "client-cta" : "client-ghost-link"}>
+            {awaiting.length ? (ar ? "فحص التسليم" : "Examiner le livrable") : ar ? "عرض المراحل" : "Voir les jalons"}
+          </Link>
+        </WorkspaceHeading>
+        {awaiting.length ? (
           <ul className="client-feed">
-            {upcomingDeadlines.map((item) => (
+            {awaiting.map((item) => (
               <li key={item.id}>
-                <span className="client-feed-icon" data-tone="sky"><Calendar className="size-4" aria-hidden /></span>
-                <span>{item.title}</span>
-                <em><span className="client-status-chip" data-tone="peach">{formatDue(item.dueAt, locale, c.comingSoon)}</span></em>
+                <span>
+                  <strong>{item.label}</strong>
+                </span>
+                <span className="client-status-chip" data-tone="sky">
+                  {c.awaiting}
+                </span>
               </li>
             ))}
-            {upcomingDeadlines.length === 0 ? (
-              <li><span className="client-feed-icon" data-tone="sky"><Calendar className="size-4" aria-hidden /></span><span>{mission?.signedScopePending ? (locale === "ar" ? "تنتظر مواعيد الملحق تحضير العميل." : "Les échéances de l’avenant attendent la préparation du Client.") : c.emptyBoard}</span></li>
-            ) : null}
           </ul>
-        </article>
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.messagesNotifs}</h2><Link href={`/${locale}/messagerie${query}`} className="client-text-link">{c.seeAll}</Link></header>
-          <ul className="client-feed">
-            <li>
-              <Link href={`/${locale}/messagerie${query}`}>
-                <span className="client-feed-icon" data-tone="violet"><MessageSquare className="size-4" aria-hidden /></span>
-                <span>{c.threadTitle}</span>
-                <em className="client-notif-dot" aria-hidden><Bell className="size-4" /></em>
-              </Link>
-            </li>
-            <li>
-              <Link href={`/${locale}/notifications${query}`}>
-                <span className="client-feed-icon" data-tone="peach"><Bell className="size-4" aria-hidden /></span>
-                <span>{c.notif}</span>
-                <em>{c.open}</em>
-              </Link>
-            </li>
-          </ul>
-        </article>
+        ) : null}
+      </section>
+      <section className="client-card" aria-labelledby="mission-steps-title">
+        <WorkspaceHeading id="mission-steps-title" Icon={ListChecks} title={ar ? "مسار المهمة" : "Avancement"} {...(milestones.length ? {} : { detail: c.emptyBoard })} />
+        {milestones.length ? (
+          <ol className="ws-timeline">
+            {milestones.map((item) => {
+              const state = isTerminalMilestone(item.status) ? "done" : item.id === next?.id ? "current" : "todo";
+              return (
+                <li key={item.id} data-state={state}>
+                  <strong>{item.title}</strong>
+                  <small>{state === "done" ? (ar ? "مكتمل" : "Terminé") : `${state === "current" ? `${c.inProgress} · ` : ""}${formatDue(item.dueAt, locale, c.comingSoon)}`}</small>
+                </li>
+              );
+            })}
+          </ol>
+        ) : null}
+      </section>
+      <section className="client-card" aria-labelledby="mission-links-title">
+        <WorkspaceHeading
+          id="mission-links-title"
+          Icon={FolderOpen}
+          tone="peach"
+          title={ar ? "ملف المهمة" : "Le dossier de la mission"}
+          detail={ar ? "العقد والوثائق والرسائل المتعلقة بها." : "Son contrat, ses documents et ses messages."}
+        >
+          <Link href={`/${locale}/client/contrats${query}#contrat-${mission.contractId}`} className="client-ghost-link">
+            {ar ? "العقد" : "Le contrat"}
+          </Link>
+          <Link href={`/${locale}/client/documents${query}`} className="client-ghost-link">
+            {ar ? "الوثائق" : "Les documents"}
+          </Link>
+          <Link href={`/${locale}/messagerie${query}`} className="client-ghost-link">
+            {ar ? "الرسائل" : "Les messages"}
+          </Link>
+        </WorkspaceHeading>
       </section>
       {children}
     </main>

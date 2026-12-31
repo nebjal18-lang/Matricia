@@ -17,14 +17,13 @@ describe("AssistancePanel", () => {
     const controls = [...html.matchAll(/<(?:input|select|textarea)[^>]*\sid="([^"]+)"/g)].map((match) => match[1]);
     const labels = [...html.matchAll(/<label[^>]+for="([^"]+)"/g)].map((match) => match[1]);
     expect(labels.filter((label) => !controls.includes(label))).toEqual([]);
-    expect(html).toContain("Décision humaine obligatoire");
-    expect(html).toContain("Décision humaine obligatoire");
+    expect(html).toContain("Vous décidez toujours");
   });
 
   it("rend l’arabe RTL sans largeur fixe incompatible avec 360 px", () => {
     const html = renderToStaticMarkup(<div dir="rtl" lang="ar"><AssistancePanel dashboard={dashboard} locale="ar" messages={getAssistanceMessages("ar")} keys={keys}/></div>);
     expect(html).toContain('dir="rtl"');
-    expect(html).toContain("قرار بشري إلزامي");
+    expect(html).toContain("القرار لكم دائما");
     expect(html).not.toMatch(/(?:min-w|max-w|w)-\[(?:[4-9]\d\d|\d{4,})px\]/u);
     expect(html).toContain("min-h-11");
   });

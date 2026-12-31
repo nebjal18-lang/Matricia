@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { CircleAlert } from "lucide-react";
+import { WorkspaceEmpty } from "@/modules/shared/ui/workspace-figures";
+import { notFound,redirect } from "next/navigation";
 import { z } from "zod";
 import { corePotReadRoles } from "@/modules/admin/data/core-pot/model";
 import { loadAdminCorePotWorkspace } from "@/modules/admin/data/core-pot/repository";
@@ -28,10 +30,10 @@ export default async function CorePotPage({ params, searchParams }: {
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/administration/${path}` }));
   const status = typeof query.resultat === "string" && /^[A-Z][A-Z0-9_]{2,40}$/u.test(query.resultat) ? query.resultat : null;
   const added = count(query.n), failed = count(query.echecs);
-  return context.wrap(<div className="client-page min-w-0 space-y-5">
-    <Link href={`/${locale}/administration/finance`} className="inline-flex min-h-11 items-center underline">{c.backFinance}</Link>
+  return context.wrap(<div className="client-page">
     {result.status === "error"
-      ? <section role="alert" className="rounded-xl border p-4"><p>{c.loadFailed}</p><p>{c.results[result.reason]}</p></section>
+      ? <WorkspaceEmpty Icon={CircleAlert} title={c.loadFailed} detail={c.results[result.reason]}/>
       : <CorePotScreen locale={locale} data={result.value} result={status} counts={added !== null && failed !== null ? { added, failed } : null} />}
+    <Link href={`/${locale}/administration/finance`} className="client-ghost-link justify-self-start">{c.backFinance}</Link>
   </div>);
 }

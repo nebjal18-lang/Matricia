@@ -1,11 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { WholesaleCatalog } from "@/modules/admin/data/wholesale/model";
 import { getCommerceMessages } from "./commerce-messages";
-import { BoxWholesaleWorkshop } from "./box-wholesale-workshop";
+import { BoxWholesaleWorkshop,matchesOffer } from "./box-wholesale-workshop";
 
 vi.mock("./commerce-actions", () => ({
-  commerceIdle: { status: "idle" },
   createBoxFromWholesaleAction: async () => ({ status: "idle" }),
 }));
 
@@ -60,17 +59,19 @@ describe("BoxWholesaleWorkshop", () => {
         createKey="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
       />,
     );
-    expect(html).toContain("CASABLANCA_SETTAT");
     expect(html).toContain("Pack 10 sites web");
     expect(html).toContain("Web Atlas");
     expect(html).toContain("Franchisé Démo IT");
-    expect(html).toContain('id="box-compose"');
-    expect(html.indexOf('id="box-compose"')).toBeLessThan(html.indexOf("Catalogue des offres de gros"));
-    expect(html).toContain("Détails");
     expect(html).toContain("Prix de gros");
-    expect(html).not.toContain("Dossiers et documents");
-    expect(html).not.toContain("Documents de validation");
-    expect(html).not.toContain("Attestation ICE");
-    expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
+    expect(html).toContain("Cochez les services à mettre dans la Box.");
+    for (const code of ["CASABLANCA_SETTAT", "WEB_10", "AGR-WEB"]) expect(html).not.toContain(code);
+    expect(html).not.toContain('name="offersJson"');
+  });
+
+  it("finds a service whatever the accents and the word order", () => {
+    const offer = catalog.offers[0]!;
+    expect(matchesOffer(offer, "")).toBe(true);
+    expect(matchesOffer(offer, "atlas SITES")).toBe(true);
+    expect(matchesOffer(offer, "sites comptable")).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { accord } from "@/modules/shared/lib/format/accord";
 import { formatMoneyInput, parseMoneyInput } from "@/modules/shared/lib/money-input";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
@@ -39,7 +40,7 @@ function MultiDocumentPicker({ question, documents, messages, describedBy }: Pro
   const initial = asList(question.answer?.value).filter((value): value is string => typeof value === "string");
   const [selected, setSelected] = useState(initial);
   const validation = parseQuestionValidation(question.validation);
-  return <div className="grid gap-2" role="group" aria-label={messages.chooseDocuments} aria-describedby={describedBy}><input type="hidden" name="answerValue" value={JSON.stringify(selected)} />{documents.map((document) => <label key={document.id} className="flex min-h-11 items-center gap-3 rounded-lg border px-3"><input type="checkbox" checked={selected.includes(document.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, document.id] : current.filter((id) => id !== document.id))} disabled={!selected.includes(document.id) && selected.length >= (validation.maxItems ?? 1000)} className="size-5 accent-primary" /><span>{document.name} · {messages.documentStatuses[document.status]}</span></label>)}{!documents.length ? <p className="text-sm text-muted-foreground">{messages.noPrivateDocuments}</p> : null}<p className="text-sm text-muted-foreground">{messages.itemCount.replace("{count}", String(selected.length))}</p></div>;
+  return <div className="grid gap-2" role="group" aria-label={messages.chooseDocuments} aria-describedby={describedBy}><input type="hidden" name="answerValue" value={JSON.stringify(selected)} />{documents.map((document) => <label key={document.id} className="flex min-h-11 items-center gap-3 rounded-lg border px-3"><input type="checkbox" checked={selected.includes(document.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, document.id] : current.filter((id) => id !== document.id))} disabled={!selected.includes(document.id) && selected.length >= (validation.maxItems ?? 1000)} className="size-5 accent-primary" /><span>{document.name} · {messages.documentStatuses[document.status]}</span></label>)}{!documents.length ? <p className="text-sm text-muted-foreground">{messages.noPrivateDocuments}</p> : null}<p className="text-sm text-muted-foreground">{accord(messages.itemCount.replace("{count}", String(selected.length)))}</p></div>;
 }
 
 function SchemaRows({ question, documents, messages, describedBy }: Props) {

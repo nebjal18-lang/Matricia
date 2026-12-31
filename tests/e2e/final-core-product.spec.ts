@@ -1,3 +1,4 @@
+import { openFolds } from "./helpers/open-folds";
 import { expect, test, type Browser } from "@playwright/test";
 import { loadFinalCoreProductFixture } from "./helpers/final-core-product-fixture";
 
@@ -80,14 +81,15 @@ test("MAT-FUNC-020 provider capacity drives matching inclusion and exclusion thr
   try {
     provider.page.setDefaultTimeout(10_000);
     await provider.page.goto(`/fr/sous-traitant/qualification?organizationId=${fixture.providerQualification.organizationId}`, { waitUntil: "domcontentloaded", timeout: 20_000 });
-    await expect(provider.page.getByRole("heading", { level: 1, name: "Mon entreprise" })).toBeVisible();
+    await openFolds(provider.page);
+    await expect(provider.page.getByRole("heading", { level: 1, name: "Votre qualification" })).toBeVisible();
     if (await provider.page.getByText("Impossible de charger l’espace qualification.", { exact: true }).isVisible()) { const reason=await provider.page.getByRole("alert").getAttribute("data-error-reason");throw new Error(`Provider qualification repository rejected the provisioned fixture: ${reason??"UNKNOWN"}`); }
     if (await provider.page.getByText("Aucune organisation Prestataire active n’est associée à ce compte.", { exact: true }).isVisible()) throw new Error("Provider qualification membership was not resolved");
 
     const serviceSection = provider.page.getByRole("heading", { name: "Services demandés" }).locator("xpath=ancestor::section[1]");
     const serviceCard = serviceSection.locator("li").filter({ hasText: fixture.providerQualification.serviceLabelFr }).last();
     await expect(serviceCard).toContainText(/Qualification\s*:\s*Approuvé\s*·\s*État de capacité\s*:\s*Non déclarée/u);
-    await expect(serviceCard).toContainText("Non éligible aux nouvelles consultations");
+    await expect(serviceCard).toContainText("Non éligible aux nouvelles demandes");
 
     const capacitySection = provider.page.getByRole("heading", { name: "Déclarer une capacité" }).locator("xpath=ancestor::section[1]");
     const form = capacitySection.locator("form");
@@ -115,19 +117,19 @@ test("MAT-FUNC-020 provider capacity drives matching inclusion and exclusion thr
     };
 
     await declare("AVAILABLE", "8", "Disponible");
-    await expect(serviceCard).toContainText("Éligible aux nouvelles consultations");
+    await expect(serviceCard).toContainText("Éligible aux nouvelles demandes");
     await expect(serviceCard).toContainText("Toutes les conditions obligatoires sont satisfaites.");
 
     await declare("LIMITED", "2", "Capacité limitée");
-    await expect(serviceCard).toContainText("Éligible aux nouvelles consultations");
+    await expect(serviceCard).toContainText("Éligible aux nouvelles demandes");
     await expect(serviceCard).toContainText("Toutes les conditions obligatoires sont satisfaites.");
 
     await declare("FULL", "0", "Capacité complète");
-    await expect(serviceCard).toContainText("Non éligible aux nouvelles consultations");
+    await expect(serviceCard).toContainText("Non éligible aux nouvelles demandes");
     await expect(serviceCard).toContainText("Capacité complète");
 
     await declare("PAUSED", "", "En pause");
-    await expect(serviceCard).toContainText("Non éligible aux nouvelles consultations");
+    await expect(serviceCard).toContainText("Non éligible aux nouvelles demandes");
     await expect(serviceCard).toContainText("Capacité mise en pause");
   } finally { await provider.context.close(); }
 });

@@ -1,31 +1,23 @@
 "use client";
 
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import { plural } from "@/modules/shared/lib/format/plural";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState } from "react";
-import { ArrowLeft, ArrowRight, FileText, Info, Scale } from "lucide-react";
-import { formatMinorExact, type QuoteComparison, type QuoteComparisonRow } from "@/modules/client/data/rfq/model";
-import { formatCompletenessBasisPoints, missingCompletenessLabels, type QuoteCompleteness } from "@/modules/client/data/rfq/quote-completeness";
+import { ArrowLeft,ArrowRight,BadgeCheck,CalendarClock,CheckCircle2,Coins,FileText,Scale } from "lucide-react";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { formatMinorExact,type QuoteComparison,type QuoteComparisonRow } from "@/modules/client/data/rfq/model";
+import { formatCompletenessBasisPoints,missingCompletenessLabels,type QuoteCompleteness } from "@/modules/client/data/rfq/quote-completeness";
 import type { ComparisonOfferFacts } from "@/modules/client/data/rfq/comparison-facts";
 import { demoClientSpaces } from "@/modules/client/data/spaces/demo";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ClientRfqMessages } from "./messages";
 import { AssistanceCue } from "@/modules/client/screens/diagnostics/assistance-cue";
-import { compareQuotesAction, selectQuoteAction, type ActionState, type ComparisonState } from "./actions";
+import { compareQuotesAction,selectQuoteAction,type ActionState,type ComparisonState } from "./actions";
 
 const compareIdle: ComparisonState = { status: "idle" };
 const actionIdle: ActionState = { status: "idle" };
-
-const WEIGHTS = [
-  { id: "price", key: "weighPrice", value: 30 },
-  { id: "delay", key: "weighDelay", value: 20 },
-  { id: "scope", key: "weighScope", value: 20 },
-  { id: "warranty", key: "weighWarranty", value: 10 },
-  { id: "maintenance", key: "weighMaintenance", value: 10 },
-  { id: "payment", key: "weighPayment", value: 10 },
-] as const;
-
 
 function letterFor(index: number, locale: Locale) {
   const letters = locale === "ar" ? ["أ", "ب", "ج", "د", "هـ"] : ["A", "B", "C", "D", "E"];
@@ -48,6 +40,9 @@ type CompareColumn = {
   tagline: string;
   recommended: boolean;
   price: string;
+  /** For ranking only: exact minor units and days. */
+  priceMinor: bigint;
+  days: number;
   taxBase: string;
   duration: string;
   deliverables: string[];
@@ -62,8 +57,8 @@ type CompareColumn = {
   expired: boolean;
   selectable: boolean;
   completeness: QuoteCompleteness | null;
-  revisionInProgress?:boolean;
-  retained?:boolean;
+  revisionInProgress?: boolean;
+  retained?: boolean;
 };
 
 export function ComparisonPanel({
@@ -82,8 +77,8 @@ export function ComparisonPanel({
   demoOffers = false,
   offerFacts = {},
   assistanceHref,
-  revisingQuoteIds=[],
-  retainedQuoteVersionIds=[],
+  revisingQuoteIds = [],
+  retainedQuoteVersionIds = [],
 }: {
   locale: Locale;
   requestId: string;
@@ -101,92 +96,152 @@ export function ComparisonPanel({
   demoOffers?: boolean;
   offerFacts?: Record<string, ComparisonOfferFacts>;
   assistanceHref?: string;
-  revisingQuoteIds?:string[];
-  retainedQuoteVersionIds?:string[];
+  revisingQuoteIds?: string[];
+  retainedQuoteVersionIds?: string[];
 }) {
   const [state, action, pending] = useActionState(compareQuotesAction, compareIdle);
   const c = spaceCopy(locale);
   const demo = demoClientSpaces(locale, selectedQuery);
-  const rows = state.status === "success" ? state.rows : initialComparison?.rows ?? [];
+  const rows = state.status === "success" ? state.rows : (initialComparison?.rows ?? []);
   const preferDemo = demoOffers && rows.length === 0;
-  const columns: CompareColumn[] = (preferDemo
-    ? demo.compareOffers.map((offer, index) => {
-        const quoteId = offer.slot === "c" ? `demo:${requestId}:c` : `${requestId}-${offer.slot}`;
-        return {
-          key: quoteId,
-          quoteId,
-          quoteVersionId: `${quoteId}-version`,
-          letter: letterFor(index, locale),
-          tagline: offer.tagline,
-          recommended: offer.recommended,
-          price: formatMinorExact(offer.priceMinor, "MAD", locale),
-          taxBase: offer.taxIncl ? c.taxIncl : c.taxExcl,
-          duration: locale === "ar" ? `${offer.weeks} أسابيع` : `${offer.weeks} semaine${offer.weeks > 1 ? "s" : ""}`,
-          deliverables: offer.deliverables,
-          exclusions: offer.exclusions,
-          guarantees: offer.guarantees,
-          maintenance: offer.maintenance,
-          corrections:"",recurring:[],recurringSubtotal:formatMinorExact("0","MAD",locale),
-          payment: offer.payment,
-          why: offer.why,
-          expired: false,
-          selectable: false,
-          completeness: null,
-        };
-      })
-    : rows.map((row, index) => mapRow(row, index, locale, c, messages, nowIso, offerFacts[row.quoteVersionId]))).map(column=>({...column,retained:retainedQuoteVersionIds.includes(column.quoteVersionId),revisionInProgress:revisingQuoteIds.includes(column.quoteId),selectable:column.selectable&&!revisingQuoteIds.includes(column.quoteId)&&!retainedQuoteVersionIds.includes(column.quoteVersionId)}));
-  const snapshotId = state.status === "success" ? state.snapshotId : initialComparison?.snapshotId ?? "";
+  const columns: CompareColumn[] = (
+    preferDemo
+      ? demo.compareOffers.map((offer, index) => {
+          const quoteId = offer.slot === "c" ? `demo:${requestId}:c` : `${requestId}-${offer.slot}`;
+          return {
+            key: quoteId,
+            quoteId,
+            quoteVersionId: `${quoteId}-version`,
+            letter: letterFor(index, locale),
+            tagline: offer.tagline,
+            recommended: offer.recommended,
+            price: formatMinorExact(offer.priceMinor, "MAD", locale),
+            priceMinor: BigInt(offer.priceMinor),
+            days: offer.weeks * 7,
+            taxBase: offer.taxIncl ? c.taxIncl : c.taxExcl,
+            duration: locale === "ar" ? `${offer.weeks} أسابيع` : `${offer.weeks} semaine${offer.weeks > 1 ? "s" : ""}`,
+            deliverables: offer.deliverables,
+            exclusions: offer.exclusions,
+            guarantees: offer.guarantees,
+            maintenance: offer.maintenance,
+            corrections: "",
+            recurring: [],
+            recurringSubtotal: formatMinorExact("0", "MAD", locale),
+            payment: offer.payment,
+            why: offer.why,
+            expired: false,
+            selectable: false,
+            completeness: null,
+          };
+        })
+      : rows.map((row, index) => mapRow(row, index, locale, c, messages, nowIso, offerFacts[row.quoteVersionId]))
+  ).map((column) => ({
+    ...column,
+    retained: retainedQuoteVersionIds.includes(column.quoteVersionId),
+    revisionInProgress: revisingQuoteIds.includes(column.quoteId),
+    selectable: column.selectable && !revisingQuoteIds.includes(column.quoteId) && !retainedQuoteVersionIds.includes(column.quoteVersionId),
+  }));
+  const snapshotId = state.status === "success" ? state.snapshotId : (initialComparison?.snapshotId ?? "");
   const BackIcon = locale === "ar" ? ArrowRight : ArrowLeft;
   const askHref = `/${locale}/messagerie${selectedQuery}`;
-  const dash = locale === "ar" ? "—" : "—";
+  const dash = locale === "ar" ? "غير محدد" : "Non précisé";
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const open = columns.filter((column) => !column.expired);
+  const cheapest = open.length ? open.reduce((best, column) => (column.priceMinor < best.priceMinor ? column : best)) : null;
+  const fastest = open.length ? open.reduce((best, column) => (column.days < best.days ? column : best)) : null;
+  const named = (column: CompareColumn) => t(`Offre ${column.letter}`, `العرض ${column.letter}`);
 
   return (
-    <div className="client-compare-page">
+    <div className="client-page">
       <Link href={requestHref} className="client-text-link">
         <BackIcon className="size-4" aria-hidden />
         {c.backQuotes}
       </Link>
-      <article className="client-card client-compare-request">
-        <div className="client-compare-request-body">
-          <span className="client-feed-icon" data-tone="violet"><FileText className="size-4" aria-hidden /></span>
-          <div>
-            <p>{c.need} : <strong>{requestTitle}</strong></p>
-            <small>{c.sameScope} · {columns.length} {locale === "ar" ? "عروض في المقارنة" : "offres dans la comparaison"}{revisingQuoteIds.length?` · ${revisingQuoteIds.length} ${locale==="ar"?"مراجعات قيد الإعداد":"révisions en préparation"}`:""}</small>
-          </div>
+      <section className="client-card client-stack" aria-labelledby="compare-request">
+        <WorkspaceHeading
+          id="compare-request"
+          Icon={FileText}
+          title={requestTitle}
+          detail={[
+            t("Les prestataires ont répondu à la même demande.", "أجاب المقدمون على الطلب نفسه."),
+            revisingQuoteIds.length
+              ? plural(
+                  revisingQuoteIds.length,
+                  locale,
+                  { one: "{n} offre est en cours de modification.", other: "{n} offres sont en cours de modification." },
+                  { one: "عرض واحد قيد التعديل.", two: "عرضان قيد التعديل.", few: "{n} عروض قيد التعديل.", other: "{n} عرضاً قيد التعديل." },
+                )
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <Link href={requestHref} className="client-text-link">
+            {c.seeRequest}
+          </Link>
+        </WorkspaceHeading>
+        <div className="ws-form__foot">
+          {canManage ? (
+            <form action={action} className="client-compare-refresh">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="requestId" value={requestId} />
+              <input type="hidden" name="rfqId" value={rfqId} />
+              <input type="hidden" name="idempotencyKey" value={compareKey} />
+              <button type="submit" disabled={pending} className={columns.length ? "admin-soft-cta" : "admin-primary-cta"}>
+                {pending ? messages.comparing : initialComparison ? messages.refreshComparison : messages.compare}
+              </button>
+            </form>
+          ) : (
+            <p role="status" className="client-access-note">
+              {messages.readOnly}
+            </p>
+          )}
+          {initialComparison && state.status !== "success" ? (
+            <p className="client-access-note">
+              {messages.snapshot} : <time dateTime={initialComparison.createdAt}>{formatDateTimeCasablanca(initialComparison.createdAt, locale)}</time>
+            </p>
+          ) : null}
         </div>
-        <Link href={requestHref} className="client-soft-link">{c.seeRequest}</Link>
-      </article>
-      {assistanceHref ? <AssistanceCue locale={locale} href={assistanceHref} context="quotes" /> : null}
-      {canManage ? (
-        <form action={action} className="client-compare-refresh">
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="requestId" value={requestId} />
-          <input type="hidden" name="rfqId" value={rfqId} />
-          <input type="hidden" name="idempotencyKey" value={compareKey} />
-          <button type="submit" disabled={pending} className="client-ghost-link">
-            {pending ? messages.comparing : initialComparison ? messages.refreshComparison : messages.compare}
-          </button>
-        </form>
-      ) : (
-        <p role="status" className="client-access-note">{messages.readOnly}</p>
-      )}
-      {state.status === "error" ? <p role="alert" className="client-access-note">{messages.actionError}</p> : null}
-      {preferDemo ? <p role="status" className="client-access-note">{messages.demoSelectionDisabled}</p> : <p className="client-access-note">{messages.contactsHidden}</p>}
-      {initialComparison && state.status !== "success" ? (
-        <p className="client-access-note">
-          {messages.snapshot}: <time dateTime={initialComparison.createdAt}>{formatDateTimeCasablanca(initialComparison.createdAt, locale === "ar" ? "ar" : "fr")}</time>
+      </section>
+      {state.status === "error" ? (
+        <p role="alert" className="client-access-note">
+          {messages.actionError}
         </p>
       ) : null}
-      {columns.length === 0 ? (
-        <p className="client-card">{messages.noComparison}</p>
+      {preferDemo ? (
+        <p role="status" className="client-access-note">
+          {messages.demoSelectionDisabled}
+        </p>
       ) : (
-        <section className="client-compare-layout">
-          <div
-            className="client-compare-matrix"
-            role="region"
-            tabIndex={0}
-            aria-label={locale === "ar" ? "مقارنة المعايير بين العروض" : "Comparaison des critères entre offres"}
-          >
+        <p className="client-access-note">{messages.contactsHidden}</p>
+      )}
+      {columns.length === 0 ? (
+        <WorkspaceEmpty Icon={Scale} title={messages.noComparison} />
+      ) : (
+        <>
+          <WorkspaceFigures
+            title={t("L’essentiel", "الأهم")}
+            items={[
+              { id: "count", label: t("Offres à comparer", "عروض للمقارنة"), value: columns.length, tone: "violet", Icon: Scale },
+              {
+                id: "price",
+                label: t("Prix le plus bas", "أقل سعر"),
+                value: <bdi>{cheapest?.price ?? "—"}</bdi>,
+                note: cheapest ? named(cheapest) : t("Toutes les offres ont expiré", "انتهت صلاحية كل العروض"),
+                tone: "mint",
+                Icon: Coins,
+              },
+              {
+                id: "days",
+                label: t("Délai le plus court", "أقصر أجل"),
+                value: fastest?.duration ?? "—",
+                note: fastest ? named(fastest) : undefined,
+                tone: "peach",
+                Icon: CalendarClock,
+              },
+            ]}
+          />
+          <div className="client-compare-matrix" role="region" tabIndex={0} aria-label={locale === "ar" ? "مقارنة المعايير بين العروض" : "Comparaison des critères entre offres"}>
             <table>
               <thead>
                 <tr>
@@ -204,16 +259,8 @@ export function ComparisonPanel({
                     [c.priceMad, (column: CompareColumn) => <bdi>{column.price}</bdi>],
                     [c.durationLabel, (column: CompareColumn) => column.duration],
                     [c.taxBase, (column: CompareColumn) => column.taxBase],
-                    [
-                      c.exclusions,
-                      (column: CompareColumn) =>
-                        column.exclusions.length > 0 ? column.exclusions.slice(0, 2).join(" · ") : dash,
-                    ],
-                    [
-                      c.deliverablesIncl,
-                      (column: CompareColumn) =>
-                        column.deliverables.length > 0 ? column.deliverables.slice(0, 2).join(" · ") : dash,
-                    ],
+                    [c.exclusions, (column: CompareColumn) => (column.exclusions.length > 0 ? column.exclusions.slice(0, 2).join(" · ") : dash)],
+                    [c.deliverablesIncl, (column: CompareColumn) => (column.deliverables.length > 0 ? column.deliverables.slice(0, 2).join(" · ") : dash)],
                   ] as const
                 ).map(([label, render]) => (
                   <tr key={label}>
@@ -226,7 +273,7 @@ export function ComparisonPanel({
               </tbody>
             </table>
           </div>
-          <div className="client-compare-grid" aria-live="polite">
+          <div className="ws-cards" aria-live="polite">
             {columns.map((column, index) => (
               <QuoteColumn
                 key={column.key}
@@ -240,19 +287,27 @@ export function ComparisonPanel({
                 snapshotId={snapshotId}
                 askHref={askHref}
                 dash={dash}
+                cheapest={cheapest?.key === column.key}
+                fastest={fastest?.key === column.key}
               />
             ))}
           </div>
-          <aside className="client-card client-weight-aside">
-            <header>
-              <h2><Scale className="size-4" aria-hidden />{locale==="ar"?"معايير المقارنة":"Critères de comparaison"}</h2>
-            </header>
-            <p>{locale==="ar"?"قارنوا السعر والأجل والنطاق والشروط قبل الاختيار. الترتيب المعروض يعتمد على السعر فقط.":"Comparez le prix, le délai, le périmètre et les conditions avant de choisir. Le classement affiché porte uniquement sur le prix."}</p>
-            <ul className="client-weight-list">{WEIGHTS.map(item=><li key={item.id}>{c[item.key]}</li>)}</ul>
-            <p className="client-weight-note"><Info className="size-4" aria-hidden />{locale==="ar"?"لا يشكل أقل سعر توصية بالجودة. اطلبوا توضيح أي شرط غير محدد.":"Le prix le plus bas ne constitue pas une recommandation de qualité. Demandez une clarification pour toute condition non renseignée."}</p>
-          </aside>
-        </section>
+          <WorkspaceDisclosure
+            Icon={BadgeCheck}
+            tone="mint"
+            title={t("Critères de comparaison", "معايير المقارنة")}
+            detail={t("Quoi regarder avant de choisir.", "ما يجب النظر إليه قبل الاختيار.")}
+          >
+            <ol className="ws-steps">
+              <li>{t("Le prix total, TVA comprise. Le moins cher n’est pas toujours le meilleur.", "السعر الإجمالي شاملاً الضريبة. الأرخص ليس دائماً الأفضل.")}</li>
+              <li>{t("Le délai et la date de début proposée.", "الأجل وتاريخ البداية المقترح.")}</li>
+              <li>{t("Ce qui est livré, et ce qui n’est pas compris.", "ما يتم تسليمه وما ليس مشمولاً.")}</li>
+              <li>{t("La garantie et les corrections. Posez une question si un point manque.", "الضمان والتصحيحات. اطرحوا سؤالاً إذا نقصت نقطة.")}</li>
+            </ol>
+          </WorkspaceDisclosure>
+        </>
       )}
+      {assistanceHref ? <AssistanceCue locale={locale} href={assistanceHref} context="quotes" /> : null}
     </div>
   );
 }
@@ -273,22 +328,28 @@ function mapRow(
     quoteId: row.quoteId,
     quoteVersionId: row.quoteVersionId,
     letter: letterFor(index, locale),
-    tagline: locale==="ar"?`ترتيب السعر ${row.priceRank}`:`Rang de prix ${row.priceRank}`,
+    tagline: locale === "ar" ? `ترتيب السعر ${row.priceRank}` : `Rang de prix ${row.priceRank}`,
     recommended: false,
     price: formatMinorExact(row.totalMinor, row.currency, locale),
+    priceMinor: BigInt(row.totalMinor),
+    days: row.durationDays,
     // The price above is the total to pay: tax is already in it.
-    taxBase: row.taxMinor === "0"
-      ? (locale === "ar" ? "دون ضريبة على القيمة المضافة" : "Aucune TVA facturée")
-      : `${c.taxIncl} (${formatMinorExact(row.taxMinor, row.currency, locale)})`,
+    taxBase:
+      row.taxMinor === "0" ? (locale === "ar" ? "دون ضريبة على القيمة المضافة" : "Aucune TVA facturée") : `${c.taxIncl} (${formatMinorExact(row.taxMinor, row.currency, locale)})`,
     duration: formatDuration(row.durationDays, locale),
     deliverables: facts?.deliverables.length ? facts.deliverables : [`${row.deliverablesCount} ${messages.deliverables}`],
     exclusions: facts?.exclusions ?? [],
     guarantees: facts?.warranty ?? "",
-    maintenance: facts?.maintenanceTerms??"",
+    maintenance: facts?.maintenanceTerms ?? "",
     corrections: facts?.corrections ?? "",
     recurringSubtotal: formatMinorExact(row.recurringSubtotalMinor, row.currency, locale),
-    recurring: facts?.recurringLines?.map(line=>`${line.label} : ${formatMinorExact(line.subtotalMinor,row.currency,locale)} / ${{MONTH:locale==="ar"?"شهر":"mois",QUARTER:locale==="ar"?"ربع سنة":"trimestre",YEAR:locale==="ar"?"سنة":"an"}[line.interval]}`) ?? [],
-    payment: facts?.paymentTerms || (locale==="ar"?"غير محددة في العرض — اطلب توضيحاً قبل الاختيار.":"Non renseignées dans le devis — demander une clarification avant de choisir."),
+    recurring:
+      facts?.recurringLines?.map(
+        (line) =>
+          `${line.label} : ${formatMinorExact(line.subtotalMinor, row.currency, locale)} / ${{ MONTH: locale === "ar" ? "شهر" : "mois", QUARTER: locale === "ar" ? "ربع سنة" : "trimestre", YEAR: locale === "ar" ? "سنة" : "an" }[line.interval]}`,
+      ) ?? [],
+    payment:
+      facts?.paymentTerms || (locale === "ar" ? "غير محددة في العرض — اطلب توضيحاً قبل الاختيار." : "Non renseignées dans le devis — demander une clarification avant de choisir."),
     why: "",
     expired,
     selectable: complete,
@@ -307,6 +368,8 @@ function QuoteColumn({
   snapshotId,
   askHref,
   dash,
+  cheapest,
+  fastest,
 }: {
   column: CompareColumn;
   locale: Locale;
@@ -318,82 +381,202 @@ function QuoteColumn({
   snapshotId: string;
   askHref: string;
   dash: string;
+  cheapest: boolean;
+  fastest: boolean;
 }) {
   const [state, action, pending] = useActionState(selectQuoteAction, actionIdle);
   const c = spaceCopy(locale);
-  const detailHref = `/${locale}/client/demandes/${requestId}/offres/${column.quoteId}?${new URLSearchParams({...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/,""))),versionId:column.quoteVersionId})}`;
+  const detailHref = `/${locale}/client/demandes/${requestId}/offres/${column.quoteId}?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/, ""))), versionId: column.quoteVersionId })}`;
   const canSelect = column.selectable && canManage && !column.expired && Boolean(snapshotId);
   const missingChecks = column.completeness && column.completeness.basisPoints < 10_000 ? missingCompletenessLabels(column.completeness.checks, locale) : [];
   return (
-    <article className="client-card client-offer-col" data-recommended={column.recommended ? "true" : undefined}>
-      {column.recommended ? <p className="client-offer-badge">{c.recommendedOffer}</p> : null}
-      <header>
+    <article className="client-offer-col" data-recommended={column.recommended ? "true" : undefined}>
+      <div className="ws-cards__head">
         <h2>{locale === "ar" ? `العرض ${column.letter}` : `Offre ${column.letter}`}</h2>
-        <p>{column.tagline}</p>
-      </header>
-      <dl className="client-offer-facts">
-        <div><dt>{c.providerLabel}</dt><dd>{locale === "ar" ? `العرض ${column.letter}` : `Offre ${column.letter}`}</dd></div>
-        <div><dt>{c.priceMad}</dt><dd className="client-offer-price" dir="ltr">{column.price}</dd></div>
-        <div><dt>{c.taxBase}</dt><dd>{column.taxBase}</dd></div>
-        <div><dt>{c.durationLabel}</dt><dd>{column.duration}</dd></div>
-        <div><dt>{locale==="ar"?"التكاليف المتكررة دون ضريبة":"Coûts récurrents hors taxes"}</dt><dd>{column.recurring.length ? <ul>{column.recurring.map((line,index)=><li key={index} dir="auto">{line}</li>)}</ul> : <><span dir="ltr">{column.recurringSubtotal}</span><span className="block text-sm">{locale==="ar"?"راجع دورية البنود في تفاصيل العرض؛ لا يتم افتراض مدة إجمالية.":"Voir la périodicité des lignes dans le détail ; aucune durée totale n’est supposée."}</span></>}</dd></div>
+        {column.recommended ? (
+          <span className="client-status-chip" data-tone="violet">
+            {c.recommendedOffer}
+          </span>
+        ) : cheapest ? (
+          <span className="client-status-chip" data-tone="mint">
+            {locale === "ar" ? "أقل سعر" : "Prix le plus bas"}
+          </span>
+        ) : fastest ? (
+          <span className="client-status-chip" data-tone="peach">
+            {locale === "ar" ? "أقصر أجل" : "Le plus rapide"}
+          </span>
+        ) : null}
+      </div>
+      <p className="ws-cards__price">
+        <bdi>{column.price}</bdi>
+      </p>
+      <p>
+        {column.taxBase}
+        {column.tagline ? <> · {column.tagline}</> : null}
+      </p>
+      <dl className="ws-lines">
+        <div>
+          <dt>{c.durationLabel}</dt>
+          <dd>{column.duration}</dd>
+        </div>
         {column.completeness ? (
           <div>
             <dt>{messages.completeness}</dt>
-            <dd dir="ltr">{formatCompletenessBasisPoints(column.completeness.basisPoints, locale)}</dd>
+            <dd>
+              <bdi>{formatCompletenessBasisPoints(column.completeness.basisPoints, locale)}</bdi>
+            </dd>
           </div>
         ) : null}
-        <div>
-          <dt>{c.deliverablesIncl}</dt>
-          <dd>
-            <ul>{column.deliverables.map((item) => <li key={item}>{item}</li>)}</ul>
-          </dd>
-        </div>
-        <div>
-          <dt>{c.exclusions}</dt>
-          <dd>
-            {column.exclusions.length > 0 ? <ul>{column.exclusions.map((item) => <li key={item}>{item}</li>)}</ul> : dash}
-          </dd>
-        </div>
-        <div><dt>{c.guarantees}</dt><dd>{column.guarantees || dash}</dd></div>
-        <div><dt>{c.maintenance}</dt><dd>{column.maintenance || (locale==="ar"?"غير محددة في العرض":"Non renseignée dans le devis")}</dd></div>
-        <div><dt>{locale==="ar"?"شروط التصحيح":"Conditions de correction"}</dt><dd>{column.corrections || dash}</dd></div>
-        <div><dt>{c.paymentTerms}</dt><dd>{column.payment || dash}</dd></div>
-        {column.why ? <div><dt>{c.whyCompatible}</dt><dd>{column.why}</dd></div> : null}
       </dl>
-      <div className="client-offer-actions">
-        <Link href={detailHref} className="client-ghost-link">{c.seeDetail}</Link>
-        <Link href={askHref} className="client-soft-link">{c.askQuestion}</Link>
-        {canSelect ? (
-          <form action={action} className="client-offer-select">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="requestId" value={requestId} />
-            <input type="hidden" name="quoteId" value={column.quoteId} />
-            <input type="hidden" name="quoteVersionId" value={column.quoteVersionId} />
-            <input type="hidden" name="comparisonSnapshotId" value={snapshotId} />
-            <input type="hidden" name="idempotencyKey" value={selectKey} />
-            <label>
-              <span>{messages.selectionReason}</span>
-              <textarea name="selectionReason" required minLength={3} maxLength={500} rows={3} />
-            </label>
-            <label>
-              <input type="checkbox" name="confirmSelection" required />
-              <span>{messages.confirmSelection}</span>
-            </label>
-            <button type="submit" disabled={pending} className="client-cta" data-recommended={column.recommended ? "true" : undefined}>
-              {pending ? messages.selecting : c.chooseOffer}
-            </button>
-          </form>
-        ) : null}
+      <h3>{c.deliverablesIncl}</h3>
+      <ul className="ws-checks">
+        {column.deliverables.map((item) => (
+          <li key={item} data-ok="true">
+            <CheckCircle2 className="size-4" aria-hidden />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      {column.why ? (
+        <p>
+          <strong>{c.whyCompatible}</strong> {column.why}
+        </p>
+      ) : null}
+      <details className="ws-more">
+        <summary>{locale === "ar" ? "كل الشروط" : "Toutes les conditions"}</summary>
+        <dl className="client-offer-facts">
+          <div>
+            <dt>{locale === "ar" ? "التكاليف المتكررة دون ضريبة" : "Coûts récurrents hors taxes"}</dt>
+            <dd>
+              {column.recurring.length ? (
+                <ul>
+                  {column.recurring.map((line, index) => (
+                    <li key={index} dir="auto">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <bdi dir="ltr">{column.recurringSubtotal}</bdi>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{c.exclusions}</dt>
+            <dd>
+              {column.exclusions.length > 0 ? (
+                <ul>
+                  {column.exclusions.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                dash
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{c.guarantees}</dt>
+            <dd>{column.guarantees || dash}</dd>
+          </div>
+          <div>
+            <dt>{c.maintenance}</dt>
+            <dd>{column.maintenance || (locale === "ar" ? "غير محددة في العرض" : "Non renseignée dans le devis")}</dd>
+          </div>
+          <div>
+            <dt>{locale === "ar" ? "شروط التصحيح" : "Conditions de correction"}</dt>
+            <dd>{column.corrections || dash}</dd>
+          </div>
+          <div>
+            <dt>{c.paymentTerms}</dt>
+            <dd>{column.payment || dash}</dd>
+          </div>
+        </dl>
+      </details>
+      <div className="ws-form__foot">
+        <Link href={detailHref} className="admin-soft-cta">
+          {c.seeDetail}
+        </Link>
+        <Link href={askHref} className="client-text-link">
+          {c.askQuestion}
+        </Link>
       </div>
-      {column.revisionInProgress?<p role="status" className="client-access-note">{locale==="ar"?"المراجعة قيد الإعداد؛ هذه النسخة المنشورة محفوظة للاطلاع ولا يمكن اختيارها.":"Révision en préparation ; cette version publiée reste consultable et ne peut pas être sélectionnée."}</p>:null}
-      {!column.completeness ? <p role="alert" className="client-access-note">{locale==="ar"?"تفاصيل المقارنة غير متاحة. أعد تحميل الصفحة قبل الاختيار.":"Les détails nécessaires à la comparaison sont indisponibles. Rechargez la page avant de choisir."}</p>:null}
-      {column.retained?<p role="status" className="client-access-note">{locale==="ar"?"هذا العرض مرتبط بعقد قائم. لم يعد الاختيار مفتوحاً على هذه النسخة.":"Cette offre est déjà reprise par un contrat. La sélection n’est plus ouverte sur cette version."} <Link href={`/${locale}/client/contrats${selectedQuery}`}>{locale==="ar"?"عرض العقد":"Voir le contrat"}</Link></p>:null}
-      {column.completeness && column.completeness.basisPoints < 10_000 ? <p role="status" className="client-access-note">{messages.incompleteQuote}{missingChecks.length ? ` ${locale==="ar"?"الناقص":"Il manque"} : ${missingChecks.join(locale==="ar"?"، ":", ")}.` : ""}</p> : null}
-      {column.expired ? <p role="status" className="client-access-note">{messages.expiredQuote}</p> : null}
-      {state.status === "error" ? <p role="alert" className="client-access-note">{state.reason === "VALIDATION" ? messages.validation : messages.actionError}</p> : null}
-      {state.status === "approval_required" ? <p role="status" className="client-access-note">{state.approvalStatus==="REJECTED"?(locale==="ar"?"تم رفض طلب الموافقة. راجع القرار قبل المحاولة.":"La demande d’approbation a été refusée. Consultez la décision avant de réessayer."):(locale==="ar"?"أُرسل الطلب إلى المعتمدين. لم يتم اختيار العرض بعد.":"Demande transmise aux approbateurs. Le devis n’est pas encore retenu.")} <Link href={`/${locale}/organisation/approbations${selectedQuery}`}>{locale==="ar"?"عرض الإجراءات":"Consulter les actions"}</Link></p>:null}
-      {state.status === "success" ? <p role="status" className="client-access-note">{messages.selected}</p> : null}
+      {canSelect ? (
+        <form action={action} className="client-offer-select">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="quoteId" value={column.quoteId} />
+          <input type="hidden" name="quoteVersionId" value={column.quoteVersionId} />
+          <input type="hidden" name="comparisonSnapshotId" value={snapshotId} />
+          <input type="hidden" name="idempotencyKey" value={selectKey} />
+          <label>
+            <span>{messages.selectionReason}</span>
+            <textarea name="selectionReason" required minLength={3} maxLength={500} rows={3} />
+          </label>
+          <label>
+            <input type="checkbox" name="confirmSelection" required />
+            <span>{messages.confirmSelection}</span>
+          </label>
+          <button type="submit" disabled={pending} className="admin-primary-cta">
+            {pending ? messages.selecting : c.chooseOffer}
+          </button>
+        </form>
+      ) : null}
+      {column.revisionInProgress ? (
+        <p role="status" className="client-access-note">
+          {locale === "ar"
+            ? "المراجعة قيد الإعداد؛ هذه النسخة المنشورة محفوظة للاطلاع ولا يمكن اختيارها."
+            : "Révision en préparation ; cette version publiée reste consultable et ne peut pas être sélectionnée."}
+        </p>
+      ) : null}
+      {!column.completeness ? (
+        <p role="alert" className="client-access-note">
+          {locale === "ar"
+            ? "تفاصيل المقارنة غير متاحة. أعد تحميل الصفحة قبل الاختيار."
+            : "Les détails nécessaires à la comparaison sont indisponibles. Rechargez la page avant de choisir."}
+        </p>
+      ) : null}
+      {column.retained ? (
+        <p role="status" className="client-access-note">
+          {locale === "ar"
+            ? "هذا العرض مرتبط بعقد قائم. لم يعد الاختيار مفتوحاً على هذه النسخة."
+            : "Cette offre est déjà reprise par un contrat. La sélection n’est plus ouverte sur cette version."}{" "}
+          <Link href={`/${locale}/client/contrats${selectedQuery}`}>{locale === "ar" ? "عرض العقد" : "Voir le contrat"}</Link>
+        </p>
+      ) : null}
+      {column.completeness && column.completeness.basisPoints < 10_000 ? (
+        <p role="status" className="client-access-note">
+          {messages.incompleteQuote}
+          {missingChecks.length ? ` ${locale === "ar" ? "الناقص" : "Il manque"} : ${missingChecks.join(locale === "ar" ? "، " : ", ")}.` : ""}
+        </p>
+      ) : null}
+      {column.expired ? (
+        <p role="status" className="client-access-note">
+          {messages.expiredQuote}
+        </p>
+      ) : null}
+      {state.status === "error" ? (
+        <p role="alert" className="client-access-note">
+          {state.reason === "VALIDATION" ? messages.validation : messages.actionError}
+        </p>
+      ) : null}
+      {state.status === "approval_required" ? (
+        <p role="status" className="client-access-note">
+          {state.approvalStatus === "REJECTED"
+            ? locale === "ar"
+              ? "تم رفض طلب الموافقة. راجع القرار قبل المحاولة."
+              : "La demande d’approbation a été refusée. Consultez la décision avant de réessayer."
+            : locale === "ar"
+              ? "أُرسل الطلب إلى المعتمدين. لم يتم اختيار العرض بعد."
+              : "Demande transmise aux approbateurs. Le devis n’est pas encore retenu."}{" "}
+          <Link href={`/${locale}/organisation/approbations${selectedQuery}`}>{locale === "ar" ? "عرض الإجراءات" : "Consulter les actions"}</Link>
+        </p>
+      ) : null}
+      {state.status === "success" ? (
+        <p role="status" className="client-access-note">
+          {messages.selected}
+        </p>
+      ) : null}
     </article>
   );
 }

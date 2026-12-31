@@ -1,14 +1,15 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Info, LifeBuoy, MessageSquare } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { ArrowLeft,ArrowRight,CalendarClock,CheckCircle2,History,Hourglass,LifeBuoy,ListChecks,MessageSquare,Paperclip,Scale } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { ReactNode } from "react";
 import { presentObligation } from "@/modules/admin/data/spaces/present-space-row";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
-import type { DisputeDetail, DisputeSummary } from "@/modules/shared/lib/disputes/model";
+import { canActOnDispute } from "@/modules/shared/lib/disputes/model";
+import type { DisputeDetail,DisputeSummary } from "@/modules/shared/lib/disputes/model";
 import type { DisputeMessages } from "@/modules/client/screens/litiges/messages";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
-import { HashAwareLink } from "@/modules/shared/ui/hash-nav";
 
 function formatDate(value: string | null, locale: Locale) {
   return value ? casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(value)) : "—";
@@ -57,67 +58,140 @@ export function DisputesBoard({
   if (cases.length === 0) {
     return (
       <main className="client-page">
-        {providerSpace ? <><section className="client-card"><p>{messages.empty}</p><p>{locale === "ar" ? "للإبلاغ بأنفسكم عن مشكلة، تواصلوا مع مساعدة ماتريسيا." : "Pour signaler vous-même un problème, contactez l’assistance Matricia."}</p><Link href={helpHref} className="client-text-link">{locale === "ar" ? "التواصل مع المساعدة" : "Contacter l’assistance"}</Link></section>{canOpen ? <Link href={newHref} className="client-cta">{messages.newCase}</Link> : null}</> : <section className="client-card" aria-labelledby="dispute-process-title">
-          <h2 id="dispute-process-title">{locale === "ar" ? "لا يوجد نزاع جارٍ" : "Aucun litige en cours"}</h2>
-          <p>{locale === "ar"
-            ? "إذا لم تحترم مهمة أو تسليم ما تم الاتفاق عليه، افتحوا نزاعاً من الزر أعلاه. نتبع المسار التالي:"
-            : "Si une mission ou une livraison ne respecte pas ce qui était convenu, ouvrez un litige avec le bouton en haut de page. Voici comment il est traité :"}</p>
-          <ol className="client-steps-list">
-            <li>{locale === "ar" ? "تصفون المشكل وتضيفون الأدلة (مستندات، رسائل، صور)." : "Vous décrivez le problème et joignez vos preuves (documents, échanges, photos)."}</li>
-            <li>{locale === "ar" ? "يُبلَّغ المورد ويُمنح أجلاً للرد." : "Le prestataire est informé et dispose d’un délai pour répondre."}</li>
-            <li>{locale === "ar" ? "إن لم يتم التوصل إلى اتفاق، يتولى فريق الوساطة في ماتريسيا الملف ويقترح حلاً." : "Sans accord, l’équipe de médiation Matricia reprend le dossier et propose une solution."}</li>
-          </ol>
-          <p>{locale === "ar" ? "لسؤال قبل فتح نزاع، " : "Une question avant d’ouvrir un litige ? "}<Link href={helpHref} className="client-text-link">{locale === "ar" ? "تواصلوا مع المساعدة" : "Contactez l’assistance"}</Link></p>
-        </section>}
+        {providerSpace ? (
+          <>
+            <WorkspaceEmpty
+              Icon={Scale}
+              title={messages.empty}
+              detail={locale === "ar" ? "للإبلاغ بأنفسكم عن مشكلة، تواصلوا مع مساعدة ماتريسيا." : "Pour signaler vous-même un problème, contactez l’assistance Matricia."}
+            >
+              <Link href={helpHref} className="client-ghost-link">
+                {locale === "ar" ? "التواصل مع المساعدة" : "Contacter l’assistance"}
+              </Link>
+            </WorkspaceEmpty>
+            {canOpen ? (
+              <Link href={newHref} className="client-cta">
+                {messages.newCase}
+              </Link>
+            ) : null}
+          </>
+        ) : (
+          <section className="client-card" aria-labelledby="dispute-process-title">
+            <WorkspaceHeading
+              id="dispute-process-title"
+              Icon={CheckCircle2}
+              tone="mint"
+              title={locale === "ar" ? "لا يوجد نزاع جارٍ" : "Aucun litige en cours"}
+              detail={
+                locale === "ar"
+                  ? "إذا لم تحترم مهمة أو تسليم ما تم الاتفاق عليه، افتحوا نزاعاً من الزر أعلاه. نتبع المسار التالي:"
+                  : "Si une mission ou une livraison ne respecte pas ce qui était convenu, ouvrez un litige avec le bouton en haut de page. Voici comment il est traité :"
+              }
+            />
+            <ol className="ws-steps">
+              <li>{locale === "ar" ? "تصفون المشكل وتضيفون الأدلة (مستندات، رسائل، صور)." : "Vous décrivez le problème et joignez vos preuves (documents, échanges, photos)."}</li>
+              <li>{locale === "ar" ? "يُبلَّغ المورد ويُمنح أجلاً للرد." : "Le prestataire est informé et dispose d’un délai pour répondre."}</li>
+              <li>
+                {locale === "ar"
+                  ? "إن لم يتم التوصل إلى اتفاق، يتولى فريق الوساطة في ماتريسيا الملف ويقترح حلاً."
+                  : "Sans accord, l’équipe de médiation Matricia reprend le dossier et propose une solution."}
+              </li>
+            </ol>
+            <p>
+              {locale === "ar" ? "لسؤال قبل فتح نزاع، " : "Une question avant d’ouvrir un litige ? "}
+              <Link href={helpHref} className="client-text-link">
+                {locale === "ar" ? "تواصلوا مع المساعدة" : "Contactez l’assistance"}
+              </Link>
+            </p>
+          </section>
+        )}
+      </main>
+    );
+  }
+
+  const ar = locale === "ar";
+  if (!selected) {
+    const open = cases.filter((item) => item.status !== "CLOSED"),
+      waiting = open.filter((item) => item.status === "WARNING_LEVEL_1");
+    return (
+      <main className="client-page client-stack">
+        <WorkspaceFigures
+          title={c.myDisputes}
+          items={[
+            { id: "open", label: ar ? "نزاعات جارية" : "Litiges en cours", value: <bdi>{open.length}</bdi>, tone: open.length ? "coral" : "mint", Icon: Scale },
+            { id: "reply", label: ar ? "في انتظار رد المقاول" : "En attente de réponse", value: <bdi>{waiting.length}</bdi>, tone: "peach", Icon: Hourglass },
+            { id: "closed", label: ar ? "نزاعات منتهية" : "Litiges clos", value: <bdi>{cases.length - open.length}</bdi>, tone: "mint", Icon: CheckCircle2 },
+          ]}
+        />
+        <section className="client-card" aria-labelledby="dispute-list-title">
+          <WorkspaceHeading id="dispute-list-title" Icon={Scale} title={providerSpace ? (ar ? "نزاعات المهام" : "Litiges de mission") : c.myDisputes} detail={c.noAutoVerdict} />
+          <ul className="client-feed">
+            {cases.map((item) => (
+              <li key={item.id}>
+                <span>
+                  <strong>{presentObligation(item.obligationKey, locale)}</strong>
+                  <small>
+                    {ar ? "أجل الرد" : "Réponse attendue avant le"} {formatDate(item.responseDueAt, locale)}
+                  </small>
+                </span>
+                <span className="client-status-chip" data-tone={statusTone(item.status)}>
+                  {messages.statuses[item.status]}
+                </span>
+                <Link href={`${base}/${item.id}${query}`} className="client-ghost-link">
+                  {ar ? "فتح الملف" : "Ouvrir le dossier"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <DisputeHelp locale={locale} messagesHref={messagesHref} helpHref={helpHref} />
       </main>
     );
   }
 
   return (
-    <main className="client-page">
-      <section className="client-dispute-layout">
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{providerSpace ? (locale === "ar" ? "نزاعات المهام" : "Litiges de mission") : c.myDisputes}</h2>
-            <span className="client-status-chip" data-tone="sky">{c.allStatuses}</span>
-          </header>
-          <ul className="client-dispute-list">
-            {cases.map((item) => (
-              <li key={item.id}>
-                <Link href={`${base}/${item.id}${query}`} aria-current={selected?.id === item.id ? "true" : undefined}>
-                  <span>
-                    <strong>{presentObligation(item.obligationKey, locale)}</strong>
-                    <small>{messages.mission} · {formatDate(item.responseDueAt, locale)}</small>
-                  </span>
-                  <em>
-                    <span className="client-status-chip" data-tone={statusTone(item.status)}>{messages.statuses[item.status]}</span>
-                    <small>{formatDate(item.responseDueAt, locale)}</small>
-                  </em>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </article>
-        <div className="client-stack" id="litige-detail">
-          {selected ? (
-            <LiveDisputeDetail viewer={viewer} locale={locale} query={query} selected={selected} messages={messages} actions={children} docsHref={`${docsBase}${query}`} messagesHref={messagesHref} evidenceApiBase={providerSpace ? "/api/provider/disputes/evidence" : "/api/client/disputes/evidence"} />
-          ) : (
-            <article className="client-card">
-              <p>{messages.selectCase}</p>
-            </article>
-          )}
-        </div>
-      </section>
-      <div className="client-dispute-foot">
-        <Link href={listHref} className="client-text-link"><BackIcon className="size-4" aria-hidden />{c.backDisputes}</Link>
-        <p><Info className="size-4" aria-hidden />{c.noAutoVerdict}</p>
+    <main className="client-page client-stack">
+      <p className="provider-breadcrumb">
+        <Link href={listHref} className="client-text-link">
+          <BackIcon className="size-4" aria-hidden /> {c.backDisputes}
+        </Link>
+      </p>
+      <div className="client-stack" id="litige-detail">
+        <LiveDisputeDetail
+          viewer={viewer}
+          locale={locale}
+          selected={selected}
+          messages={messages}
+          actions={children}
+          docsHref={`${docsBase}${query}`}
+          messagesHref={messagesHref}
+          evidenceApiBase={providerSpace ? "/api/provider/disputes/evidence" : "/api/client/disputes/evidence"}
+        />
       </div>
-      <div className="client-offer-actions">
-        <Link href={helpHref} className="client-soft-link"><LifeBuoy className="size-4" aria-hidden />{c.needHelp}</Link>
-        <Link href={messagesHref} className="client-cta"><MessageSquare className="size-4" aria-hidden />{c.contactAssist}</Link>
-        {canOpen ? <Link href={newHref} className="client-ghost-link">{messages.newCase}</Link> : null}
-      </div>
+      <DisputeHelp locale={locale} messagesHref={messagesHref} helpHref={helpHref} />
     </main>
+  );
+}
+
+function DisputeHelp({ locale, messagesHref, helpHref }: { locale: Locale; messagesHref: string; helpHref: string }) {
+  const ar = locale === "ar";
+  return (
+    <section className="client-card" aria-labelledby="dispute-help-title">
+      <WorkspaceHeading
+        id="dispute-help-title"
+        Icon={LifeBuoy}
+        tone="peach"
+        title={ar ? "هل تحتاجون إلى مساعدة؟" : "Besoin d’aide ?"}
+        detail={ar ? "غالبا ما تكفي رسالة إلى الطرف الآخر. وإلا فالفريق يرافقكم." : "Un message à l’autre partie suffit souvent. Sinon, notre équipe vous accompagne."}
+      >
+        <Link href={messagesHref} className="client-ghost-link">
+          {ar ? "مراسلة الطرف الآخر" : "Écrire un message"}
+        </Link>
+        <Link href={helpHref} className="client-ghost-link">
+          {ar ? "التواصل مع المساعدة" : "Contacter l’assistance"}
+        </Link>
+      </WorkspaceHeading>
+    </section>
   );
 }
 
@@ -160,12 +234,10 @@ function LiveDisputeDetail({
   messages,
   actions,
   docsHref,
-  messagesHref,
   evidenceApiBase,
   viewer,
 }: {
   locale: Locale;
-  query: string;
   selected: DisputeDetail;
   messages: DisputeMessages;
   actions?: ReactNode;
@@ -175,71 +247,86 @@ function LiveDisputeDetail({
   viewer: "client" | "provider";
 }) {
   const c = spaceCopy(locale);
+  const ar = locale === "ar";
   const visible = selected.evidence.filter((item) => item.visibility !== "MEDIATOR_ONLY");
   const confidential = selected.evidence.filter((item) => item.visibility === "MEDIATOR_ONLY");
-  const title = presentObligation(selected.obligationKey, locale);
+  const provider = viewer === "provider";
+  const canAct = canActOnDispute(selected);
+  const waiting =
+    selected.status === "CLOSED"
+      ? ar
+        ? "النزاع منته: لا إجراء مطلوب."
+        : "Le litige est clos : aucune action attendue."
+      : ar
+        ? "لا شيء مطلوب منكم الآن. نخبركم عند كل خطوة."
+        : "Rien à faire de votre côté pour l’instant. Nous vous prévenons à chaque étape.";
   return (
     <>
-      <article className="client-card">
-        <header className="client-priority-head">
-          <div>
-            <h2>{title}</h2>
-            <p>{messages.mission} · {formatDate(selected.responseDueAt, locale)}</p>
-          </div>
-          <span className="client-status-chip" data-tone={statusTone(selected.status)}>{messages.statuses[selected.status]}</span>
-        </header>
-        <nav className="client-tabs" aria-label={c.myDisputes}>
-          <HashAwareLink href="#details" aria-current="page">{c.tabDetails}</HashAwareLink>
-          <Link href={messagesHref}>{c.tabExchanges}</Link>
-          <Link href={docsHref}>{c.tabDocs}</Link>
-          <HashAwareLink href="#mediation">{c.tabMediation}</HashAwareLink>
-          <HashAwareLink href="#history">{c.tabHistory}</HashAwareLink>
-        </nav>
-        <section id="details">
-          <h3>{c.contextReminder}</h3>
-          <p className="whitespace-pre-wrap">{selected.description}</p>
-        </section>
-        <section className="client-dispute-split">
+      <WorkspaceFigures
+        title={presentObligation(selected.obligationKey, locale)}
+        items={[
+          { id: "status", label: ar ? "الحالة" : "Où en est-on", value: messages.statuses[selected.status], tone: selected.status === "CLOSED" ? "mint" : "violet", Icon: Scale },
+          { id: "due", label: ar ? "أجل الرد" : "Réponse attendue avant le", value: formatDate(selected.responseDueAt, locale), tone: "peach", Icon: CalendarClock },
+          { id: "proofs", label: ar ? "أدلة مشتركة" : "Pièces partagées", value: <bdi>{visible.length}</bdi>, tone: "violet", Icon: Paperclip, href: "#evidence" },
+        ]}
+      />
+      <section className="client-card" id="mediation" aria-labelledby="dispute-next-title">
+        <WorkspaceHeading
+          id="dispute-next-title"
+          Icon={ListChecks}
+          tone={canAct ? "coral" : "mint"}
+          title={canAct ? (ar ? "ما يجب القيام به" : "À vous d’agir") : ar ? "الخطوة التالية" : "Prochaine étape"}
+          {...(canAct ? {} : { detail: waiting })}
+        />
+        {canAct ? actions : null}
+      </section>
+      <section className="client-card" id="details" aria-labelledby="dispute-positions-title">
+        <WorkspaceHeading id="dispute-positions-title" Icon={MessageSquare} title={presentObligation(selected.obligationKey, locale)} detail={ar ? "موقف كل طرف." : "La position de chaque partie."} />
+        <div className="ws-cards">
           <article>
-            <h3>{viewer === "provider" ? (locale === "ar" ? "موقف العميل" : "Position du client") : c.clientPosition}</h3>
-            <p>{locale === "ar" ? "الطلب المسجل أعلاه يمثل موقف العميل." : "La réclamation ci-dessus constitue la position du client."}</p>
+            <h3>{provider ? (ar ? "موقف العميل" : "Position du client") : c.clientPosition}</h3>
+            <p className="whitespace-pre-wrap">{selected.description}</p>
           </article>
           <article>
-            <h3>{viewer === "provider" ? (locale === "ar" ? "ردكم" : "Votre réponse") : c.providerReply}</h3>
-            <p>{selected.response ? selected.response.statement : c.awaitingProvider}</p>
+            <h3>{provider ? (ar ? "ردكم" : "Votre réponse") : c.providerReply}</h3>
+            <p className="whitespace-pre-wrap">{selected.response ? selected.response.statement : c.awaitingProvider}</p>
           </article>
-        </section>
-        <section>
-          <header className="client-priority-head">
-            <h3>{c.sharedDocs}</h3>
-            <Link href={docsHref} className="client-text-link">{c.seeAllDocs} ({visible.length})</Link>
-          </header>
-          {visible.length === 0 ? <p>{messages.none}</p> : (
-            <ul className="client-feed">
-              {visible.map((item) => (
-                <li key={item.id}>
-                  <span>{evidenceTypeLabel(item.type, locale)}</span>
-                  <small dir="auto">{item.statement ?? item.url}</small>
-                  {(item.type === "DOCUMENT" || (item.type === "DELIVERY_PROOF" && !item.url)) ? (
-                    <a href={`${evidenceApiBase}/${item.id}`} className="client-text-link">{locale === "ar" ? "تنزيل الدليل" : "Télécharger la pièce"}</a>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          {confidential.length > 0 ? <p className="client-access-note">{c.confidentialProofsLead}</p> : null}
-        </section>
-      </article>
-      <article className="client-card" id="mediation">
-        <header><h2>{c.mediationFollow}</h2></header>
-        <div className="client-next-action">
-          <h3>{c.nextPossible}</h3>
-          {actions ?? <p>{messages.noAction}</p>}
         </div>
-      </article>
-      <article className="client-card" id="history">
-        <header><h2>{c.tabHistory}</h2></header>
-        <ol className="client-mediation">
+      </section>
+      <section className="client-card" id="evidence" aria-labelledby="dispute-evidence-title">
+        <WorkspaceHeading
+          id="dispute-evidence-title"
+          Icon={Paperclip}
+          tone="peach"
+          title={c.sharedDocs}
+          {...(visible.length ? {} : { detail: ar ? "لم تتم مشاركة أي دليل بعد." : "Aucune pièce partagée pour le moment." })}
+        >
+          <Link href={docsHref} className="client-ghost-link">
+            {ar ? "وثائقي" : "Mes documents"}
+          </Link>
+        </WorkspaceHeading>
+        {visible.length ? (
+          <ul className="client-feed">
+            {visible.map((item) => (
+              <li key={item.id}>
+                <span>
+                  <strong>{evidenceTypeLabel(item.type, locale)}</strong>
+                  <small dir="auto">{item.statement ?? item.url}</small>
+                </span>
+                {item.type === "DOCUMENT" || (item.type === "DELIVERY_PROOF" && !item.url) ? (
+                  <a href={`${evidenceApiBase}/${item.id}`} className="client-ghost-link">
+                    {ar ? "تنزيل الدليل" : "Télécharger la pièce"}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {confidential.length > 0 ? <p className="client-access-note">{c.confidentialProofsLead}</p> : null}
+      </section>
+      <section className="client-card" id="history" aria-labelledby="dispute-history-title">
+        <WorkspaceHeading id="dispute-history-title" Icon={History} title={ar ? "مسار الملف" : "Déroulé du dossier"} />
+        <ol className="ws-timeline">
           {selected.events.map((event) => (
             <li key={event.id} data-state="done">
               <strong>{disputeEventLabel(event.type, locale)}</strong>
@@ -247,7 +334,7 @@ function LiveDisputeDetail({
             </li>
           ))}
         </ol>
-      </article>
+      </section>
     </>
   );
 }

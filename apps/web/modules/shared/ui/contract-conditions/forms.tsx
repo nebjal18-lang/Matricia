@@ -1,12 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { startTransition,useActionState,useState,type FormEvent,type ReactNode } from "react";
+import { usePathname,useRouter } from "next/navigation";
 import { Button } from "@/modules/shared/ui/button";
 import { useOperationKey } from "@/modules/shared/lib/operation-key";
-import { decideConditions, proposeConditions, recordObligationStep } from "@/modules/shared/lib/contract-conditions/actions";
+import { decideConditions,proposeConditions,recordObligationStep } from "@/modules/shared/lib/contract-conditions/actions";
 import type { ConditionsMessages } from "@/modules/shared/lib/contract-conditions/messages";
-import { DOCUMENT_PRIORITIES, evidenceSource, MAX_ANNEXES, MAX_OBLIGATIONS, RENEWAL_MODES, SIDES, type ConditionsDraft, type ObligationEventType, type Side } from "@/modules/shared/lib/contract-conditions/model";
+import { DOCUMENT_PRIORITIES,evidenceSource,MAX_ANNEXES,MAX_OBLIGATIONS,RENEWAL_MODES,SIDES,type ConditionsDraft,type ObligationEventType,type Side } from "@/modules/shared/lib/contract-conditions/model";
 import type { ConditionsActionState } from "@/modules/shared/lib/contract-conditions/state";
 import { FileFingerprintField } from "./fingerprint";
 
@@ -47,7 +47,7 @@ function Failure({ state, messages }: { state: ConditionsActionState; messages: 
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid min-w-0 content-start gap-1"><span className="font-medium">{label}</span>{children}</label>;
+  return <label className="ws-field"><span className="font-semibold">{label}</span>{children}</label>;
 }
 
 function DaysInput({ label, value, onChange, min = 0, max }: { label: string; value: string; onChange: (value: string) => void; min?: number; max: number }) {
@@ -82,15 +82,12 @@ export function ProposalForm({ target, versionId, messages: m }: { target: FormT
   };
 
   return (
-    <form method="post" onSubmit={submit} className="grid gap-6" aria-labelledby="propose-title">
-      <div>
-        <h2 id="propose-title" className="text-lg font-semibold">{m.proposeTitle}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{m.proposeLead}</p>
-      </div>
+    <form method="post" onSubmit={submit} className="grid gap-6" aria-label={m.proposeTitle}>
+      
       <Hidden values={{ ...target, versionId, idempotencyKey: key, draft: JSON.stringify(draft) }} />
 
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-semibold">{m.terms}</legend>
+        <legend className="mb-2 text-lg font-semibold">{m.terms}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={m.effectiveDate}><input type="date" required value={terms.effectiveDate} onChange={(event) => set("effectiveDate", event.target.value)} className={control} /></Field>
           <Field label={`${m.expiryDate} — ${m.noExpiry.toLowerCase()} ${m.ifEmpty}`}><input type="date" min={terms.effectiveDate || undefined} value={terms.expiryDate} onChange={(event) => set("expiryDate", event.target.value)} className={control} /></Field>
@@ -114,9 +111,9 @@ export function ProposalForm({ target, versionId, messages: m }: { target: FormT
       </fieldset>
 
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-semibold">{m.obligations}</legend>
+        <legend className="mb-2 text-lg font-semibold">{m.obligations}</legend>
         {obligations.map((obligation, index) => (
-          <fieldset key={obligation.id} className="grid min-w-0 gap-4 rounded-xl border p-4">
+          <fieldset key={obligation.id} className="ws-panel">
             <legend className="px-1 font-medium">{m.obligation} {index + 1}</legend>
             <Field label={m.label}><input required minLength={3} maxLength={200} value={obligation.label} onChange={(event) => setObligation(obligation.id, { label: event.target.value })} className={control} dir="auto" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -137,9 +134,9 @@ export function ProposalForm({ target, versionId, messages: m }: { target: FormT
       </fieldset>
 
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-semibold">{m.annexes}</legend>
+        <legend className="mb-2 text-lg font-semibold">{m.annexes}</legend>
         {annexes.map((annex, index) => (
-          <fieldset key={annex.id} className="grid min-w-0 gap-4 rounded-xl border p-4">
+          <fieldset key={annex.id} className="ws-panel">
             <legend className="px-1 font-medium">{m.annex} {index + 1}</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={m.annexTitleFr}><input required minLength={3} maxLength={200} value={annex.titleFr} onChange={(event) => setAnnex(annex.id, { titleFr: event.target.value })} className={control} lang="fr" dir="ltr" /></Field>
@@ -166,7 +163,7 @@ export function DecisionForm({ target, proposalId, contentHash, mode, canAccept,
   const [confirmed, setConfirmed] = useState(false);
   const answers = canAccept ? (["ACCEPT", "REJECT"] as const) : (["REJECT"] as const);
   return (
-    <form method="post" onSubmit={submit} className="grid gap-4 rounded-xl border p-4">
+    <form method="post" onSubmit={submit} className="ws-panel">
       <Hidden values={{ proposalId, contentHash, idempotencyKey: key, ...(mode === "withdraw" ? { decision: "WITHDRAW" } : {}) }} />
       {mode === "answer" ? (
         <fieldset className="grid gap-1">
@@ -198,7 +195,7 @@ export function StepForm({ target, obligationId, events, latestEvidence, message
   const selected = eventType && events.includes(eventType) ? eventType : "";
   const source = selected ? evidenceSource(selected) : "NONE";
   return (
-    <form method="post" onSubmit={submit} className="grid gap-4 border-t pt-4">
+    <form method="post" onSubmit={submit} className="ws-panel">
       <Hidden values={{ ...target, obligationId, idempotencyKey: key, evidenceHash: source === "FILE" ? fileHash : source === "LATEST" ? latestEvidence ?? "" : "" }} />
       <Field label={m.nextStep}>
         <select name="eventType" required value={selected} onChange={(event) => { setEventType(event.target.value as ObligationEventType | ""); setFileHash(""); }} className={control}>

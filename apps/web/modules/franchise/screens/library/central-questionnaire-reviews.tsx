@@ -1,7 +1,8 @@
+import { ClipboardCheck } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures } from "@/modules/shared/ui/workspace-figures";
 import { randomUUID } from "node:crypto";
-import { pluralFr } from "@/modules/shared/lib/format/plural";
 import { z } from "zod";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -12,16 +13,20 @@ const queueSchema = z.object({
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   pageSize: z.literal(25),
-  items: z.array(z.object({
-    id: z.string().uuid(),
-    libraryId: z.string().uuid(),
-    code: z.string(),
-    titleFr: z.string(),
-    titleAr: z.string(),
-    rowVersion: z.number().int().positive(),
-    requestedAt: z.string(),
-    requestedBy: z.string().uuid(),
-  })).max(25),
+  items: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        libraryId: z.string().uuid(),
+        code: z.string(),
+        titleFr: z.string(),
+        titleAr: z.string(),
+        rowVersion: z.number().int().positive(),
+        requestedAt: z.string(),
+        requestedBy: z.string().uuid(),
+      }),
+    )
+    .max(25),
 });
 
 export async function CentralQuestionnaireReviews({ locale, page }: { locale: Locale; page?: string }) {
@@ -49,19 +54,24 @@ export async function CentralQuestionnaireReviews({ locale, page }: { locale: Lo
 
   if (queue.total === 0) {
     return (
-      <section className="client-card client-stack p-4">
-        <h2>{ar ? "لا يوجد استبيان ينتظر المراجعة" : "Aucun questionnaire n’attend de revue"}</h2>
-        <p>{ar ? "تظهر الطلبات هنا عندما يقدّم صاحب امتياز نسخة جديدة للمراجعة." : "Les demandes apparaissent ici dès qu’un franchisé soumet une nouvelle version à la revue."}</p>
-        <Link href={`/${locale}/administration/catalogue`}>{ar ? "العودة إلى المكتبات" : "Retour aux bibliothèques"}</Link>
-      </section>
+      <WorkspaceEmpty
+        Icon={ClipboardCheck}
+        title={ar ? "لا يوجد استبيان ينتظر المراجعة" : "Aucun questionnaire à relire"}
+        detail={ar ? "تظهر الطلبات هنا عندما يقدّم صاحب امتياز نسخة جديدة للمراجعة." : "Ils arrivent ici quand un franchisé envoie une nouvelle version."}
+      >
+        <Link className="admin-primary-cta" href={`/${locale}/administration/catalogue`}>
+          {ar ? "فتح الدليل" : "Ouvrir le catalogue"}
+        </Link>
+        <Link className="admin-soft-cta" href={`/${locale}/administration/catalogue/revues`}>
+          {ar ? "تغييرات أخرى للمراجعة" : "Autres changements à relire"}
+        </Link>
+      </WorkspaceEmpty>
     );
   }
 
   return (
     <section className="client-stack">
-      <p role="status">
-        {ar ? `${queue.total} طلب مراجعة في الانتظار` : pluralFr(queue.total, { one: "{n} demande de revue en attente", other: "{n} demandes de revue en attente" })}
-      </p>
+      <WorkspaceFigures title={ar ? "للمراجعة" : "À relire"} items={[{ id: "total", label: ar ? "استبيانات للمراجعة" : "Questionnaires à relire", value: queue.total, tone: "violet", Icon: ClipboardCheck }]} />
       {queue.items.map((item) => (
         <CentralQuestionnaireReviewCard key={item.id} item={item} locale={locale} requestKey={randomUUID()} actorId={auth.user.id} />
       ))}

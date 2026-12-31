@@ -1,4 +1,6 @@
 import type { CommissionShareModel } from "@/modules/franchise/data/finance/commission-shares";
+import { Percent } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { plural } from "@/modules/shared/lib/format/plural";
 
@@ -10,9 +12,8 @@ export type FranchiseCommissionShares =
 export function CommissionSharesSection({ locale, shares }: { locale: Locale; shares: FranchiseCommissionShares }) {
   const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   return (
-    <section className="client-card" aria-labelledby="franchise-commission-shares">
-      <header className="client-priority-head">
-        <h2 id="franchise-commission-shares">{t("Votre part des commissions de missions", "حصتكم من عمولات المهام")}</h2>
+    <section className="client-card client-stack" aria-labelledby="franchise-commission-shares">
+      <WorkspaceHeading id="franchise-commission-shares" Icon={Percent} tone="mint" title={t("Votre part des commissions de missions", "حصتكم من عمولات المهام")} detail={t("Ce que chaque mission payée vous rapporte.", "ما تجلبه لكم كل مهمة مؤداة.")}>
         {shares.status === "success" && shares.model.totals.length > 0 ? (
           <p className="client-access-note">
             {shares.model.totals.map((total) => (
@@ -20,16 +21,16 @@ export function CommissionSharesSection({ locale, shares }: { locale: Locale; sh
             ))}
           </p>
         ) : null}
-      </header>
+      </WorkspaceHeading>
       <p>{t(
-        "Matricia retient une commission sur chaque mission payée. Après déduction des frais, la commission nette est partagée selon la règle de commission en vigueur au jour du paiement. Votre part dépend de qui a amené le client et le sous-traitant ; elle est figée au paiement.",
-        "تقتطع Matricia عمولة من كل مهمة مؤداة. بعد خصم الرسوم، تُقسَّم العمولة الصافية وفق قاعدة العمولة السارية يوم الأداء. تتوقف حصتكم على من جلب العميل والمقاول من الباطن، وتُثبَّت عند الأداء.",
+        "Matricia garde une commission sur chaque mission payée et en retire les frais. Votre part du reste dépend de qui a amené le client et le sous-traitant. Elle ne change plus après le paiement.",
+        "تقتطع Matricia عمولة من كل مهمة مؤداة وتخصم منها الرسوم. تتوقف حصتكم من الباقي على من جلب العميل والمقاول من الباطن. ولا تتغير بعد الأداء.",
       )}</p>
       {shares.status === "error" ? (
         <p role="status">{t("Les répartitions de commission sont momentanément indisponibles. Réessayez plus tard.", "توزيعات العمولة غير متاحة مؤقتاً. أعيدوا المحاولة لاحقاً.")}</p>
       ) : shares.model.lines.length === 0 ? (
         <p role="status">{t(
-          "Aucune mission payée n'a encore été répartie pour votre franchise. Chaque paiement confirmé par la finance Matricia ajoutera ici une ligne avec votre part.",
+          "Aucune mission payée pour le moment. Une ligne avec votre part s’ajoutera ici à chaque paiement confirmé.",
           "لم تُوزَّع بعد أي مهمة مؤداة لامتيازكم. سيضيف كل أداء تؤكده مالية Matricia سطراً هنا بحصتكم.",
         )}</p>
       ) : (

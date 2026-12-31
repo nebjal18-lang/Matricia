@@ -81,11 +81,11 @@ describe("délai de revue en jours ouvrés (plan 4.6)", () => {
 
   it("phrase de synthèse FR et AR, vide sans dossier en revue, sans délai inventé", () => {
     const late = { underReview: 2, dueSoon: 0, overdue: 1, slaBusinessDays: 2 };
-    expect(describeProviderReviewSummary(late, "fr")).toBe("2 dossier(s) en revue, dont 1 hors du délai annoncé (2 jours ouvrés).");
+    expect(describeProviderReviewSummary(late, "fr")).toBe("2 dossiers en revue, dont 1 hors du délai annoncé (2 jours ouvrés).");
     expect(describeProviderReviewSummary(late, "ar")).toContain("يومَا عمل");
     const calm = { underReview: 1, dueSoon: 0, overdue: 0, slaBusinessDays: 2 };
-    expect(describeProviderReviewSummary(calm, "fr")).toBe("1 dossier(s) en revue, aucun hors du délai annoncé (2 jours ouvrés).");
-    expect(describeProviderReviewSummary({ ...calm, slaBusinessDays: null }, "fr")).toBe("1 dossier(s) en revue, aucun hors du délai annoncé.");
+    expect(describeProviderReviewSummary(calm, "fr")).toBe("1 dossier en revue, aucun hors du délai annoncé (2 jours ouvrés).");
+    expect(describeProviderReviewSummary({ ...calm, slaBusinessDays: null }, "fr")).toBe("1 dossier en revue, aucun hors du délai annoncé.");
     expect(describeProviderReviewSummary({ underReview: 0, dueSoon: 0, overdue: 0, slaBusinessDays: 2 }, "fr")).toBeNull();
   });
 });

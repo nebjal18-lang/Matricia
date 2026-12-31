@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -18,11 +18,11 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("node:crypto", () => ({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }));
 
 import {
-  acceptInvitation,
-  createInvitation,
-  declineInvitation,
-  listInvitations,
-  type InvitationActionState,
+acceptInvitation,
+createInvitation,
+declineInvitation,
+listInvitations,
+type InvitationActionState,
 } from "./actions";
 
 const idle: InvitationActionState = { status: "idle" };
@@ -160,7 +160,7 @@ describe("listInvitations", () => {
     const result = await listInvitations();
     expect(result).toEqual({
       status: "success",
-      organizations: [{ id: organizationId, displayName: "Atlas Conseil" }],
+      organizations: [{ id: organizationId, displayName: "Atlas Conseil", kinds: ["CLIENT"] }],
       invitations: [
         { id: invitationId, organizationName: "Atlas Conseil", roles: ["CLIENT_MEMBER"], status: "PENDING", createdAt: "2026-09-11T12:00:00Z", expiresAt: "2099-09-18T12:00:00Z", direction: "MANAGED" },
         { id: receivedId, organizationName: null, roles: ["PROVIDER_VIEWER"], status: "PENDING", createdAt: "2026-09-11T13:00:00Z", expiresAt: "2099-09-18T12:00:00Z", direction: "RECEIVED" },

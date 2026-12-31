@@ -1,16 +1,15 @@
-import Link from "next/link";
-import { Download, UserPlus } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { Download,UserPlus } from "lucide-react";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { AdminReadError } from "@/modules/admin/ui/admin-read-error";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import { loadAdminClientDirectory } from "@/modules/admin/data/spaces/actors-repository";
-import { ClientsBoard } from "@/modules/admin/screens/spaces/actor-boards";
-import { ClientsPanel } from "@/modules/admin/screens/clients/clients-panel";
+import { ClientsBoard } from "@/modules/admin/screens/spaces/clients-board";
 import { getAdminClientMessages } from "@/modules/admin/screens/clients/messages";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function AdminClientsPage({
@@ -46,13 +45,25 @@ export default async function AdminClientsPage({
       searchAction={`/${locale}/administration/clients`}
       searchPlaceholder={locale === "ar" ? "البحث عن عميل" : "Rechercher un client"}
       alternateHref={`/${alternate}/administration/clients${uiQuery}`}
-      crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/entreprises${space.selectedQuery}`, label: locale === "ar" ? "الفاعلون" : "Acteurs" }, { label: a.clientsTitle }]} />}
+      crumb={
+        <AdminCrumb
+          locale={locale}
+          query={space.selectedQuery}
+          items={[{ href: `/${locale}/administration/entreprises${space.selectedQuery}`, label: locale === "ar" ? "الفاعلون" : "Acteurs" }, { label: a.clientsTitle }]}
+        />
+      }
       title={a.clientsTitle}
       lead={a.clientsLead}
       actions={
         <>
-          <Link href={`/${locale}/administration/utilisateurs/inviter${space.selectedQuery}${space.selectedQuery ? "&" : "?"}role=CLIENT_OWNER`} className="admin-soft-cta"><UserPlus className="size-4" aria-hidden />{a.inviteClient}</Link>
-          <a href={`/${locale}/administration/clients/export${uiQuery}`} className="admin-dir-action" data-tone="white"><Download className="size-4" aria-hidden />{locale === "ar" ? "تصدير" : "Exporter"}</a>
+          <Link href={`/${locale}/administration/utilisateurs/inviter${space.selectedQuery}${space.selectedQuery ? "&" : "?"}role=CLIENT_OWNER`} className="admin-soft-cta">
+            <UserPlus className="size-4" aria-hidden />
+            {a.inviteClient}
+          </Link>
+          <a href={`/${locale}/administration/clients/export${uiQuery}`} className="admin-dir-action" data-tone="white">
+            <Download className="size-4" aria-hidden />
+            {locale === "ar" ? "تصدير" : "Exporter"}
+          </a>
         </>
       }
     >
@@ -62,7 +73,9 @@ export default async function AdminClientsPage({
             <AlertTitle>{m.mfaTitle}</AlertTitle>
             <AlertDescription>
               <p>{m.mfaBody}</p>
-              <Link href={`/${locale}/securite/compte`} className="admin-soft-cta">{m.configureMfa}</Link>
+              <Link href={`/${locale}/securite/compte`} className="admin-soft-cta">
+                {m.configureMfa}
+              </Link>
             </AlertDescription>
           </Alert>
         </div>
@@ -73,15 +86,22 @@ export default async function AdminClientsPage({
             <AlertDescription>{a.forbiddenSectionLead}</AlertDescription>
           </Alert>
         </div>
-      ) : directory.reason ? <div className="client-page"><AdminReadError locale={locale} reason={directory.reason === "QUERY_FAILED" ? "UNAVAILABLE" : directory.reason} retryHref={`/${locale}/administration/clients${uiQuery}`} /></div> : (
+      ) : directory.reason ? (
+        <div className="client-page">
+          <AdminReadError locale={locale} reason={directory.reason === "QUERY_FAILED" ? "UNAVAILABLE" : directory.reason} retryHref={`/${locale}/administration/clients${uiQuery}`} />
+        </div>
+      ) : (
         <>
-          <ClientsBoard testAccounts={directory.testAccounts} locale={locale} query={uiQuery} organizations={directory.organizations} cases={directory.cases} diagnostics={directory.diagnostics} search={query.q} filters={boardFilters} includeFixtures={includeFixtures} />
-          {directory.dashboard ? (
-            <details className="client-ops">
-              <summary>{m.title}</summary>
-              <ClientsPanel dashboard={directory.dashboard} locale={locale} m={m} keys={directory.keys} />
-            </details>
-          ) : null}
+          <ClientsBoard
+            testAccounts={directory.testAccounts}
+            locale={locale}
+            query={uiQuery}
+            organizations={directory.organizations}
+            cases={directory.cases}
+            search={query.q}
+            filters={boardFilters}
+            includeFixtures={includeFixtures}
+          />
         </>
       )}
     </AdminAppShell>

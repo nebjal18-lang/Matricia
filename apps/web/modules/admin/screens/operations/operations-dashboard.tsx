@@ -1,19 +1,19 @@
+import { minutesInWords } from "@/modules/shared/lib/format/duration";
+import { Banknote,Bell,FileSearch,HeartPulse,ListChecks,Megaphone,Send,TriangleAlert,Undo2,Wrench } from "lucide-react";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceDisclosure,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { auditWords } from "@/modules/admin/data/audit/words";
-import Link from "next/link";
-import {SubscriptionCredits} from "./subscription-credits";
+import Link from "@/modules/shared/ui/intent-link";
+import { SubscriptionCredits } from "./subscription-credits";
 import { PaymentReceipts } from "./payment-receipts";
-import { MediaAssetForm, MediaInvestigationForm } from "./media-forms";
+import { MediaAssetForm,MediaInvestigationForm } from "./media-forms";
 import { randomUUID } from "node:crypto";
 import { SocialVerificationForm } from "./social-verification-form";
-import { RefundForm, RefundReconciliationForm } from "./refund-forms";
-import { minorToDecimal } from "@matricia/infrastructure";
+import { RefundForm,RefundReconciliationForm } from "./refund-forms";
 import { ReplayForm } from "./replay-forms";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
-import { casablancaDateFormat, shortReference } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat,shortReference, formatMinorAmount } from "@/modules/shared/lib/format/display";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
-import type { AdminOperationsDashboard, SafeAuditEvent } from "@/modules/admin/data/operations/model";
+import type { AdminOperationsDashboard,SafeAuditEvent } from "@/modules/admin/data/operations/model";
 import type { AdminOperationsMessages } from "./messages";
 
 function channelLabel(channel: string, locale: "fr" | "ar") {
@@ -29,85 +29,364 @@ function humanizeCode(value: string, locale: "fr" | "ar") {
   if (localized !== value) return localized;
   return auditWords(value, locale);
 }
-function mediaStatus(state:string,locale:"fr"|"ar"){
- const labels:Record<string,readonly[string,string]>={ASSET_REQUIRED:["Média attendu","بانتظار الملف"],FREEZING:["Conservation de la copie approuvée","حفظ النسخة المعتمدة"],READY:["Préparation autorisée","التحضير مصرح به"],CREATE_STARTED:["Création du conteneur en cours","جارٍ إنشاء الحاوية"],CONTAINER_CREATED:["Conteneur enregistré","تم تسجيل الحاوية"],PROCESSING:["Traitement média chez le fournisseur","معالجة الوسائط لدى المزود"],READY_TO_PUBLISH:["Média prêt à publier","الملف جاهز للنشر"],PUBLISH_STARTED:["Publication en cours de confirmation","النشر قيد التأكيد"],VERIFYING:["Vérification native en cours","جارٍ التحقق الأصلي"],PUBLISHED:["Publication vérifiée","تم التحقق من النشر"],UNKNOWN:["Investigation requise","التحقيق مطلوب"],FAILED:["Échec confirmé","فشل مؤكد"]};return labels[state]?.[locale==="ar"?1:0]??(locale==="ar"?"حالة غير معروفة":"État non reconnu");
+function mediaStatus(state: string, locale: "fr" | "ar") {
+  const labels: Record<string, readonly [string, string]> = {
+    ASSET_REQUIRED: ["Média attendu", "بانتظار الملف"],
+    FREEZING: ["Conservation de la copie approuvée", "حفظ النسخة المعتمدة"],
+    READY: ["Préparation autorisée", "التحضير مصرح به"],
+    CREATE_STARTED: ["Création du conteneur en cours", "جارٍ إنشاء الحاوية"],
+    CONTAINER_CREATED: ["Conteneur enregistré", "تم تسجيل الحاوية"],
+    PROCESSING: ["Traitement média chez le fournisseur", "معالجة الوسائط لدى المزود"],
+    READY_TO_PUBLISH: ["Média prêt à publier", "الملف جاهز للنشر"],
+    PUBLISH_STARTED: ["Publication en cours de confirmation", "النشر قيد التأكيد"],
+    VERIFYING: ["Vérification native en cours", "جارٍ التحقق الأصلي"],
+    PUBLISHED: ["Publication vérifiée", "تم التحقق من النشر"],
+    UNKNOWN: ["Investigation requise", "التحقيق مطلوب"],
+    FAILED: ["Échec confirmé", "فشل مؤكد"],
+  };
+  return labels[state]?.[locale === "ar" ? 1 : 0] ?? (locale === "ar" ? "حالة غير معروفة" : "État non reconnu");
 }
 function refundStatus(status: string, locale: "fr" | "ar") {
-  const labels: Record<string, readonly [string, string]> = { PENDING_APPROVAL: ["À approuver", "بانتظار الموافقة"], AUTHORIZED: ["Autorisé", "مصرّح به"], SENDING: ["Résultat en attente", "النتيجة قيد الانتظار"], AWAITING_WEBHOOK: ["Confirmation fournisseur attendue", "بانتظار تأكيد المزود"], CONFIRMED: ["Confirmé", "مؤكد"], RECONCILIATION_REQUIRED: ["Rapprochement requis", "المصالحة مطلوبة"], CANCELLED: ["Annulé", "ملغى"], REJECTED: ["Refusé", "مرفوض"] };
+  const labels: Record<string, readonly [string, string]> = {
+    PENDING_APPROVAL: ["À approuver", "بانتظار الموافقة"],
+    AUTHORIZED: ["Autorisé", "مصرّح به"],
+    SENDING: ["Résultat en attente", "النتيجة قيد الانتظار"],
+    AWAITING_WEBHOOK: ["Confirmation fournisseur attendue", "بانتظار تأكيد المزود"],
+    CONFIRMED: ["Confirmé", "مؤكد"],
+    RECONCILIATION_REQUIRED: ["Rapprochement requis", "المصالحة مطلوبة"],
+    CANCELLED: ["Annulé", "ملغى"],
+    REJECTED: ["Refusé", "مرفوض"],
+  };
   return labels[status]?.[locale === "ar" ? 1 : 0] ?? (locale === "ar" ? "حالة غير معروفة" : "État non reconnu");
 }
 
 function signalLabel(signal: SafeAuditEvent["signal"], m: AdminOperationsMessages) {
   return signal === "NOTIFICATION" ? m.notification : signal === "DEAD_LETTER" ? m.deadLetter : signal === "OUTBOX" ? m.outboxSignal : m.general;
 }
-function metric(label: string, value: number) { return <Card><CardHeader className="pb-2"><CardDescription>{label}</CardDescription><CardTitle className="text-3xl" dir="ltr">{value}</CardTitle></CardHeader></Card>; }
 
-export function OperationsDashboard({ dashboard, locale, messages: m }: { dashboard: AdminOperationsDashboard; locale: "fr" | "ar"; messages: AdminOperationsMessages }) {
+export function OperationsDashboard({ dashboard, locale, messages: m, signal }: { dashboard: AdminOperationsDashboard; locale: "fr" | "ar"; messages: AdminOperationsMessages; /** Only this kind of event. */ signal?: SafeAuditEvent["signal"] | undefined }) {
   const formatter = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
-  return <div className="space-y-8">
-    <Alert><AlertTitle>{m.safetyTitle}</AlertTitle><AlertDescription>{m.safetyText}</AlertDescription></Alert>
-    <details className="client-card p-4">
-      <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "مؤشرات التدقيق" : "Indicateurs d’audit"}</summary>
-      <div className="mt-4 space-y-6">
-    <section aria-labelledby="operations-summary"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="operations-summary" className="text-2xl font-semibold">{m.audit}</h2><Badge variant="outline">{m.readOnly}</Badge></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {metric(m.auditedEvents, dashboard.summary.auditedEvents)}{metric(m.systemEvents, dashboard.summary.systemEvents)}{metric(m.notificationSignals, dashboard.summary.notificationSignals)}{metric(m.deadLetterSignals, dashboard.summary.deadLetterSignals)}{metric(m.outboxSignals, dashboard.summary.outboxSignals)}
-    </div></section>
-    <section id="outbox" aria-labelledby="restricted-projections" className="grid scroll-mt-24 gap-4 lg:grid-cols-2"><h2 id="restricted-projections" className="sr-only">{m.safetyTitle}</h2>{[
-      { title: m.outbox, capability: dashboard.capabilities.outbox }, { title: m.deliveries, capability: dashboard.capabilities.notificationDeliveries },
-    ].map(({ title, capability }) => <Card key={title}><CardHeader><CardTitle>{title}</CardTitle><CardDescription>{capability.available ? m.readOnly : m.projectionUnavailable}</CardDescription></CardHeader><CardContent><p className="leading-7 text-muted-foreground">{capability.available ? (locale === "ar" ? "تتوفر الحالات المنقحة والإجراءات المصرح بها أدناه." : "Les états expurgés et les actions autorisées sont disponibles ci-dessous.") : m.projectionText}</p></CardContent></Card>)}</section>
-      </div>
-    </details>
-    <section aria-labelledby="latest-audit-events" className="scroll-mt-24"><h2 id="latest-audit-events" className="mb-4 text-2xl font-semibold">{m.latestEvents}</h2>{dashboard.events.length === 0 ? <p className="admin-panel p-5 text-muted-foreground">{m.noEvents}</p> : <div className="space-y-3">{dashboard.events.map((event) => <Card key={event.id}><CardContent className="grid min-w-0 gap-3 p-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge variant={event.signal === "DEAD_LETTER" ? "destructive" : "outline"}>{signalLabel(event.signal, m)}</Badge><strong className="break-words">{humanizeCode(event.action, locale)}</strong></div><p className="mt-2 text-sm text-muted-foreground">{m.resource}: {humanizeCode(event.resourceType, locale)} · {m.actor}: {humanizeCode(event.actorType, locale)}</p><time className="mt-1 block text-sm text-muted-foreground" dateTime={event.occurredAt}>{m.occurredAt}: {formatter.format(new Date(event.occurredAt))}</time></div><dl className="min-w-0 space-y-2 text-xs"><div><dt className="font-medium">{m.correlation}</dt><dd className="break-all font-mono" dir="ltr">{shortReference(event.correlationId)}</dd></div><div><dt className="font-medium">{m.integrity}</dt><dd className="break-all font-mono" dir="ltr">{event.eventHash ? `${event.eventHash.slice(0, 12)}…` : "—"}</dd></div></dl></CardContent></Card>)}</div>}</section>
-    <details id="webhooks" className="client-card scroll-mt-24 p-4">
-      <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "إعادة المحاولة برقابة شخصين" : "Reprises avec approbation distincte"}</summary>
-    <section className="mt-4 space-y-4">
-      <p>{locale === "ar" ? "تظل المحتويات والمستلمون محجوبين. لا تعاد الآثار ذات النتيجة الغامضة قبل المصالحة." : "Les contenus et destinataires restent masqués. Les effets à résultat ambigu exigent une réconciliation avant reprise."}</p>
-      {dashboard.operational?.deadLetters.map(event => <article key={event.id} className="rounded border p-3"><h3 className="font-semibold">{humanizeCode(event.event_type, locale)}</h3><p>{event.last_error_code ? humanizeCode(event.last_error_code, locale) : "—"} · {event.attempt_count}</p>{dashboard.capabilities.actions && event.replayable ? <ReplayForm initialKey={randomUUID()} locale={locale} eventId={event.id}/> : <p>{locale === "ar" ? "مصالحة النتيجة مطلوبة قبل إعادة المحاولة." : "Réconciliation du résultat requise avant reprise."}</p>}</article>)}
-      {dashboard.operational?.replayRequests.map(request => <article key={request.id} className="rounded border p-3"><p>{request.reason}</p>{request.canApprove ? <ReplayForm initialKey={randomUUID()} locale={locale} requestId={request.id}/> : <p>{locale === "ar" ? "بانتظار مدير آخر" : "En attente d’un autre administrateur"}</p>}</article>)}
-    </section>
-    </details>
-    <details className="client-card p-4">
-      <summary className="min-h-11 cursor-pointer font-semibold">{locale === "ar" ? "ضوابط أخرى" : "Autres contrôles"}</summary>
-      <div className="mt-4 space-y-6">
-    <PaymentReceipts locale={locale}/>
-    <SubscriptionCredits locale={locale}/>
-    <section id="remboursements" className="scroll-mt-24 space-y-4 admin-panel p-5">
-      <h2 className="text-xl font-semibold">{locale === "ar" ? "استرداد مدفوعات PayPal" : "Remboursements PayPal"}</h2>
-      <p>{locale === "ar" ? "يتطلب الاسترداد موافقة مسؤول مالي آخر. قبول المزود ليس تأكيداً. تتوقف النتيجة الغامضة للمصالحة دون إرسال ثانٍ." : "Un autre responsable financier doit approuver. L’acceptation fournisseur attend le webhook de confirmation. Une issue ambiguë bloque tout nouvel envoi et exige une réconciliation."}</p>
-      {!dashboard.refunds?.payments.length ? <p>{locale === "ar" ? "لا توجد دفعة PayPal مسجلة." : "Aucun paiement PayPal enregistré."}</p> : null}
-      {dashboard.refunds?.payments.map(payment => <article key={payment.id} className="rounded border p-3"><h3 className="font-semibold">{locale === "ar" ? "دفعة" : "Paiement"} #{payment.id}</h3><p dir="ltr">{minorToDecimal(payment.amount_minor)} {payment.currency} · {locale === "ar" ? "مسترد" : "Remboursé"} {BigInt(payment.refunded_minor) === BigInt(0) ? "0.00" : minorToDecimal(payment.refunded_minor)}</p>{dashboard.refunds?.canAct && BigInt(payment.refunded_minor) < BigInt(payment.amount_minor) ? <RefundForm initialKey={randomUUID()} locale={locale} paymentId={payment.id} currency={payment.currency}/> : null}</article>)}
-      {dashboard.refunds?.requests.map(request => <article key={request.id} className="rounded border p-3"><p dir="ltr">#{request.payment_event_id} · {minorToDecimal(request.amount_minor)} {request.currency} · {refundStatus(request.status, locale)}</p><p>{request.reason}</p>{request.status === "PENDING_APPROVAL" && request.other_requester && dashboard.refunds?.canAct ? <RefundForm initialKey={randomUUID()} locale={locale} requestId={request.id}/> : null}{["SENDING", "RECONCILIATION_REQUIRED", "AWAITING_WEBHOOK"].includes(request.status) && dashboard.refunds?.canAct ? <RefundReconciliationForm initialKey={randomUUID()} locale={locale} refundRequestId={request.id}/> : null}</article>)}
-      {dashboard.refunds?.reconciliations.map(request => <article key={request.id} className="rounded border p-3"><p dir="ltr">{request.provider_refund_id} · {refundStatus(request.status, locale)}</p><p>{request.reason}</p>{request.status === "PENDING_APPROVAL" && request.other_requester && dashboard.refunds?.canAct ? <RefundReconciliationForm initialKey={randomUUID()} locale={locale} reconciliationId={request.id}/> : null}</article>)}
-    </section>
-    <section id="publications" className="scroll-mt-24 space-y-4 admin-panel p-5"><h2 className="text-xl font-semibold">{locale === "ar" ? "مصالحة المنشورات الاجتماعية" : "Rapprochement des publications sociales"}</h2><p>{locale === "ar" ? "تتحقق المنصة من منشور LinkedIn أو Facebook الموجود ومؤلفه ومحتواه ووقت إنشائه. لا تعيد النشر ولا تعتبر غياب الإثبات دليلاً على عدم الإرسال." : "La plateforme vérifie une publication LinkedIn ou Facebook existante, son compte, son contenu et sa date de création. Elle ne republie jamais et ne déduit pas une absence d’envoi d’une preuve manquante."}</p>
-      {!dashboard.social?.jobs.length ? <p>{locale === "ar" ? "لا توجد نتيجة اجتماعية غامضة حالياً." : "Aucune issue sociale ambiguë actuellement."}</p> : dashboard.social.jobs.map(job => <article key={job.id} className="rounded border p-3"><h3>{humanizeCode(job.provider, locale)} · {channelLabel(job.channel, locale)}</h3>{dashboard.capabilities.actions && ["LINKEDIN", "FACEBOOK"].includes(job.channel) ? <SocialVerificationForm initialKey={randomUUID()} locale={locale} jobId={job.id}/> : <p>{locale === "ar" ? "إثبات الوسائط الأصلي مطلوب. لا تتم إعادة المحاولة تلقائياً." : "Une preuve native du média est requise. Aucun renvoi automatique."}</p>}</article>)}
-      {dashboard.social?.requests.map(request => <p key={request.id}>{request.status === "CONFIRMED" ? (locale === "ar" ? "تم التحقق من المنشور الموجود." : "Publication existante vérifiée.") : (locale === "ar" ? "بانتظار إثبات المزود؛ لا توجد إعادة نشر." : "Preuve fournisseur en attente ; aucune republication.")}</p>)}
-    </section>
-    <section id="medias" className="scroll-mt-24 space-y-4 admin-panel p-5"><h2 className="text-xl font-semibold">{locale==="ar"?"تنفيذ وسائط Instagram وReels":"Exécution Instagram et Reels"}</h2><p>{locale==="ar"?"يُحفظ الملف والخطوات قبل الاتصال بالمزود. بعد نتيجة غامضة، يقتصر العمل على التحقق الأصلي والتحقيق دون إعادة إرسال.":"Le fichier exact et chaque étape sont conservés avant les appels au fournisseur. Une issue ambiguë autorise uniquement les lectures natives et une investigation, sans nouvel envoi."}</p>
-      {dashboard.media?.jobs.map(job=><article key={job.id} className="space-y-3 rounded border p-3"><h3>{channelLabel(job.channel, locale)} · <span dir="ltr">{shortReference(job.id)}</span></h3>{job.asset_ready?<p>{locale==="ar"?"تم التحقق من الملف المعتمد.":"Média approuvé et vérifié."}</p>:dashboard.capabilities.actions?<MediaAssetForm jobId={job.id} channel={job.channel} locale={locale}/>:<p>{locale==="ar"?"بانتظار الملف المعتمد.":"Média approuvé attendu."}</p>}</article>)}
-      {dashboard.media?.executions.map(execution=><article key={execution.id} className="space-y-3 rounded border p-3"><p><span dir="ltr">{shortReference(execution.job_id)}</span> · {mediaStatus(execution.state,locale)}</p>{execution.error_code?<p>{humanizeCode(execution.error_code,locale)}</p>:null}{execution.investigation_status?<p>{locale==="ar"?"مهمة تحقيق محفوظة.":"Investigation enregistrée."}</p>:null}{dashboard.capabilities.actions&&["UNKNOWN","VERIFYING","PROCESSING"].includes(execution.state)?<MediaInvestigationForm executionId={execution.id} locale={locale}/>:null}</article>)}
-    </section>
-    <section id="pieces-messagerie" className="scroll-mt-24 space-y-3 admin-panel p-5"><h2 className="text-xl font-semibold">{locale==="ar"?"فحص مرفقات الرسائل":"Analyse des pièces jointes de messagerie"}</h2><p>{locale==="ar"?"لا تظهر هنا محتويات الملفات أو هويات المرسلين. الإخفاق النهائي يتطلب معالجة السبب ثم استبدال الملف من صاحبه؛ لا تُقبل المرفقات بفحص مفقود.":"Les contenus et les identités des expéditeurs restent privés. Un échec définitif exige de corriger la cause puis de faire remplacer le fichier par son auteur. Une pièce sans analyse valide reste indisponible."}</p>
-    {!dashboard.attachmentScans?.length?<p>{locale==="ar"?"لا توجد ملفات في قائمة الفحص.":"Aucun fichier dans la file d’analyse."}</p>:dashboard.attachmentScans.map(row=>{const labels:Record<string,readonly[string,string]>={PENDING:["En attente","بانتظار الفحص"],RETRY_PENDING:["Nouvelle tentative programmée","محاولة مجدولة"],DEAD_LETTER:["Traitement requis après échec","معالجة الإخفاق مطلوبة"],CLEAN:["Analyse valide","فحص صالح"],REJECTED:["Quarantaine","حجر"],HISTORICAL_ERROR:["Échecs archivés sans attente active","إخفاقات مؤرشفة دون انتظار نشط"]};return <p key={row.status}><strong>{labels[row.status]?.[locale==="ar"?1:0]??row.status}</strong> · {row.count}{!["CLEAN","REJECTED","HISTORICAL_ERROR"].includes(row.status)?` · ${locale==="ar"?"أقدم انتظار بالثواني":"Attente la plus ancienne en secondes"} : ${row.oldest_seconds}`:null}</p>})}
-    </section>
-    <section id="sante" className="scroll-mt-24 space-y-3 admin-panel p-5"><h2 className="text-xl font-semibold">{locale === "ar" ? "صحة الخدمات" : "Santé des services"}</h2>
-      {!dashboard.operational?.heartbeats.length ? <p>{locale === "ar" ? "لم تصل أي إشارة خدمة بعد." : "Aucun heartbeat reçu : les services ne sont pas attestés disponibles."}</p> : dashboard.operational.heartbeats.map(heartbeat => <p key={heartbeat.service}><strong>{heartbeat.service}</strong> · {heartbeat.healthy ? (locale === "ar" ? "متاح" : "Disponible") : (locale === "ar" ? "غير متاح أو متأخر" : "Indisponible ou signal périmé")} · <time dateTime={heartbeat.observed_at}>{formatter.format(new Date(heartbeat.observed_at))}</time></p>)}
-    </section>
-    <section id="privacy-file-scans" className="scroll-mt-24 space-y-3 admin-panel p-5">
-      <h2 className="text-xl font-semibold">{locale==="ar"?"فحص مكافحة الفيروسات لملفات طلبات البيانات":"Analyse antivirus des fichiers DSR"}</h2>
-      <p>{locale==="ar"?"الفحص النظيف يخص مكافحة الفيروسات فقط. تبقى مراجعة التنقيح والتسليم خطوتين مستقلتين.":"Un résultat antivirus valide ne confirme pas l’expurgation. La revue et la remise restent des étapes distinctes."}</p>
-      {!dashboard.privacyFileScans?.available?<p role="status">{locale==="ar"?"تعذر تحميل حالة قائمة الفحص. لا يمكن تأكيد خلوها من الأخطاء.":"État de la file indisponible ; l’absence d’erreur ne peut pas être confirmée."}</p>:!dashboard.privacyFileScans.rows.length?<p>{locale==="ar"?"لا توجد ملفات في قائمة الفحص.":"Aucun fichier dans la file d’analyse."}</p>:dashboard.privacyFileScans.rows.map(row=>{const labels:Record<string,readonly[string,string]>={PENDING:["En attente","بانتظار الفحص"],RETRY_PENDING:["Nouvelle tentative programmée","محاولة مجدولة"],DEAD_LETTER:["Traitement requis après échec","معالجة الإخفاق مطلوبة"],CLEAN:["Antivirus valide","فحص مكافحة الفيروسات صالح"],REJECTED:["Quarantaine","حجر"],HISTORICAL_ERROR:["Échecs archivés sans attente active","إخفاقات مؤرشفة دون انتظار نشط"]};return <p key={row.status}><strong>{labels[row.status]?.[locale==="ar"?1:0]??row.status}</strong> · {row.count}{!["CLEAN","REJECTED","HISTORICAL_ERROR"].includes(row.status)?` · ${locale==="ar"?"أقدم انتظار بالثواني":"Attente la plus ancienne en secondes"} : ${row.oldest_seconds}`:null}</p>})}
-    </section>
-    <section id="parametres" className="scroll-mt-24 admin-panel p-5">
-      <h2 className="text-xl font-semibold">{locale === "ar" ? "إعدادات المنصة" : "Paramètres plateforme"}</h2>
-      <p className="mt-2 leading-7 text-muted-foreground">{locale === "ar" ? "أدخلوا بيانات المؤسسة ومفاتيح المزوّدين في الإعداد المخصص، ثم اختبروا الاتصال واعتمدوا النسخة المحددة بواسطة مسؤول آخر." : "Renseignez votre entreprise et vos connexions dans la configuration dédiée, testez les services puis faites approuver la version exacte par un autre administrateur."}</p>
-      <Link href={`/${locale}/administration/configuration`} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground">{locale === "ar" ? "فتح الإعداد" : "Ouvrir la configuration"}</Link>
-    </section>
-    <section id="archives" className="scroll-mt-24 admin-panel p-5">
-      <h2 className="text-xl font-semibold">{locale === "ar" ? "الأرشيف والاستعادة" : "Archives et restauration"}</h2>
-      <p className="mt-2 leading-7 text-muted-foreground">{locale === "ar" ? "لا محرك استعادة من هذه الشاشة. السجل المدقق أعلاه هو المصدر القابل للقراءة." : "Aucun moteur de restauration depuis cet écran. Le journal audité ci-dessus est la source lisible."}</p>
-    </section>
-      </div>
-    </details>
-  </div>;
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const deadLetters = dashboard.operational?.deadLetters ?? [], replays = dashboard.operational?.replayRequests ?? [], repairs = deadLetters.length + replays.length;
+  const events = signal ? dashboard.events.filter((event) => event.signal === signal) : dashboard.events;
+  const filters = (["DEAD_LETTER", "OUTBOX", "NOTIFICATION"] as const).filter((item) => item === signal || dashboard.events.some((event) => event.signal === item));
+  return (
+    <>
+      <WorkspaceFigures
+        title={t("Chiffres clés", "الأرقام الأساسية")}
+        items={[
+          { id: "repairs", label: m.deadLetterSignals, value: Math.max(repairs, dashboard.summary.deadLetterSignals), tone: repairs || dashboard.summary.deadLetterSignals ? "coral" : "mint", Icon: TriangleAlert },
+          { id: "notifications", label: m.notificationSignals, value: dashboard.summary.notificationSignals, tone: "violet", Icon: Bell },
+          { id: "outbox", label: m.outboxSignals, value: dashboard.summary.outboxSignals, tone: "peach", Icon: Send },
+          { id: "events", label: m.auditedEvents, value: dashboard.summary.auditedEvents, tone: "mint", Icon: ListChecks },
+        ]}
+      />
+      <section id="webhooks" className="client-card scroll-mt-24" aria-labelledby="operations-repairs">
+        <WorkspaceHeading id="operations-repairs" Icon={Wrench} tone={repairs ? "coral" : "mint"} title={t("Envois à relancer", "إرسالات لإعادة المحاولة")} detail={t("Un administrateur demande la relance, un autre l’approuve.", "يطلب مسؤول إعادة المحاولة ويوافق عليها مسؤول آخر.")} />
+        {repairs === 0 ? (
+          <p>{t("Aucun envoi bloqué.", "لا يوجد إرسال متوقف.")}</p>
+        ) : (
+          <ul className="ws-cards">
+            {deadLetters.map((event) => (
+              <li key={event.id}>
+                <div className="ws-cards__head">
+                  <h3>{humanizeCode(event.event_type, locale)}</h3>
+                  <span className="client-status-chip" data-tone="coral">
+                    {t("Bloqué", "متوقف")}
+                  </span>
+                </div>
+                <dl className="ws-lines">
+                  <div>
+                    <dt>{t("Cause", "السبب")}</dt>
+                    <dd>{event.last_error_code ? humanizeCode(event.last_error_code, locale) : t("Non précisée", "غير محدد")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("Essais", "المحاولات")}</dt>
+                    <dd>{event.attempt_count}</dd>
+                  </div>
+                </dl>
+                {dashboard.capabilities.actions && event.replayable ? <ReplayForm initialKey={randomUUID()} locale={locale} eventId={event.id} /> : <p>{t("Vérifiez d’abord si l’envoi est arrivé : il ne peut pas être relancé tel quel.", "تحققوا أولاً من وصول الإرسال: لا يمكن إعادته كما هو.")}</p>}
+              </li>
+            ))}
+            {replays.map((request) => (
+              <li key={request.id}>
+                <div className="ws-cards__head">
+                  <h3>{t("Relance demandée", "إعادة محاولة مطلوبة")}</h3>
+                  <span className="client-status-chip" data-tone="peach">
+                    {t("À approuver", "في انتظار الموافقة")}
+                  </span>
+                </div>
+                <p>{request.reason}</p>
+                {request.canApprove ? <ReplayForm initialKey={randomUUID()} locale={locale} requestId={request.id} /> : <p>{t("Un autre administrateur doit approuver.", "يجب أن يوافق مسؤول آخر.")}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section id="outbox" className="client-card scroll-mt-24" aria-labelledby="latest-audit-events">
+        <WorkspaceHeading id="latest-audit-events" Icon={ListChecks} title={m.latestEvents} detail={t("Ce que la plateforme a fait toute seule.", "ما قامت به المنصة تلقائياً.")}>
+          <Link className="admin-soft-cta" href={`/${locale}/administration/audit`}>
+            {t("Ouvrir le journal d’audit", "فتح سجل التدقيق")}
+          </Link>
+        </WorkspaceHeading>
+        {filters.length ? (
+          <nav className="client-tabs" aria-label={t("Type d’événement", "نوع الحدث")}>
+            <Link href={`/${locale}/administration/operations#outbox`} aria-current={signal ? undefined : "page"}>
+              {t("Tous", "الكل")}
+            </Link>
+            {filters.map((item) => (
+              <Link key={item} href={`/${locale}/administration/operations?type=${item}#outbox`} aria-current={signal === item ? "page" : undefined}>
+                {signalLabel(item, m)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+        {events.length === 0 ? (
+          <p>{m.noEvents}</p>
+        ) : (
+          <PagedTable
+            locale={locale}
+            label={m.latestEvents}
+            className="client-space-table"
+            head={
+              <thead>
+                <tr>
+                  <th>{t("Quand", "متى")}</th>
+                  <th>{t("Événement", "الحدث")}</th>
+                  <th>{t("Concerne", "يخص")}</th>
+                  <th>{t("Fait par", "من طرف")}</th>
+                  <th>{t("Type", "النوع")}</th>
+                </tr>
+              </thead>
+            }
+            rows={events.map((event) => (
+              <tr key={event.id}>
+                <td>
+                  <time dateTime={event.occurredAt}>{formatter.format(new Date(event.occurredAt))}</time>
+                </td>
+                <td>
+                  <strong>{humanizeCode(event.action, locale)}</strong>
+                </td>
+                <td>{humanizeCode(event.resourceType, locale)}</td>
+                <td>{humanizeCode(event.actorType, locale)}</td>
+                <td>
+                  <span className="client-status-chip" data-tone={event.signal === "DEAD_LETTER" ? "coral" : event.signal === "GENERAL" ? "sky" : "violet"}>
+                    {signalLabel(event.signal, m)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          />
+        )}
+      </section>
+      <WorkspaceDisclosure id="paiements" Icon={Banknote} tone="mint" title={t("Paiements à vérifier", "مدفوعات للتحقق")} detail={t("Paiements en ligne en attente et crédits d’abonnement du mois.", "المدفوعات الإلكترونية المعلقة وأرصدة الاشتراك الشهرية.")}>
+        <div className="client-stack">
+          <PaymentReceipts locale={locale} />
+          <SubscriptionCredits locale={locale} />
+        </div>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="remboursements" Icon={Undo2} tone="peach" title={t("Remboursements PayPal", "استرداد مدفوعات PayPal")} detail={dashboard.refunds?.requests.length ? t(`${dashboard.refunds.requests.length} demande(s).`, `عدد الطلبات: ${dashboard.refunds.requests.length}.`) : t("Un autre responsable financier approuve chaque remboursement.", "يوافق مسؤول مالي آخر على كل استرداد.")}>
+        <div className="client-stack">
+            {!dashboard.refunds?.payments.length ? <p>{locale === "ar" ? "لا توجد دفعة PayPal مسجلة." : "Aucun paiement PayPal enregistré."}</p> : null}
+            {dashboard.refunds?.payments.map((payment) => (
+              <article key={payment.id} className="ws-panel">
+                <h3 className="font-semibold">
+                  {locale === "ar" ? "دفعة" : "Paiement"} #{payment.id}
+                </h3>
+                <p dir="ltr">
+                  {formatMinorAmount(payment.amount_minor, payment.currency, locale)} · {locale === "ar" ? "مسترد" : "Remboursé"}{" "}
+                  {formatMinorAmount(payment.refunded_minor, payment.currency, locale)}
+                </p>
+                {dashboard.refunds?.canAct && BigInt(payment.refunded_minor) < BigInt(payment.amount_minor) ? (
+                  <RefundForm initialKey={randomUUID()} locale={locale} paymentId={payment.id} currency={payment.currency} />
+                ) : null}
+              </article>
+            ))}
+            {dashboard.refunds?.requests.map((request) => (
+              <article key={request.id} className="ws-panel">
+                <p dir="ltr">
+                  #{request.payment_event_id} · {formatMinorAmount(request.amount_minor, request.currency, locale)} · {refundStatus(request.status, locale)}
+                </p>
+                <p>{request.reason}</p>
+                {request.status === "PENDING_APPROVAL" && request.other_requester && dashboard.refunds?.canAct ? <RefundForm initialKey={randomUUID()} locale={locale} requestId={request.id} /> : null}
+                {["SENDING", "RECONCILIATION_REQUIRED", "AWAITING_WEBHOOK"].includes(request.status) && dashboard.refunds?.canAct ? (
+                  <RefundReconciliationForm initialKey={randomUUID()} locale={locale} refundRequestId={request.id} />
+                ) : null}
+              </article>
+            ))}
+            {dashboard.refunds?.reconciliations.map((request) => (
+              <article key={request.id} className="ws-panel">
+                <p dir="ltr">
+                  {request.provider_refund_id} · {refundStatus(request.status, locale)}
+                </p>
+                <p>{request.reason}</p>
+                {request.status === "PENDING_APPROVAL" && request.other_requester && dashboard.refunds?.canAct ? (
+                  <RefundReconciliationForm initialKey={randomUUID()} locale={locale} reconciliationId={request.id} />
+                ) : null}
+              </article>
+            ))}
+        </div>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="publications" Icon={Megaphone} title={t("Publications à vérifier", "منشورات للتحقق")} detail={t("LinkedIn et Facebook : la plateforme vérifie si la publication est bien partie. Elle ne republie jamais.", "لينكدإن وفيسبوك: تتحقق المنصة من نشر المحتوى ولا تعيد النشر أبداً.")}>
+        <div className="client-stack">
+            {!dashboard.social?.jobs.length ? (
+              <p>{t("Aucune publication à vérifier.", "لا يوجد منشور للتحقق.")}</p>
+            ) : (
+              dashboard.social.jobs.map((job) => (
+                <article key={job.id} className="ws-panel">
+                  <h3>
+                    {humanizeCode(job.provider, locale)} · {channelLabel(job.channel, locale)}
+                  </h3>
+                  {dashboard.capabilities.actions && ["LINKEDIN", "FACEBOOK"].includes(job.channel) ? (
+                    <SocialVerificationForm initialKey={randomUUID()} locale={locale} jobId={job.id} />
+                  ) : (
+                    <p>{locale === "ar" ? "إثبات الوسائط الأصلي مطلوب. لا تتم إعادة المحاولة تلقائياً." : "Une preuve native du média est requise. Aucun renvoi automatique."}</p>
+                  )}
+                </article>
+              ))
+            )}
+            {dashboard.social?.requests.map((request) => (
+              <p key={request.id}>
+                {request.status === "CONFIRMED"
+                  ? locale === "ar"
+                    ? "تم التحقق من المنشور الموجود."
+                    : "Publication existante vérifiée."
+                  : locale === "ar"
+                    ? "بانتظار إثبات المزود؛ لا توجد إعادة نشر."
+                    : "Preuve fournisseur en attente ; aucune republication."}
+              </p>
+            ))}
+        </div>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="fichiers" Icon={FileSearch} tone="mint" title={t("Contrôle des fichiers", "فحص الملفات")} detail={t("Chaque fichier reçu passe à l’antivirus avant d’être ouvert.", "يمر كل ملف مستلم عبر مكافح الفيروسات قبل فتحه.")}>
+        <div className="client-stack">
+          <section id="medias" className="ws-panel scroll-mt-24">
+            <h3>{locale === "ar" ? "تنفيذ وسائط Instagram وReels" : "Exécution Instagram et Reels"}</h3>
+            <p>
+              {locale === "ar"
+                ? "يُحفظ الملف والخطوات قبل الاتصال بالمزود. بعد نتيجة غامضة، يقتصر العمل على التحقق الأصلي والتحقيق دون إعادة إرسال."
+                : "Le fichier exact et chaque étape sont conservés avant les appels au fournisseur. Une issue ambiguë autorise uniquement les lectures natives et une investigation, sans nouvel envoi."}
+            </p>
+            {dashboard.media?.jobs.map((job) => (
+              <article key={job.id} className="space-y-3 rounded border p-3">
+                <h3>
+                  {channelLabel(job.channel, locale)} · <span dir="ltr">{shortReference(job.id)}</span>
+                </h3>
+                {job.asset_ready ? (
+                  <p>{locale === "ar" ? "تم التحقق من الملف المعتمد." : "Média approuvé et vérifié."}</p>
+                ) : dashboard.capabilities.actions ? (
+                  <MediaAssetForm jobId={job.id} channel={job.channel} locale={locale} />
+                ) : (
+                  <p>{locale === "ar" ? "بانتظار الملف المعتمد." : "Média approuvé attendu."}</p>
+                )}
+              </article>
+            ))}
+            {dashboard.media?.executions.map((execution) => (
+              <article key={execution.id} className="space-y-3 rounded border p-3">
+                <p>
+                  <span dir="ltr">{shortReference(execution.job_id)}</span> · {mediaStatus(execution.state, locale)}
+                </p>
+                {execution.error_code ? <p>{humanizeCode(execution.error_code, locale)}</p> : null}
+                {execution.investigation_status ? <p>{locale === "ar" ? "مهمة تحقيق محفوظة." : "Investigation enregistrée."}</p> : null}
+                {dashboard.capabilities.actions && ["UNKNOWN", "VERIFYING", "PROCESSING"].includes(execution.state) ? <MediaInvestigationForm executionId={execution.id} locale={locale} /> : null}
+              </article>
+            ))}
+          </section>
+          <section id="pieces-messagerie" className="ws-panel scroll-mt-24">
+            <h3>{locale === "ar" ? "فحص مرفقات الرسائل" : "Pièces jointes des messages"}</h3>
+            <p>
+              {locale === "ar"
+                ? "لا تظهر هنا محتويات الملفات أو هويات المرسلين. الإخفاق النهائي يتطلب معالجة السبب ثم استبدال الملف من صاحبه؛ لا تُقبل المرفقات بفحص مفقود."
+                : "Les contenus et les identités des expéditeurs restent privés. Un échec définitif exige de corriger la cause puis de faire remplacer le fichier par son auteur. Une pièce sans analyse valide reste indisponible."}
+            </p>
+            {!dashboard.attachmentScans?.length ? (
+              <p>{locale === "ar" ? "لا توجد ملفات في قائمة الفحص." : "Aucun fichier dans la file d’analyse."}</p>
+            ) : (
+              dashboard.attachmentScans.map((row) => {
+                const labels: Record<string, readonly [string, string]> = {
+                  PENDING: ["En attente", "بانتظار الفحص"],
+                  RETRY_PENDING: ["Nouvel essai prévu", "محاولة مجدولة"],
+                  DEAD_LETTER: ["À réparer", "معالجة الإخفاق مطلوبة"],
+                  CLEAN: ["Analyse valide", "فحص صالح"],
+                  REJECTED: ["Refusé, mis à l’écart", "حجر"],
+                  HISTORICAL_ERROR: ["Anciens échecs classés", "إخفاقات مؤرشفة دون انتظار نشط"],
+                };
+                return (
+                  <p key={row.status}>
+                    <strong>{labels[row.status]?.[locale === "ar" ? 1 : 0] ?? localizeStatus(row.status, locale)}</strong> · {row.count}
+                    {!["CLEAN", "REJECTED", "HISTORICAL_ERROR"].includes(row.status)
+                      ? ` · ${t("le plus ancien attend depuis", "أقدمها ينتظر منذ")} ${minutesInWords(Math.max(1, Math.round(Number(row.oldest_seconds) / 60)), locale)}`
+                      : null}
+                  </p>
+                );
+              })
+            )}
+          </section>
+          <section id="privacy-file-scans" className="ws-panel scroll-mt-24">
+            <h3>{locale === "ar" ? "فحص مكافحة الفيروسات لملفات طلبات البيانات" : "Fichiers des demandes de données"}</h3>
+            <p>
+              {locale === "ar"
+                ? "الفحص النظيف يخص مكافحة الفيروسات فقط. تبقى مراجعة التنقيح والتسليم خطوتين مستقلتين."
+                : "Un résultat antivirus valide ne confirme pas l’expurgation. La revue et la remise restent des étapes distinctes."}
+            </p>
+            {!dashboard.privacyFileScans?.available ? (
+              <p role="status">{locale === "ar" ? "تعذر تحميل حالة قائمة الفحص. لا يمكن تأكيد خلوها من الأخطاء." : "État de la file indisponible ; l’absence d’erreur ne peut pas être confirmée."}</p>
+            ) : !dashboard.privacyFileScans.rows.length ? (
+              <p>{locale === "ar" ? "لا توجد ملفات في قائمة الفحص." : "Aucun fichier dans la file d’analyse."}</p>
+            ) : (
+              dashboard.privacyFileScans.rows.map((row) => {
+                const labels: Record<string, readonly [string, string]> = {
+                  PENDING: ["En attente", "بانتظار الفحص"],
+                  RETRY_PENDING: ["Nouvel essai prévu", "محاولة مجدولة"],
+                  DEAD_LETTER: ["À réparer", "معالجة الإخفاق مطلوبة"],
+                  CLEAN: ["Antivirus valide", "فحص مكافحة الفيروسات صالح"],
+                  REJECTED: ["Refusé, mis à l’écart", "حجر"],
+                  HISTORICAL_ERROR: ["Anciens échecs classés", "إخفاقات مؤرشفة دون انتظار نشط"],
+                };
+                return (
+                  <p key={row.status}>
+                    <strong>{labels[row.status]?.[locale === "ar" ? 1 : 0] ?? localizeStatus(row.status, locale)}</strong> · {row.count}
+                    {!["CLEAN", "REJECTED", "HISTORICAL_ERROR"].includes(row.status)
+                      ? ` · ${t("le plus ancien attend depuis", "أقدمها ينتظر منذ")} ${minutesInWords(Math.max(1, Math.round(Number(row.oldest_seconds) / 60)), locale)}`
+                      : null}
+                  </p>
+                );
+              })
+            )}
+          </section>
+        </div>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="sante" Icon={HeartPulse} tone="coral" title={t("État des services", "حالة الخدمات")} detail={t("Les tâches automatiques et leur dernier signe de vie.", "المهام التلقائية وآخر إشارة منها.")}>
+        <div className="client-stack">
+            {!dashboard.operational?.heartbeats.length ? (
+              <p>{t("Aucun service n’a encore donné signe de vie.", "لم ترسل أي خدمة إشارة بعد.")}</p>
+            ) : (
+              <ul className="ws-cards">
+                {dashboard.operational.heartbeats.map((heartbeat) => (
+                  <li key={heartbeat.service}>
+                    <div className="ws-cards__head">
+                      <h3>{humanizeCode(heartbeat.service, locale)}</h3>
+                      <span className="client-status-chip" data-tone={heartbeat.healthy ? "mint" : "coral"}>
+                        {heartbeat.healthy ? t("En marche", "يعمل") : t("Arrêté ou en retard", "متوقف أو متأخر")}
+                      </span>
+                    </div>
+                    <dl className="ws-lines">
+                      <div>
+                        <dt>{t("Dernier signe", "آخر إشارة")}</dt>
+                        <dd>
+                          <time dateTime={heartbeat.observed_at}>{formatter.format(new Date(heartbeat.observed_at))}</time>
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            )}
+          <Link href={`/${locale}/administration/configuration`} className="admin-soft-cta justify-self-start">
+            {t("Ouvrir la configuration", "فتح الإعداد")}
+          </Link>
+        </div>
+      </WorkspaceDisclosure>
+    </>
+  );
 }

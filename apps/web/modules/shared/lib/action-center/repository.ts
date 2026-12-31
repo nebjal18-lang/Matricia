@@ -1,9 +1,10 @@
 import { openAdminWorkItems } from "@/modules/shared/lib/admin-work-items/open-items";
+import { requestTypeLabel,resourceTypeLabel } from "./labels";
 import { z } from "zod";
-import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { getServerAuthUser,getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { inboxPayload } from "../internal-messaging/model";
 import { centerPayload } from "../notifications/model";
-import { orderUserActions, type UserActionCenter, type UserActionItem } from "./model";
+import { orderUserActions,type UserActionCenter,type UserActionItem } from "./model";
 
 const uuid = z.string().uuid();
 const memberships = z.array(z.object({ organization_id: uuid, organizations: z.object({ display_name: z.string().min(1) }) }));
@@ -38,6 +39,13 @@ async function withBudget<T>(promise: Promise<T>, fallback: T): Promise<T> {
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/** Who the exchange is with and how many messages it holds, in plain words. */
+export function messageDetail(locale: "fr" | "ar", counterparty: string, count: number): string {
+  const names: Record<string, readonly [string, string]> = { CLIENT: ["votre client", "عميلكم"], PROVIDER: ["le sous-traitant", "المقاول من الباطن"], FRANCHISE: ["le franchisé", "صاحب الامتياز"] };
+  const name = names[counterparty] ?? ["votre correspondant", "مراسلكم"];
+  return locale === "ar" ? `محادثة مع ${name[1]} · عدد الرسائل: ${count}` : `Échange avec ${name[0]} · ${count} message${count > 1 ? "s" : ""}`;
 }
 
 export async function loadUserActionCenterWithinBudget(
@@ -107,8 +115,8 @@ export async function loadUserActionCenter(
       mandatory: notification.mandatory, href: notification.cta_path ?? `/${locale}/notifications`, occurredAt: notification.created_at, dueAt: null, requiresHumanReview: false,
     }));
   });
-  inbox.data.filter((thread) => thread.status === "OPEN").forEach((thread) => items.push({ id: `message:${thread.id}`, kind: "MESSAGE", title: thread.subject, detail: `${thread.counterparty_alias} · ${thread.message_count}`, organizationName: null, organizationId: thread.participant_organization_id, priority: "MEDIUM", mandatory: false, href: `/${locale}/messagerie?fil=${thread.id}`, occurredAt: thread.last_message_at, dueAt: null, requiresHumanReview: false }));
-  parsedWork.data.forEach((item) => items.push({ id: `work:${item.id}`, kind: kind(item.source_kind), title: locale === "ar" ? item.title_ar : item.title_fr, detail: `${item.resource_type}/${item.resource_id}`, organizationName: null, organizationId: null, priority: item.priority, mandatory: item.source_kind === "RISK_FLAG" || item.source_kind === "EXCEPTION", href: `/${locale}/administration/command-center`, occurredAt: item.due_at, dueAt: item.due_at, requiresHumanReview: item.source_kind === "RISK_FLAG" || item.source_kind === "EXCEPTION" }));
-  parsedApprovals.data.forEach((item) => items.push({ id: `approval:${item.id}`, kind: "APPROVAL", title: item.action_type, detail: `${item.target_environment} · ${item.reason}`, organizationName: null, organizationId: null, priority: item.target_environment === "PRODUCTION" ? "CRITICAL" : "HIGH", mandatory: true, href: `/${locale}/administration/command-center`, occurredAt: item.requested_at, dueAt: null, requiresHumanReview: true }));
+  inbox.data.filter((thread) => thread.status === "OPEN").forEach((thread) => items.push({ id: `message:${thread.id}`, kind: "MESSAGE", title: thread.subject, detail: messageDetail(locale, thread.counterparty_alias, thread.message_count), organizationName: null, organizationId: thread.participant_organization_id, priority: "MEDIUM", mandatory: false, href: `/${locale}/messagerie?fil=${thread.id}`, occurredAt: thread.last_message_at, dueAt: null, requiresHumanReview: false }));
+  parsedWork.data.forEach((item) => items.push({ id: `work:${item.id}`, kind: kind(item.source_kind), title: locale === "ar" ? item.title_ar : item.title_fr, detail: resourceTypeLabel(item.resource_type, locale), organizationName: null, organizationId: null, priority: item.priority, mandatory: item.source_kind === "RISK_FLAG" || item.source_kind === "EXCEPTION", href: `/${locale}/administration/command-center`, occurredAt: item.due_at, dueAt: item.due_at, requiresHumanReview: item.source_kind === "RISK_FLAG" || item.source_kind === "EXCEPTION" }));
+  parsedApprovals.data.forEach((item) => items.push({ id: `approval:${item.id}`, kind: "APPROVAL", title: requestTypeLabel(item.action_type, locale), detail: item.reason, organizationName: null, organizationId: null, priority: item.target_environment === "PRODUCTION" ? "CRITICAL" : "HIGH", mandatory: true, href: `/${locale}/administration/command-center`, occurredAt: item.requested_at, dueAt: null, requiresHumanReview: true }));
   return { status: "success", value: { items: orderUserActions(items, now), degradedSources } };
 }

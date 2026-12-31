@@ -1,23 +1,23 @@
 import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { z } from "zod";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import { listClientComplianceReviews } from "@/modules/admin/screens/conformite-clients/actions";
-import { ComplianceFigmaForm } from "@/modules/admin/screens/conformite-clients/figma-decision-form";
+import { ComplianceDecisionForm } from "@/modules/admin/screens/conformite-clients/decision-form";
 import {
-  CreateComplianceQuestionForm,
-  EvaluateComplianceForm,
-  ReviewComplianceResponseForm,
+CreateComplianceQuestionForm,
+EvaluateComplianceForm,
+ReviewComplianceResponseForm,
 } from "@/modules/admin/screens/conformite-clients/workflow-forms";
 import { getComplianceMessages } from "@/modules/admin/screens/conformite-clients/messages";
-import { ComplianceDecisionBoard } from "@/modules/admin/screens/spaces/actor-boards";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { ComplianceDecisionBoard } from "@/modules/admin/screens/spaces/compliance-boards";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
 import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -69,29 +69,26 @@ export default async function ClientComplianceDecisionPage({
           <Link className="admin-soft-cta" href={listHref}>{messages.backToList}</Link>
         </div>
       ) : item ? (
-        <>
-          <Link className="admin-soft-cta" href={`/${locale}/administration/conformite-clients/${item.id}/identite`}>{locale==="ar"?"مراجعة ICE وIF وRC والوثائق":"Revoir ICE, IF, RC et les pièces"}</Link>
-          <ComplianceDecisionBoard
-            locale={locale}
-            query={space.selectedQuery}
-            item={item}
-            form={<ComplianceFigmaForm complianceCaseId={item.id} locale={locale} idempotencyKey={randomUUID()} />}
-          />
-          <details className="client-ops">
-            <summary>{messages.evaluateTitle}</summary>
-            <EvaluateComplianceForm complianceCaseId={item.id} idempotencyKey={randomUUID()} locale={locale} messages={messages} />
-            {item.anomalies.map((anomaly) => (
-              anomaly.status === "OPEN" ? (
-                <CreateComplianceQuestionForm key={anomaly.id} anomalyId={anomaly.id} idempotencyKey={randomUUID()} requestAnchor={new Date().toISOString()} locale={locale} messages={messages} />
-              ) : null
-            ))}
-            {item.questions.map((question) => (
-              question.status === "ANSWERED" && question.latestResponse ? (
-                <ReviewComplianceResponseForm key={question.id} questionId={question.id} idempotencyKey={randomUUID()} locale={locale} messages={messages} />
-              ) : null
-            ))}
-          </details>
-        </>
+        <ComplianceDecisionBoard
+          locale={locale}
+          query={space.selectedQuery}
+          item={item}
+          form={<ComplianceDecisionForm complianceCaseId={item.id} locale={locale} idempotencyKey={randomUUID()} messages={messages} />}
+          evaluation={<EvaluateComplianceForm complianceCaseId={item.id} idempotencyKey={randomUUID()} locale={locale} messages={messages} />}
+          questionForms={Object.fromEntries(
+            item.anomalies
+              .filter((anomaly) => anomaly.status === "OPEN")
+              .map((anomaly) => [
+                anomaly.id,
+                <CreateComplianceQuestionForm key={anomaly.id} anomalyId={anomaly.id} idempotencyKey={randomUUID()} requestAnchor={new Date().toISOString()} locale={locale} messages={messages} />,
+              ]),
+          )}
+          responseForms={Object.fromEntries(
+            item.questions
+              .filter((question) => question.status === "ANSWERED")
+              .map((question) => [question.id, <ReviewComplianceResponseForm key={question.id} questionId={question.id} idempotencyKey={randomUUID()} locale={locale} messages={messages} />]),
+          )}
+        />
       ) : (
         <div className="client-page">
           <Alert>

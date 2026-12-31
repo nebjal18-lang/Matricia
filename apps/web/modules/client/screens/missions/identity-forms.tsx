@@ -1,5 +1,5 @@
 "use client";
-import Link from"next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import{useActionState,useState}from"react";
 import{refreshSelectedQuoteDraft,respondSelectedQuoteIdentity,type IdentityActionState}from"./identity-actions";
 type Base={locale:"fr"|"ar";organizationId:string;requestId:string;quoteVersionId:string;idempotencyKey:string;identityPage?:string};

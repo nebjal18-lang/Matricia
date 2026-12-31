@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { prediagnosticServiceLabel } from "@/modules/public/data/prediagnostic/service-names";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-import { needDomains, type NeedQuestionRow, type NeedServiceChoice, type PendingNeedQuestion } from "./model";
+import { needDomains, type NeedQuestionFranchise, type NeedQuestionRow, type NeedServiceChoice, type PendingNeedQuestion } from "./model";
 
 const optionsSchema = z.array(z.object({ fr: z.string(), ar: z.string(), service_code: z.string() }));
 const decisionSchema = z.object({ decision: z.enum(["APPROVED", "REJECTED"]), reason: z.string() });
@@ -23,7 +23,10 @@ function toRow(version: z.infer<typeof versionSchema>): NeedQuestionRow {
   return {
     id: version.id, questionKey: version.question_key, version: version.version, domain: version.domain_id,
     questionFr: version.question_fr, questionAr: version.question_ar,
-    options: version.options.map((option) => ({ fr: option.fr, ar: option.ar, serviceCode: option.service_code })),
+    options: version.options.map((option) => ({
+      fr: option.fr, ar: option.ar, serviceCode: option.service_code,
+      serviceFr: prediagnosticServiceLabel(option.service_code, "fr")?.name ?? null, serviceAr: prediagnosticServiceLabel(option.service_code, "ar")?.name ?? null,
+    })),
     retired: version.is_retired, reason: version.reason, proposedAt: version.proposed_at,
     decision: decision?.decision ?? null, decisionReason: decision?.reason ?? null,
   };
@@ -60,10 +63,17 @@ export async function loadPendingNeedQuestions(): Promise<PendingNeedQuestion[] 
   if (result.error || !versions.success) return null;
   const pending = versions.data;
   if (!pending.length) return [];
-  const franchises = await client.from("franchises").select("id,operator_code,territory_code").in("id", [...new Set(pending.map((version) => version.franchise_id))]);
-  const labels = new Map<string, string>();
-  for (const row of z.array(z.object({ id: z.string(), operator_code: z.string().nullable(), territory_code: z.string().nullable() })).safeParse(franchises.data ?? []).data ?? []) {
-    labels.set(row.id, [row.operator_code, row.territory_code].filter(Boolean).join(" · ") || row.id.slice(0, 8));
+  const ids = [...new Set(pending.map((version) => version.franchise_id))];
+  const [franchises, territories] = await Promise.all([
+    client.from("franchises").select("id,operator_code,territory_code").in("id", ids),
+    client.from("franchise_territory_versions").select("franchise_id,name_fr,name_ar,version").in("franchise_id", ids).order("version", { ascending: true }),
+  ]);
+  // The latest version of a territory is read last, so it is the one kept.
+  const names = new Map((z.array(z.object({ franchise_id: z.string(), name_fr: z.string().nullable(), name_ar: z.string().nullable() })).safeParse(territories.data ?? []).data ?? []).map((row) => [row.franchise_id, row]));
+  const known = new Map<string, NeedQuestionFranchise>();
+  for (const row of z.array(z.object({ id: z.string(), operator_code: z.string(), territory_code: z.string() })).safeParse(franchises.data ?? []).data ?? []) {
+    const name = names.get(row.id);
+    known.set(row.id, { operatorCode: row.operator_code, territoryCode: row.territory_code, territoryFr: name?.name_fr ?? null, territoryAr: name?.name_ar ?? null });
   }
-  return pending.map((version) => ({ ...toRow(version), franchiseLabel: labels.get(version.franchise_id) ?? version.franchise_id.slice(0, 8) }));
+  return pending.map((version) => ({ ...toRow(version), franchise: known.get(version.franchise_id) ?? null }));
 }

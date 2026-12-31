@@ -1,7 +1,9 @@
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { ChartNoAxesColumn,Scale,BellRing } from "lucide-react";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { FranchiseAccessPage } from "@/modules/franchise/ui/franchise-access-page";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound, redirect } from "next/navigation";
 import { franchiseLegacyRedirect } from "@/modules/franchise/ui/franchise-nav";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -163,14 +165,13 @@ export async function FranchiseNestedPage({
         </>
       );
       performanceCrmPanel = (
-        <details id="performance" className="client-ops">
-          <summary>{fc.opsPerf}</summary>
+        <WorkspaceDisclosure className="client-ops" id="performance" Icon={ChartNoAxesColumn} tone="violet" title={fc.opsPerf} detail={locale === "ar" ? "قياسات امتيازكم وإثباتاتها." : "Les mesures de votre franchise et leurs preuves."}>
           {crm.status === "error" ? (
             <WorkspaceFailure locale={locale} reason={crm.reason} returnPath={space.currentPath} supportReference="FRANCHISE_PERFORMANCE_CRM" />
           ) : (
             <FranchisePerformancePanel dashboard={crm.dashboard} locale={locale} m={crmMessages} keys={crmKeys} />
           )}
-        </details>
+        </WorkspaceDisclosure>
       );
     }
     if (nested.kind === "governance") {
@@ -195,14 +196,13 @@ export async function FranchiseNestedPage({
         });
       }
       governanceOpsPanel = (
-        <details id="gouvernance" className="client-ops" open>
-          <summary>{fc.opsGov}</summary>
+        <WorkspaceDisclosure className="client-ops" id="gouvernance"  open Icon={Scale} tone="violet" title={fc.opsGov} detail={locale === "ar" ? "ما تطلبونه وما تم اتخاذه من قرارات." : "Ce que vous demandez et ce qui a été décidé."}>
           {governanceResult.status === "error" ? (
             <WorkspaceFailure locale={locale} reason={governanceResult.reason} returnPath={space.currentPath} supportReference="FRANCHISE_GOVERNANCE" />
           ) : (
             <GovernancePanel returnPath={space.currentPath} dashboard={governanceResult.dashboard} locale={locale} m={governanceMessages} keys={governanceKeys} />
           )}
-        </details>
+        </WorkspaceDisclosure>
       );
     }
     if (nested.kind === "followups") {
@@ -212,8 +212,7 @@ export async function FranchiseNestedPage({
         redirect(connexionHref(locale, { next: space.currentPath }));
       }
       followupsOpsPanel = (
-        <details id="relances" className="client-ops" open>
-          <summary>{fc.opsFollow}</summary>
+        <WorkspaceDisclosure className="client-ops" id="relances"  open Icon={BellRing} tone="peach" title={fc.opsFollow} detail={locale === "ar" ? "برمجة متابعة وتسجيلها وإغلاقها." : "Programmer, noter et clore une relance."}>
           {followupsResult.status === "error" ? (
             <Alert variant="destructive">
               <AlertTitle>{followupsResult.reason === "FORBIDDEN" ? followupMessages.accessDenied : followupMessages.loadFailed}</AlertTitle>
@@ -235,7 +234,7 @@ export async function FranchiseNestedPage({
               }}
             />
           )}
-        </details>
+        </WorkspaceDisclosure>
       );
     }
     if (nested.kind === "messages" && nested.view !== "notifications") {
@@ -317,7 +316,7 @@ export async function FranchiseNestedPage({
       ) : nested.kind === "services" && nested.create ? (
         <FranchiseServiceConstructor locale={locale} query={space.selectedQuery} workspace={result.workspace} service={null} createMode commandIdentity={commandIdentity()} organizationId={space.selectedOrganizationId} />
       ) : nested.kind === "services" && (nested.tool === "simulation" || nested.view === "simulation") && nested.itemId ? (
-        simulationService ? <FranchiseServiceSimulation locale={locale} workspace={result.workspace} service={simulationService} /> : <FranchiseAccessState locale={locale} reason="INVALID_RESPONSE" returnPath={`/${locale}/franchise/services${space.selectedQuery}`} />
+        simulationService ? <FranchiseServiceSimulation locale={locale} service={simulationService} /> : <FranchiseAccessState locale={locale} reason="INVALID_RESPONSE" returnPath={`/${locale}/franchise/services${space.selectedQuery}`} />
       ) : nested.kind === "services" ? (
         <FranchiseServicesWorkbench locale={locale} query={space.selectedQuery} workspace={result.workspace} selectedId={nested.itemId} createMode={nested.create} organizationId={space.selectedOrganizationId} commandIdentity={commandIdentity()} />
       ) : nested.kind === "questionnaires" && nested.view === "questions" ? (

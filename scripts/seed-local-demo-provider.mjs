@@ -51,7 +51,7 @@ export async function seedLocalDemoProvider(sql, { clientEmail, providerEmail, u
       const id = key(`document:${item.kind}`), path = `${provider.organization_id}/${id}.pdf`;
       const bytes = pdf([item.title, `Reference : ${item.number}`, "Entreprise : Sous-traitant - Demo Matricia", "Document fictif de demonstration, sans valeur juridique."]);
       await upload(path, bytes, "application/pdf", BUCKET);
-      files.push({ ...item, id, path, sha256: createHash("sha256").update(bytes).digest("hex") });
+      files.push({ ...item, id, path, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
     }
     await sql.begin(async (tx) => {
       const services = await offeredServices(tx);
@@ -97,8 +97,8 @@ async function seedFolder(tx, { provider, key, files, services }) {
     const family = key(`family:${file.kind}`), scan = key(`scan:${file.kind}`), job = key(`scan-job:${file.kind}`), reviewed = file.status === "VERIFIED";
     await tx`insert into public.provider_document_families(id,provider_organization_id,document_kind,code,created_by,created_at)
       values(${family}::uuid,${org}::uuid,${file.kind},${file.code},${user}::uuid,${at})`;
-    await tx`insert into public.provider_document_versions(id,family_id,provider_organization_id,version_number,status,issuer_name,reference_number,issued_on,expires_on,storage_object_path,content_hash,change_reason,submitted_by,reviewed_by,reviewed_at,created_at)
-      values(${file.id}::uuid,${family}::uuid,${org}::uuid,1,${file.status},${file.issuer},${file.number},${DAY(file.issued)},${file.expires === undefined ? null : DAY(file.expires)},${file.path},${file.sha256},'Document de démonstration',${user}::uuid,${reviewed ? user : null}::uuid,${reviewed ? accepted : null},${at})`;
+    await tx`insert into public.provider_document_versions(id,family_id,provider_organization_id,version_number,status,issuer_name,reference_number,issued_on,expires_on,storage_object_path,content_hash,metadata,change_reason,submitted_by,reviewed_by,reviewed_at,created_at)
+      values(${file.id}::uuid,${family}::uuid,${org}::uuid,1,${file.status},${file.issuer},${file.number},${DAY(file.issued)},${file.expires === undefined ? null : DAY(file.expires)},${file.path},${file.sha256},${tx.json({ declared_mime_type: "application/pdf", declared_size_bytes: file.size })},'Document de démonstration',${user}::uuid,${reviewed ? user : null}::uuid,${reviewed ? accepted : null},${at})`;
     await tx`insert into public.provider_document_scan_jobs(id,document_version_id,provider_organization_id,storage_object_path,declared_sha256,declared_mime_type,scan_status,scanned_at,created_at,current_scan_result_id)
       values(${job}::uuid,${file.id}::uuid,${org}::uuid,${file.path},${file.sha256},'application/pdf','CLEAN',${at},${at},${scan}::uuid)`;
     await tx`insert into private.provider_document_scan_results(id,upload_id,sequence,result,engine_code,engine_version,computed_sha256,correlation_id,recorded_at)

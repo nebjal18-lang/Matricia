@@ -1,3 +1,4 @@
+import { openFolds } from "./helpers/open-folds";
 import { existsSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 import { turnPagesUntil } from "./helpers/paged-list";
@@ -37,8 +38,9 @@ for (const locale of ["fr", "ar"] as const) {
     const first = await open(browser, states.admin!, locale);
     try {
       await first.page.goto(`/${locale}/administration/finance/abonnements`);
+      await openFolds(first.page);
       await expect(first.page.locator("h1").first()).toBeVisible();
-      const form = first.page.locator("form[aria-labelledby=subscription-plan-propose-title]");
+      const form = first.page.locator("details#proposer form");
       await expect(form, `formulaire de proposition absent : ${(await first.page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 300)}`).toBeVisible();
       await form.locator("select[name=planCode]").selectOption(planCode);
       await form.locator("input[name=validFrom]").fill(validFrom);
@@ -57,6 +59,7 @@ for (const locale of ["fr", "ar"] as const) {
     const second = await open(browser, states.admin2!, locale);
     try {
       await second.page.goto(`/${locale}/administration/finance/abonnements`);
+      await openFolds(second.page);
       const target = second.page.locator("li").filter({ hasText: marker });
       await expect(async () => {
         await turnPagesUntil(second.page, target);

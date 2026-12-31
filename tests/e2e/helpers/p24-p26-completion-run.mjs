@@ -811,7 +811,7 @@ async function runPlaywright(config, fixture, roleFixture, statePaths) {
     const error = new Error("P24-P26 Playwright suite did not complete cleanly");
     error.code = "BROWSER_SUITE_FAILED";
     error.browserSummary = summary;
-    error.playwrightDiagnostic = summary.failures.map(row => `${row.title} (${row.project}): ${row.error}`).join(" | ").slice(0, 2_000) || sanitizedPlaywrightDiagnostic(playwrightOutput, exitCode);
+    error.playwrightDiagnostic = summary.failures.map(row => `${row.title} (${row.project}): ${row.error}`).join(" | ").slice(0, 20_000) || sanitizedPlaywrightDiagnostic(playwrightOutput, exitCode);
     throw error;
   }
   return { executed: summary.executed, total: expectedTests, browserSummary: summary, diagnostic: sanitizedPlaywrightDiagnostic(playwrightOutput, exitCode) };

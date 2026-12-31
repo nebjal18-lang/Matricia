@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { ProviderSectionKey } from "@/modules/provider/ui/provider-nav";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";

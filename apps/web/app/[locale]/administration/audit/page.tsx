@@ -1,15 +1,14 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { auditActionLabel, auditActorLabel, auditPageHref, auditResourceLabel, parseAuditQuery } from "@/modules/admin/data/audit/model";
+import { notFound,redirect } from "next/navigation";
+import { auditPageHref,parseAuditQuery } from "@/modules/admin/data/audit/model";
 import { loadAdminAuditEvents } from "@/modules/admin/data/audit/repository";
 import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
+import { AuditLog } from "@/modules/admin/screens/audit/audit-log";
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export const dynamic = "force-dynamic";
@@ -68,56 +67,7 @@ export default async function AdminAuditPage({
             requiredRole={fr ? "Administrateur, conformité, finance, litiges ou auditeur" : "مسؤول أو امتثال أو مالية أو نزاعات أو مدقق"}
           />
         ) : result?.status === "success" ? (
-          <>
-            <form method="get" className="client-card admin-audit-filters mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto]">
-              <label className="grid gap-1 text-sm">
-                {fr ? "Action contient" : "الإجراء يحتوي"}
-                <input name="action" defaultValue={query.action} maxLength={80} className="min-h-11 rounded-md border px-3" />
-              </label>
-              <label className="grid gap-1 text-sm">
-                {fr ? "Type de ressource contient" : "نوع المورد يحتوي"}
-                <input name="resource" defaultValue={query.resource} maxLength={80} className="min-h-11 rounded-md border px-3" />
-              </label>
-              <button type="submit" className="admin-primary-cta self-end">{fr ? "Filtrer" : "تصفية"}</button>
-            </form>
-            {result.rows.length === 0 ? (
-              <p className="client-card p-4">{fr ? "Aucune action ne correspond à ces filtres." : "لا يوجد إجراء يطابق هذه المرشحات."}</p>
-            ) : (
-              <div className="client-card overflow-x-auto" role="region" aria-label={fr ? "Actions auditées" : "الإجراءات المدققة"} tabIndex={0}>
-                <table className="admin-table w-full text-sm">
-                  <thead>
-                    <tr>
-                      <th scope="col">{fr ? "Date" : "التاريخ"}</th>
-                      <th scope="col">{fr ? "Action" : "الإجراء"}</th>
-                      <th scope="col">{fr ? "Ressource" : "المورد"}</th>
-                      <th scope="col">{fr ? "Auteur" : "المنفّذ"}</th>
-                      <th scope="col">{fr ? "Organisation" : "المؤسسة"}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.rows.map((row) => (
-                      <tr key={row.id}>
-                        <td>{formatDateTimeCasablanca(row.occurred_at, locale)}</td>
-                        <td>{auditActionLabel(row.action, locale)}<small dir="ltr">{row.action}</small></td>
-                        <td>{auditResourceLabel(row.resource_type, locale)}<small dir="ltr">{row.resource_type}</small></td>
-                        <td>{auditActorLabel(row.actor_type, locale)}</td>
-                        <td>
-                          {row.organization_id ? (
-                            <Link href={`/${locale}/administration/entreprises/${row.organization_id}`}>{fr ? "Voir la fiche" : "عرض البطاقة"}</Link>
-                          ) : (fr ? "Plateforme" : "المنصة")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <nav className="mt-4 flex gap-4" aria-label={fr ? "Pages du journal" : "صفحات السجل"}>
-              {query.page > 1 ? <Link href={auditPageHref(locale, query, query.page - 1)}>{fr ? "Page précédente" : "الصفحة السابقة"}</Link> : null}
-              <span>{fr ? `Page ${query.page}` : `الصفحة ${query.page}`}</span>
-              {result.hasMore ? <Link href={auditPageHref(locale, query, query.page + 1)}>{fr ? "Page suivante" : "الصفحة التالية"}</Link> : null}
-            </nav>
-          </>
+          <AuditLog locale={locale} query={query} rows={result.rows} hasMore={result.hasMore} names={result.names} />
         ) : null}
       </div>
     </AdminAppShell>

@@ -1,193 +1,65 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
+import { useMemo,useState } from "react";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { codeFromName } from "@/modules/shared/lib/format/code-from-name";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
 import type { CommerceMessages } from "./commerce-messages";
 
-type BenefitOption = {
-  id: string;
-  code: string;
-  version: number;
-  name_fr: string;
-  name_ar: string;
-  benefit_type: string;
-  fulfillment_mode: string;
-};
+type BenefitOption = { id: string; code: string; version: number; name_fr: string; name_ar: string; benefit_type: string; fulfillment_mode: string };
+type SlotDraft = { key: string; name: string; kind: "MANDATORY" | "OPTIONAL"; minimum: string; maximum: string; benefits: string[] };
 
-type SlotDraft = {
-  key: string;
-  slot_code: string;
-  slot_kind: "MANDATORY" | "OPTIONAL";
-  minimum_selections: string;
-  maximum_selections: string;
-  allowed_benefit_version_ids: string[];
-};
+const emptySlot = (key: string): SlotDraft => ({ key, name: "", kind: "MANDATORY", minimum: "1", maximum: "1", benefits: [] });
 
-const control = "min-h-11 w-full rounded-md border bg-background px-3";
-
-function emptySlot(seed: string): SlotDraft {
-  return {
-    key: seed,
-    slot_code: "",
-    slot_kind: "MANDATORY",
-    minimum_selections: "1",
-    maximum_selections: "1",
-    allowed_benefit_version_ids: [],
-  };
-}
-
-/** Compose une offre Box : plusieurs catégories/services (ex. COMPTABLE + MARKETING). */
-export function OfferSlotsEditor({
-  locale,
-  m,
-  benefits,
-}: {
-  locale: Locale;
-  m: CommerceMessages;
-  benefits: BenefitOption[];
-}) {
-  const name = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
-  const [slots, setSlots] = useState<SlotDraft[]>([emptySlot("slot-a")]);
-
-  const payload = useMemo(
-    () =>
-      JSON.stringify(
-        slots
-          .filter((slot) => slot.slot_code.trim())
-          .map((slot) => ({
-            slot_code: slot.slot_code.trim().toUpperCase(),
-            slot_kind: slot.slot_kind,
-            minimum_selections: Number(slot.minimum_selections || "0"),
-            maximum_selections: Number(slot.maximum_selections || "1"),
-            allowed_benefit_version_ids: slot.allowed_benefit_version_ids,
-          })),
-      ),
-    [slots],
-  );
+/** The parts of a Box: each one is a subject (accounting, marketing…) with the services the client may choose in it. */
+export function OfferSlotsEditor({ locale, m, benefits }: { locale: Locale; m: CommerceMessages; benefits: BenefitOption[] }) {
+  const ar = locale === "ar", t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const [slots, setSlots] = useState<SlotDraft[]>([emptySlot("slot-1")]);
+  const patch = (key: string, change: Partial<SlotDraft>) => setSlots((current) => current.map((slot) => (slot.key === key ? { ...slot, ...change } : slot)));
+  const payload = useMemo(() => JSON.stringify(slots.filter((slot) => slot.name.trim()).map((slot) => ({
+    slot_code: codeFromName(slot.name, 40), slot_kind: slot.kind,
+    minimum_selections: Number(slot.minimum || "0"), maximum_selections: Number(slot.maximum || "1"),
+    allowed_benefit_version_ids: slot.benefits,
+  }))), [slots]);
 
   return (
-    <fieldset className="admin-finance-slots grid gap-3 sm:col-span-2">
-      <legend className="admin-finance-subhead">{m.slotsTitle}</legend>
-      <p className="admin-finance-lead">{m.slotsHint}</p>
+    <fieldset className="ws-form__wide client-stack">
+      <legend>{m.slotsTitle}</legend>
+      <p>{m.slotsHint}</p>
       <input type="hidden" name="slotsJson" value={payload} />
       {slots.map((slot, index) => (
-        <article key={slot.key} className="admin-finance-row space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong>
-              {locale === "ar" ? "خدمة / فئة" : "Service / catégorie"} {index + 1}
-            </strong>
-            {slots.length > 1 ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={() => setSlots((current) => current.filter((item) => item.key !== slot.key))}
-              >
-                {m.removeSlot}
-              </Button>
-            ) : null}
+        <article key={slot.key} className="ws-panel">
+          <div className="ws-cards__head">
+            <h4>{t("Partie", "الجزء")} {index + 1}</h4>
+            {slots.length > 1 ? <button type="button" className="client-text-link" onClick={() => setSlots((current) => current.filter((item) => item.key !== slot.key))}>{m.removeSlot}</button> : null}
           </div>
-          <label className="grid gap-1 text-sm">
-            {m.slotCode}
-            <Input
-              className={control}
-              dir="ltr"
-              pattern="[A-Z][A-Z0-9_]{1,39}"
-              value={slot.slot_code}
-              onChange={(event) => {
-                const value = event.target.value.toUpperCase();
-                setSlots((current) => current.map((item) => (item.key === slot.key ? { ...item, slot_code: value } : item)));
-              }}
-              required
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            {m.slotKind}
-            <select
-              className={control}
-              value={slot.slot_kind}
-              onChange={(event) => {
-                const value = event.target.value === "OPTIONAL" ? "OPTIONAL" : "MANDATORY";
-                setSlots((current) => current.map((item) => (item.key === slot.key ? { ...item, slot_kind: value } : item)));
-              }}
-            >
-              <option value="MANDATORY">{localizeStatus("MANDATORY", locale)}</option>
-              <option value="OPTIONAL">{localizeStatus("OPTIONAL", locale)}</option>
-            </select>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
-              {m.slotMin}
-              <Input
-                className={control}
-                dir="ltr"
-                inputMode="numeric"
-                value={slot.minimum_selections}
-                onChange={(event) => setSlots((current) => current.map((item) => (item.key === slot.key ? { ...item, minimum_selections: event.target.value } : item)))}
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              {m.slotMax}
-              <Input
-                className={control}
-                dir="ltr"
-                inputMode="numeric"
-                value={slot.maximum_selections}
-                onChange={(event) => setSlots((current) => current.map((item) => (item.key === slot.key ? { ...item, maximum_selections: event.target.value } : item)))}
-              />
-            </label>
+          <div className="ws-form">
+            <WorkspaceField id={`${slot.key}-name`} label={m.slotCode} hint={t("En lettres latines. Exemple : Comptable.", "بحروف لاتينية. مثال: Comptable.")}>
+              <input id={`${slot.key}-name`} type="text" required maxLength={40} value={slot.name} aria-describedby={`${slot.key}-name-hint`} onChange={(event) => patch(slot.key, { name: event.target.value })}
+                ref={(field) => { field?.setCustomValidity(slot.name && codeFromName(slot.name, 40).length < 2 ? t("Écrivez au moins 2 lettres latines.", "اكتبوا حرفين لاتينيين على الأقل.") : ""); }} />
+            </WorkspaceField>
+            <WorkspaceField id={`${slot.key}-kind`} label={m.slotKind}>
+              <select id={`${slot.key}-kind`} value={slot.kind} onChange={(event) => patch(slot.key, { kind: event.target.value === "OPTIONAL" ? "OPTIONAL" : "MANDATORY" })}>
+                <option value="MANDATORY">{localizeStatus("MANDATORY", locale)}</option>
+                <option value="OPTIONAL">{localizeStatus("OPTIONAL", locale)}</option>
+              </select>
+            </WorkspaceField>
+            <WorkspaceField id={`${slot.key}-min`} label={m.slotMin}><input id={`${slot.key}-min`} type="number" min={0} max={99} required dir="ltr" value={slot.minimum} onChange={(event) => patch(slot.key, { minimum: event.target.value })} /></WorkspaceField>
+            <WorkspaceField id={`${slot.key}-max`} label={m.slotMax}><input id={`${slot.key}-max`} type="number" min={1} max={99} required dir="ltr" value={slot.maximum} onChange={(event) => patch(slot.key, { maximum: event.target.value })} /></WorkspaceField>
+            <fieldset className="ws-form__wide">
+              <legend>{m.allowedBenefits}</legend>
+              {benefits.length === 0 ? <p>{t("Créez d’abord un service dans « Services d’une Box ».", "أنشئوا أولاً خدمة في «خدمات الصندوق».")}</p> : benefits.map((benefit) => (
+                <label key={`${slot.key}-${benefit.id}`} className="ws-check">
+                  <input type="checkbox" checked={slot.benefits.includes(benefit.id)} onChange={(event) => patch(slot.key, { benefits: event.target.checked ? [...new Set([...slot.benefits, benefit.id])] : slot.benefits.filter((id) => id !== benefit.id) })} />
+                  <span>{ar ? benefit.name_ar : benefit.name_fr} · {localizeStatus(benefit.fulfillment_mode, locale)}</span>
+                </label>
+              ))}
+            </fieldset>
           </div>
-          <fieldset className="grid gap-2 text-sm">
-            <legend>{m.allowedBenefits}</legend>
-            {benefits.length === 0 ? (
-              <p className="admin-finance-empty">
-                {locale === "ar" ? "أنشئوا أولاً الخدمات في الخطوة 1 ثم اختاروها هنا." : "Créez d’abord les services à l’étape 1, puis sélectionnez-les ici."}
-              </p>
-            ) : (
-              benefits.map((benefit) => {
-                const checked = slot.allowed_benefit_version_ids.includes(benefit.id);
-                return (
-                  <label key={`${slot.key}-${benefit.id}`} className="flex min-h-11 items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="size-4"
-                      checked={checked}
-                      onChange={(event) => {
-                        setSlots((current) =>
-                          current.map((item) => {
-                            if (item.key !== slot.key) return item;
-                            const next = event.target.checked
-                              ? [...item.allowed_benefit_version_ids, benefit.id]
-                              : item.allowed_benefit_version_ids.filter((id) => id !== benefit.id);
-                            return { ...item, allowed_benefit_version_ids: [...new Set(next)] };
-                          }),
-                        );
-                      }}
-                    />
-                    <span>
-                      {name(benefit.name_fr, benefit.name_ar)}{" "}
-                      <span dir="ltr" className="text-muted-foreground">
-                        ({benefit.code} v{benefit.version} · {localizeStatus(benefit.benefit_type, locale)} · {localizeStatus(benefit.fulfillment_mode, locale)})
-                      </span>
-                    </span>
-                  </label>
-                );
-              })
-            )}
-          </fieldset>
         </article>
       ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11 justify-self-start"
-        onClick={() => setSlots((current) => [...current, emptySlot(`slot-${current.length + 1}-${Date.now()}`)])}
-      >
-        {m.addSlot}
-      </Button>
+      <button type="button" className="client-ghost-link" onClick={() => setSlots((current) => [...current, emptySlot(`slot-${current.length + 1}-${Date.now()}`)])}>{m.addSlot}</button>
     </fieldset>
   );
 }

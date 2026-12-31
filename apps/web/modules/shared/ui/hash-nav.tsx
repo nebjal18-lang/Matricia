@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 
 export function hashIdFromHref(href: string): string | null {

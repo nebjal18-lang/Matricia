@@ -1,15 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import {
-  CompanySecurityWorkbench,
-  ConsultationDetailWorkbench,
-  InvoiceSettlementWorkbench,
-  MessagesNotificationsWorkbench,
-  MissionDeliveryWorkbench,
-  ProviderOutOfScope,
-  QuoteMultilineWorkbench,
-  QuoteRevisionWorkbench,
-} from "./workbenches";
+import { describe,expect,it } from "vitest";
+import { CompanySecurityWorkbench,MissionDeliveryWorkbench,ProviderOutOfScope } from "./workbenches";
+import { ConsultationDetailWorkbench } from "@/modules/provider/screens/devis/consultation-detail";
+import { QuoteEditorWorkbench } from "@/modules/provider/screens/devis/quote-editor";
+import { InvoiceSettlementWorkbench } from "@/modules/provider/screens/facturation/invoice-settlement";
+import type { ProviderQuoteDashboard } from "@/modules/provider/data/quotes/model";
+
+const uid = (value: number) => `${String(value).padStart(8, "0")}-1111-4111-8111-111111111111`;
+type Invitation = ProviderQuoteDashboard["invitations"][number];
+const request: Invitation = {
+  id: uid(1), status: "ACCEPTED", rowVersion: 1, rfqId: uid(2), deadline: "2027-01-01T12:00:00.000Z", requestId: uid(3), description: "Rénovation lot CVC", regionCode: "RABAT", currency: "MAD", taxCategoryCode: null,
+  quote: { id: uid(4), status: "DRAFT", currentVersionId: uid(5), versionNumber: 2, currency: "MAD", subtotalMinor: "175050", taxMinor: "35010", totalMinor: "210060" },
+};
+const mission = { id: uid(6), contractId: uid(7), signedScopePending: false, scopeReconciliationRequired: false, status: "IN_PROGRESS", startedAt: null, completedAt: null, contract: null, contractVersionId: uid(8), milestones: [{ id: uid(9), key: "A", title: "Livraison du rapport", status: "PENDING", dueAt: "2026-10-05T12:00:00Z", rowVersion: 1 }], checklistItems: [], deliverables: [] } as never;
 
 describe("provider nested workbenches 09-15", () => {
   it("keeps unavailable team, sessions and security distinct from empty and verified states",()=>{
@@ -28,34 +31,31 @@ describe("provider nested workbenches 09-15", () => {
   it("compose les écrans de détail sans exemple illustratif ni devis concurrent", () => {
     const html = [
       renderToStaticMarkup(<ConsultationDetailWorkbench locale="fr" query="" consultationId="cr1" />),
-      renderToStaticMarkup(<QuoteMultilineWorkbench locale="fr" query="" quoteId="d1" />),
-      renderToStaticMarkup(<QuoteRevisionWorkbench locale="fr" query="" quoteId="d2" />),
-      renderToStaticMarkup(<MissionDeliveryWorkbench locale="fr" query="" missionId="m1" />),
-      renderToStaticMarkup(<InvoiceSettlementWorkbench locale="fr" query="" invoiceId="i1" />),
-      renderToStaticMarkup(<MessagesNotificationsWorkbench locale="fr" query="" threadId="cr1" />),
-      renderToStaticMarkup(<CompanySecurityWorkbench locale="fr" query="" organizationName="Studio Atlas" userEmail="pro@example.ma" />),
+      renderToStaticMarkup(<QuoteEditorWorkbench locale="fr" query="" invitation={request} quotePanel={<p>formulaire</p>} history={[]} />),
+      renderToStaticMarkup(<MissionDeliveryWorkbench locale="fr" query="" mission={mission} missionsPanel={<p>travail</p>} />),
+      renderToStaticMarkup(<CompanySecurityWorkbench locale="fr" query="" organizationName="Studio Atlas" />),
     ].join("\n");
-    expect(html).toContain("provider-workbench");
-    expect(html).toContain("Adéquation avec votre qualification");
-    expect(html).toContain("Nouveau devis");
-    expect(html).toContain("Réviser et soumettre le devis");
-    expect(html).toContain("Mission et livraison");
-    expect(html).toContain("Facture et règlement");
-    expect(html).toContain("Messages et notifications");
-    expect(html).toContain("Authentification à deux facteurs");
+    expect(html).toContain("Rien à faire sur cette demande");
     expect(html).toContain("Aucun devis d’un autre sous-traitant n’est visible");
-    expect(html).toContain("Aucun montant de tiers");
-    expect(html).toContain("calculés et sécurisés par le serveur");
-    expect(html).toContain("MAD");
-    expect(html).toContain("dir=\"ltr\"");
-    expect(html).toContain("Montant indisponible");
-    expect(html).toContain("Aucune notification pour le moment.");
-    expect(html).not.toContain("Windows");
-    expect(html).not.toContain("12 000");
+    expect(html).toContain("Aucun montant d’un autre sous-traitant n’est visible");
+    expect(html).toMatch(/2[.\s]100,60/u);
+    expect(html).toContain(`/fr/sous-traitant/devis/${request.quote!.id}/apercu`);
+    expect(html).toContain("Prochaine action");
+    expect(html).toContain("Livraison du rapport");
+    expect(html).toContain("Protection de mon compte");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(/TODO:|FIXME:|\bTBD\b/);
-    expect(html).not.toMatch(/parseFloat/);
     expect(html).not.toContain("TVA (20 %)");
+  });
+
+  it("ne montre l’historique du devis que s’il y a quelque chose à comparer", () => {
+    const version = (id: number, number: number) => ({ id: uid(id), version: number, createdAt: "2026-11-02T12:00:00Z", changeReason: `Motif ${number}`, contentHash: "a".repeat(64) });
+    const render = (history: ReturnType<typeof version>[], showHistory = false) => renderToStaticMarkup(<QuoteEditorWorkbench locale="fr" query="" invitation={request} quotePanel={null} history={history as never} showHistory={showHistory} />);
+    expect(render([version(10, 1)])).not.toContain("Motif 1");
+    expect(render([version(10, 1)], true)).toContain("Motif 1");
+    const two = render([version(11, 2), version(10, 1)]);
+    expect(two).toContain("Historique des versions (2)");
+    expect(two).not.toContain("a".repeat(64));
   });
 
   it("expose un état FR/AR et un refus de périmètre sans redirection vide", () => {
@@ -106,9 +106,8 @@ describe("provider nested workbenches 09-15", () => {
     expect(empty).not.toContain("Extrait d’immatriculation");
     expect(empty).not.toContain("Attestation fiscale");
 
-    const panel = <div>panel</div>;
-    const open = renderToStaticMarkup(<ConsultationDetailWorkbench locale="fr" query="" consultationId={invitation.id} invitation={invitation} quotePanel={panel} />);
-    expect(open).toContain("href=\"#invitation-decision\"");
+    const open = renderToStaticMarkup(<ConsultationDetailWorkbench locale="fr" query="" consultationId={invitation.id} invitation={invitation} />);
+    expect(open).toContain("Rien à faire sur cette demande");
     expect(open).not.toContain("data-state=\"done\"");
     const submitted = renderToStaticMarkup(
       <ConsultationDetailWorkbench
@@ -116,42 +115,37 @@ describe("provider nested workbenches 09-15", () => {
         query=""
         consultationId={invitation.id}
         invitation={{ ...invitation, status: "ACCEPTED", quote: { id: "77777777-7777-4777-8777-777777777777", status: "SUBMITTED", currentVersionId: null, versionNumber: 1, currency: "MAD", subtotalMinor: "100", taxMinor: "20", totalMinor: "120" } }}
-        quotePanel={panel}
+       
       />,
     );
-    expect(submitted).not.toContain("href=\"#invitation-decision\"");
+    expect(submitted).toContain("Votre devis est envoyé");
     expect(submitted.match(/data-state="done"/g)?.length).toBe(1);
     expect(submitted.match(/data-state="current"/g)?.length).toBe(1);
   });
 
-  it("affiche une facture réelle sans inventer de montant ni de téléchargement", () => {
-    const invoice = {
-      id: "66666666-6666-4666-8666-666666666666",
-      number: "F-2026-01",
-      currency: "MAD",
-      totalMinor: "1250",
-      paidMinor: "0",
-      outstandingMinor: "1250",
-      creditedMinor: "0",
-      paymentStatus: "OPEN",
-      dueOn: "2026-10-01",
-    };
-    const html = renderToStaticMarkup(<InvoiceSettlementWorkbench locale="fr" query="" invoiceId={invoice.id} invoice={invoice} />);
-    expect(html).toContain("F-2026-01");
-    expect(html).toContain("12,50");
-    expect(html).not.toContain("Montant indisponible");
-    expect(html).not.toMatch(/client-feed-download/);
-    expect(html).not.toContain("TVA (20 %)");
-  });
-  it.each(["fr", "ar"] as const)("translates both selected quote status labels while preserving free text in %s", locale => {
-    const id="ab970000-0000-4000-8000-000000000001";
-    const invitation={id,status:"ACCEPTED" as const,rowVersion:1,rfqId:id,deadline:"2026-11-03T23:50:00Z",requestId:id,description:"SELECTED saisi librement par le client",regionCode:"CASABLANCA_SETTAT",currency:"MAD",taxCategoryCode:null,quote:{id,status:"SELECTED",currentVersionId:id,versionNumber:2,currency:"MAD",subtotalMinor:"175050",taxMinor:"35010",totalMinor:"210060",createdAt:"2026-11-02T12:00:00Z",validUntil:"2026-12-02T12:00:00Z"}};
-    const html=renderToStaticMarkup(<QuoteMultilineWorkbench locale={locale} query={`?organizationId=${id}`} quoteId={id} invitation={invitation}/>);
-    const label=locale==="ar"?"مختار":"Sélectionné";
-    expect(html).toContain(`class="client-status-chip" data-tone="mint">${label}</span>`);
-    expect(html).toContain(`${locale==="ar"?"حالة النسخة المحفوظة":"État de la version enregistrée"} : ${label}`);
-    expect(html).toContain(invitation.description);expect(html.match(/\bSELECTED\b/gu)).toHaveLength(1);
-    expect(invitation.quote.status).toBe("SELECTED");expect(invitation.quote.totalMinor).toBe("210060");
+  it("propose la décision tant que l’invitation attend une réponse", () => {
+    const html = renderToStaticMarkup(<ConsultationDetailWorkbench locale="fr" query="" consultationId={request.id} invitation={{ ...request, status: "VIEWED", quote: null }} canManage decisionIdentity={{ decision: uid(20), correlation: uid(21) }} />);
+    expect(html).toContain("Voulez-vous répondre à cette demande ?");
+    expect(html).toContain('name="decision"');
+    expect(html).not.toContain("Préparer mon devis");
   });
 
+  it("affiche une facture réelle, ce qu’il reste à payer et le formulaire de cette facture", () => {
+    const invoice = { id: uid(12), number: "F-2026-01", currency: "MAD", totalMinor: "1250", paidMinor: "0", outstandingMinor: "1250", creditedMinor: "0", paymentStatus: "OPEN", dueOn: "2026-10-01" };
+    const html = renderToStaticMarkup(<InvoiceSettlementWorkbench locale="fr" query="" invoice={invoice} dossier={null} paymentForm={<form data-pay="true" />} />);
+    expect(html).toContain("F-2026-01");
+    expect(html).toContain("12,50");
+    expect(html).toContain("data-pay");
+    expect(html).toContain("Le détail de cette facture est indisponible");
+    expect(html).not.toContain("Télécharger");
+    const settled = renderToStaticMarkup(<InvoiceSettlementWorkbench locale="fr" query="" invoice={{ ...invoice, paidMinor: "1250", outstandingMinor: "0", paymentStatus: "PAID" }} dossier={null} paymentForm={null} />);
+    expect(settled).toContain("Rien à payer");
+    expect(settled).not.toContain("data-pay");
+  });
+
+  it.each(["fr", "ar"] as const)("traduit l’état du devis et garde les mots du client en %s", (locale) => {
+    const html = renderToStaticMarkup(<ConsultationDetailWorkbench locale={locale} query="" consultationId={request.id} invitation={{ ...request, description: "SELECTED saisi librement par le client", quote: { ...request.quote!, status: "SELECTED" }, pack: { objective: "SELECTED saisi librement par le client", scope: [], deliverables: [], constraints: [], documents: [] } }} />);
+    expect(html).toContain(locale === "ar" ? "مختار" : "Sélectionné");
+    expect(html.match(/\bSELECTED\b/gu)).toHaveLength(1);
+  });
 });

@@ -14,8 +14,8 @@ const planRow = z.object({
 
 const PLAN_LOOKUP_CHUNK_SIZE = 100;
 
-/** Best-effort plan codes for admin directory filters — never invents PREMIUM/GOLD/etc. */
-export async function loadOrganizationPlanCodes(organizationIds: readonly string[]): Promise<Map<string, string>> {
+/** Current plan of each organization. Null when a read fails: « no plan » is only said when the list was read. */
+export async function loadOrganizationPlanCodes(organizationIds: readonly string[]): Promise<Map<string, string> | null> {
   const unique = [...new Set(organizationIds.filter(Boolean))];
   const out = new Map<string, string>();
   if (!unique.length) return out;
@@ -30,7 +30,8 @@ export async function loadOrganizationPlanCodes(organizationIds: readonly string
       .select("organization_id,status,subscription_plan_versions!subscriptions_plan_version_id_fkey(subscription_plans(code))")
       .in("organization_id", ids)
       .in("status", ["ACTIVE", "TRIAL_ACTIVE", "PAST_DUE"])));
-    const rows = responses.flatMap((response) => (response.error || !response.data ? [] : response.data));
+    if (responses.some((response) => response.error || !response.data)) return null;
+    const rows = responses.flatMap((response) => response.data ?? []);
     for (const raw of rows) {
       const parsed = planRow.safeParse(raw);
       if (!parsed.success) continue;
@@ -44,7 +45,7 @@ export async function loadOrganizationPlanCodes(organizationIds: readonly string
       }
     }
   } catch {
-    return out;
+    return null;
   }
   return out;
 }

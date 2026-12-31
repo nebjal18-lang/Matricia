@@ -1,15 +1,18 @@
 "use client";
-import { ShortReference } from "@/modules/shared/ui/short-reference";
 
-import Link from "next/link";
-import { useActionState, useId } from "react";
+import Link from "@/modules/shared/ui/intent-link";
+import { useActionState,useId } from "react";
 
+import { CheckCircle2,FileText,ScanSearch } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { formatCivilDay } from "@/modules/shared/lib/format/display";
+import { DocumentReviewForm } from "@/modules/admin/screens/client-identity/document-review-form";
 import { reviewClientIdentity } from "@/modules/admin/screens/client-identity/actions";
 import type { ClientIdentityMessages } from "@/modules/admin/screens/client-identity/messages";
 import {
-  type ClientIdentityContext,
-  type ClientIdentityState,
+type ClientIdentityContext,
+type ClientIdentityState,
 } from "@/modules/admin/screens/client-identity/model";
 import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -18,28 +21,18 @@ type Props = {
   data: ClientIdentityContext;
   locale: Locale;
   requestKey: string;
+  /** One key per document that waits for an opinion. */
+  documentKeys?: Record<string, string>;
   messages: ClientIdentityMessages;
 };
 
-function statusTone(status: string): "ok" | "warn" | "danger" | "neutral" | "violet" {
-  if (status === "VERIFIED" || status === "CLEAN") return "ok";
-  if (status === "REJECTED" || status === "INFECTED" || status === "FAILED" || status === "SUSPENDED") {
-    return "danger";
-  }
-  if (
-    status === "PENDING_REVIEW" ||
-    status === "PENDING" ||
-    status === "UNDER_REVIEW" ||
-    status === "DOCUMENTS_REQUIRED" ||
-    status === "QUESTION_REQUIRED"
-  ) {
-    return "warn";
-  }
-  if (status === "PROFILE_IN_PROGRESS") return "violet";
-  return "neutral";
+function chipTone(status: string): "mint" | "peach" | "coral" | "violet" {
+  if (status === "VERIFIED" || status === "CLEAN") return "mint";
+  if (["REJECTED", "INFECTED", "FAILED", "SUSPENDED"].includes(status)) return "coral";
+  return ["PENDING_REVIEW", "PENDING", "UNDER_REVIEW", "DOCUMENTS_REQUIRED", "QUESTION_REQUIRED"].includes(status) ? "peach" : "violet";
 }
 
-export function ClientIdentityPanel({ data, locale, requestKey, messages }: Props) {
+export function ClientIdentityPanel({ data, locale, requestKey, documentKeys = {}, messages }: Props) {
   const formId = useId();
   const [state, action, pending] = useActionState(
     reviewClientIdentity,
@@ -70,23 +63,12 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
       : null;
 
   return (
-    <div className="admin-identity-review">
-      <header className="client-card admin-identity-review-hero mat-hero" data-tone="violet">
-        <p className="admin-eyebrow">{messages.title}</p>
-        <h2>{data.identity_snapshot.legal_name}</h2>
-        <p>{messages.lead}</p>
-        <p className="admin-inline-note" role="note">
-          {messages.disclaimer}
-        </p>
-        <div className="mat-status-row" aria-label={messages.caseStatus}>
-          <span className="admin-status" data-tone={statusTone(data.status)}>
-            {caseStatusLabel}
-          </span>
-          <span className="admin-status" data-tone="sky">
-            {messages.profileVersion} {data.profile_version}
-          </span>
-        </div>
-      </header>
+    <div className="client-stack">
+      <section className="client-card client-stack" aria-labelledby={`${formId}-company`}>
+        <WorkspaceHeading id={`${formId}-company`} Icon={ScanSearch} title={data.identity_snapshot.legal_name} detail={messages.disclaimer}>
+          <span className="client-status-chip" data-tone={chipTone(data.status)}>{caseStatusLabel}</span>
+        </WorkspaceHeading>
+      </section>
 
       <OrganizationIdentityBlock
         locale={locale}
@@ -106,17 +88,13 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
         }}
       />
 
-      <section className="admin-fiche-grid" aria-label={messages.documents}>
-        <article className="client-card" data-tone="sky" id="documents">
-          <header>
-            <h2 id={`${formId}-docs`}>{messages.documents}</h2>
-          </header>
+      <div className="client-stack">
+        <article className="client-card client-stack" id="documents">
+          <WorkspaceHeading id={`${formId}-docs`} Icon={FileText} tone="peach" title={messages.documents} detail={messages.missingDocs} />
           {data.identity_snapshot.documents.length === 0 ? (
-            <p className="admin-inline-note" role="status">
-              {messages.missingDocs}
-            </p>
+            <WorkspaceEmpty Icon={FileText} title={messages.noDocuments} detail={messages.noDocumentsDetail} />
           ) : (
-            <ul className="admin-req-list">
+            <ul className="ws-cards">
               {data.identity_snapshot.documents.map((doc) => {
                 const typeLabel =
                   messages.documentTypes[doc.type as keyof typeof messages.documentTypes] ??
@@ -130,54 +108,26 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
                   doc.scan_status;
                 return (
                   <li key={doc.id}>
-                    <span>
-                      <strong>{typeLabel}</strong>
-                      <small>
-                        {messages.version} {doc.version}
-                        {" · "}
-                        {doc.expires_on
-                          ? `${messages.expires} ${formatCivilDay(doc.expires_on.slice(0, 10), locale)}`
-                          : messages.expires}
-                        {" · "}
-                        <span dir="ltr">
-                          {messages.fingerprint} {doc.sha256.slice(0, 12)}…{doc.sha256.slice(-8)}
-                        </span>
-                      </small>
-                    </span>
-                    <span className="admin-identity-doc-meta">
-                      <span className="admin-status" data-tone={statusTone(doc.status)}>
-                        {docStatus}
-                      </span>
-                      <span className="admin-status" data-tone={statusTone(doc.scan_status)}>
-                        {scanStatus}
-                      </span>
-                      <a
-                        className="admin-text-link"
-                        href={`/api/client/documents/${doc.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {messages.openDocument}
-                      </a>
-                    </span>
+                    <div className="ws-cards__head"><h3>{typeLabel}</h3><span className="client-status-chip" data-tone={chipTone(doc.status)}>{docStatus}</span></div>
+                    <dl className="ws-lines">
+                      <div><dt>{messages.scanStatus}</dt><dd>{scanStatus}</dd></div>
+                      <div><dt>{messages.version}</dt><dd>{doc.version}</dd></div>
+                      <div><dt>{messages.expires}</dt><dd>{doc.expires_on ? formatCivilDay(doc.expires_on.slice(0, 10), locale) : "—"}</dd></div>
+                    </dl>
+                    <a className="client-ghost-link" href={`/api/client/documents/${doc.id}`} target="_blank" rel="noopener noreferrer">{messages.openDocument}</a>
+                    {canMutate && doc.status === "PENDING_REVIEW" && doc.scan_status === "CLEAN" && documentKeys[doc.id] ? <DocumentReviewForm document={doc} locale={locale} idempotencyKey={documentKeys[doc.id]!} /> : null}
                   </li>
                 );
               })}
             </ul>
           )}
-          {!ready ? (
-            <p className="admin-banner" data-tone="warn" role="alert">
-              {messages.missingDocs}
-            </p>
-          ) : null}
+          {!ready && data.identity_snapshot.documents.length ? <p className="client-access-note" data-tone="coral" role="status">{messages.waitingDocs}</p> : null}
         </article>
 
         {canMutate ? (
-          <article className="client-card" data-tone="peach">
-            <header>
-              <h2 id={`${formId}-review`}>{messages.review}</h2>
-            </header>
-            <form action={action} className="admin-form-grid" noValidate>
+          <article className="client-card client-stack">
+            <WorkspaceHeading id={`${formId}-review`} Icon={CheckCircle2} tone="mint" title={messages.review} />
+            <form action={action} className="ws-form" noValidate>
               <input type="hidden" name="caseId" value={data.compliance_case_id} />
               <input type="hidden" name="caseVersion" value={String(data.case_row_version)} />
               <input type="hidden" name="profileVersion" value={String(data.profile_version)} />
@@ -190,7 +140,7 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
               <input type="hidden" name="idempotencyKey" value={requestKey} />
               <input type="hidden" name="locale" value={locale} />
 
-              <label className="admin-check" data-span>
+              <label className="ws-check">
                 <input
                   type="checkbox"
                   name="confirmed"
@@ -201,9 +151,7 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
                 <span>{messages.confirm}</span>
               </label>
 
-              <div className="admin-field" data-span>
-                <label htmlFor={`${formId}-reason`}>{messages.reason}</label>
-                <textarea
+              <WorkspaceField id={`${formId}-reason`} label={messages.reason} wide><textarea
                   id={`${formId}-reason`}
                   name="reason"
                   rows={4}
@@ -211,10 +159,9 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
                   maxLength={2000}
                   required
                   disabled={pending || !ready}
-                />
-              </div>
+                /></WorkspaceField>
 
-              <div className="admin-form-foot" data-span>
+              <div className="ws-form__foot">
                 <button type="submit" className="admin-primary-cta" disabled={pending || !ready}>
                   {pending ? messages.submitting : messages.submit}
                 </button>
@@ -224,24 +171,21 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
               </div>
 
               {errorMessage ? (
-                <p className="admin-error" role="alert" data-span>
+                <p className="client-access-note" data-tone="coral" role="alert">
                   {errorMessage}
                 </p>
               ) : null}
               {state.status === "success" ? (
-                <p className="admin-banner" data-tone="ok" role="status" data-span>
+                <p className="client-access-note" role="status">
                   {messages.success}
-                  <code dir="ltr"><ShortReference value={state.proofHash}/></code>
                 </p>
               ) : null}
             </form>
           </article>
         ) : (
-          <article className="client-card" data-tone="peach">
-            <header>
-              <h2 id={`${formId}-readonly`}>{messages.review}</h2>
-            </header>
-            <p className="admin-inline-note" role="status">
+          <article className="client-card client-stack">
+            <WorkspaceHeading id={`${formId}-readonly`} Icon={CheckCircle2} title={messages.review} />
+            <p className="client-access-note" role="status">
               {messages.readOnly}
             </p>
             <Link className="admin-soft-cta" href={decisionHref}>
@@ -249,7 +193,7 @@ export function ClientIdentityPanel({ data, locale, requestKey, messages }: Prop
             </Link>
           </article>
         )}
-      </section>
+      </div>
     </div>
   );
 }

@@ -32,12 +32,14 @@ export function demoClientOfferDetail(input: {
     quoteVersionId: `${input.quoteId}-version`,
     requestId: input.requestId,
     rfqId: input.requestId,
-    label: slot === "a" ? (fr ? "Offre A" : "العرض أ") : (fr ? "Offre B" : "العرض ب"),
+    label: slot === "a" ? (fr ? "Offre A" : "العرض أ") : fr ? "Offre B" : "العرض ب",
     description: input.description ?? (fr ? "Stratégie, identité et support de lancement" : "استراتيجية، هوية ودعم الإطلاق"),
     currency: "MAD",
-    inclusions: fr
-      ? ["Cadrage stratégique", "Identité de marque", "Supports de lancement"]
-      : ["تأطير استراتيجي", "هوية العلامة", "دعائم الإطلاق"],
+    amounts: slot === "a" ? { subtotalMinor: "2500000", taxMinor: "500000", totalMinor: "3000000" } : { subtotalMinor: "3200000", taxMinor: "640000", totalMinor: "3840000" },
+    startOn: fr ? "6 octobre 2026" : "6 أكتوبر 2026",
+    durationDays: days,
+    validUntil: fr ? "30 novembre 2026" : "30 نوفمبر 2026",
+    inclusions: fr ? ["Cadrage stratégique", "Identité de marque", "Supports de lancement"] : ["تأطير استراتيجي", "هوية العلامة", "دعائم الإطلاق"],
     deliverables: fr
       ? slot === "a"
         ? ["Plateforme de marque", "Charte graphique", "Kit de lancement"]
@@ -45,9 +47,6 @@ export function demoClientOfferDetail(input: {
       : slot === "a"
         ? ["منصة العلامة", "الميثاق البصري", "حزمة الإطلاق"]
         : ["منصة العلامة", "الميثاق البصري"],
-    delays: fr
-      ? [`Début proposé le 6 octobre 2026`, `Durée de ${days} jours`, "Valable jusqu’au 30 novembre 2026"]
-      : [`البداية المقترحة في 6 أكتوبر 2026`, `مدة ${days} أيام`, "صالح حتى 30 نوفمبر 2026"],
     conditions: fr
       ? ["Garantie 90 jours après livraison", "Deux cycles de correction inclus", "Paiement en trois jalons"]
       : ["ضمان 90 يوماً بعد التسليم", "دورتان للتصحيح مشمولتان", "الدفع على ثلاث مراحل"],
@@ -58,29 +57,28 @@ export function demoClientOfferDetail(input: {
       : slot === "a"
         ? ["الإنتاج الطباعي الصناعي", "شراء المساحات الإعلانية"]
         : ["التنقل الدولي", "شراء المساحات الإعلانية"],
-    lines: slot === "a"
-      ? [
-          { id: "l1", label: fr ? "Direction artistique" : "الإدارة الفنية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1800000" },
-          { id: "l2", label: fr ? "Identité visuelle" : "الهوية البصرية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1500000" },
-          { id: "l3", label: fr ? "Supports de lancement" : "دعائم الإطلاق", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1200000" },
-        ]
-      : [
-          { id: "l1", label: fr ? "Direction artistique" : "الإدارة الفنية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "2000000" },
-          { id: "l2", label: fr ? "Identité visuelle" : "الهوية البصرية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1800000" },
-        ],
+    lines:
+      slot === "a"
+        ? [
+            { id: "l1", label: fr ? "Direction artistique" : "الإدارة الفنية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1200000" },
+            { id: "l2", label: fr ? "Identité visuelle" : "الهوية البصرية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1000000" },
+            { id: "l3", label: fr ? "Supports de lancement" : "دعائم الإطلاق", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "800000" },
+          ]
+        : [
+            { id: "l1", label: fr ? "Direction artistique" : "الإدارة الفنية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "2040000" },
+            { id: "l2", label: fr ? "Identité visuelle" : "الهوية البصرية", quantity: "1", unitCode: "FORFAIT", taxLabel: "20 %", totalMinor: "1800000" },
+          ],
     documents: [
       { id: "d1", fileName: fr ? "Proposition.pdf" : "العرض.pdf", kind: "pdf", href: documentsHref },
       { id: "d2", fileName: fr ? "Planning.xlsx" : "الجدول.xlsx", kind: "xlsx", href: documentsHref },
       { id: "d3", fileName: fr ? "Conditions.docx" : "الشروط.docx", kind: "docx", href: documentsHref },
     ],
-    points: [
-      { id: "scope", hint: fr ? "Étendue de la prestation proposée" : "نطاق الخدمة المقترحة", action: "review" },
-      { id: "timeline", hint: fr ? "Calendrier et jalons annoncés" : "الجدول والمراحل المعلنة", action: "compare" },
-      { id: "exclusions", hint: fr ? "Éléments non inclus dans l’offre" : "عناصر غير مشمولة في العرض", action: "review" },
-      { id: "terms", hint: fr ? "Garanties, conditions et modalités" : "الضمانات والشروط والآليات", action: "compare" },
-    ],
     flags: [
-      { id: "f1", text: fr ? (slot === "a" ? "Production print industrielle" : "Déplacements internationaux") : (slot === "a" ? "الإنتاج الطباعي الصناعي" : "التنقل الدولي"), tone: "clarify" },
+      {
+        id: "f1",
+        text: fr ? (slot === "a" ? "Production print industrielle" : "Déplacements internationaux") : slot === "a" ? "الإنتاج الطباعي الصناعي" : "التنقل الدولي",
+        tone: "clarify",
+      },
       { id: "f2", text: fr ? "Achat d’espaces media" : "شراء المساحات الإعلانية", tone: "clarify" },
       { id: "f3", text: fr ? "Accès aux interlocuteurs internes dès le cadrage" : "إتاحة المخاطبين الداخليين منذ التأطير", tone: "confirm" },
     ],

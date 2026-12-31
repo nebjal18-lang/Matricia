@@ -1,220 +1,168 @@
-import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
-import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
-import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
+import Link from "@/modules/shared/ui/intent-link";
+import { commissionAccountId,commissionAccountLabel } from "@/modules/shared/lib/finance/commission-accounts";
+import { notFound } from "next/navigation";
+import { Banknote,Building2,CheckCircle2,FolderOpen,ReceiptText,Settings2,Shuffle } from "lucide-react";
 import { z } from "zod";
-import { notFound, redirect } from "next/navigation";
-import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { loadMyPlatformAccess, hasPlatformRole, mfaRequiredMessage } from "@/modules/shared/lib/account-security/platform-access";
-import { loadBillingWorkspace } from "@/modules/provider/data/billing/workspace";
-import { ProviderBillingWorkspace } from "@/modules/provider/screens/facturation/workspace-panel";
-import { FinanceDecisionForm } from "@/modules/provider/screens/facturation/workflow-form";
-import { FinanceAllocationForm } from "@/modules/provider/screens/facturation/finance-allocation-form";
-import { ContextUnlockForm } from "@/modules/shared/ui/context-unlock-nav";
+import { providerBalances } from "@/modules/admin/data/finance-approvals/provider-balances";
+import { sumMoneyByCurrency } from "@/modules/admin/data/providers/model";
+import { loadAdminProviderMoney } from "@/modules/admin/data/providers/repository";
+import { selectAdminOrganizations } from "@/modules/admin/data/spaces/selectable-organizations";
 import { AdminStep11Gate } from "@/modules/admin/ui/admin-step11-gate";
-import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
+import { adminReadFailure,sensitivePageContext } from "@/modules/admin/ui/sensitive-page-context";
+import { loadBillingWorkspace } from "@/modules/provider/data/billing/workspace";
+import { FinanceAllocationForm } from "@/modules/provider/screens/facturation/finance-allocation-form";
+import { FinanceDecisionForm } from "@/modules/provider/screens/facturation/workflow-form";
+import { ProviderBillingWorkspace } from "@/modules/provider/screens/facturation/workspace-panel";
+import { casablancaDayKey,formatCivilDay,formatMinorAmount } from "@/modules/shared/lib/format/display";
+import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
 const uuid = z.string().uuid();
-const context = z.object({
+const contextSchema = z.object({
   organizations: z.array(z.object({ id: uuid, name: z.string() })),
   accounts: z.array(z.object({ id: uuid, code: z.string(), currency: z.string(), type: z.string() })),
-  policies: z.array(
-    z.object({
-      id: uuid,
-      currency: z.string(),
-      due_days: z.number(),
-      dispute_days: z.number(),
-      reference: z.string(),
-      created_by: uuid,
-      decision: z.boolean().nullable(),
-    }),
-  ),
+  policies: z.array(z.object({ id: uuid, currency: z.string(), due_days: z.number(), dispute_days: z.number(), reference: z.string(), created_by: uuid, decision: z.boolean().nullable() })),
   payments: z.array(z.object({ id: uuid, reference: z.string(), currency: z.string(), amount_minor: z.string() })),
-  invoices: z.array(
-    z.object({ id: uuid, number: z.string(), currency: z.string(), outstanding_minor: z.string(), payment_status: z.string() }),
-  ),
+  invoices: z.array(z.object({ id: uuid, number: z.string(), currency: z.string(), outstanding_minor: z.string(), payment_status: z.string() })),
 });
 
-export default async function ProviderFinanceAdminPage({
-  params,
-  searchParams,
-}: {
+export default async function ProviderFinanceAdminPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ organizationId?: string; fixtures?: string }>;
 }) {
-  const [{ locale }, q] = await Promise.all([params, searchParams]);
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  const ar = locale === "ar";
-  const tr = (fr: string, arabic: string) => (ar ? arabic : fr);
-  const access = await loadMyPlatformAccess();
-  if (access.status === "error") {
-    if (access.reason === "UNAUTHENTICATED") {
-      redirect(connexionHref(locale, { next: `/${locale}/administration/finance/prestataires` }));
-    }
-    return <p role="alert">{tr("Lecture des droits indisponible.", "تعذرت قراءة الصلاحيات.")}</p>;
-  }
-  if (!hasPlatformRole(access.roles, ["SUPER_ADMIN", "MATRICIA_ADMIN", "FINANCE_MANAGER"])) {
-    return <p role="alert">{tr("Accès réservé à l’administration financière (SUPER_ADMIN, MATRICIA_ADMIN ou FINANCE_MANAGER).", "الوصول مخصّص للإدارة المالية (SUPER_ADMIN أو MATRICIA_ADMIN أو FINANCE_MANAGER).")}</p>;
-  }
-  if (!access.requirementSatisfied) {
-    return <p role="alert">{mfaRequiredMessage(locale)}</p>;
-  }
-
-  const org = q.organizationId && uuid.safeParse(q.organizationId).success ? q.organizationId : undefined;
-  const r = await access.client.rpc("get_provider_finance_admin_context_v1", { p_org: org ?? null });
-  const parsed = context.safeParse(r.data);
-  if (r.error || !parsed.success) {
-    return <p role="alert">{tr("Dossiers financiers indisponibles.", "الملفات المالية غير متاحة.")}</p>;
-  }
-  const c = parsed.data;
-  const providerOptions = selectAdminOrganizations(c.organizations, { id: (row) => row.id, testAccounts: await loadTestAccounts(), selectedId: org, includeFixtures: q.fixtures === "1" }).visible.map((row) => ({ id: row.id, label: row.name }));
-  const workspace = org ? await loadBillingWorkspace(org) : null;
-  const account = (name: string, label: string, type: string) => (
-    <label>
-      {label}
-      <select required name={name} className="min-h-11 w-full rounded border p-2">
-        <option value="">—</option>
-        {c.accounts
-          .filter((row) => row.type === type)
-          .map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.code} · {row.currency}
-            </option>
-          ))}
-      </select>
-    </label>
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr), base = `/${locale}/administration/finance/prestataires`;
+  const chosen = uuid.safeParse(query.organizationId), organizationId = chosen.success ? chosen.data : null;
+  const context = await sensitivePageContext({
+    locale, active: "finance", path: organizationId ? `finance/prestataires?organizationId=${organizationId}` : "finance/prestataires", roles: ["SUPER_ADMIN", "MATRICIA_ADMIN", "FINANCE_MANAGER"],
+    title: t("Paiements des sous-traitants", "مدفوعات المقاولين من الباطن"),
+    lead: t("Ce que chaque sous-traitant doit encore à la plateforme, et les paiements à rattacher à une facture.", "ما بقي على كل مقاول من الباطن للمنصة، والمدفوعات التي يجب ربطها بفاتورة."),
+  });
+  if (context.status === "blocked") return context.view;
+  const [answer, testAccounts, supervision, workspace] = await Promise.all([
+    context.access.client.rpc("get_provider_finance_admin_context_v1", { p_org: organizationId }),
+    loadTestAccounts(), organizationId ? null : loadAdminProviderMoney(), organizationId ? loadBillingWorkspace(organizationId) : null,
+  ]);
+  const parsed = contextSchema.safeParse(answer.data);
+  if (answer.error || !parsed.success) return context.wrap(<div className="client-page"><WorkspaceFailure locale={locale} reason={adminReadFailure(answer.error)} returnPath={context.selfPath} /></div>);
+  const data = parsed.data;
+  const organizations = selectAdminOrganizations(data.organizations, { id: (row) => row.id, testAccounts, selectedId: organizationId, includeFixtures: query.fixtures === "1" }).visible;
+  const picker = (
+    <form method="get" action={base} className="ws-form">
+      <WorkspaceField wide id="provider-finance-choice" label={t("Sous-traitant", "المقاول من الباطن")}>
+        <select id="provider-finance-choice" name="organizationId" required defaultValue={organizationId ?? ""}>
+          <option value="" disabled>{t("Choisir", "اختاروا")}</option>
+          {organizations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </WorkspaceField>
+      <div className="ws-form__foot"><button type="submit" className="admin-primary-cta">{t("Ouvrir ses comptes", "فتح حساباته")}</button></div>
+    </form>
   );
 
-  return (
-    <AdminModulePage
-      locale={locale}
-      active="finance"
-      path="finance/prestataires"
-      querySuffix={org ? `organizationId=${org}` : undefined}
-      title={tr("Finances des prestataires", "مالية مقدمي الخدمات")}
-      lead={tr(
-        "Déclarations, validation indépendante, contestations et clôture automatisée. Une configuration proposée reste inactive jusqu’à la décision d’un autre responsable Finance avec second facteur.",
-        "التصريحات والتحقق المستقل والاعتراضات والإغلاق الآلي. يبقى الإعداد المقترح غير نشط إلى أن يقرره مسؤول مالي مستقل بالعامل الثاني.",
-      )}
-      hubGroup="finance"
-      hubMode="strip"
-    >
-      <div className="client-page space-y-6">
-      {org ? (
-        <>
-        <details className="client-card p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{tr("Changer de prestataire", "تغيير مقدّم الخدمة")}</summary>
-          <div className="mt-4 space-y-4">
-            <AdminStep11Gate locale={locale} query={`?organizationId=${org}`} current="prestataires" />
-            <ContextUnlockForm
-              locale={locale}
-              selectedId={org}
-              options={providerOptions}
-              landHash="#allocation"
-              labels={{
-                field: tr("Prestataire", "مقدم الخدمة"),
-                choose: tr("Choisir un prestataire", "اختيار مقدّم خدمة"),
-                submit: tr("Ouvrir le dossier", "فتح الملف"),
-                pending: tr("Ouverture…", "جارٍ الفتح…"),
-                ready: tr("Prestataire confirmé.", "تم تأكيد مقدّم الخدمة."),
-                go: tr("Aller à l’allocation", "الانتقال إلى التخصيص"),
-              }}
-            />
-          </div>
-        </details>
-          <section id="allocation" tabIndex={-1} className="scroll-mt-24 space-y-4">
-            <div className="admin-section-head">
-              <div>
-                <h2>{tr("Allouer les paiements aux factures", "تخصيص المدفوعات للفواتير")}</h2>
-                <p>
-                  {tr(
-                    "Affectez un paiement reçu à une facture ouverte.",
-                    "اربطوا دفعة مستلمة بفاتورة مفتوحة.",
-                  )}
-                </p>
-              </div>
-            </div>
-            <FinanceAllocationForm locale={locale} payments={c.payments} invoices={c.invoices} />
-            <details className="client-card p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{tr("Configuration de clôture gouvernée", "إعداد الإغلاق الخاضع للموافقة")}</summary>
-            <section className="mt-4 space-y-3">
-              {c.policies.map((policy) => (
-                <article key={policy.id} className="rounded border p-3">
-                  <p>
-                    {policy.currency} · {policy.due_days} {tr("jours pour payer", "يوماً للدفع")} · {policy.dispute_days}{" "}
-                    {tr("jours pour contester", "يوماً للاعتراض")} · {policy.reference}
-                  </p>
-                  {policy.decision === null && policy.created_by !== access.userId ? (
-                    <FinanceDecisionForm locale={locale} operation="policyDecision" id={policy.id} choices />
-                  ) : (
-                    <p>
-                      {policy.decision === true
-                        ? tr("Approuvée", "معتمدة")
-                        : policy.decision === false
-                          ? tr("Refusée", "مرفوضة")
-                          : tr("Autre responsable Finance requis", "يلزم مسؤول مالي آخر")}
-                    </p>
-                  )}
-                </article>
-              ))}
-              <FinanceDecisionForm locale={locale} operation="policy">
-                <input type="hidden" name="org" value={org} />
-                {(
-                  [
-                    ["currency", tr("Devise ISO", "رمز العملة ISO"), "text"],
-                    ["dueDays", tr("Délai de paiement en jours (standard : 7)", "مهلة الدفع بالأيام (المعيار: 7)"), "number"],
-                    ["disputeDays", tr("Fenêtre contradictoire en jours", "مهلة الاعتراض بالأيام"), "number"],
-                    ["effectiveFrom", tr("Applicable à partir du", "يسري من"), "date"],
-                    ["reference", tr("Référence de la règle contractuelle approuvée", "مرجع القاعدة التعاقدية المعتمدة"), "text"],
-                  ] as const
-                ).map(([name, label, type]) => (
-                  <label key={name}>
-                    {label}
-                    <input className="min-h-11 w-full rounded border p-2" required name={name} type={type} />
-                  </label>
-                ))}
-                {account("receivable", tr("Compte de créance", "حساب الذمم المدينة"), "ASSET")}
-                {account("revenue", tr("Compte de produit", "حساب الإيراد"), "REVENUE")}
-                {account("tax", tr("Compte de TVA", "حساب الضريبة"), "LIABILITY")}
-              </FinanceDecisionForm>
-            </section>
-            </details>
+  if (!organizationId) {
+    const money = supervision?.status === "success" ? supervision.dashboard : null;
+    const real = new Set(organizations.map((item) => item.id));
+    const invoices = (money?.invoices ?? []).filter((item) => real.has(item.providerOrganizationId)), payments = (money?.payments ?? []).filter((item) => real.has(item.providerOrganizationId));
+    const balances = providerBalances(invoices, payments), today = casablancaDayKey(new Date());
+    const late = balances.filter((item) => item.oldestDueOn && item.oldestDueOn < today && item.outstandingMinor !== "0").length;
+    return context.wrap(
+      <div className="client-page">
+        {money ? (
+          <WorkspaceFigures title={t("Chiffres clés", "الأرقام الأساسية")} items={[
+            ...sumMoneyByCurrency(invoices, payments).flatMap((total) => [
+              { id: `due-${total.currency}`, label: t("Reste à payer", "الباقي للدفع"), value: formatMinorAmount(total.outstandingMinor, total.currency, locale), tone: "peach" as const, Icon: ReceiptText },
+              { id: `free-${total.currency}`, label: t("Paiements à rattacher", "مدفوعات للربط"), value: formatMinorAmount(total.unallocatedMinor, total.currency, locale), tone: "violet" as const, Icon: Shuffle },
+            ]),
+            { id: "late", label: t("Sous-traitants en retard", "مقاولون متأخرون"), value: late, tone: late ? "coral" : "mint", Icon: Building2 },
+          ]} />
+        ) : null}
+        {balances.length ? (
+          <section className="client-card" aria-labelledby="provider-balances">
+            <WorkspaceHeading id="provider-balances" Icon={Banknote} title={t("Comptes à suivre", "حسابات للمتابعة")} detail={t("Les plus gros montants d’abord.", "المبالغ الأكبر أولاً.")} />
+            <PagedList className="ws-cards" pageSize={9} locale={locale} label={t("Comptes à suivre", "حسابات للمتابعة")} items={balances.map((item) => {
+              const overdue = item.oldestDueOn !== null && item.oldestDueOn < today;
+              return (
+                <li key={`${item.organizationId}-${item.currency}`}>
+                  <div className="ws-cards__head"><h3>{item.name}</h3><span className="client-status-chip" data-tone={overdue ? "coral" : "sky"}>{overdue ? t("En retard", "متأخر") : t("Dans les délais", "ضمن الأجل")}</span></div>
+                  <p className="ws-cards__price">{formatMinorAmount(item.outstandingMinor, item.currency, locale)} <small>{t("à payer", "للدفع")}</small></p>
+                  <dl className="ws-lines">
+                    <div><dt>{t("Factures ouvertes", "فواتير مفتوحة")}</dt><dd>{item.openInvoices}</dd></div>
+                    <div><dt>{t("Première échéance", "أول أجل")}</dt><dd>{item.oldestDueOn ? formatCivilDay(item.oldestDueOn, locale) : "—"}</dd></div>
+                    <div><dt>{t("Paiements à rattacher", "مدفوعات للربط")}</dt><dd>{formatMinorAmount(item.unallocatedMinor, item.currency, locale)}</dd></div>
+                  </dl>
+                  <Link className="admin-soft-cta" href={`${base}?organizationId=${item.organizationId}`}>{t("Ouvrir ses comptes", "فتح حساباته")}</Link>
+                </li>
+              );
+            })} />
           </section>
+        ) : <WorkspaceEmpty Icon={CheckCircle2} title={money ? t("Aucun montant en attente", "لا يوجد مبلغ معلق") : t("Les montants dus ne se sont pas chargés", "لم يتم تحميل المبالغ المستحقة")} detail={t("Vous pouvez ouvrir les comptes d’un sous-traitant ci-dessous.", "يمكنكم فتح حسابات مقاول من الباطن أدناه.")} />}
+        <section className="client-card" aria-labelledby="provider-choice">
+          <WorkspaceHeading id="provider-choice" Icon={FolderOpen} tone="mint" title={t("Ouvrir les comptes d’un sous-traitant", "فتح حسابات مقاول من الباطن")} detail={t("Factures, paiements, contestations et règles de paiement.", "الفواتير والمدفوعات والاعتراضات وقواعد الدفع.")} />
+          {picker}
+        </section>
+        <AdminStep11Gate locale={locale} current="prestataires" />
+      </div>,
+    );
+  }
 
-          <details id="dossier" className="client-card scroll-mt-24 p-4">
-            <summary className="min-h-11 cursor-pointer font-semibold">{tr("3. Dossier prestataire", "3. ملف مقدّم الخدمة")}</summary>
-            <div className="mt-4 space-y-3">
-            {workspace ? (
-              <ProviderBillingWorkspace value={workspace} locale={locale} organizationId={org} admin />
-            ) : (
-              <p role="alert">{tr("Lecture du dossier indisponible.", "قراءة الملف غير متاحة.")}</p>
-            )}
-            </div>
-          </details>
-        </>
-      ) : (
-        <>
-          <AdminStep11Gate locale={locale} current="prestataires" />
-          <section id="allocation" tabIndex={-1} className="admin-panel scroll-mt-24 space-y-3" aria-labelledby="provider-finance-context">
-            <h2 id="provider-finance-context">{tr("1. Choisir le prestataire", "1. اختيار مقدّم الخدمة")}</h2>
-            <p className="text-sm text-muted-foreground">{tr("Confirmez le prestataire pour ouvrir l’allocation.", "أكّدوا مقدّم الخدمة لفتح التخصيص.")}</p>
-            <ContextUnlockForm
-              locale={locale}
-              selectedId={org}
-              options={providerOptions}
-              landHash="#allocation"
-              labels={{
-                field: tr("Prestataire", "مقدم الخدمة"),
-                choose: tr("Choisir un prestataire", "اختيار مقدّم خدمة"),
-                submit: tr("Ouvrir le dossier", "فتح الملف"),
-                pending: tr("Ouverture…", "جارٍ الفتح…"),
-                ready: tr("Prestataire confirmé.", "تم تأكيد مقدّم الخدمة."),
-                go: tr("Aller à l’allocation", "الانتقال إلى التخصيص"),
-              }}
-            />
-          </section>
-        </>
-      )}
-      </div>
-    </AdminModulePage>
+  const name = organizations.find((item) => item.id === organizationId)?.name ?? t("Sous-traitant", "المقاول من الباطن");
+  const account = (field: string, label: string, type: string, kind: "RECEIVABLE" | "REVENUE" | "TAX") => (
+    <WorkspaceField id={`closing-${field}`} label={label}>
+      <select id={`closing-${field}`} required name={field} defaultValue={commissionAccountId(data.accounts, kind, data.policies[0]?.currency ?? "MAD") ?? ""}>
+        <option value="" disabled>{t("Choisir", "اختاروا")}</option>
+        {data.accounts.filter((row) => row.type === type).map((row) => <option key={row.id} value={row.id}>{commissionAccountLabel(row.code, locale)} · {row.currency}</option>)}
+      </select>
+    </WorkspaceField>
+  );
+  return context.wrap(
+    <div className="client-page">
+      <section id="allocation" tabIndex={-1} className="client-card scroll-mt-24" aria-labelledby="provider-allocation">
+        <WorkspaceHeading id="provider-allocation" Icon={Shuffle} title={name} detail={t("Rattachez un paiement reçu à une facture ouverte.", "اربطوا دفعة مستلمة بفاتورة مفتوحة.")}>
+          <Link className="admin-soft-cta" href={base}>{t("Voir tous les sous-traitants", "عرض كل المقاولين")}</Link>
+        </WorkspaceHeading>
+        {data.payments.length && data.invoices.length ? <FinanceAllocationForm locale={locale} payments={data.payments} invoices={data.invoices} /> : <p>{data.invoices.length ? t("Aucun paiement reçu n’attend d’être rattaché.", "لا توجد دفعة مستلمة تنتظر الربط.") : t("Aucune facture ouverte.", "لا توجد فاتورة مفتوحة.")}</p>}
+      </section>
+      <WorkspaceDisclosure id="dossier" Icon={ReceiptText} title={t("Factures, relevés et contestations", "الفواتير والكشوف والاعتراضات")} detail={t("Tout ce qui concerne ses paiements à la plateforme.", "كل ما يخص مدفوعاته للمنصة.")} open>
+        {workspace ? <ProviderBillingWorkspace value={workspace} locale={locale} organizationId={organizationId} admin /> : <p role="alert">{t("Ses factures ne se sont pas chargées. Rechargez la page.", "لم يتم تحميل فواتيره. أعيدوا تحميل الصفحة.")}</p>}
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="cloture" Icon={Settings2} tone="mint" title={t("Règles de paiement", "قواعد الدفع")} detail={t("Délais et comptes utilisés à la clôture. Une autre personne approuve chaque règle.", "الآجال والحسابات المعتمدة عند الإقفال. يعتمد شخص آخر كل قاعدة.")}>
+        {data.policies.length ? (
+          <ul className="ws-cards">
+            {data.policies.map((policy) => (
+              <li key={policy.id}>
+                <div className="ws-cards__head"><h3>{policy.reference}</h3><span className="client-status-chip" data-tone={policy.decision === true ? "mint" : policy.decision === false ? "coral" : "peach"}>{policy.decision === true ? t("Approuvée", "معتمدة") : policy.decision === false ? t("Refusée", "مرفوضة") : t("À approuver", "في انتظار الاعتماد")}</span></div>
+                <dl className="ws-lines">
+                  <div><dt>{t("Devise", "العملة")}</dt><dd>{policy.currency}</dd></div>
+                  <div><dt>{t("Pour payer", "للدفع")}</dt><dd>{t(`${policy.due_days} jours`, `${policy.due_days} يوماً`)}</dd></div>
+                  <div><dt>{t("Pour contester", "للاعتراض")}</dt><dd>{t(`${policy.dispute_days} jours`, `${policy.dispute_days} يوماً`)}</dd></div>
+                </dl>
+                {policy.decision !== null ? null : policy.created_by === context.access.userId ? <p className="client-access-note">{t("Vous avez proposé cette règle : une autre personne doit l’approuver.", "أنتم من اقترح هذه القاعدة: يجب أن يعتمدها شخص آخر.")}</p> : <FinanceDecisionForm locale={locale} operation="policyDecision" id={policy.id} choices />}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <h3 className="my-4 font-semibold">{t("Proposer une règle", "اقتراح قاعدة")}</h3>
+        <FinanceDecisionForm locale={locale} operation="policy">
+          <input type="hidden" name="org" value={organizationId} />
+          <div className="ws-form">
+            <WorkspaceField id="closing-currency" label={t("Devise (trois lettres)", "العملة (ثلاثة أحرف)")}><input id="closing-currency" name="currency" type="text" required pattern="[A-Z]{3}" defaultValue={data.policies[0]?.currency ?? ""} placeholder="MAD" /></WorkspaceField>
+            <WorkspaceField id="closing-due" label={t("Jours pour payer", "أيام الدفع")}><input id="closing-due" name="dueDays" type="number" min={1} required /></WorkspaceField>
+            <WorkspaceField id="closing-dispute" label={t("Jours pour contester", "أيام الاعتراض")}><input id="closing-dispute" name="disputeDays" type="number" min={1} required /></WorkspaceField>
+            <WorkspaceField id="closing-from" label={t("À partir du", "ابتداءً من")}><input id="closing-from" name="effectiveFrom" type="date" required /></WorkspaceField>
+            <WorkspaceField id="closing-reference" label={t("Référence du contrat", "مرجع العقد")}><input id="closing-reference" name="reference" type="text" required /></WorkspaceField>
+            {account("receivable", t("Compte des sommes dues", "حساب الذمم المدينة"), "ASSET", "RECEIVABLE")}
+            {account("revenue", t("Compte des revenus", "حساب الإيراد"), "REVENUE", "REVENUE")}
+            {account("tax", t("Compte de TVA", "حساب الضريبة"), "LIABILITY", "TAX")}
+          </div>
+        </FinanceDecisionForm>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="changer" Icon={FolderOpen} title={t("Ouvrir les comptes d’un autre sous-traitant", "فتح حسابات مقاول آخر")}>{picker}</WorkspaceDisclosure>
+      <AdminStep11Gate locale={locale} query={`?organizationId=${organizationId}`} current="prestataires" />
+    </div>,
   );
 }

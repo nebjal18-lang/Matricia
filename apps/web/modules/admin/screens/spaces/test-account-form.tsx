@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useId } from "react";
+import { FlaskConical } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { setOrganizationTestAccount, type TestAccountState } from "./test-account-action";
 
@@ -33,21 +35,20 @@ export function TestAccountForm({ locale, organizationId, isTestAccount, idempot
   const [state, action, pending] = useActionState(setOrganizationTestAccount, idle);
   const feedback = state.status === "success" ? (state.isTestAccount ? t.marked : t.unmarked) : state.status === "error" ? t.errors[state.reason] : "";
   return (
-    <form action={action} className="client-card mb-4 p-4" aria-labelledby={titleId} data-test-account={isTestAccount ? "true" : "false"}>
-      <h2 id={titleId} className="font-semibold">{t.title}</h2>
-      <p className="text-sm text-muted-foreground">{t.lead}</p>
+    <form action={action} className="client-card client-stack" aria-labelledby={titleId} data-test-account={isTestAccount ? "true" : "false"}>
+      <WorkspaceHeading id={titleId} Icon={FlaskConical} tone="peach" title={t.title} detail={t.lead} />
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <label className="mt-2 flex min-h-11 items-center gap-2">
-        <input key={String(isTestAccount)} type="checkbox" name="isTest" className="size-5" defaultChecked={isTestAccount} />
+      <label className="ws-check">
+        <input key={String(isTestAccount)} type="checkbox" name="isTest" defaultChecked={isTestAccount} />
         {t.box}
       </label>
-      <div className="admin-field">
+      <div className="ws-field">
         <label htmlFor={reasonId}>{t.reason}</label>
         <input id={reasonId} name="reason" required minLength={3} maxLength={500} />
       </div>
-      <button type="submit" className="admin-primary-cta mt-2" disabled={pending}>{pending ? t.saving : t.save}</button>
+      <div className="ws-actions"><button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? t.saving : t.save}</button></div>
       <p role={state.status === "error" ? "alert" : "status"} aria-live="polite">{feedback}</p>
     </form>
   );

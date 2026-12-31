@@ -1,5 +1,5 @@
 "use client";
-import Link from"next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import{Button}from"@/modules/shared/ui/button";
 import{useActionState,useEffect,useId,useRef,useState}from"react";
 import{manageBenefitFulfillment}from"./actions";

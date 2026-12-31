@@ -1,12 +1,15 @@
+import { Building2,ClipboardCheck,Languages,Package,Plug } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { BoxFormulaForm, PreparationField } from "@/modules/admin/screens/delivery-preparation/forms";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
+import { BoxFormulaForm,CatalogueNamesForm,PreparationField } from "@/modules/admin/screens/delivery-preparation/forms";
 import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
-import { type PreparationItem, type PreparationSection } from "@/modules/admin/screens/delivery-preparation/model";
+import { type PreparationItem,type PreparationSection } from "@/modules/admin/screens/delivery-preparation/model";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
 import { AdminStep1Gate } from "@/modules/admin/ui/admin-step1-gate";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { PLATFORM_ADMIN_ROLES } from "@/modules/shared/lib/connected-space/workspace-landing";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -14,7 +17,13 @@ import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 
 const pageSize = 20;
 
-export default async function DeliveryPreparationPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ serviceQ?: string; servicePage?: string; categoryQ?: string; categoryPage?: string }> }) {
+export default async function DeliveryPreparationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ serviceQ?: string; servicePage?: string; categoryQ?: string; categoryPage?: string }>;
+}) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const access = await loadMyPlatformAccess();
@@ -32,9 +41,18 @@ export default async function DeliveryPreparationPage({ params, searchParams }: 
     lead: fr ? "Complétez les brouillons manquants avant d’ouvrir les candidatures franchise. Rien n’est publié ici." : "أكملوا المسودات الناقصة قبل فتح ترشيحات الامتياز. لا يُنشر شيء هنا.",
   };
   if (access.status === "error" || !hasPlatformRole(access.roles, PLATFORM_ADMIN_ROLES)) {
-    return <AdminAppShell {...shell}><WorkspaceFailure locale={locale} reason={access.status === "error" ? access.reason : "FORBIDDEN"} returnPath={selfPath} /></AdminAppShell>;
+    return (
+      <AdminAppShell {...shell}>
+        <WorkspaceFailure locale={locale} reason={access.status === "error" ? access.reason : "FORBIDDEN"} returnPath={selfPath} />
+      </AdminAppShell>
+    );
   }
-  if (!access.requirementSatisfied) return <AdminAppShell {...shell}><WorkspaceFailure locale={locale} reason="MFA_REQUIRED" returnPath={selfPath} /></AdminAppShell>;
+  if (!access.requirementSatisfied)
+    return (
+      <AdminAppShell {...shell}>
+        <WorkspaceFailure locale={locale} reason="MFA_REQUIRED" returnPath={selfPath} />
+      </AdminAppShell>
+    );
   const loaded = await loadDeliveryPreparationWorkspace(access.client, query);
   const servicePage = loaded.status === "success" ? loaded.workspace.servicePage : loaded.servicePage;
   const categoryPage = loaded.status === "success" ? loaded.workspace.categoryPage : loaded.categoryPage;
@@ -50,85 +68,235 @@ export default async function DeliveryPreparationPage({ params, searchParams }: 
   return (
     <AdminAppShell {...shell}>
       <div className="client-page">
-        <details className="client-card p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Préparer la plateforme" : "تجهيز المنصة"}</summary>
-          <div className="mt-4">
-            <AdminStep1Gate locale={locale} current="preparation" />
-          </div>
-        </details>
-        <p className="text-sm text-muted-foreground">{fr ? "Les brouillons ne changent pas les pages légales, les noms publiés du catalogue, les prix, les quotas en vigueur, ni les prestataires réellement branchés." : "لا تغيّر المسودات الصفحات القانونية ولا أسماء الدليل المنشورة ولا الأسعار ولا الحصص السارية ولا المزوّدين المرتبطين فعلياً."}</p>
-        <nav className="mt-4 flex flex-wrap gap-3 text-sm" aria-label={fr ? "Sections de préparation" : "أقسام الإعداد"}>
-          <a href="#catalogue">{fr ? "Noms arabes" : "الأسماء العربية"}</a>
-          <a href="#legal">{fr ? "Identité légale" : "الهوية القانونية"}</a>
-          <a href="#box">{fr ? "Formules Box" : "صيغ الصناديق"}</a>
-          <a href="#integrations">{fr ? "Intégrations" : "التكاملات"}</a>
-          <a href="#release">{fr ? "Décisions de livraison" : "قرارات التسليم"}</a>
-        </nav>
-        {!workspace ? <WorkspaceFailure locale={locale} reason={loadFailure} returnPath={selfPath} /> : (
+        {!workspace ? (
+          <WorkspaceFailure locale={locale} reason={loadFailure} returnPath={selfPath} />
+        ) : (
           <>
-            {workspace.unavailableSections.length ? <p role="alert" className="mt-4 text-sm">{fr ? `Certaines sections sont temporairement indisponibles : ${workspace.unavailableSections.map((section) => ({ CATALOG_SERVICE_AR: "Noms arabes des services", CATALOG_CATEGORY_AR: "Noms arabes des catégories", LEGAL: "Identité légale", BOX: "Formules Box", INTEGRATION: "Intégrations", RELEASE: "Décisions de livraison" } as Record<string, string>)[section] ?? section).join(", ")}.` : `بعض الأقسام غير متاحة مؤقتاً: ${workspace.unavailableSections.map((section) => ({ CATALOG_SERVICE_AR: "الأسماء العربية للخدمات", CATALOG_CATEGORY_AR: "الأسماء العربية للفئات", LEGAL: "الهوية القانونية", BOX: "صيغ الصناديق", INTEGRATION: "التكاملات", RELEASE: "قرارات التسليم" } as Record<string, string>)[section] ?? section).join("، ")}.`}</p> : null}
-            <details className="client-card mt-4 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{fr ? `Noms arabes encore à reprendre : ${workspace.overview.services_pending + workspace.overview.categories_pending}` : `أسماء عربية ما زالت للنسخ: ${workspace.overview.services_pending + workspace.overview.categories_pending}`}</summary>
-              <p className="mt-4 text-sm">{fr ? `Services encore en français dans le champ arabe : ${workspace.overview.services_pending}. Brouillons de services : ${workspace.overview.services_drafted}. Catégories encore copiées : ${workspace.overview.categories_pending}. Brouillons de catégories : ${workspace.overview.categories_drafted}. Identité : ${workspace.overview.legal_drafted}/${workspace.overview.legal_total}. Formules : ${workspace.overview.box_drafted}. Intégrations décrites : ${workspace.overview.integrations_drafted}/${workspace.overview.integrations_total}, secrets enregistrés : ${workspace.overview.integrations_secret}. Décisions : ${workspace.overview.release_drafted}/${workspace.overview.release_total}.` : `خدمات ما زال حقلها العربي فرنساً: ${workspace.overview.services_pending}. مسودات الخدمات: ${workspace.overview.services_drafted}. فئات ما زالت منسوخة: ${workspace.overview.categories_pending}. مسودات الفئات: ${workspace.overview.categories_drafted}. الهوية: ${workspace.overview.legal_drafted}/${workspace.overview.legal_total}. الصيغ: ${workspace.overview.box_drafted}. تكاملات موصوفة: ${workspace.overview.integrations_drafted}/${workspace.overview.integrations_total}، أسرار محفوظة: ${workspace.overview.integrations_secret}. قرارات: ${workspace.overview.release_drafted}/${workspace.overview.release_total}.`}</p>
-            </details>
-            <section id="catalogue" className="mt-8 grid gap-4">
-              <h2>{fr ? "Noms arabes du catalogue" : "الأسماء العربية للدليل"}</h2>
-              <p className="text-sm text-muted-foreground">{fr ? "Seuls les services et catégories dont l’arabe est encore la copie du français sont listés. Le nom arabe doit contenir des lettres arabes." : "تُعرض فقط الخدمات والفئات التي ما زالت عربيتها نسخة من الفرنسية. يجب أن يحتوي الاسم العربي على حروف عربية."}</p>
-              <CatalogueList locale={locale} title={fr ? "Services" : "الخدمات"} queryName="serviceQ" pageName="servicePage" queryValue={query.serviceQ ?? ""} page={servicePage} total={workspace.services.total} items={workspace.services.items} section="CATALOG_SERVICE_AR" href={href} preserve={{ categoryQ: query.categoryQ, categoryPage: String(categoryPage) }} />
-              <CatalogueList locale={locale} title={fr ? "Catégories" : "الفئات"} queryName="categoryQ" pageName="categoryPage" queryValue={query.categoryQ ?? ""} page={categoryPage} total={workspace.categories.total} items={workspace.categories.items} section="CATALOG_CATEGORY_AR" href={href} preserve={{ serviceQ: query.serviceQ, servicePage: String(servicePage) }} />
+            {workspace.unavailableSections.length ? (
+              <p role="alert" className="mt-4 text-sm">
+                {fr
+                  ? `Certaines sections sont temporairement indisponibles : ${workspace.unavailableSections.map((section) => (({ CATALOG_SERVICE_AR: "Noms arabes des services", CATALOG_CATEGORY_AR: "Noms arabes des catégories", LEGAL: "Identité légale", BOX: "Formules Box", INTEGRATION: "Intégrations", RELEASE: "Décisions de livraison" }) as Record<string, string>)[section] ?? section).join(", ")}.`
+                  : `بعض الأقسام غير متاحة مؤقتاً: ${workspace.unavailableSections.map((section) => (({ CATALOG_SERVICE_AR: "الأسماء العربية للخدمات", CATALOG_CATEGORY_AR: "الأسماء العربية للفئات", LEGAL: "الهوية القانونية", BOX: "صيغ الصناديق", INTEGRATION: "التكاملات", RELEASE: "قرارات التسليم" }) as Record<string, string>)[section] ?? section).join("، ")}.`}
+              </p>
+            ) : null}
+            <WorkspaceFigures
+              title={fr ? "Avancement" : "التقدم"}
+              items={[
+                {
+                  id: "names",
+                  label: fr ? "Noms arabes à écrire" : "أسماء عربية للكتابة",
+                  value: workspace.overview.services_pending + workspace.overview.categories_pending,
+                  tone: workspace.overview.services_pending + workspace.overview.categories_pending ? "peach" : "mint",
+                  Icon: Languages,
+                  href: "#catalogue",
+                },
+                {
+                  id: "legal",
+                  label: fr ? "Identité de l’entreprise" : "هوية المؤسسة",
+                  value: `${workspace.overview.legal_drafted}/${workspace.overview.legal_total}`,
+                  tone: "violet",
+                  Icon: Building2,
+                  href: "#legal",
+                },
+                {
+                  id: "integrations",
+                  label: fr ? "Services à brancher" : "خدمات للربط",
+                  value: `${workspace.overview.integrations_drafted}/${workspace.overview.integrations_total}`,
+                  tone: "coral",
+                  Icon: Plug,
+                  href: "#integrations",
+                },
+                {
+                  id: "release",
+                  label: fr ? "Décisions à noter" : "قرارات للتسجيل",
+                  value: `${workspace.overview.release_drafted}/${workspace.overview.release_total}`,
+                  tone: "mint",
+                  Icon: ClipboardCheck,
+                  href: "#release",
+                },
+              ]}
+            />
+            <section id="catalogue" className="client-card client-stack scroll-mt-24" aria-labelledby="preparation-names">
+              <WorkspaceHeading
+                id="preparation-names"
+                Icon={Languages}
+                title={fr ? "Noms arabes du catalogue" : "الأسماء العربية للدليل"}
+                detail={
+                  fr ? "Écrivez le nom arabe sous chaque nom français. Le catalogue en ligne ne change pas tout de suite." : "اكتبوا الاسم العربي تحت كل اسم فرنسي. لا يتغير الدليل المنشور فوراً."
+                }
+              />
+              <CatalogueList
+                locale={locale}
+                title={fr ? "Services" : "الخدمات"}
+                queryName="serviceQ"
+                pageName="servicePage"
+                queryValue={query.serviceQ ?? ""}
+                page={servicePage}
+                total={workspace.services.total}
+                items={workspace.services.items}
+                section="CATALOG_SERVICE_AR"
+                href={href}
+                preserve={{ categoryQ: query.categoryQ, categoryPage: String(categoryPage) }}
+              />
+              <CatalogueList
+                locale={locale}
+                title={fr ? "Catégories" : "الفئات"}
+                queryName="categoryQ"
+                pageName="categoryPage"
+                queryValue={query.categoryQ ?? ""}
+                page={categoryPage}
+                total={workspace.categories.total}
+                items={workspace.categories.items}
+                section="CATALOG_CATEGORY_AR"
+                href={href}
+                preserve={{ serviceQ: query.serviceQ, servicePage: String(servicePage) }}
+              />
             </section>
-            <details className="client-card mt-6 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Identité légale" : "الهوية القانونية"}</summary>
-            <DraftSection id="legal" locale={locale} title={fr ? "Identité légale" : "الهوية القانونية"} lead={fr ? "Ces onze champs alimenteront plus tard les pages légales. Les enregistrer ici ne les publie pas." : "ستغذّي هذه الحقول الأحد عشر الصفحات القانونية لاحقاً. حفظها هنا لا ينشرها."} section="LEGAL" items={workspace.legal.items} multilineKeys={["LEGAL_ENTITY_ADDRESS", "LEGAL_HOST_ADDRESS", "LEGAL_RETENTION_FR", "LEGAL_RETENTION_AR", "LEGAL_TERMS_APPROVAL_REFERENCE"]} />
-            </details>
-            <details className="client-card mt-4 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Formules Box" : "صيغ الصناديق"}</summary>
-            <section id="box" className="mt-4 grid gap-4">
-              <h2>{fr ? "Formules Box" : "صيغ الصناديق"}</h2>
-              <p className="text-sm text-muted-foreground">{fr ? "Décrivez les quotas, privilèges et conditions de chaque formule. Aucun montant n’est créé." : "صفوا حصص كل صيغة وامتيازاتها وشروطها. لا يُنشأ أي مبلغ."}</p>
-              <BoxFormulaForm locale={locale} idempotencyKeys={{ quota: randomUUID(), privileges: randomUUID(), conditions: randomUUID() }} />
-              {workspace.box.items.map((item) => <PreparationField key={item.key} locale={locale} section="BOX" item={item} idempotencyKey={randomUUID()} multiline />)}
-            </section>
-            </details>
-            <details className="client-card mt-4 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Intégrations réelles" : "التكاملات الفعلية"}</summary>
-            <DraftSection id="integrations" locale={locale} title={fr ? "Intégrations réelles" : "التكاملات الفعلية"} lead={fr ? "Indiquez le prestataire et, quand vous l’avez, sa clé. La clé n’est jamais réaffichée et ne branche pas le prestataire." : "حدّدوا المزوّد ومفتاحه عندما يتوفر. لا يُعاد عرض المفتاح ولا يُربط المزوّد."} section="INTEGRATION" items={workspace.integrations.items} secret />
-            </details>
-            <details className="client-card mt-4 p-4">
-              <summary className="min-h-11 cursor-pointer font-semibold">{fr ? "Décisions de livraison" : "قرارات التسليم"}</summary>
-            <DraftSection id="release" locale={locale} title={fr ? "Décisions de livraison" : "قرارات التسليم"} lead={fr ? "Consignez la décision CNDP, la fiscalité validée, l’adresse de préproduction et la référence du procès-verbal. Un texte enregistré ne vaut pas la décision signée." : "سجّلوا قرار اللجنة الوطنية والضرائب المعتمدة وعنوان ما قبل الإنتاج ومرجع محضر الاستلام. النص المحفوظ لا يغني عن القرار الموقّع."} section="RELEASE" items={workspace.release.items} multiline />
-            </details>
+            <WorkspaceDisclosure
+              id="legal"
+              Icon={Building2}
+              tone="violet"
+              title={fr ? "Identité de l’entreprise" : "هوية المؤسسة"}
+              detail={fr ? "Ces informations rempliront les pages légales. Rien n’est publié ici." : "ستملأ هذه المعلومات الصفحات القانونية. لا يُنشر شيء هنا."}
+            >
+              <DraftSection
+                locale={locale}
+                section="LEGAL"
+                items={workspace.legal.items}
+                multilineKeys={["LEGAL_ENTITY_ADDRESS", "LEGAL_HOST_ADDRESS", "LEGAL_RETENTION_FR", "LEGAL_RETENTION_AR", "LEGAL_TERMS_APPROVAL_REFERENCE"]}
+              />
+            </WorkspaceDisclosure>
+            <WorkspaceDisclosure
+              id="box"
+              Icon={Package}
+              tone="peach"
+              title={fr ? "Formules Box" : "صيغ الصناديق"}
+              detail={fr ? "Ce que chaque formule contient. Aucun prix n’est créé." : "ما تتضمنه كل صيغة. لا يُنشأ أي سعر."}
+            >
+              <div className="client-stack">
+                <BoxFormulaForm locale={locale} idempotencyKeys={{ quota: randomUUID(), privileges: randomUUID(), conditions: randomUUID() }} />
+                {workspace.box.items.map((item) => (
+                  <PreparationField key={item.key} locale={locale} section="BOX" item={item} idempotencyKey={randomUUID()} multiline />
+                ))}
+              </div>
+            </WorkspaceDisclosure>
+            <WorkspaceDisclosure
+              id="integrations"
+              Icon={Plug}
+              tone="coral"
+              title={fr ? "Services à brancher" : "خدمات للربط"}
+              detail={fr ? "Le fournisseur choisi pour chaque service, et sa clé. La clé n’est jamais réaffichée." : "المزود المختار لكل خدمة ومفتاحه. لا يُعرض المفتاح مجدداً."}
+            >
+              <DraftSection locale={locale} section="INTEGRATION" items={workspace.integrations.items} secret />
+            </WorkspaceDisclosure>
+            <WorkspaceDisclosure
+              id="release"
+              Icon={ClipboardCheck}
+              tone="mint"
+              title={fr ? "Décisions avant la mise en ligne" : "قرارات قبل التشغيل"}
+              detail={fr ? "La référence de chaque décision signée avant la mise en ligne." : "مرجع كل قرار موقع قبل التشغيل."}
+            >
+              <DraftSection locale={locale} section="RELEASE" items={workspace.release.items} multiline />
+            </WorkspaceDisclosure>
           </>
         )}
+        <AdminStep1Gate locale={locale} current="preparation" />
       </div>
     </AdminAppShell>
   );
 }
 
-function CatalogueList({ locale, title, queryName, pageName, queryValue, page, total, items, section, href, preserve }: { locale: "fr" | "ar"; title: string; queryName: string; pageName: string; queryValue: string; page: number; total: number; items: PreparationItem[]; section: PreparationSection; href: (patch: Record<string, string | undefined>) => string; preserve: Record<string, string | undefined> }) {
+function CatalogueList({
+  locale,
+  title,
+  queryName,
+  pageName,
+  queryValue,
+  page,
+  total,
+  items,
+  section,
+  href,
+  preserve,
+}: {
+  locale: "fr" | "ar";
+  title: string;
+  queryName: string;
+  pageName: string;
+  queryValue: string;
+  page: number;
+  total: number;
+  items: PreparationItem[];
+  section: PreparationSection;
+  href: (patch: Record<string, string | undefined>) => string;
+  preserve: Record<string, string | undefined>;
+}) {
   const fr = locale === "fr";
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="grid gap-3">
-      <h3>{title}</h3>
-      <form className="flex flex-wrap items-end gap-2" action={`/${locale}/administration/preparation`}>
-        <label htmlFor={queryName} className="text-sm font-medium">{fr ? "Recherche" : "بحث"}</label>
-        <input id={queryName} name={queryName} defaultValue={queryValue} className="min-h-11 rounded-md border bg-background px-3" />
-        {Object.entries(preserve).map(([key, value]) => value && value !== "1" ? <input key={key} type="hidden" name={key} value={value} /> : null)}
-        <button className="client-soft-link">{fr ? "Filtrer" : "تصفية"}</button>
-      </form>
-      {items.length === 0 ? <p>{fr ? "Aucun élément à préparer dans cette liste." : "لا يوجد عنصر لإعداده في هذه القائمة."}</p> : <div className="grid gap-3 lg:grid-cols-2">{items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} />)}</div>}
-      {pages > 1 ? <p className="flex gap-3 text-sm"><span>{page} / {pages}</span>{page > 1 ? <Link className="client-text-link" href={href({ [pageName]: String(page - 1) })}>{fr ? "Page précédente" : "الصفحة السابقة"}</Link> : null}{page < pages ? <Link className="client-text-link" href={href({ [pageName]: String(page + 1) })}>{fr ? "Page suivante" : "الصفحة التالية"}</Link> : null}</p> : null}
+      <h3 className="font-semibold">
+        {title} · {total}
+      </h3>
+      {total > pageSize || queryValue ? (
+        <form className="ws-form" role="search" action={`/${locale}/administration/preparation`}>
+          <WorkspaceField wide id={queryName} label={fr ? "Rechercher un nom" : "البحث عن اسم"}>
+            <input id={queryName} name={queryName} type="search" defaultValue={queryValue} />
+          </WorkspaceField>
+          {Object.entries(preserve).map(([key, value]) => (value && value !== "1" ? <input key={key} type="hidden" name={key} value={value} /> : null))}
+          <div className="ws-form__foot">
+            <button type="submit" className="admin-soft-cta">
+              {fr ? "Rechercher" : "بحث"}
+            </button>
+          </div>
+        </form>
+      ) : null}
+      {items.length === 0 ? (
+        <p>{queryValue ? (fr ? "Aucun nom ne correspond à cette recherche." : "لا يوجد اسم يطابق هذا البحث.") : fr ? "Tous les noms arabes sont écrits." : "كُتبت كل الأسماء العربية."}</p>
+      ) : (
+        <CatalogueNamesForm key={`${section}-${page}-${queryValue}`} locale={locale} section={section} rows={items.map((item) => ({ item, idempotencyKey: randomUUID() }))} />
+      )}
+      {pages > 1 ? (
+        <nav className="workspace-pager" aria-label={title}>
+          {page > 1 ? (
+            <Link rel="prev" href={href({ [pageName]: String(page - 1) })}>
+              {fr ? "Précédent" : "السابق"}
+            </Link>
+          ) : null}
+          <span>
+            {page} / {pages}
+          </span>
+          {page < pages ? (
+            <Link rel="next" href={href({ [pageName]: String(page + 1) })}>
+              {fr ? "Suivant" : "التالي"}
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }
 
-function DraftSection({ id, locale, title, lead, section, items, secret = false, multiline = false, multilineKeys = [] }: { id: string; locale: "fr" | "ar"; title: string; lead: string; section: PreparationSection; items: PreparationItem[]; secret?: boolean; multiline?: boolean; multilineKeys?: string[] }) {
+function DraftSection({
+  locale,
+  section,
+  items,
+  secret = false,
+  multiline = false,
+  multilineKeys = [],
+}: {
+  locale: "fr" | "ar";
+  section: PreparationSection;
+  items: PreparationItem[];
+  secret?: boolean;
+  multiline?: boolean;
+  multilineKeys?: string[];
+}) {
   return (
-    <section id={id} className="mt-8 grid gap-4">
-      <h2>{title}</h2>
-      <p className="text-sm text-muted-foreground">{lead}</p>
-      <div className="grid gap-3 lg:grid-cols-2">{items.map((item) => <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} secret={secret} multiline={multiline || multilineKeys.includes(item.key)} />)}</div>
-    </section>
+    <div className="grid gap-3 lg:grid-cols-2">
+      {items.map((item) => (
+        <PreparationField key={item.key} locale={locale} section={section} item={item} idempotencyKey={randomUUID()} secret={secret} multiline={multiline || multilineKeys.includes(item.key)} />
+      ))}
+    </div>
   );
 }

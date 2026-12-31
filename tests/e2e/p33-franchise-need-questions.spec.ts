@@ -1,3 +1,4 @@
+import { openFolds } from "./helpers/open-folds";
 import { existsSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -47,6 +48,7 @@ for (const locale of ["fr", "ar"] as const) {
     const franchise = await open(browser, states.franchise!, locale);
     try {
       await franchise.page.goto(`/${locale}/franchise/besoin?organizationId=${organizationId}&franchiseId=${franchiseId}`);
+      await openFolds(franchise.page);
       const form = franchise.page.getByTestId("need-question-form").locator("form");
       await expect(form).toBeVisible();
       await form.locator("select[name=domain]").selectOption("finance");
@@ -76,6 +78,7 @@ for (const locale of ["fr", "ar"] as const) {
     const admin = await open(browser, states.admin!, locale);
     try {
       await admin.page.goto(`/${locale}/administration/catalogue/prediagnostic`);
+      await openFolds(admin.page);
       const row = admin.page.getByTestId("need-question-decide-row").filter({ hasText: marker });
       await expect(row).toHaveCount(1);
       await row.locator("textarea[name=reason]").fill("Question utile et fidèle au territoire du franchisé.");
@@ -90,6 +93,7 @@ for (const locale of ["fr", "ar"] as const) {
     const again = await open(browser, states.franchise!, locale);
     try {
       await again.page.goto(`/${locale}/franchise/besoin?organizationId=${organizationId}&franchiseId=${franchiseId}`);
+      await openFolds(again.page);
       const online = again.page.locator("li[data-status=APPROVED]").filter({ hasText: marker });
       await expect(online).toHaveCount(1);
       await expect(online.getByTestId("need-question-retire")).toHaveCount(1);
@@ -122,6 +126,7 @@ for (const locale of ["fr", "ar"] as const) {
     const retire = await open(browser, states.franchise!, locale);
     try {
       await retire.page.goto(`/${locale}/franchise/besoin?organizationId=${organizationId}&franchiseId=${franchiseId}`);
+      await openFolds(retire.page);
       const form = retire.page.locator("li[data-status=APPROVED]").filter({ hasText: marker }).getByTestId("need-question-retire");
       await form.locator("textarea[name=reason]").fill("Question remplacée par une autre formulation pour ce territoire.");
       await form.getByRole("button").click();
@@ -133,6 +138,7 @@ for (const locale of ["fr", "ar"] as const) {
     const admin2 = await open(browser, states.admin!, locale);
     try {
       await admin2.page.goto(`/${locale}/administration/catalogue/prediagnostic`);
+      await openFolds(admin2.page);
       const row = admin2.page.getByTestId("need-question-decide-row").filter({ hasText: marker });
       await expect(row).toHaveCount(1);
       await row.locator("textarea[name=reason]").fill("Retrait accepté : la question n'est plus utile.");
@@ -144,6 +150,7 @@ for (const locale of ["fr", "ar"] as const) {
     const last = await open(browser, states.franchise!, locale);
     try {
       await last.page.goto(`/${locale}/franchise/besoin?organizationId=${organizationId}&franchiseId=${franchiseId}`);
+      await openFolds(last.page);
       await expect(last.page.locator("li[data-status=RETIRED]").filter({ hasText: marker })).toHaveCount(1);
     } finally {
       await last.context.close();

@@ -1,7 +1,7 @@
 import { publishedLibraryName } from "@/modules/shared/lib/i18n/library-names";
 import { questionnaireDisplayName } from "@/modules/shared/lib/i18n/questionnaire-names";
 import { ruleResultNames } from "./rule-names";
-import {catalogPageArguments,catalogPageSchema,type CatalogPageInput} from "./server-page";
+import { catalogPageArguments,catalogPageSchema,type CatalogPageInput } from "./server-page";
 import { collectCatalogPages } from "./paged-query";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { catalogEffectiveStatus } from "./workspace-model";
@@ -11,10 +11,10 @@ import { mandateChoicesSchema,mandateChoiceOptions } from "./mandate-choices";
 import { serviceFulfillmentRecordSchema } from "./service-deliverables";
 import { overlayFranchiseLibraryDemo } from "@/modules/franchise/data/library/demo-overlay";
 import {
-  type FranchiseCatalogRow,
-  type FranchiseCategoryNode,
-  type FranchiseLibraryLoadResult,
-  type FranchiseQuestionRow,
+type FranchiseCatalogRow,
+type FranchiseCategoryNode,
+type FranchiseLibraryLoadResult,
+type FranchiseQuestionRow,
 } from "@/modules/franchise/data/library/workspace-model";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -473,7 +473,7 @@ async function loadFranchiseLibraryWorkspaceUnchecked(input: { locale: "fr" | "a
       availableMandates,
       mandates:allowed.map((f)=>({id:f.id,organizationId:f.operator_organization_id,operatorCode:f.operator_code,type:f.franchise_type})),
       compositionRules:compositionRules.data.map((r)=>({versionId:r.questionnaire_version_id,ruleVersionId:r.rule_version_id,order:r.evaluation_order})),
-      ruleVersionBank:ruleVersions.map((r)=>({id:r.id,title:rules.find((x)=>x.id===r.rule_id)?.rule_key??r.rule_id,status:r.status,version:r.version})),
+      ruleVersionBank:ruleVersions.map((r)=>({id:r.id,title:ruleRows.find((x)=>x.id===r.rule_id)?.title??rules.find((x)=>x.id===r.rule_id)?.rule_key??r.rule_id,status:r.status,version:r.version})),
       questionVersionBank: questionVersions.map((q) => ({id:q.id,questionId:q.question_id,labelFr:q.label_fr,labelAr:q.label_ar,answerType:q.answer_type,status:q.status})),
       compositionSections: sectionsParsed.data.map((section) => ({versionId:section.questionnaire_version_id,key:section.section_key,labelFr:section.label_fr,labelAr:section.label_ar,helpFr:section.help_fr??"",helpAr:section.help_ar??""})),
       compositionQuestions: questionnaireQuestions.map((q) => ({versionId:q.questionnaire_version_id,questionVersionId:q.question_version_id,sectionKey:sectionsParsed.data.find((s) => s.id===q.section_id)?.section_key ?? "",required:q.required_override ?? true,sortOrder:q.sort_order})),

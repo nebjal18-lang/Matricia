@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Route } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { projectTimeline, type RequestStatus } from "./project-timeline";
 
@@ -14,7 +16,7 @@ export function ProjectTimelineCard({ status, locale, hrefs }: {
   const href = target === "compare" ? hrefs.compare : target ? hrefs[target] : null;
   return (
     <section className="client-card client-project-timeline" aria-labelledby="project-timeline-title">
-      <h2 id="project-timeline-title">{fr ? "Où en est mon projet" : "أين وصل مشروعي"}</h2>
+      <WorkspaceHeading id="project-timeline-title" Icon={Route} title={fr ? "Où en est mon projet" : "أين وصل مشروعي"} />
       <ol className="client-project-stages">
         {timeline.stages.map((stage, index) => (
           <li key={stage.id} data-state={stage.state} aria-current={stage.state === "current" ? "step" : undefined}>

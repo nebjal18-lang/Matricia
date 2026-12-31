@@ -1,5 +1,5 @@
 import{randomUUID}from"node:crypto";
-import Link from"next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import{z}from"zod";
 import{getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
 import{SelectedQuoteIdentity}from"./selected-quote-identity";

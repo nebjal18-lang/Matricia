@@ -7,8 +7,8 @@ type Locale = "fr" | "ar";
 type ProviderCase = { description: string; invitationId: string };
 test.describe.configure({ timeout: 180_000 });
 const copy = {
-  fr: { heading: "Demandes & devis", accept: "Accepter", save: "Créer la nouvelle version", submit: "Soumettre ce devis", submitted: "Soumise" },
-  ar: { heading: "الطلبات والعروض", accept: "قبول", save: "إنشاء نسخة جديدة", submit: "إرسال العرض", submitted: "مرسل" },
+  fr: { heading: "Demandes & devis", accept: "Accepter", save: "Enregistrer le devis", submit: "Soumettre ce devis", submitted: "Soumise" },
+  ar: { heading: "الطلبات والعروض", accept: "قبول", save: "حفظ العرض", submit: "إرسال العرض", submitted: "مرسل" },
 } as const;
 
 function configuration() {
@@ -63,9 +63,10 @@ async function fillValidQuote(card: Locator) {
     correctionTerms: "Corrections incluses", paymentTerms: "Paiement de recette à réception",
     proposedStartDate: new Date(Date.now()+14*86400_000).toISOString().slice(0,10), durationDays: "10",
     validUntil: new Date(Date.now()+30*86400_000).toISOString().slice(0,16), lineLabel: "Forfait exact",
-    quantity: "1.2500", unitCode: "FORFAIT", unitPrice: "900719925474099,20", changeReason: "Première version contrôlée",
+    quantity: "1.2500", unitPrice: "900719925474099,20", changeReason: "Première version contrôlée",
   };
   for (const [name, value] of Object.entries(fields)) await card.locator(`[name="${name}"]`).fill(value);
+  await card.locator('[name="unitCode"]').selectOption("FORFAIT");
   await card.locator('[name="taxRuleVersionId"]').selectOption({ index: 1 });
 }
 
@@ -87,11 +88,14 @@ for (const locale of ["fr", "ar"] as const) {
       await page.locator("#provider-organization-selector").selectOption(config!.targetId);
       await expect(page).toHaveURL(new RegExp(`organizationId=${config!.targetId}`));
       await page.goto(`/${locale}/sous-traitant/consultations/${scenario.invitationId}?organizationId=${config!.targetId}`);
-      await expect(page.getByRole("heading", {level:2,name:scenario.description,exact:true})).toBeVisible();
-      let card = page.locator('#consult-quote-panel');
+      await expect(page.getByRole("heading", {level:1,name:scenario.description,exact:true})).toBeVisible();
+      let card = page.locator('main.provider-quote-editor');
       const foreignName = process.env.E2E_P23_FOREIGN_ORGANIZATION_NAME;
       if (foreignName) await expect(page.locator("body")).not.toContainText(foreignName);
       await page.locator('#invitation-decision').getByRole("button", { name: copy[locale].accept,exact:true }).click();
+      // The request page only decides; the quote has its own page.
+      await page.locator('#invitation-decision a[href*="/sous-traitant/devis/"]').click();
+      await expect(page).toHaveURL(/\/sous-traitant\/devis\//u);
       await expect(card.locator('[name="solution"]')).toBeVisible();
       const form = card.locator("form").filter({ has: page.locator('[name="solution"]') });
       for (const field of requiredQuoteFields) await test.step(`MAT-FUNC-014 rejects missing ${field} on the server`, async () => {
@@ -104,7 +108,7 @@ for (const locale of ["fr", "ar"] as const) {
         await expect.poll(() => form.evaluate(node => (node as HTMLFormElement).checkValidity())).toBe(false);
         // Adversarial submission bypasses only browser controls; the actual
         // server action must independently reject the incomplete form.
-        const response = page.waitForResponse(value => value.request().method() === "POST" && value.url().includes(`/sous-traitant/consultations/${scenario.invitationId}`));
+        const response = page.waitForResponse(value => value.request().method() === "POST" && value.url().includes("/sous-traitant/devis/"));
         await form.evaluate(node => { const form = node as HTMLFormElement; form.noValidate = true; form.requestSubmit(); });
         const rejected = await response;
         expect(rejected.status()).toBe(200);
@@ -142,7 +146,7 @@ for (const locale of ["fr", "ar"] as const) {
       const submitted = await submittedResponse;
       expect(submitted.status()).toBe(200);
       try {
-        await expect(card.locator(".provider-workbench-hero .client-status-chip")).toHaveText(locale === "fr" ? "Soumis" : "مقدم", { timeout: 15_000 });
+        await expect(card.locator(".ws-figures")).toContainText(locale === "fr" ? "Soumis" : "مقدم", { timeout: 15_000 });
       } catch (error) {
         const feedback = await publication.locator('[role="status"], [role="alert"]').allTextContents();
         throw new Error(`P23 submission feedback: ${feedback.join(" | ") || "none"}`, { cause: error });

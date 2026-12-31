@@ -1,13 +1,14 @@
-import { formatDateTimeCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { knownWorkflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
+import { formatDateTimeCasablanca,humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { knownCodeLabel } from "./code-labels";
-import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
+import { isTestAccount,type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { summarizeAdminWork } from "@/modules/admin/data/command-center/view-model";
 import type { AdminWorkItem } from "@/modules/admin/data/command-center/model";
-import type { AdminOrganizationFiche, AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
+import type { AdminOrganizationFiche,AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { actorOrganizationLabel } from "./actor-presentation";
 import { adminCopy } from "./copy";
-import { inferOrgType, normalizeOrgTypeCodes, ORG_TYPE_NONE, orgTypeFilterCodes } from "./directory";
+import { inferOrgType,normalizeOrgTypeCodes,ORG_TYPE_NONE,orgTypeFilterCodes } from "./directory";
 
 export type AdminOrgRow = {
   id: string;
@@ -155,7 +156,7 @@ export function localizeStatus(status: string, locale: Locale) {
     const arLabels: Record<string, string> = { REFUND: "استرداد", CHARGE: "خصم", ADJUSTMENT: "تعديل", CAPTURE: "تحصيل", PAYMENT: "دفع" };
     return (ar ? arLabels : fr)[key] ?? status;
   }
-  return knownCodeLabel(key, locale) ?? status;
+  return knownCodeLabel(key, locale) ?? knownWorkflowStatusLabel(key, locale) ?? status;
 }
 
 /** A list cell as people read it: technical codes become words, any other text stays as it is. */
@@ -224,10 +225,12 @@ export function mapAdminOrgRows(orgs: AdminSupervisionDashboard["organizations"]
   });});
 }
 
-function localizePlanCode(code: string, locale: Locale) {
+/** Plan names as the client reads them on the offers page. */
+export function localizePlanCode(code: string, locale: Locale) {
   const key = code.toUpperCase();
   const ar = locale === "ar";
-  if (key === "GOLD") return ar ? "ذهبي" : "Or";
+  if (key === "GOLD") return ar ? "ذهبي" : "Gold";
+  if (key === "PLATINUM") return ar ? "بلاتيني" : "Platinum";
   if (key === "SILVER") return ar ? "فضي" : "Argent";
   if (key === "BRONZE") return ar ? "برونزي" : "Bronze";
   if (key === "PREMIUM") return ar ? "مميز" : "Premium";
@@ -240,13 +243,14 @@ function localizePlanCode(code: string, locale: Locale) {
 
 export function applyOrganizationPlanCodes(
   rows: AdminOrgRow[],
-  plansByOrg: ReadonlyMap<string, string>,
+  /** Null when the subscriptions could not be read: the screen then says so instead of claiming there is no plan. */
+  plansByOrg: ReadonlyMap<string, string> | null,
   locale: Locale,
 ): AdminOrgRow[] {
   const c = adminCopy(locale);
   return rows.map((row) => {
-    const code = plansByOrg.get(row.id)?.trim().toUpperCase();
-    if (!code) return { ...row, planCode: undefined, plan: c.unknownPlan };
+    const code = plansByOrg?.get(row.id)?.trim().toUpperCase();
+    if (!code) return { ...row, planCode: undefined, plan: !plansByOrg ? c.unknownPlan : row.typeCodes?.includes("CLIENT") ? c.noPlan : "—" };
     return { ...row, planCode: code, plan: localizePlanCode(code, locale) };
   });
 }
@@ -328,4 +332,13 @@ export function organizationJourney(fiche: AdminOrganizationFiche, locale: Local
     { id: "requests", label: c.requests, detail: recorded(fiche.requests.length), state: fiche.requests.length > 0 ? "current" as const : "pending" as const },
     { id: "missions", label: c.missions, detail: recorded(fiche.missions.length), state: fiche.missions.length > 0 ? "current" as const : "pending" as const },
   ];
+}
+
+const activityWords: Record<string, readonly [fr: string, ar: string]> = { REQUEST: ["Demande", "طلب"], MISSION: ["Mission", "مهمة"], DISPUTE: ["Litige", "نزاع"] };
+
+/** The database writes « Demande DRAFT »: the page says « Demande : Brouillon ». */
+export function fileActivityLabel(item: { kind: string; label: string }, locale: Locale): string {
+  const words = activityWords[item.kind];
+  const code = /^\S+ ([A-Z][A-Z_]+)$/u.exec(item.label)?.[1];
+  return words && code ? `${words[locale === "ar" ? 1 : 0]} : ${localizeStatus(code, locale)}` : item.label;
 }

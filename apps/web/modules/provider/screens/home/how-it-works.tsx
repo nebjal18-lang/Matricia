@@ -1,3 +1,5 @@
+import { CircleHelp } from "lucide-react";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 export type ProviderHowItWorksTopic = "mission" | "amendment" | "dispute" | "partnerContract";
@@ -63,9 +65,8 @@ const content: Record<ProviderHowItWorksTopic, { fr: { title: string; steps: str
 export function ProviderHowItWorks({ topic, locale, open = false }: { topic: ProviderHowItWorksTopic; locale: Locale; open?: boolean }) {
   const copy = content[topic][locale === "ar" ? "ar" : "fr"];
   return (
-    <details className="client-card provider-howto" open={open}>
-      <summary>{copy.title}</summary>
-      <ol>{copy.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-    </details>
+    <WorkspaceDisclosure Icon={CircleHelp} tone="peach" title={copy.title} open={open}>
+      <ol className="ws-steps">{copy.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+    </WorkspaceDisclosure>
   );
 }

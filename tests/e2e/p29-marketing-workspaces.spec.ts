@@ -1,3 +1,4 @@
+import { openFolds } from "./helpers/open-folds";
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -12,8 +13,8 @@ const workspaces: Workspace[] = [
 ];
 
 const copy = {
-  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis votre dernier kit de marque.", campaign: "Campagne P24", adminOnly: ["Revue des preuves Matricia", "Modèles commerciaux"] },
-  ar: { heading: "التسويق", prefilled: "القيم مملوءة مسبقاً من آخر إصدار لعلامتكم.", campaign: "حملة P24", adminOnly: ["مراجعة أدلة Matricia", "القوالب التجارية"] },
+  fr: { heading: "Marketing", prefilled: "Valeurs préremplies depuis votre dernier kit de marque.", campaign: "Campagne P24", adminOnly: ["Vérifier une preuve", "Modèles de campagne"] },
+  ar: { heading: "التسويق", prefilled: "القيم مملوءة مسبقاً من آخر إصدار لعلامتكم.", campaign: "حملة P24", adminOnly: ["التحقق من الأدلة", "نماذج الحملات"] },
 } as const;
 
 async function open(browser: Browser, statePath: string, locale: Locale, route: string, mobile: boolean) {
@@ -28,6 +29,7 @@ async function open(browser: Browser, statePath: string, locale: Locale, route: 
   url.searchParams.set("organizationId", organizationId);
   if (route.startsWith("franchise/") && franchiseId) url.searchParams.set("franchiseId", franchiseId);
   await page.goto(url.toString());
+  await openFolds(page);
   return { context, page };
 }
 
@@ -50,8 +52,8 @@ test.describe("P29 Marketing workspaces", () => {
           await expect(page).toHaveURL(new RegExp(`/${locale}/${workspace.route}/?(\\?.*)?$`));
           await expect(page.locator("html")).toHaveAttribute("lang", locale);
           await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
-          await expect(page.getByRole("heading", { level: 1, name: workspace.name === "Provider" ? (locale === "ar" ? "تطوير نشاطي" : "Développer mon activité") : copy[locale].heading })).toBeVisible();
-          await expect(page.getByRole("heading", { name: locale === "ar" ? "مجموعة العلامة" : "Kit de marque", exact: true })).toBeVisible();
+          await expect(page.getByRole("heading", { level: 1, name: copy[locale].heading })).toBeVisible();
+          await expect(page.locator("main summary").filter({ hasText: locale === "ar" ? "هوية العلامة" : "Kit de marque" })).toBeVisible();
           await expect(page.getByText(copy[locale].prefilled, { exact: true })).toBeVisible();
           await expect(page.locator('input[name="trackedUrl"]')).toHaveValue(/^https:\/\//);
           await expect(page.getByRole("heading", { level: 3, name: copy[locale].campaign, exact: true })).toBeVisible();

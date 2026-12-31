@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
-import { CalendarDays, CheckCircle2, Coins, Lightbulb, MapPin, Save, Sparkles, Target } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { CalendarDays, CheckCircle2, Coins, Lightbulb, MapPin, Save, Sparkles, Target, PencilLine } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Textarea } from "@/modules/shared/ui/textarea";
@@ -64,10 +65,7 @@ export function RequestForm({
 
       <div className="client-wizard-layout">
         <article className="client-card">
-          <header>
-            <h2>{c.wizardNeedTitle}</h2>
-            <p>{c.wizardNeedLead}</p>
-          </header>
+          <WorkspaceHeading id="request-form-1" Icon={PencilLine} title={c.wizardNeedTitle} detail={c.wizardNeedLead} />
           <section aria-labelledby="request-context" className="client-wizard-context">
             <h3 id="request-context">{context.title}</h3>
             <dl className="client-fact-grid">

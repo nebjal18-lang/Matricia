@@ -1,8 +1,9 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { ClientOfferDetailView } from "@/modules/client/screens/demandes/offer-detail";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
+import { offerDetailMessages } from "@/modules/client/data/rfq/quote-detail-copy";
 import { loadClientOfferDetail } from "@/modules/client/data/rfq/quote-detail-repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
@@ -27,7 +28,7 @@ export default async function OfferDetailPage({
   const client = await getSupabaseServerClient();
   const { data: auth } = await client.auth.getUser();
   const organizationName = selectedOrganizationId
-    ? (await client.from("organizations").select("display_name").eq("id", selectedOrganizationId).limit(1)).data?.[0]?.display_name ?? null
+    ? ((await client.from("organizations").select("display_name").eq("id", selectedOrganizationId).limit(1)).data?.[0]?.display_name ?? null)
     : null;
   const result = await loadClientOfferDetail({
     locale,
@@ -52,7 +53,11 @@ export default async function OfferDetailPage({
         title={locale === "ar" ? "عرض التفصيل" : "Détail de l’offre"}
         lead={locale === "ar" ? "تعذر تحميل هذا العرض." : "Impossible de charger cette offre."}
       >
-        <main className="client-page"><p role="alert" className="client-card">{locale === "ar" ? "تعذر تحميل تفاصيل العرض." : "Impossible de charger le détail de l’offre."}</p></main>
+        <main className="client-page">
+          <p role="alert" className="client-card">
+            {locale === "ar" ? "تعذر تحميل تفاصيل العرض." : "Impossible de charger le détail de l’offre."}
+          </p>
+        </main>
       </ClientAppShell>
     );
   }
@@ -65,6 +70,8 @@ export default async function OfferDetailPage({
       userEmail={auth.user?.email ?? null}
       organizationName={organizationName}
       active="requests"
+      title={offerDetailMessages(locale).title}
+      lead={offerDetailMessages(locale).lead}
     >
       <ClientOfferDetailView locale={locale} selectedQuery={selectedQuery} detail={result.value} />
     </ClientAppShell>

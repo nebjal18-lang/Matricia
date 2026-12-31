@@ -1,9 +1,9 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { AdminSearchResults } from "@/modules/admin/screens/command-center/search";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { loadAdminCommandCenter } from "@/modules/admin/data/command-center/repository";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
@@ -14,16 +14,16 @@ import { AdminDirectoryBoard } from "@/modules/admin/screens/spaces/boards";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";
 import { loadAdminWorkMetrics } from "@/modules/admin/data/command-center/work-metrics-repository";
 import { loadAdminNetworkReadinessCounts } from "@/modules/admin/data/command-center/network-readiness-repository";
-import { adminGlobalState, buildLaunchReadiness, buildNetworkReadiness, withNetworkReadiness } from "@/modules/admin/data/command-center/home-state";
+import { adminGlobalState,buildLaunchReadiness,buildNetworkReadiness,withNetworkReadiness } from "@/modules/admin/data/command-center/home-state";
 import { adminHomeCopy } from "@/modules/admin/data/command-center/home-copy";
 import { adminHomeWork } from "@/modules/admin/data/command-center/home-overview";
 import { dossierHref } from "@/modules/admin/data/command-center/view-model";
-import { availableRoleViews, filterByRoleView, resolveRoleView, roleViewLabel } from "@/modules/admin/data/command-center/role-views";
-import { filterWorkItemsByKind, parseWorkKindFilter, workKindFilterLabel } from "@/modules/admin/data/command-center/work-kind-filter";
+import { availableRoleViews,filterByRoleView,resolveRoleView,roleViewLabel } from "@/modules/admin/data/command-center/role-views";
+import { filterWorkItemsByKind,parseWorkKindFilter,workKindFilterLabel } from "@/modules/admin/data/command-center/work-kind-filter";
 import { loadDeliveryPreparationWorkspace } from "@/modules/admin/screens/delivery-preparation/load";
-import { AdminHomePace, AdminHomeWorkCards, AdminLaunchReadiness } from "@/modules/admin/screens/command-center/home-overview";
+import { AdminHomePace,AdminHomeWorkCards,AdminLaunchReadiness } from "@/modules/admin/screens/command-center/home-overview";
 import { AdminStateBand } from "@/modules/admin/screens/command-center/home-state-panels";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import { PLATFORM_ADMIN_ROLES } from "@/modules/shared/lib/connected-space/workspace-landing";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { HomeHello } from "@/modules/shared/ui/home/home-parts";
@@ -51,7 +51,7 @@ export default async function AdminCommandCenterPage({
   const fr = locale === "fr";
   const [result, supervision] = await Promise.all([
     loadAdminCommandCenter(Number(query.actionPage ?? "1"), query.actionStatus),
-    loadAdminSupervisionDashboard(50),
+    loadAdminSupervisionDashboard(),
   ]);
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") {
     redirect(connexionHref(locale, { next: `/${locale}/administration/command-center` }));

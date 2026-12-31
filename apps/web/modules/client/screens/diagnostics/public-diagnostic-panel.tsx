@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { publicNeedRequestHref } from "@/modules/public/data/need-intent/model";
 import { actOnPublicDiagnosticOpportunity, promotePublicDiagnostic, type PublicDiagnosticState } from "./public-diagnostic-actions";
 

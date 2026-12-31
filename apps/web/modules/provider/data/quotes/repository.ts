@@ -1,11 +1,11 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import {readAllPages} from "@/modules/shared/lib/data/read-pages";
+import { readAllPages } from "@/modules/shared/lib/data/read-pages";
 import { selectProviderMembership } from "@/modules/provider/data/spaces/organization-context";
 import { z } from "zod";
-import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { getServerAuthUser,getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { providerVatPeriodsSchema } from "@/modules/shared/lib/provider-vat/model";
-import { consultationPackFromQuoteData, formatDeclaredBytes, type ConsultationPackDocument, type ProviderQuoteDashboard } from "./model";
+import { consultationPackFromQuoteData,formatDeclaredBytes,type ConsultationPackDocument,type ProviderQuoteDashboard } from "./model";
 
 const id = z.string().uuid();
 const currency = z.string().regex(/^[A-Z]{3}$/u);
@@ -70,6 +70,19 @@ const QUOTE_TABS = {
 /** The two lists share the page address: a tab kept from the other list shows everything instead of failing. */
 export function providerQuoteTab(mode: keyof typeof QUOTE_TABS, tab?: string): string {
   return tab && (QUOTE_TABS[mode] as readonly string[]).includes(tab) ? tab : "all";
+}
+
+/** How many files wait under each tab. A count that cannot be read is left out: the list itself still opens. */
+export async function loadProviderQuoteTotals<Mode extends keyof typeof QUOTE_TABS>(organizationId: string | null | undefined, mode: Mode): Promise<Record<string, number> | null> {
+  if (!id.safeParse(organizationId).success) return null;
+  const client = await getSupabaseServerClient();
+  const tabs = QUOTE_TABS[mode].filter((tab) => tab !== "all");
+  const totals = await Promise.all(tabs.map(async (tab) => {
+    const result = await client.rpc("list_provider_quote_invitation_page_v1", { p_organization_id: organizationId, p_page: 1, p_query: "", p_mode: mode, p_tab: tab });
+    const parsed = z.object({ total: z.number().int().nonnegative() }).safeParse(result.data);
+    return result.error || !parsed.success ? null : ([tab, parsed.data.total] as const);
+  }));
+  return totals.some((entry) => entry === null) ? null : Object.fromEntries(totals.filter((entry) => entry !== null));
 }
 
 export async function loadProviderQuotes(requestedOrganizationId?: string, options: { page?: number; invitationId?: string; quoteId?: string; rfqId?:string; query?:string; mode?:"quotes"|"consultations"; tab?:string } = {}): Promise<{ status: "success"; dashboard: ProviderQuoteDashboard } | Failure> {

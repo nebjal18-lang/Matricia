@@ -1,16 +1,17 @@
 "use client";
 
 import { usePinnedCommandIdentity } from "@/modules/shared/ui/stable-idempotency-field";
-import Link from "next/link";
-import{usePathname,useRouter,useSearchParams}from"next/navigation";
-import type{CatalogServerPage}from"@/modules/franchise/data/library/server-page";
+import Link from "@/modules/shared/ui/intent-link";
+import { usePathname,useRouter,useSearchParams } from "next/navigation";
+import type { CatalogServerPage } from "@/modules/franchise/data/library/server-page";
 import { useState } from "react";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
-import type { FranchiseCatalogRow, FranchiseCategoryNode } from "@/modules/franchise/data/library/workspace-model";
+import type { FranchiseCatalogRow,FranchiseCategoryNode } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { FranchiseCategoryCreateForm, FranchiseSubcategoryCreateForm } from "./catalog-commands";
-import { LanguageMarks, StatusChip, nextAction } from "./library-boards";
-import { FranchiseRowMenu } from "./library-chrome";
+import { FranchiseCategoryCreateForm,FranchiseSubcategoryCreateForm } from "./catalog-commands";
+import { LanguageMarks,StatusChip } from "./library-boards";
+import { FolderTree,Layers } from "lucide-react";
+import { WorkspaceDisclosure,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
 function completeness(item: FranchiseCatalogRow) {
   return Math.round(([item.nameFr, item.nameAr, item.description].filter(Boolean).length / 3) * 100);
@@ -27,8 +28,10 @@ export function ServicesCatalogPanel({
   organizationId,
   commandIdentity: initialCommandIdentity,
   serverPage,
+  createHref,
 }: {
-  serverPage?:CatalogServerPage|undefined;
+  createHref: string;
+  serverPage?: CatalogServerPage | undefined;
   locale: Locale;
   workspaceName: string;
   categories: FranchiseCategoryNode[];
@@ -41,128 +44,173 @@ export function ServicesCatalogPanel({
 }) {
   const commandIdentity = usePinnedCommandIdentity(initialCommandIdentity);
   const c = libraryCopy(locale);
-  const router=useRouter();const pathname=usePathname();const searchParams=useSearchParams();
-  const [query,setQuery]=useState(serverPage?.search??"");
-  const status=serverPage?.status??"ALL";const language=serverPage?.language??"ALL";const complete=serverPage?.completeness??"ALL";const validation=serverPage?.validation??"ALL";const categoryId=serverPage?.categoryId??null;
-  function navigate(values:Record<string,string|null>){const params=new URLSearchParams(searchParams.toString());params.delete("page");for(const[key,value]of Object.entries(values)){if(value&&value!=="ALL")params.set(key,value);else params.delete(key);}router.push(`${pathname}?${params}`);}
-  const rows=services;const paged=rows;const pageCount=Math.max(1,Math.ceil((serverPage?.groups.SERVICE.total??rows.length)/25));const safePage=serverPage?.page??1;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [query, setQuery] = useState(serverPage?.search ?? "");
+  const status = serverPage?.status ?? "ALL";
+  const complete = serverPage?.completeness ?? "ALL";
+  const categoryId = serverPage?.categoryId ?? null;
+  function navigate(values: Record<string, string | null>) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("page");
+    for (const [key, value] of Object.entries(values)) {
+      if (value && value !== "ALL") params.set(key, value);
+      else params.delete(key);
+    }
+    router.push(`${pathname}?${params}`);
+  }
+  const ar = locale === "ar";
+  const pageCount = Math.max(1, Math.ceil((serverPage?.groups.SERVICE.total ?? services.length) / 25));
+  const safePage = serverPage?.page ?? 1;
+  const filtered = Boolean(serverPage?.search) || status !== "ALL" || complete !== "ALL" || categoryId !== null;
 
   return (
     <>
-      <article className="client-card">
-        <header><h2>{c.catalogTree}</h2></header>
-        <p className="client-access-note">{workspaceName}</p>
-        <form onSubmit={(event)=>{event.preventDefault();navigate({q:query});}} className="franchise-search"><label>
-          <span className="sr-only">{c.searchService}</span>
-          <input value={query} onChange={(event) => { setQuery(event.target.value); }} placeholder={c.searchService} />
-        </label><button type="submit" className="franchise-tool">{locale==="ar"?"بحث":"Rechercher"}</button></form>
-        {categories.length === 0 ? <p>{c.emptyCategories}</p> : (
-          <ul className="franchise-tree">
-            {categories.map((category) => (
-              <li key={category.id}>
-                <button type="button" className="franchise-tree-btn" data-selected={categoryId === category.id ? "true" : undefined} onClick={() => { navigate({category:categoryId===category.id?null:category.id}); }}>
-                  {category.title}
-                </button>
-                <ul>
+      <section className="client-card" aria-labelledby="library-services">
+        <WorkspaceHeading id="library-services" Icon={Layers} title={c.catalogTree} detail={ar ? `${workspaceName} · افتحوا الخدمة لتعديلها أو محاكاتها أو إرسالها.` : `${workspaceName} · ouvrez un service pour le modifier, le tester ou le soumettre.`}>
+          <Link href={createHref} className="client-cta">
+            {c.newService}
+          </Link>
+        </WorkspaceHeading>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            navigate({ q: query });
+          }}
+          className="ws-search"
+          role="search"
+        >
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={c.searchService} aria-label={c.searchService} />
+          {categories.length > 0 ? (
+            <select value={categoryId ?? "ALL"} onChange={(event) => navigate({ category: event.target.value })} aria-label={c.category}>
+              <option value="ALL">{ar ? "كل الفئات" : "Toutes les catégories"}</option>
+              {categories.map((category) => (
+                <optgroup key={category.id} label={category.title}>
+                  <option value={category.id}>{ar ? `${category.title} (الكل)` : `${category.title} (tout)`}</option>
                   {category.children.map((child) => (
-                    <li key={child.id}>
-                      <button type="button" className="franchise-tree-btn" data-selected={categoryId === child.id ? "true" : undefined} onClick={() => { navigate({category:categoryId===child.id?null:child.id}); }}>
-                        {child.title}
-                      </button>
-                    </li>
+                    <option key={child.id} value={child.id}>
+                      {child.title}
+                    </option>
                   ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-        <details className="franchise-builder" open={categories.length === 0}>
-          <summary>{c.createCategory}</summary>
-          <FranchiseCategoryCreateForm locale={locale} libraryId={libraryId} franchiseId={franchiseId} organizationId={organizationId} commandIdentity={commandIdentity} />
-        </details>
-        <details className="franchise-builder">
-          <summary>{c.createSubcategory}</summary>
-          <FranchiseSubcategoryCreateForm locale={locale} libraryId={libraryId} franchiseId={franchiseId} organizationId={organizationId} commandIdentity={commandIdentity} categories={categories} />
-        </details>
-      </article>
-      <article className="client-card">
-        <header className="client-priority-head">
-          <h2>{c.filterServices}</h2>
-          <button type="button" className="client-soft-link" onClick={() => { setQuery(""); navigate({q:null,status:null,language:null,completeness:null,validation:null,category:null}); }}>{c.resetFilters}</button>
-        </header>
-        <div className="franchise-filters">
-          <label><span className="sr-only">{c.state}</span>
-            <select value={status} onChange={(event) => { navigate({status:event.target.value}); }}>
-              <option value="ALL">{c.allStatuses}</option>
-              <option value="DRAFT">{c.drafts}</option>
-              <option value="IN_REVIEW">{c.inReview}</option>
-              <option value="PUBLISHED">{c.published}</option>
+                </optgroup>
+              ))}
             </select>
-          </label>
-          <label><span className="sr-only">{c.language}</span>
-            <select value={language} onChange={(event) => { navigate({language:event.target.value}); }}>
-              <option value="ALL">{c.language}</option>
-              <option value="FR">FR</option>
-              <option value="AR">AR</option>
-            </select>
-          </label>
-          <label><span className="sr-only">{c.completeness}</span>
-            <select value={complete} onChange={(event) => { navigate({completeness:event.target.value}); }}>
-              <option value="ALL">{c.completeness}</option>
-              <option value="FULL">100%</option>
-              <option value="PARTIAL">0–99%</option>
-            </select>
-          </label>
-          <label><span className="sr-only">{c.validation}</span>
-            <select value={validation} onChange={(event) => { navigate({validation:event.target.value}); }}>
-              <option value="ALL">{c.validation}</option>
-              <option value="DRAFT">{c.drafts}</option>
-              <option value="REVIEW">{c.inReview}</option>
-              <option value="PUBLISHED">{c.published}</option>
-            </select>
-          </label>
-        </div>
-        {rows.length === 0 ? <p>{c.emptyServices}</p> : (
-          <div className="client-table-wrap client-compare" role="region" aria-label={c.filterServices} tabIndex={0}>
-            <p className="client-access-note">{locale === "ar" ? "التحديد الجماعي غير متاح؛ افتحوا كل خدمة عبر الرابط." : "La sélection groupée n’est pas disponible ; ouvrez chaque service via le lien."}</p>
+          ) : null}
+          <select value={status} onChange={(event) => navigate({ status: event.target.value })} aria-label={c.state}>
+            <option value="ALL">{c.allStatuses}</option>
+            <option value="DRAFT">{c.drafts}</option>
+            <option value="IN_REVIEW">{c.inReview}</option>
+            <option value="PUBLISHED">{c.published}</option>
+          </select>
+          <select value={complete} onChange={(event) => navigate({ completeness: event.target.value })} aria-label={c.completeness}>
+            <option value="ALL">{ar ? "كل النصوص" : "Tous les textes"}</option>
+            <option value="FULL">{ar ? "نصوص مكتملة" : "Textes complets"}</option>
+            <option value="PARTIAL">{ar ? "نصوص ناقصة" : "Textes à compléter"}</option>
+          </select>
+          <button type="submit" className="client-ghost-link">
+            {ar ? "بحث" : "Rechercher"}
+          </button>
+          {filtered ? (
+            <button
+              type="button"
+              className="client-text-link"
+              onClick={() => {
+                setQuery("");
+                navigate({ q: null, status: null, language: null, completeness: null, validation: null, category: null });
+              }}
+            >
+              {c.resetFilters}
+            </button>
+          ) : null}
+        </form>
+        {services.length === 0 ? (
+          <p className="client-access-note">{filtered ? (ar ? "لا توجد خدمة لهذه التصفية." : "Aucun service pour ce filtre.") : c.emptyServices}</p>
+        ) : (
+          <div className="client-table-wrap" role="region" aria-label={c.filterServices} tabIndex={0}>
             <table className="client-space-table">
-                <thead>
-                  <tr>
-                    <th>{c.serviceKind}</th>
+              <thead>
+                <tr>
+                  <th>{c.serviceKind}</th>
                   <th>{c.category}</th>
                   <th>{c.languages}</th>
-                  <th>{c.completeness}</th>
                   <th>{c.state}</th>
-                    <th>{c.next}</th>
-                    <th><span className="sr-only">{c.rowActions}</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paged.map((item) => (
-                    <tr key={item.id} data-selected={selectedId === item.id ? "true" : undefined}>
-                      <td><Link href={item.href}><strong>{item.title}</strong></Link>{item.versionLabel ? <small dir="ltr">{item.versionLabel}</small> : null}</td>
-                    <td>{item.category ?? "—"}{item.subcategory ? <small>{item.subcategory}</small> : null}</td>
-                    <td><LanguageMarks item={item} /></td>
+                  <th>
+                    <span className="sr-only">{c.next}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {services.map((item) => (
+                  <tr key={item.id} data-selected={selectedId === item.id ? "true" : undefined}>
                     <td>
-                      <span className="franchise-complete" aria-hidden="true"><span style={{ width: `${completeness(item)}%` }} /></span>
-                      <small dir="ltr">{completeness(item)}%</small>
+                      <strong>{item.title}</strong>
+                      {completeness(item) < 100 ? <small className="ws-cell-note">{ar ? "نصوص ناقصة" : "Textes à compléter"}</small> : null}
                     </td>
-                    <td><StatusChip status={item.status} locale={locale} /></td>
-                      <td><Link href={item.href}>{nextAction(item.status, locale)}</Link></td>
-                      <td><FranchiseRowMenu href={item.href} label={item.title} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        {pageCount > 1 ? <nav className="workspace-pager" aria-label={c.page}>
-          <span>{locale==="ar"?`الصفحة ${safePage} من ${pageCount}`:`Page ${safePage} sur ${pageCount}`}</span>
-          {safePage>1?<button type="button" onClick={()=>navigate({page:String(safePage-1)})}>{locale==="ar"?"السابق":"Précédent"}</button>:null}
-          {safePage<pageCount?<button type="button" onClick={()=>navigate({page:String(safePage+1)})}>{locale==="ar"?"التالي":"Suivant"}</button>:null}
-        </nav> : null}
+                    <td>
+                      {item.category ?? (ar ? "بدون فئة" : "Sans catégorie")}
+                      {item.subcategory ? <small className="ws-cell-note">{item.subcategory}</small> : null}
+                    </td>
+                    <td>
+                      <LanguageMarks item={item} />
+                    </td>
+                    <td>
+                      <StatusChip status={item.status} locale={locale} />
+                    </td>
+                    <td>
+                      <Link href={item.href} className="client-ghost-link" aria-label={`${ar ? "فتح" : "Ouvrir"} — ${item.title}`}>
+                        {ar ? "فتح" : "Ouvrir"}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {pageCount > 1 ? (
+          <nav className="workspace-pager" aria-label={c.page}>
+            <span>{ar ? `الصفحة ${safePage} من ${pageCount}` : `Page ${safePage} sur ${pageCount}`}</span>
+            {safePage > 1 ? (
+              <button type="button" onClick={() => navigate({ page: String(safePage - 1) })}>
+                {ar ? "السابق" : "Précédent"}
+              </button>
+            ) : null}
+            {safePage < pageCount ? (
+              <button type="button" onClick={() => navigate({ page: String(safePage + 1) })}>
+                {ar ? "التالي" : "Suivant"}
+              </button>
+            ) : null}
+          </nav>
+        ) : null}
         <p className="client-access-note">{c.clientsNote}</p>
-      </article>
+      </section>
+      <WorkspaceDisclosure
+        id="library-categories"
+        Icon={FolderTree}
+        tone="peach"
+        title={ar ? "الفئات" : "Catégories"}
+        detail={ar ? "ترتيب خدماتكم: فئة، ثم فئة فرعية." : "Pour ranger vos services : une catégorie, puis une sous-catégorie."}
+        open={categories.length === 0}
+      >
+        <div className="ws-pair">
+          <section>
+            <h3>{c.createCategory}</h3>
+            <FranchiseCategoryCreateForm locale={locale} libraryId={libraryId} franchiseId={franchiseId} organizationId={organizationId} commandIdentity={commandIdentity} />
+          </section>
+          <section>
+            <h3>{c.createSubcategory}</h3>
+            <FranchiseSubcategoryCreateForm
+              locale={locale}
+              libraryId={libraryId}
+              franchiseId={franchiseId}
+              organizationId={organizationId}
+              commandIdentity={commandIdentity}
+              categories={categories}
+            />
+          </section>
+        </div>
+      </WorkspaceDisclosure>
     </>
   );
 }

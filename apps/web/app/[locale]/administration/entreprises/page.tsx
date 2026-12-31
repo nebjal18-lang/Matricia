@@ -1,16 +1,16 @@
-import Link from "next/link";
-import { Download, Plus } from "lucide-react";
-import { notFound, redirect, unstable_rethrow } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { Download,Plus } from "lucide-react";
+import { notFound,redirect,unstable_rethrow } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { AdminReadError } from "@/modules/admin/ui/admin-read-error";
 import { loadAdminCommandCenter } from "@/modules/admin/data/command-center/repository";
 import { loadAdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
 import { OrganizationsBoard } from "@/modules/admin/screens/spaces/boards";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { loadOrganizationPlanCodes } from "@/modules/admin/data/spaces/organization-plans";
-import { applyOrganizationPlanCodes, mapAdminOrgRows, mapAdminTreatQueue } from "@/modules/admin/data/spaces/view-model";
+import { applyOrganizationPlanCodes,mapAdminOrgRows,mapAdminTreatQueue } from "@/modules/admin/data/spaces/view-model";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 
 export default async function AdminEntreprisesPage({
@@ -30,7 +30,7 @@ export default async function AdminEntreprisesPage({
   const space = await resolveAdminSpace({ locale, organizationId: query.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: returnHref }));
   const [result, command] = await Promise.all([
-    loadAdminSupervisionDashboard(500),
+    loadAdminSupervisionDashboard({ sections: ["organizations", "requests"] }),
     loadAdminCommandCenter().catch(error => { unstable_rethrow(error); return { status: "error", reason: "QUERY_FAILED" } as const; }),
   ]);
   const readError = result.status === "error" ? result.reason : null;
@@ -44,7 +44,7 @@ export default async function AdminEntreprisesPage({
   const baseRows = result.status === "success" ? mapAdminOrgRows(result.value.organizations, locale, result.value.testAccounts) : [];
   const planCodes = result.status === "success"
     ? await loadOrganizationPlanCodes(result.value.organizations.map((org) => org.id))
-    : new Map<string, string>();
+    : null;
   const rows = applyOrganizationPlanCodes(baseRows, planCodes, locale);
   const treat = result.status === "success"
     ? mapAdminTreatQueue({

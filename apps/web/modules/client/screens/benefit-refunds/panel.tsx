@@ -2,7 +2,7 @@
 import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
 import {useActionState,useId} from "react";
 import { workspaceSecurityHref } from "@/modules/shared/lib/auth/security-href";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {manageBenefitRefund} from "./actions";
 import type {RefundRow,RefundState} from "./model";
 import {formatMoneyInput} from "@/modules/shared/lib/money-input";

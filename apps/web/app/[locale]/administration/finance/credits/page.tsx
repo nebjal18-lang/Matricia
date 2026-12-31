@@ -1,129 +1,78 @@
-import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { loadMyPlatformAccess, mfaRequiredMessage } from "@/modules/shared/lib/account-security/platform-access";
+import { notFound,redirect } from "next/navigation";
+import { BadgePercent,Coins,Gift,Wallet } from "lucide-react";
 import { loadAdminBoxesDashboard } from "@/modules/admin/data/boxes/repository";
 import { loadAdminCommerceCatalog } from "@/modules/admin/data/catalog/repository";
 import { loadAdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
-import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { CommerceCatalogPanel } from "@/modules/admin/screens/finance/commerce-catalog-panel";
-import { CreditAttributionsPanel } from "@/modules/admin/screens/finance/credit-attributions-panel";
-import { getCommerceMessages } from "@/modules/admin/screens/finance/commerce-messages";
 import { financeAuditOrganizationContext } from "@/modules/admin/screens/finance/audit-organization-context";
 import { FinanceAuditOrganizationSelector } from "@/modules/admin/screens/finance/audit-organization-selector";
+import { CommerceCatalogPanel } from "@/modules/admin/screens/finance/commerce-catalog-panel";
+import { getCommerceMessages } from "@/modules/admin/screens/finance/commerce-messages";
+import { CreditAttributionsPanel } from "@/modules/admin/screens/finance/credit-attributions-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
-
+import { loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
+import { isLocale } from "@/modules/shared/lib/i18n/locale";
+import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
+import { WorkspaceFailure,type WorkspaceFailureReason } from "@/modules/shared/ui/workspace-failure";
+import { WorkspaceFigures } from "@/modules/shared/ui/workspace-figures";
 
 export const dynamic = "force-dynamic";
 
-/** Packs / promotions — séparé de l’atelier offres Box. */
-export default async function AdminFinanceCreditsPage({
-  params,
-  searchParams,
-}: {
+const failure = (reason: string): WorkspaceFailureReason => (reason === "UNAUTHENTICATED" || reason === "FORBIDDEN" || reason === "MFA_REQUIRED" || reason === "INVALID_RESPONSE" ? reason : "QUERY_FAILED");
+
+/** Credits: packs on sale, promotions, credits given and used. */
+export default async function AdminFinanceCreditsPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ organizationId?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-
-  const [catalog, boxes, access, supervision] = await Promise.all([
+  const [catalog, boxes, access, supervision, testAccounts] = await Promise.all([
     loadAdminCommerceCatalog(),
     loadAdminBoxesDashboard(),
     loadMyPlatformAccess(),
-    loadAdminSupervisionDashboard(100),
+    loadAdminSupervisionDashboard({ sections: ["organizations"] }),
+    loadTestAccounts(),
   ]);
   if (access.status === "error" && access.reason === "UNAUTHENTICATED") {
     redirect(connexionHref(locale, { next: `/${locale}/administration/finance/credits` }));
   }
 
-  const ar = locale === "ar";
-  const commerce = getCommerceMessages(locale);
-  const organizationContext = financeAuditOrganizationContext(
+  const ar = locale === "ar", t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const context = financeAuditOrganizationContext(
     query.organizationId,
-    supervision.status === "success"
-      ? { status: "success", organizations: supervision.value.organizations }
-      : { status: "error" },
+    supervision.status === "success" ? { status: "success", organizations: supervision.value.organizations } : { status: "error" },
   );
-  const auditOrganizationId = organizationContext.organizationId;
-  const mfaBlocked = access.status === "ok" && !access.requirementSatisfied;
-  const orgQuery = auditOrganizationId ? `?organizationId=${encodeURIComponent(auditOrganizationId)}` : "";
+  const organizationId = context.organizationId;
+  const total = (values: string[]) => values.reduce((sum, value) => sum + BigInt(value), BigInt(0)).toLocaleString(ar ? "ar-MA" : "fr-MA");
 
   return (
     <AdminModulePage
-      locale={locale}
-      active="finance"
-      path="finance/credits"
-      querySuffix={auditOrganizationId ? `organizationId=${auditOrganizationId}` : undefined}
-      title={ar ? "حزم الأرصدة والعروض" : "Packs de crédits et promotions"}
-      lead={
-        ar
-          ? "حزم، عروض، منح يدوي ونشاط الدفتر — منفصل عن بناء عرض Box متعدد الخدمات."
-          : "Packs, promotions, attributions manuelles et journal des crédits — distinct de la création d’une offre Box multi-services."
-      }
-      hubGroup="finance"
-      hubMode="strip"
+      locale={locale} active="finance" path="finance/credits" querySuffix={organizationId ? `organizationId=${organizationId}` : undefined}
+      title={t("Crédits", "الأرصدة")} lead={t("Packs en vente, promotions, crédits offerts et derniers mouvements.", "الحزم المعروضة والعروض والأرصدة المهداة وآخر الحركات.")}
     >
-      <p className="admin-finance-links mb-2">
-        <Link href={`/${locale}/administration/finance${orgQuery}`}>{ar ? "→ العودة إلى المالية" : "← Retour à Finance"}</Link>
-        <Link href={`/${locale}/administration/finance/offres${orgQuery}`}>{ar ? "عروض Box" : "Offres Box"}</Link>
-      </p>
-
-      <FinanceAuditOrganizationSelector testAccounts={await loadTestAccounts()} locale={locale} context={organizationContext} workshop="credits" />
-
-      <section id="credits" className="admin-finance-block space-y-4" data-tone="sky">
-        {catalog.status === "error" ? (
-          <p className="admin-notice" data-tone="danger" role="alert">
-            {mfaBlocked || catalog.reason === "FORBIDDEN"
-              ? mfaRequiredMessage(locale)
-              : ar
-                ? "تعذر تحميل الكتالوج."
-                : "Impossible de charger le catalogue."}
-          </p>
-        ) : (
-          <CommerceCatalogPanel
-            locale={locale}
-            catalog={catalog.value}
-            wallets={boxes.status === "success" ? boxes.value.wallets : []}
-            m={commerce}
-            auditOrganizationId={auditOrganizationId}
-            keys={{
-              pack: randomUUID(),
-              activatePack: randomUUID(),
-              grantPack: randomUUID(),
-              promotion: randomUUID(),
-              activatePromotion: randomUUID(),
-              grantPromotion: randomUUID(),
-              parameter: randomUUID(),
-              activateParameter: randomUUID(),
-            }}
-          />
-        )}
-      </section>
-
-      {boxes.status === "success" ? (
-        <details className="client-card p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">{ar ? "المنح والدفتر" : "Attributions et journal"}</summary>
-          <div className="mt-4">
-            <CreditAttributionsPanel
-              locale={locale}
-              dashboard={boxes.value}
-              m={commerce}
-              auditOrganizationId={auditOrganizationId}
-            />
-          </div>
-        </details>
-      ) : (
-        <p className="admin-notice" data-tone="danger" role="alert">
-          {boxes.reason === "MFA_REQUIRED" || (mfaBlocked && boxes.reason === "FORBIDDEN")
-            ? mfaRequiredMessage(locale)
-            : ar
-              ? "تعذر تحميل المحافظ والدفتر."
-              : "Impossible de charger les comptes crédits et le journal."}
-        </p>
-      )}
+      <WorkspaceFigures title={t("Crédits en chiffres", "الأرصدة بالأرقام")} items={[
+        ...(boxes.status === "success" ? [
+          { id: "available", label: t("Crédits disponibles", "أرصدة متاحة"), value: total(boxes.value.wallets.map((item) => item.balance)), note: t(`${boxes.value.wallets.length} comptes`, `${boxes.value.wallets.length} حسابات`), tone: "mint" as const, Icon: Wallet },
+          { id: "added", label: t("Derniers crédits ajoutés", "آخر الأرصدة المضافة"), value: total(boxes.value.lots.map((item) => item.quantity)), tone: "violet" as const, Icon: Gift },
+        ] : []),
+        ...(catalog.status === "success" ? [
+          { id: "packs", label: t("Packs en vente", "حزم معروضة"), value: catalog.value.packs.filter((item) => item.status === "ACTIVE").length, tone: "peach" as const, Icon: Coins },
+          { id: "promotions", label: t("Promotions en cours", "عروض سارية"), value: catalog.value.promotions.filter((item) => item.status === "ACTIVE").length, tone: "coral" as const, Icon: BadgePercent },
+        ] : []),
+      ]} />
+      <FinanceAuditOrganizationSelector testAccounts={testAccounts} locale={locale} context={context} workshop="credits" />
+      {catalog.status === "success" ? (
+        <CommerceCatalogPanel
+          locale={locale} catalog={catalog.value} wallets={boxes.status === "success" ? boxes.value.wallets : []} m={getCommerceMessages(locale)} auditOrganizationId={organizationId}
+          keys={{
+            pack: randomUUID(), promotion: randomUUID(), parameter: randomUUID(),
+            ...Object.fromEntries([...catalog.value.packs, ...catalog.value.promotions, ...catalog.value.parameters].map((item) => [item.id, randomUUID()])),
+          }}
+        />
+      ) : <WorkspaceFailure locale={locale} reason={failure(catalog.reason)} returnPath={`/${locale}/administration/finance/credits`} />}
+      {boxes.status === "success" ? <CreditAttributionsPanel locale={locale} dashboard={boxes.value} auditOrganizationId={organizationId} /> : <WorkspaceFailure locale={locale} reason={failure(boxes.reason)} returnPath={`/${locale}/administration/finance/credits`} />}
     </AdminModulePage>
   );
 }

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("./actions", () => ({
   reviewFranchiseApplication: async () => ({ status: "idle" }),
@@ -10,7 +10,7 @@ vi.mock("./actions", () => ({
   resendFranchiseInvitationCode: async () => ({ status: "idle" }),
 }));
 
-import { FranchiseApplicationReview, type FranchiseApplicationReviewCopy, type FranchiseApplicationReviewModel } from "./review-forms";
+import { FranchiseApplicationReview,type FranchiseApplicationReviewCopy,type FranchiseApplicationReviewModel } from "./review-forms";
 
 const copy: FranchiseApplicationReviewCopy = {
   reason: "Motif",
@@ -83,7 +83,7 @@ describe("FranchiseApplicationReview", () => {
     expect(html).toContain("Passer en revue société");
     expect(html).toContain("Clore");
     expect(html).toContain('for="review-11111111-1111-4111-8111-111111111111-reason"');
-    expect(html).toContain("admin-franchise-review__primary");
+    expect(html).toContain("ws-form");
   });
 
   it("collapses secondary invitation resend behind a closed details", () => {

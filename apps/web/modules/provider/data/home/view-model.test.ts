@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import {
-  buildProviderBlockers,
-  buildProviderDomainActionItems,
-  buildProviderMissionActionItems,
-  computeProviderHomeCounts,
-  filterProviderFacingActions,
-  inferProviderSituation,
-  mergeProviderPriorityActions,
-  proposedProviderAction,
-  resolveProviderHomeStage,
+buildProviderBlockers,
+buildProviderDomainActionItems,
+buildProviderMissionActionItems,
+computeProviderHomeCounts,
+filterProviderFacingActions,
+inferProviderSituation,
+mergeProviderPriorityActions,
+proposedProviderAction,
+resolveProviderHomeStage,
 } from "./view-model";
 
 type Item = {
@@ -67,7 +67,8 @@ describe("provider-home view-model", () => {
     expect(counts.consultationsDue).toBe(2);
     expect(counts.quotesInProgress).toBe(1);
     expect(counts.activeMissions).toBe(1);
-    expect(counts.deliverablesDue).toBeGreaterThanOrEqual(2);
+    // Only the refused deliverable is still to hand over; the milestone keeps its own due date.
+    expect(counts.deliverablesDue).toBe(1);
     expect(counts.invoicesOutstanding).toBe(1);
   });
 
@@ -133,7 +134,7 @@ describe("signed scope reconciliation counts",()=>{it("keeps a pending scope wor
 
  it("excludes retired obligations from the current workload without deleting history", () => {
    const counts = computeProviderHomeCounts({now:"2026-11-02T12:00:00Z",actionItems:[],missions:[{status:"IN_PROGRESS",deliverables:[{status:"PENDING",retirement:{operation:"REMOVE"}},{status:"CORRECTION_REQUIRED"}],milestones:[{status:"PENDING",dueAt:"2026-11-03T00:00:00Z",retired:true},{status:"PENDING",dueAt:"2026-11-03T00:00:00Z"}]}]});
-   expect(counts.deliverablesDue).toBe(2);
+   expect(counts.deliverablesDue).toBe(1);
  });
 
 describe("buildProviderMissionActionItems", () => {

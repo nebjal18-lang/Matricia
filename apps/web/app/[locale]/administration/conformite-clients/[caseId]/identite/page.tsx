@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getClientIdentityMessages } from "@/modules/admin/screens/client-identity/messages";
@@ -52,14 +52,14 @@ export default async function ClientIdentityPage({
       {result.error || !parsed.success ? (
         <p role="alert" className="admin-notice" data-tone="danger">
           {locale === "ar"
-            ? "الوصول مرفوض أو الملف غير متاح. تحققوا من الصلاحيات والمصادقة الثنائية ثم أعيدوا المحاولة."
-            : "Accès refusé ou dossier indisponible. Vérifiez les habilitations et la MFA, puis réessayez."}
+            ? "لا يمكن الوصول إلى هذا الملف. يلزم دور الامتثال والتحقق بخطوتين."
+            : "Ce dossier n’est pas accessible. Il faut le rôle Conformité et la double authentification."}
         </p>
       ) : (
         <ClientIdentityPanel
           data={parsed.data}
           locale={locale}
-          requestKey={randomUUID()}
+          requestKey={randomUUID()} documentKeys={Object.fromEntries(parsed.data.identity_snapshot.documents.map((document) => [document.id, randomUUID()]))}
           messages={messages}
         />
       )}

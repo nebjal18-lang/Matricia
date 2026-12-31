@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { ReactNode } from "react";
 import type { FranchiseNavKey } from "@/modules/franchise/ui/franchise-nav";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -35,7 +35,12 @@ export const FRANCHISE_PAGE_GOALS: Record<FranchiseNavKey, Bilingual> = {
 
 export type FranchiseNextAction = { href: string; label: string };
 
-export function FranchiseGoalBanner({ locale, active, status, nextAction }: {
+export function FranchiseGoalBanner({
+  locale,
+  active,
+  status,
+  nextAction,
+}: {
   locale: Locale;
   active: FranchiseNavKey;
   status?: string | undefined;
@@ -43,13 +48,15 @@ export function FranchiseGoalBanner({ locale, active, status, nextAction }: {
 }): ReactNode {
   const ar = locale === "ar";
   const goal = FRANCHISE_PAGE_GOALS[active];
-  // The page lead already states the objective: the strip only says where the franchisee stands and what
-  // to do next, on one line. Nothing to report means no strip at all.
-  if (!status && !nextAction) return null;
+  // The page lead states the objective and the figures say where the franchisee stands: the strip only
+  // appears when there is one thing to do next.
+  if (!nextAction) return null;
   return (
     <section className="franchise-goal" aria-label={ar ? `أين وصلتم: ${goal.ar}` : `Où vous en êtes : ${goal.fr}`}>
       {status ? <p className="franchise-goal-status">{status}</p> : null}
-      {nextAction ? <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">{nextAction.label}</Link> : null}
+      <Link href={nextAction.href} className="franchise-tool franchise-tool-primary">
+          {nextAction.label}
+        </Link>
     </section>
   );
 }
@@ -59,7 +66,9 @@ export function FranchiseEmptyState({ why, unblock }: { why: string; unblock: Fr
   return (
     <div className="franchise-empty" role="status">
       <p>{why}</p>
-      <Link href={unblock.href} className="underline">{unblock.label}</Link>
+      <Link href={unblock.href} className="underline">
+        {unblock.label}
+      </Link>
     </div>
   );
 }

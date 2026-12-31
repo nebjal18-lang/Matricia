@@ -14,7 +14,7 @@ function EnvelopeForm({ data, target, locale, commandId }: { data: BoxEnvelopes;
     <label>{ar ? "سقف الأرصدة" : "Plafond de crédits"}<input name="creditLimit" required inputMode="numeric" pattern="[0-9]{1,19}" defaultValue={current?.credit_limit ?? "0"} className="client-input"/></label>
     <label>{ar ? "سبب التوزيع" : "Motif de la répartition"}<textarea name="reason" required minLength={5} maxLength={1000} className="client-input"/></label>
     {state.status === "error" ? <p role="alert">{errors[state.reason ?? "UNAVAILABLE"]}</p> : state.status === "success" ? <p role="status">{ar ? "تم حفظ التوزيع." : "Répartition enregistrée."}</p> : null}
-    <button disabled={pending} className="client-button client-button--primary">{ar ? "حفظ المخصصات" : "Enregistrer l’enveloppe"}</button>
+    <button disabled={pending} className="client-cta">{ar ? "حفظ المخصصات" : "Enregistrer l’enveloppe"}</button>
   </form>;
 }
 export function BoxEnvelopesPanel({ data, locale, commandIds }: { data: BoxEnvelopes; locale: "fr" | "ar"; commandIds: Record<string, string> }) {

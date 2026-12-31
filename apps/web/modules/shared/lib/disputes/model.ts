@@ -21,5 +21,11 @@ export type DisputeSummary={id:string;missionId:string;obligationKey:string;desc
 export type DisputeDetail=DisputeSummary&{evidenceOptions?:DisputeEvidenceContext|undefined;evidenceOptionsUnavailable?:boolean;correctionDueAt?:string|null;businessCalendarVersion?:string|null;clientOrganizationId:string;providerOrganizationId:string;policyVersion:string;evidence:Evidence[];response:DisputeResponse|null;decisions:DisputeDecision[];appeal:DisputeAppeal|null;events:TimelineEvent[];reassignment:Reassignment|null;candidates:ReassignmentCandidate[];capabilities:DisputeCapabilities};
 
 export function moneyToMinor(value:string):string|null{const normalized=value.trim().replace(/\s/gu,"").replace(",",".");if(!/^\d+(?:\.\d{1,2})?$/u.test(normalized))return null;const[whole,fraction=""]=normalized.split(".");if(whole===undefined)return null;return(BigInt(whole)*BigInt(100)+BigInt(fraction.padEnd(2,"0"))).toString();}
-export function formatMinorAmount(value:string,currency:string,locale:"fr"|"ar"):string{const amount=BigInt(value),zero=BigInt(0),scale=BigInt(100),negative=amount<zero,absolute=negative?-amount:amount,whole=(absolute/scale).toString(),fraction=(absolute%scale).toString().padStart(2,"0"),separator=locale==="ar"?"٬":" ",grouped=whole.replace(/\B(?=(\d{3})+(?!\d))/gu,separator);return `${negative?"−":""}${grouped},${fraction} ${currency}`;}
+export { formatMinorAmount } from "@/modules/shared/lib/format/display";
 export function evidenceItem(statement:string,hash:string,visibility:string,type:string="MESSAGE"){return{type:evidenceTypeSchema.parse(type),statement:statement.trim(),hash:hashSchema.parse(hash),visibility:visibilitySchema.parse(visibility),metadata:{}};}
+
+/** True when the parties have a form to fill now: the mediator's decision is not one of them. */
+export function canActOnDispute(dispute: Pick<DisputeDetail, "capabilities" | "reassignment">): boolean {
+  const { respond, appeal, propose, approve, activate } = dispute.capabilities;
+  return Boolean(respond || appeal || (dispute.reassignment && (propose || approve || activate)));
+}

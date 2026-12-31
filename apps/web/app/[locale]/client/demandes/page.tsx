@@ -1,5 +1,5 @@
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";

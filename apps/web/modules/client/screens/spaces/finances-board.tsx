@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight, ChevronRight, CreditCard, FileText, Gift, Hourglass, Info, Lightbulb, Package, ReceiptText, Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";

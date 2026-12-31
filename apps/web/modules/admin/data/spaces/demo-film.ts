@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { demoRegionalIds } from "@/app/[locale]/connexion/demo-regional-ensure";
 import {
-  listDemoRegionalActors,
-  listDemoRegionalTerritories,
+listDemoRegionalActors,
+listDemoRegionalTerritories,
 } from "@/app/[locale]/connexion/demo-regional-directory";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 
@@ -75,11 +75,13 @@ export function buildDemoFilmCollections(
     },
   ];
   const work_enrichment: AdminSupervisionDashboard["work_enrichment"] = {};
+  const validUntil = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   listDemoRegionalTerritories().forEach((territory, index) => {
     const actors = listDemoRegionalActors(territory.code);
     const client = actors.find((item) => item.kind === "client" && item.slot === "1");
     const provider = actors.find((item) => item.kind === "provider" && item.slot === "A");
+    const rival = index % 2 === 0 ? actors.find((item) => item.kind === "provider" && item.slot !== "A") : undefined;
     const franchise = actors.find((item) => item.kind === "franchise");
     if (!client || !provider) return;
 
@@ -123,7 +125,7 @@ export function buildDemoFilmCollections(
       created_at: "2026-09-10T09:00:00.000Z",
       matching_runs: 1,
       rfq_count: 1,
-      quote_count: 1,
+      quote_count: rival ? 2 : 1,
       title_fr: `Stratégie commerciale · ${territory.nameFr}`,
       title_ar: `استراتيجية تجارية · ${territory.nameAr}`,
       domain_label_fr: "Communication · Stratégie",
@@ -175,11 +177,34 @@ export function buildDemoFilmCollections(
       tax_minor: "240000",
       total_minor: "1440000",
       duration_days: 30,
-      valid_until: "2026-10-31",
+      valid_until: validUntil,
       line_count: 4,
       compliance_label: quoteStatus === "SELECTED" ? "CONFORME" : "A_VERIFIER",
       updated_at: "2026-09-12T11:00:00.000Z",
     });
+    // One request in two receives a second offer: without it the comparison screen has nothing to compare.
+    if (rival) {
+      const cheaper = index % 4 === 0;
+      quotes.push({
+        id: demoId(`quote:${code}:rival`),
+        rfq_id: rfqId,
+        request_id: requestId,
+        provider_organization_id: demoRegionalIds(rival).organizationId,
+        provider_name: rival.labelFr,
+        client_name: client.labelFr,
+        status: quoteStatus === "SELECTED" ? "NOT_SELECTED" : "SUBMITTED",
+        version_number: 1,
+        currency: "MAD",
+        subtotal_minor: cheaper ? "1050000" : "1310000",
+        tax_minor: cheaper ? "210000" : "262000",
+        total_minor: cheaper ? "1260000" : "1572000",
+        duration_days: cheaper ? 45 : 21,
+        valid_until: validUntil,
+        line_count: cheaper ? 3 : 4,
+        compliance_label: "A_VERIFIER",
+        updated_at: "2026-09-13T09:00:00.000Z",
+      });
+    }
 
     contracts.push({
       id: contractId,

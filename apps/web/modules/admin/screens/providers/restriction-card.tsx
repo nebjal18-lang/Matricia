@@ -1,15 +1,10 @@
 "use client";
-import { useActionState, useId, useState } from "react";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
-import { Label } from "@/modules/shared/ui/label";
-import { Textarea } from "@/modules/shared/ui/textarea";
+import { useActionState,useId,useState } from "react";
 import type { AdminProvider } from "@/modules/admin/data/providers/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { decideRestriction, type AdminProviderActionState } from "./actions";
+import { decideRestriction,type AdminProviderActionState } from "./actions";
 
 const idle: AdminProviderActionState = { status: "idle" };
-const selectClass = "min-h-11 w-full rounded-md border bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const copy = {
   fr: {
@@ -19,7 +14,13 @@ const copy = {
     imposed: "Imposer la restriction",
     lifted: "Lever la restriction",
     type: "Type de restriction",
-    types: { FINANCIAL: "Financière (impayé)", QUALITY: "Qualité", COMPLIANCE: "Conformité (dossier incomplet)", SUSPENSION: "Suspension", TERMINATION_REVIEW: "Revue de fin de relation" },
+    types: {
+      FINANCIAL: "Financière (impayé)",
+      QUALITY: "Qualité",
+      COMPLIANCE: "Conformité (dossier incomplet)",
+      SUSPENSION: "Suspension",
+      TERMINATION_REVIEW: "Revue de fin de relation",
+    },
     reason: "Motif",
     evidence: "Preuves (une référence par ligne)",
     evidenceHint: "Exemple : référence de facture, numéro de dossier, identifiant de document.",
@@ -67,47 +68,59 @@ export function RestrictionCard({ provider, locale, keyValue }: { provider: Admi
     return result;
   }, idle);
   const message =
-    state.status === "success" ? c.saved
-    : state.status === "error" ? (state.reason === "VALIDATION" ? c.validation : state.reason === "FORBIDDEN" || state.reason === "MFA_REQUIRED" || state.reason === "UNAUTHENTICATED" ? c.forbidden : c.failed)
-    : "";
+    state.status === "success"
+      ? c.saved
+      : state.status === "error"
+        ? state.reason === "VALIDATION"
+          ? c.validation
+          : state.reason === "FORBIDDEN" || state.reason === "MFA_REQUIRED" || state.reason === "UNAUTHENTICATED"
+            ? c.forbidden
+            : c.failed
+        : "";
   return (
-    <details className="mt-3">
-      <summary className="min-h-11 cursor-pointer rounded-md px-3 py-3 font-medium text-primary hover:bg-accent">{c.summary}</summary>
-      <form action={action} className="mt-3 grid gap-4 border-t pt-4 sm:grid-cols-2">
-        <p className="text-sm text-muted-foreground sm:col-span-2">{c.lead}</p>
+    <details className="ws-more">
+      <summary>{c.summary}</summary>
+      <form action={action} className="ws-form">
+        <p className="client-access-note ws-form__wide">{c.lead}</p>
         <input type="hidden" name="organizationId" value={provider.organizationId} />
         <input type="hidden" name="idempotencyKey" value={key} />
-        <div className="space-y-2">
-          <Label htmlFor={`${prefix}-action`}>{c.action}</Label>
-          <select id={`${prefix}-action`} name="action" className={selectClass} required defaultValue="LIFTED">
+        <div className="ws-field">
+          <label htmlFor={`${prefix}-action`}>{c.action}</label>
+          <select id={`${prefix}-action`} name="action" required defaultValue="LIFTED">
             <option value="LIFTED">{c.lifted}</option>
             <option value="IMPOSED">{c.imposed}</option>
           </select>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${prefix}-type`}>{c.type}</Label>
-          <select id={`${prefix}-type`} name="restrictionType" className={selectClass} required defaultValue="COMPLIANCE">
+        <div className="ws-field">
+          <label htmlFor={`${prefix}-type`}>{c.type}</label>
+          <select id={`${prefix}-type`} name="restrictionType" required defaultValue="COMPLIANCE">
             {(Object.keys(c.types) as Array<keyof typeof c.types>).map((type) => (
-              <option key={type} value={type}>{c.types[type]}</option>
+              <option key={type} value={type}>
+                {c.types[type]}
+              </option>
             ))}
           </select>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${prefix}-rule`}>{c.rule}</Label>
-          <Input id={`${prefix}-rule`} name="ruleVersion" required minLength={3} maxLength={80} defaultValue="RESTRICTION-REVIEW-1" dir="ltr" />
+        <div className="ws-field">
+          <label htmlFor={`${prefix}-rule`}>{c.rule}</label>
+          <input id={`${prefix}-rule`} name="ruleVersion" required minLength={3} maxLength={80} defaultValue="RESTRICTION-REVIEW-1" dir="ltr" />
         </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={`${prefix}-reason`}>{c.reason}</Label>
-          <Textarea id={`${prefix}-reason`} name="reason" required minLength={3} maxLength={2000} />
+        <div className="ws-field ws-form__wide">
+          <label htmlFor={`${prefix}-reason`}>{c.reason}</label>
+          <textarea id={`${prefix}-reason`} name="reason" required minLength={3} maxLength={2000} />
         </div>
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={`${prefix}-evidence`}>{c.evidence}</Label>
-          <Textarea id={`${prefix}-evidence`} name="evidenceRefs" required minLength={3} maxLength={4000} aria-describedby={`${prefix}-evidence-hint`} dir="ltr" />
-          <p id={`${prefix}-evidence-hint`} className="text-xs text-muted-foreground">{c.evidenceHint}</p>
+        <div className="ws-field ws-form__wide">
+          <label htmlFor={`${prefix}-evidence`}>{c.evidence}</label>
+          <textarea id={`${prefix}-evidence`} name="evidenceRefs" required minLength={3} maxLength={4000} aria-describedby={`${prefix}-evidence-hint`} dir="ltr" />
+          <small id={`${prefix}-evidence-hint`}>{c.evidenceHint}</small>
         </div>
-        <div className="sm:col-span-2">
-          <Button type="submit" disabled={pending} className="min-h-11">{pending ? c.processing : c.submit}</Button>
-          <p role={state.status === "error" ? "alert" : "status"} aria-live="polite" className={state.status === "error" ? "mt-2 text-sm text-destructive" : "mt-2 text-sm"}>{message}</p>
+        <div className="ws-form__wide">
+          <button type="submit" className="admin-primary-cta" disabled={pending}>
+            {pending ? c.processing : c.submit}
+          </button>
+          <p role={state.status === "error" ? "alert" : "status"} aria-live="polite" className="ws-form__status">
+            {message}
+          </p>
         </div>
       </form>
     </details>

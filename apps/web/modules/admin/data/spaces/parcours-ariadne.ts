@@ -60,7 +60,8 @@ export function buildParcoursFilmIndex(dash: AdminSupervisionDashboard | null | 
   const byQuote = new Map<string, ParcoursFilmIds>();
   const byContract = new Map<string, ParcoursFilmIds>();
   const byMission = new Map<string, ParcoursFilmIds>();
-  if (!dash) return { byRequest, byMatching, byQuote, byContract, byMission };
+  // Real rows carry their own links (`chain`): only the demonstration film, a few dozen rows, is linked here.
+  if (!dash?.demoCatalogue) return { byRequest, byMatching, byQuote, byContract, byMission };
 
   for (const item of dash.requests ?? []) {
     remember(byRequest, item.id, { requestId: item.id });
@@ -178,7 +179,7 @@ export function buildParcoursAriadneChain(
   if (ids.matchingId) {
     links.push({
       key: "matching",
-      label: t(locale, "Matching", "مطابقة"),
+      label: t(locale, "Mise en relation", "المطابقة"),
       href: spaceHref(locale, "matching", query, ids.matchingId),
     });
   }

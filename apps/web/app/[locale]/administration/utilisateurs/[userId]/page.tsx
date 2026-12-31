@@ -1,12 +1,12 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { z } from "zod";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import { loadAdminActorUser } from "@/modules/admin/data/spaces/actors-repository";
-import { UserFicheBoard } from "@/modules/admin/screens/spaces/actor-boards";
+import { UserFicheBoard } from "@/modules/admin/screens/spaces/user-fiche";
 import { AdminActorLoadError } from "@/modules/admin/screens/spaces/actor-load-error";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
 import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -48,8 +48,8 @@ export default async function AdminUserFichePage({
       searchPlaceholder={a.searchUsers}
       alternateHref={`/${alternate}/administration/utilisateurs/${userId}${space.selectedQuery}`}
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/entreprises${space.selectedQuery}`, label: locale === "ar" ? "الفاعلون" : "Acteurs" }, { href: `/${locale}/administration/utilisateurs${space.selectedQuery}`, label: a.usersTitle }, { label: name }]} />}
-      title={`${a.userFiche} — ${name}`}
-      lead={a.userFicheLead}
+      title={name}
+      lead={locale === "ar" ? "صلاحياته ومؤسساته واتصالاته." : "Ses droits, ses entreprises et ses connexions."}
     >
       <UserFicheBoard locale={locale} query={space.selectedQuery} userId={userId} rows={result.rows} fiche={result.fiche} />
     </AdminAppShell>

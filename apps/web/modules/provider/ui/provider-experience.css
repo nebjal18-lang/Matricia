@@ -818,45 +818,6 @@
   padding: 0.85rem 1rem;
 }
 
-.provider-messages .provider-thread-link {
-  display: grid;
-  justify-items: start;
-  width: 100%;
-  gap: 0.2rem;
-  padding: 0.6rem 0.7rem;
-  border-radius: 12px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.provider-thread-link:hover { background: var(--mat-canvas); }
-
-.provider-thread-link[data-active="true"] {
-  background: var(--mat-violet-soft);
-}
-
-.provider-messages .provider-thread-link em {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mat-violet-strong);
-  font-size: 0.78rem;
-  font-style: normal;
-  font-weight: 650;
-}
-
-.provider-message-thread {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.provider-message-self {
-  justify-self: end;
-  max-width: 80%;
-  border-radius: 16px;
-  padding: 0.7rem 0.9rem;
-  background: var(--client-soft);
-}
 
 .provider-badge-grid {
   display: grid;
@@ -896,21 +857,6 @@
   font-weight: 400;
 }
 
-.provider-planning-toolbar,
-.provider-planning-nav,
-.provider-planning-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.provider-planning-legend {
-  list-style: none;
-  margin: 0 0 1rem;
-  padding: 0;
-}
-
 .provider-planning-week {
   display: grid;
   gap: 0.75rem;
@@ -927,19 +873,58 @@
   background: var(--mat-navy-tint);
 }
 
-.provider-planning-day header h2 {
+.client-workspace .provider-planning-day header h2 {
+  display: block;
   margin: 0;
-  font-size: 0.92rem;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.provider-planning-day header h2 > span {
+  display: block;
+  color: var(--client-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.provider-planning-day header h2 > span::first-letter {
+  text-transform: uppercase;
+}
+
+.provider-planning-events {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provider-planning-events > li {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+}
+
+.provider-planning-events a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--client-ink);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.provider-planning-events small {
+  color: var(--client-muted);
 }
 
 .provider-planning-day header p {
   margin: 0.25rem 0 0;
   color: var(--client-muted);
-  font-size: 0.75rem;
-}
-
-.provider-planning-range {
-  margin: 0;
+  font-size: 0.85rem;
 }
 
 .provider-purchases,
@@ -1092,28 +1077,6 @@
 .provider-qual-overview {
   display: grid;
   gap: 1.25rem;
-}
-
-.provider-qual-overview-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.provider-qual-state {
-  margin: 0.35rem 0;
-  color: var(--mat-violet-strong);
-  font-weight: 750;
-}
-
-.provider-qual-state[data-state="restricted"] {
-  color: #9f1d2c;
-}
-
-.provider-qual-state[data-state="qualified"] {
-  color: #17663f;
 }
 
 .provider-qual-progress {
@@ -1280,13 +1243,6 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-/* Contextual help, closed by default. */
-.provider-help summary {
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: 650;
 }
 
 /* Matricia balance summary. */
@@ -1516,9 +1472,6 @@
 .provider-cycle li[data-current="true"] { border-color: var(--mat-violet); background: #f4f1ff; box-shadow: 0 0 0 2px var(--mat-violet) inset; }
 
 /* Refonte V2 — « Comment ça marche ? ». */
-.provider-howto { margin: 1rem 0 0; }
-.provider-howto summary { cursor: pointer; font-weight: 650; min-height: 44px; display: flex; align-items: center; }
-.provider-howto ol { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: 0.35rem; }
 /* Argent — missions still to collect, one row each. */
 .provider-money-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .provider-money-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--client-line, #e5e7eb); }
@@ -1568,7 +1521,6 @@
 .provider-growth-nav .client-side-nav-label { letter-spacing: 0; text-transform: none; font-size: 0.75rem; }
 
 .provider-list-board { display: grid; min-width: 0; }
-.provider-help > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
 .provider-pane-hint { margin: auto; max-width: 26rem; text-align: center; color: var(--client-muted); }
 .provider-contract-facts .client-text-link { display: inline-flex; margin: 0; }
 .provider-preferences { display: grid; gap: 1rem; }
@@ -1591,10 +1543,6 @@
 
 .provider-workspace .client-tabs a,
 .provider-workspace .client-lang-switch a { display: inline-flex; align-items: center; justify-content: center; }
-.provider-help > summary { gap: 0.5rem; list-style: none; }
-.provider-help > summary::-webkit-details-marker { display: none; }
-.provider-help > summary::before { content: "+"; font-weight: 700; color: var(--mat-blue); }
-.provider-help[open] > summary::before { content: "−"; }
 .provider-mission-delivery .provider-workbench-hero h2 { font-size: 1.35rem; font-weight: 700; }
 
 /* Mission detail: facts, one next action, then the work itself. */

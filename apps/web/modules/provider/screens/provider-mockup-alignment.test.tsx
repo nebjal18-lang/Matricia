@@ -2,13 +2,13 @@ import Link from "next/link";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { demoProviderSpaces } from "@/modules/provider/data/spaces/demo";
 import { providerWorkbenchCopy } from "@/modules/provider/data/spaces/workbench-copy";
 import { ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { buildProviderNav } from "@/modules/provider/ui/provider-nav";
-import { ConsultationsBoard, QuotesBoard } from "@/modules/provider/screens/spaces/boards";
+import { ConsultationsBoard,QuotesBoard } from "@/modules/provider/screens/spaces/boards";
 import { ProviderHomeBoard } from "@/modules/provider/screens/home/home-board";
 
 const mockupDir = join(process.cwd(), "..", "..", "docs", "design", "provider-dashboard-mockups");
@@ -34,6 +34,7 @@ describe("provider dashboard mockups", () => {
         userEmail="atlas@example.com"
         active="home"
         title={c.homeTitle}
+        ownHeader
         lead={c.homeLead}
         kicker={c.kicker}
         actions={<Link href="/fr/sous-traitant/qualification">{c.completeProfile}</Link>}
@@ -44,7 +45,6 @@ describe("provider dashboard mockups", () => {
     // Same brand line at the foot of the menu as the client, franchise and admin spaces.
     expect(shell).toContain(c.brandFooter);
     expect(shell).not.toContain("Votre activité, en toute clarté");
-    expect(shell).toContain("Objectif :");
     expect(shell).not.toContain("provider-treat-now"); // nothing to do: the objective banner says so
     expect(shell).toContain("Mon travail");
     // Without a snapshot the journey is unknown, so it is not drawn.

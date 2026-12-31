@@ -1,5 +1,5 @@
-import type {SubscriptionDashboard} from "@/modules/shared/lib/subscriptions/model";
-import{casablancaDateFormat}from "@/modules/shared/lib/format/display";
+import type { SubscriptionDashboard } from "@/modules/shared/lib/subscriptions/model";
+import { casablancaDateFormat,formatCivilDay } from "@/modules/shared/lib/format/display";
 export type SubscriptionDateLabels=Record<string,string>;
 /** Run on the server and serialize labels, since browser/Node tzdata can differ. */
 export function subscriptionDateLabels(dashboard:SubscriptionDashboard,locale:"fr"|"ar"):SubscriptionDateLabels{
@@ -9,10 +9,15 @@ export function subscriptionDateLabels(dashboard:SubscriptionDashboard,locale:"f
 export function subscriptionDateLabel(value:string,locale:"fr"|"ar"):string{
  const day=/^\d{4}-\d{2}-\d{2}$/.test(value),date=new Date(day?`${value}T12:00:00Z`:value);if(!Number.isFinite(date.getTime()))return locale==="fr"?"Date indisponible":"التاريخ غير متاح";
  const tag=locale==="fr"?"fr-FR":"ar-MA";
- return day?new Intl.DateTimeFormat(tag,{dateStyle:"medium",timeZone:"UTC"}).format(date):casablancaDateFormat(tag,{dateStyle:"medium",timeStyle:"short"}).format(date);
+ return day?formatCivilDay(value,locale):casablancaDateFormat(tag,{dateStyle:"medium",timeStyle:"short"}).format(date);
 }
 export function subscriptionIntervalLabel(value:string|null,locale:"fr"|"ar"){return value==="MONTHLY"?(locale==="fr"?"Mensuelle":"شهرية"):value==="ANNUAL"?(locale==="fr"?"Annuelle":"سنوية"):(locale==="fr"?"Non définie":"غير محددة");}
 export function subscriptionReasonLabel(value:string,locale:"fr"|"ar"){
  const labels:Record<string,readonly[string,string]>={VERIFIED_ACTIVATED:["Organisation vérifiée et activée","تم التحقق من المؤسسة وتفعيلها"],VERIFIED_PAYMENT:["Paiement confirmé","دفع مؤكد"],UPGRADE_IMMEDIATE:["Surclassement immédiat","ترقية فورية"],DOWNGRADE_NEXT_CYCLE:["Déclassement au prochain cycle","تخفيض في الدورة القادمة"]};
  return Object.hasOwn(labels,value)?labels[value]![locale==="fr"?0:1]:(locale==="fr"?"Transition enregistrée — motif à consulter dans le dossier":"انتقال مسجل — يرجى مراجعة السبب في الملف");
+}
+
+/** Commercial name of an offer: the version only matters to the administration. */
+export function planName(code: string): string {
+  return code.charAt(0).toUpperCase() + code.slice(1).toLowerCase();
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { BadgeCheck, BriefcaseBusiness, CheckSquare, ClipboardList, FileText, FolderOpen, PenLine, Star, UserRound, Wrench, type LucideIcon } from "lucide-react";
 import type { ProviderHomeSnapshot } from "@/modules/provider/data/home/repository";
 import { buildHomeAdvice } from "@/modules/provider/data/home/advice";

@@ -779,7 +779,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
   await step("3. revue admin : société, pièces, proposition de mandat", async () => {
     let card = await applicationCard(adminPage, candidateEmail);
     await card.locator("textarea[name=reason], input[name=reason]").first().fill("Revue société complète du candidat");
-    await card.getByRole("button", { name: "Passer en revue société" }).click();
+    await card.getByRole("button", { name: "Vérifier la société" }).click();
     await expect.poll(async () => (await sql`select status from public.franchise_applications where reply_email=${candidateEmail}`)[0]?.status).toBe("COMPANY_REVIEW");
     card = await applicationCard(adminPage, candidateEmail);
     await card.locator("textarea[name=reason], input[name=reason]").first().fill("Pièces justificatives demandées");
@@ -1024,7 +1024,7 @@ test("franchise IT: candidature, activation, network invitations and money terms
     await adminReview.goto(`/fr/administration/providers/${organizationId}/identite`);
     await adminReview.locator("input[name=confirmed]").check();
     await adminReview.locator("textarea[name=reason]").fill("Revue indépendante de la version exacte et des trois PDF de test local. Aucun registre officiel n’est certifié.");
-    await adminReview.getByRole("button", { name: "Vérifier l’identité courante", exact: true }).click();
+    await adminReview.getByRole("button", { name: "Confirmer cette identité", exact: true }).click();
     await expect.poll(async () => (await identity()).currently_verified, { timeout: 30_000 }).toBe(true);
     await expect.poll(async () => (await sql`select status from public.organizations where id=${organizationId}::uuid`)[0]?.status, { timeout: 30_000 }).toBe("ACTIVE");
 

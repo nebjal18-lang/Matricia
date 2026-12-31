@@ -14,12 +14,6 @@ export type ClientOfferDocument = {
   href: string;
 };
 
-export type ClientOfferPoint = {
-  id: "scope" | "timeline" | "exclusions" | "terms";
-  hint: string;
-  action: "review" | "compare";
-};
-
 export type ClientOfferFlag = {
   id: string;
   text: string;
@@ -29,24 +23,27 @@ export type ClientOfferFlag = {
 export type ClientOfferDetail = {
   quoteId: string;
   quoteVersionId: string;
-  displayedVersionNumber?:number;
-  revisionInProgress?:boolean;
-  publishedVersions?:{id:string;version:number;submittedAt:string}[];
+  displayedVersionNumber?: number;
+  revisionInProgress?: boolean;
+  publishedVersions?: { id: string; version: number; submittedAt: string }[];
   requestId: string;
   rfqId: string;
   label: string;
   description: string;
   currency: string;
+  /** Published amounts of this version, in minor units. */
+  amounts: { subtotalMinor: string; taxMinor: string; totalMinor: string };
+  startOn: string;
+  durationDays: number;
+  validUntil: string;
   inclusions: string[];
   deliverables: string[];
-  delays: string[];
   conditions: string[];
   exclusions: string[];
   lines: ClientOfferLine[];
-  optionPriceBasis?:"EXCLUDING_TAX"|null;
-  options?:{id:string;label:string;amountMinor:string}[];
+  optionPriceBasis?: "EXCLUDING_TAX" | null;
+  options?: { id: string; label: string; amountMinor: string }[];
   documents: ClientOfferDocument[];
-  points: ClientOfferPoint[];
   flags: ClientOfferFlag[];
   comparisonHref: string;
   askHref: string;
@@ -80,7 +77,10 @@ export function offerLabel(index: number, locale: "fr" | "ar"): string {
 
 export function textList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.map((item) => String(item).trim()).filter((item) => item.length > 0).slice(0, 20);
+  return value
+    .map((item) => String(item).trim())
+    .filter((item) => item.length > 0)
+    .slice(0, 20);
 }
 
 export function localizedText(locale: "fr" | "ar", fr: string, ar: string | null): string {

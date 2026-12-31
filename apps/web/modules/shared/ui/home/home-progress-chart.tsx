@@ -66,7 +66,7 @@ export function HomeProgressChart({ series, months, tableLabel, monthLabel }: { 
         </svg>
         {active !== null ? (
           <div className="client-ov-chart-tip" data-end={active > last / 2 ? "true" : undefined} style={{ left: `${(x(active) / WIDTH) * 100}%` }}>
-            <strong>{months[active]}</strong>
+            <strong dir="auto">{months[active]}</strong>
             {series.map((item) => <span key={item.id} data-series={item.id}>{item.label} : {item.values[active]}</span>)}
           </div>
         ) : null}

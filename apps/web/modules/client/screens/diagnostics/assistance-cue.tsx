@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { accord } from "@/modules/shared/lib/format/accord";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getAssistanceMessages } from "./assistance/messages";
 
@@ -24,12 +25,12 @@ export function AssistanceCue({
       <p role="status">{m.safety}</p>
       {proposedCount > 0 ? (
         <p>
-          <bdi dir="ltr">{proposedCount}</bdi> {m.cueProposed}
+          {accord(`${proposedCount} ${m.cueProposed}`)}
         </p>
       ) : null}
       {reassessmentCount > 0 ? (
         <p>
-          <bdi dir="ltr">{reassessmentCount}</bdi> {m.cueReassessment}
+          {accord(`${reassessmentCount} ${m.cueReassessment}`)}
         </p>
       ) : null}
       <Link href={href} className="client-ghost-link">{m.cueOpen}</Link>

@@ -1,17 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState,type ReactNode } from "react";
+import { PAGE_SIZE,pageWindow } from "@/modules/shared/lib/page-window";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-
-const PAGE_SIZE = 20;
-
-/** What page `wanted` shows. A filter can shorten the list while a later page is open: the last page is shown then. */
-export function pageWindow(total: number, wanted: number, pageSize = PAGE_SIZE) {
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(Math.max(1, wanted), pageCount);
-  const start = (page - 1) * pageSize;
-  return { page, pageCount, start, end: Math.min(total, start + pageSize) };
-}
 
 function usePages(items: ReactNode[], pageSize: number) {
   const [wanted, setPage] = useState(1);

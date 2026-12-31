@@ -1,5 +1,5 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 import { Lightbulb, Wallet } from "lucide-react";
 import type { ClientFeedRow } from "@/modules/client/data/home/view-model";

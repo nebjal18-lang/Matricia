@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { Award, Gift, Leaf, Link2, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";

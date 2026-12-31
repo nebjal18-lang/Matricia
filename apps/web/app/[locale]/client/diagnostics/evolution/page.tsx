@@ -1,26 +1,21 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { ArrowRight, Flag } from "lucide-react";
+import { CircleAlert,LineChart,ListChecks,Minus,TrendingDown,TrendingUp } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { libraryName } from "@/modules/shared/lib/i18n/library-names";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { getEvolutionMessages } from "@/modules/client/screens/diagnostics/evolution/messages";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
-import { summarizeLatestEvolution, formatHundredths } from "@/modules/shared/lib/diagnostics-evolution/model";
+import { summarizeLatestEvolution } from "@/modules/shared/lib/diagnostics-evolution/model";
 import { loadDiagnosticsEvolution } from "@/modules/shared/lib/diagnostics-evolution/repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import "@/modules/client/screens/diagnostics/diagnostic-connected.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function DiagnosticsEvolutionPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{ organizationId?: string }>;
-}) {
+export default async function DiagnosticsEvolutionPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ organizationId?: string }> }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const space = await resolveClientSpace({ locale, organizationId: query.organizationId });
@@ -29,143 +24,79 @@ export default async function DiagnosticsEvolutionPage({
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/evolution` }));
   const messages = getEvolutionMessages(locale);
   const c = spaceCopy(locale);
-  const t = locale === "fr"
-    ? {
-        crumb: "Mes diagnostics > Évolution de mes diagnostics",
-        title: "Évolution de mes diagnostics",
-        lead: "Comparez vos diagnostics dans le temps pour mesurer vos progrès et identifier vos prochains leviers d’action.",
-        quote: "Des diagnostics au service d’un Maroc qui entreprend.",
-        period: "Période de comparaison",
-        summary: "Synthèse des évolutions",
-        progress: "bibliothèques progressent",
-        stable: "dimension stable",
-        watch: "bibliothèques à surveiller",
-        overall: "Globalement, une trajectoire positive",
-        detail: "Détail par dimension",
-        detailLead: "Consultez l’évolution de vos scores et les explications associées.",
-        understand: "Comprendre l’évolution",
-        next: "Prochaines étapes",
-        plan: "Planifier un prochain diagnostic",
-        changed: "Ce qui a changé",
-      }
-    : {
-        crumb: "تشخيصاتي > تطور التشخيصات",
-        title: "تطور تشخيصاتي",
-        lead: "قارنوا تشخيصاتكم عبر الزمن لقياس التقدم وتحديد روافع العمل التالية.",
-        quote: "تشخيصات في خدمة مغرب يبادر.",
-        period: "فترة المقارنة",
-        summary: "ملخص التطورات",
-        progress: "أبعاد تتقدم",
-        stable: "بعد مستقر",
-        watch: "أبعاد للمراقبة",
-        overall: "مسار إيجابي إجمالاً",
-        detail: "التفصيل حسب البعد",
-        detailLead: "اطلعوا على تطور النتائج والتفسيرات المرتبطة.",
-        understand: "فهم التطور",
-        next: "الخطوات التالية",
-        plan: "تخطيط تشخيص قادم",
-        changed: "ما الذي تغيّر",
-      };
-
+  const ar = locale === "ar";
   const points = result.status === "success" ? result.value.series.flatMap((series) => series.points) : [];
   const summary = summarizeLatestEvolution(result.status === "success" ? result.value.series : []);
-  const latest = [...points].sort((a,b) => b.completedAt.localeCompare(a.completedAt))[0];
-  const previousAt = latest?.comparisonCompletedAt;
-  const {improved,declined,stable} = summary;
+  const latest = [...points].sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
+  const { improved, declined, stable } = summary;
+
+  const day = casablancaDateFormat(ar ? "ar-MA" : "fr-MA", { dateStyle: "medium" });
+  const mark = (value: number) => (value / 100).toLocaleString(ar ? "ar-MA-u-nu-latn" : "fr-MA", { maximumFractionDigits: 2 });
+  const delta = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${mark(Math.abs(value))}`;
+  const trend = { INSUFFICIENT: ["Un seul bilan : rien à comparer", "تشخيص واحد: لا مقارنة بعد"], DECLINING: ["En baisse", "في تراجع"], IMPROVING: ["En progrès", "في تحسن"], STABLE: ["Stable", "مستقر"] } as const;
 
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="needs" kicker={c.kicker}>
-      <main className="client-page">
-        <div className="diag-conn">
-          <header className="diag-conn-hero">
-            <div>
-              <p className="diag-conn-crumb">{t.crumb}</p>
-              <h1>{t.title}</h1>
-              <p>{t.lead}</p>
-            </div>
-            <p className="diag-conn-quote">« {t.quote} »</p>
-          </header>
-
-          {result.status === "error" ? (
-            <p className="diag-conn-card" role="alert">{result.reason === "FORBIDDEN" ? messages.forbidden : messages.unavailable}</p>
-          ) : result.value.series.length === 0 ? (
-            <p className="diag-conn-card">{messages.empty}</p>
-          ) : (
-            <>
-              <section className="diag-conn-card">
-                <div className="diag-conn-item-foot">
-                  <strong>{t.period}</strong>
-                  <span>
-                    {previousAt ? <bdi><time dateTime={previousAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(previousAt))}</time></bdi> : "—"}
-                    {locale === "ar" ? " مقابل " : " vs "}
-                    {latest ? <bdi><time dateTime={latest.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(latest.completedAt))}</time></bdi> : "—"}
-                  </span>
-                </div>
-              </section>
-
-              <section className="diag-conn-evo-summary" aria-label={t.summary}>
-                <article data-tone="mint"><small>{t.progress}</small><strong>{improved}</strong><p>{messages.timeline}</p></article>
-                <article data-tone="sky"><small>{t.stable}</small><strong>{stable}</strong><p>{messages.first}</p></article>
-                <article data-tone="amber"><small>{t.watch}</small><strong>{declined}</strong><p>{messages.critical}</p></article>
-                <article data-tone="violet"><small>{(summary.status === "INSUFFICIENT" ? (locale === "fr" ? "Données comparables insuffisantes" : "بيانات مقارنة غير كافية") : summary.status === "DECLINING" ? (locale === "fr" ? "Dégradation à examiner" : "تراجع يحتاج مراجعة") : summary.status === "IMPROVING" ? (locale === "fr" ? "Progression observée" : "تقدم ملحوظ") : (locale === "fr" ? "Trajectoire stable" : "مسار مستقر"))}</small><p>{messages.intro}</p></article>
-              </section>
-
-              <div className="diag-conn-split">
-                <section className="diag-conn-card">
-                  <h2>{t.detail}</h2>
-                  <p style={{ marginTop: 6, color: "var(--diag-muted)" }}>{t.detailLead}</p>
-                  <div style={{ overflowX: "auto", marginTop: 12 }}>
-                    <table className="diag-conn-table">
-                      <thead>
-                        <tr>
-                          <th>{messages.score}</th>
-                          <th>{messages.delta}</th>
-                          <th>{messages.open}</th>
-                          <th>{messages.details}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {result.value.series.map((series) => series.points.map((point) => (
-                          <tr key={point.id}>
-                            <td>
-                              <strong><bdi dir="ltr">{series.libraryCode}</bdi></strong>
-                              <div dir="ltr">{formatHundredths(point.scoreHundredths)}/100 · {messages.ratings[point.rating]}</div>
-                            </td>
-                            <td dir="ltr">{point.deltaHundredths === null ? (locale === "fr" ? "Aucun point antérieur de même base de calcul" : "لا توجد نقطة سابقة بأساس حساب مماثل") : formatHundredths(point.deltaHundredths)}</td>
-                            <td><bdi dir="ltr">{point.openAnomalies}</bdi>{point.criticalAnomalies ? ` · ${point.criticalAnomalies} ${messages.critical}` : ""}</td>
-                            <td><Link href={`/${locale}/client/diagnostics/${point.id}${space.selectedQuery}`} style={{ color: "var(--diag-violet)", fontWeight: 720 }}>{t.understand} →</Link></td>
-                          </tr>
-                        )))}
-                      </tbody>
-                    </table>
-                  </div>
+    <ClientAppShell
+      locale={locale}
+      selectedQuery={space.selectedQuery}
+      selectedOrganizationId={space.selectedOrganizationId}
+      userEmail={space.userEmail}
+      organizationName={space.organizationName}
+      organizations={space.organizations}
+      active="needs"
+      title={ar ? "تطور تشخيصاتي" : "Évolution de mes diagnostics"}
+      lead={ar ? "نتيجة كل مجال، من تشخيص إلى آخر." : "La note de chaque domaine, d’un bilan à l’autre."}
+      kicker={c.kicker}
+      actions={<Link href={`/${locale}/client/questionnaires${space.selectedQuery}`} className="client-cta">{ar ? "تشخيص جديد" : "Faire un nouveau bilan"}</Link>}
+    >
+      <main className="client-page client-stack">
+        <p className="provider-breadcrumb"><Link href={`/${locale}/client/diagnostics${space.selectedQuery}`} className="client-text-link">{messages.back}</Link></p>
+        {result.status === "error" ? (
+          <WorkspaceEmpty Icon={CircleAlert} title={result.reason === "FORBIDDEN" ? messages.forbidden : messages.unavailable}>
+            <Link href={`/${locale}/client/diagnostics/evolution${space.selectedQuery}`} className="client-ghost-link">{messages.retry}</Link>
+          </WorkspaceEmpty>
+        ) : result.value.series.length === 0 ? (
+          <WorkspaceEmpty Icon={LineChart} title={messages.empty} detail={ar ? "بعد تشخيصين تظهر المقارنة هنا." : "Après deux bilans, la comparaison s’affiche ici."} />
+        ) : (
+          <>
+            <WorkspaceFigures title={ar ? "ملخص التطورات" : "Synthèse des évolutions"} items={[
+              { id: "trend", label: ar ? "الاتجاه العام" : "Tendance générale", value: trend[summary.status as keyof typeof trend][ar ? 1 : 0], tone: summary.status === "DECLINING" ? "coral" : summary.status === "IMPROVING" ? "mint" : "violet", Icon: LineChart },
+              { id: "up", label: ar ? "مجالات تتقدم" : "Domaines en progrès", value: <bdi>{improved}</bdi>, tone: "mint", Icon: TrendingUp },
+              { id: "same", label: ar ? "مجالات مستقرة" : "Domaines stables", value: <bdi>{stable}</bdi>, tone: "violet", Icon: Minus },
+              { id: "down", label: ar ? "مجالات للمراقبة" : "Domaines à surveiller", value: <bdi>{declined}</bdi>, tone: declined ? "coral" : "mint", Icon: TrendingDown },
+            ]} />
+            {result.value.series.map((series) => {
+              const [last, ...before] = series.points;
+              if (!last) return null;
+              return (
+                <section key={series.libraryId} className="client-card" aria-labelledby={`evolution-${series.libraryId}`}>
+                  <WorkspaceHeading id={`evolution-${series.libraryId}`} Icon={LineChart} tone={(last.deltaHundredths ?? 0) < 0 ? "coral" : "mint"} title={libraryName(series.libraryCode, locale)} detail={last.deltaHundredths === null ? (ar ? "تشخيص واحد بهذه الطريقة: لا مقارنة بعد." : "Un seul bilan avec cette méthode : pas encore de comparaison.") : ar ? `${delta(last.deltaHundredths)} نقطة منذ التشخيص السابق` : `${delta(last.deltaHundredths)} points depuis le bilan précédent`}>
+                    <Link href={`/${locale}/client/diagnostics/${last.id}${space.selectedQuery}`} className="client-ghost-link">{ar ? "فتح آخر تشخيص" : "Ouvrir le dernier bilan"}</Link>
+                  </WorkspaceHeading>
+                  <ul className="ws-bars">
+                    {[last, ...before].map((point) => (
+                      <li key={point.id}>
+                        <span>
+                          <Link href={`/${locale}/client/diagnostics/${point.id}${space.selectedQuery}`} className="client-text-link"><time dateTime={point.completedAt}>{day.format(new Date(point.completedAt))}</time></Link>
+                          {" · "}{messages.ratings[point.rating]}{" · "}{ar ? `نقاط للمعالجة: ${point.openAnomalies}` : `${point.openAnomalies} point${point.openAnomalies > 1 ? "s" : ""} à traiter`}{point.criticalAnomalies ? (ar ? ` (حرجة: ${point.criticalAnomalies})` : `, dont ${point.criticalAnomalies} critique${point.criticalAnomalies > 1 ? "s" : ""}`) : ""}
+                        </span>
+                        <strong><bdi dir="ltr">{mark(point.scoreHundredths)} / 100</bdi></strong>
+                        <i aria-hidden style={{ inlineSize: `${Math.max(0, Math.min(100, point.scoreHundredths / 100))}%` }} />
+                      </li>
+                    ))}
+                  </ul>
                 </section>
-
-                <aside className="diag-conn-stack">
-                  <section className="diag-conn-card">
-                    <h2><Flag size={16} aria-hidden />{t.changed}</h2>
-                    <ul className="diag-conn-list" style={{ marginTop: 12 }}>
-                      <li><span>✓</span><span>{messages.current}</span></li>
-                      <li><span>✓</span><span>{messages.timeline}</span></li>
-                      <li><span>✓</span><span>{result.value.truncated ? messages.truncated : messages.intro}</span></li>
-                    </ul>
-                  </section>
-                  <section className="diag-conn-card">
-                    <h2>{t.next}</h2>
-                    <ol className="diag-conn-plan" style={{ marginTop: 12 }}>
-                      <li><span>1</span><div><strong>{locale === "fr" ? "Approfondir les bibliothèques à surveiller" : "تعميق المكتبات للمراقبة"}</strong></div></li>
-                      <li><span>2</span><div><strong>{locale === "fr" ? "Mettre en place les actions recommandées" : "تنفيذ الإجراءات الموصى بها"}</strong></div></li>
-                      <li><span>3</span><div><strong>{locale === "fr" ? "Planifier un nouveau diagnostic" : "تخطيط تشخيص جديد"}</strong></div></li>
-                    </ol>
-                    <Link href={`/${locale}/client/questionnaires${space.selectedQuery}`} className="diag-conn-btn-grad" style={{ marginTop: 12, justifyContent: "center" }}>
-                      {t.plan}<ArrowRight className="rtl-mirror" size={16} aria-hidden />
-                    </Link>
-                  </section>
-                </aside>
-              </div>
-            </>
-          )}
-        </div>
+              );
+            })}
+            {result.value.truncated ? <p className="client-access-note">{messages.truncated}</p> : null}
+            <section className="client-card" aria-labelledby="evolution-next">
+              <WorkspaceHeading id="evolution-next" Icon={ListChecks} tone="peach" title={ar ? "الخطوات التالية" : "Et maintenant"} detail={ar ? "ابدؤوا بالنقاط المفتوحة، ثم أعيدوا التشخيص لقياس الأثر." : "Traitez d’abord les points ouverts, puis refaites un bilan pour mesurer l’effet."}>
+                <Link href={`/${locale}/client/diagnostics/solutions${space.selectedQuery}`} className="client-ghost-link">{ar ? "عرض الحلول" : "Voir les solutions"}</Link>
+                {latest ? <Link href={`/${locale}/client/diagnostics/${latest.id}${space.selectedQuery}`} className="client-ghost-link">{ar ? "نقاط آخر تشخيص" : "Points du dernier bilan"}</Link> : null}
+              </WorkspaceHeading>
+            </section>
+          </>
+        )}
       </main>
     </ClientAppShell>
   );

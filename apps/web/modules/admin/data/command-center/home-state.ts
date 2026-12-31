@@ -1,3 +1,4 @@
+import { accord } from "@/modules/shared/lib/format/accord";
 import { z } from "zod";
 import type { PreparationOverview } from "@/modules/admin/screens/delivery-preparation/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -45,7 +46,7 @@ export function buildNetworkReadiness(counts: NetworkReadinessCounts, locale: Lo
   const fr = locale !== "ar";
   const a = `/${locale}/administration`;
   const { active_franchises: franchises, clients, providers, verified_clients: verifiedClients, verified_providers: verifiedProviders } = counts;
-  const count = (n: number, frWord: string, arWord: string) => (fr ? `${n} ${frWord}` : `${n} ${arWord}`);
+  const count = (n: number, frWord: string, arWord: string) => (fr ? accord(`${n} ${frWord}`) : `${n} ${arWord}`);
   return [
     {
       id: "franchise",
@@ -57,14 +58,14 @@ export function buildNetworkReadiness(counts: NetworkReadinessCounts, locale: Lo
     {
       id: "signups",
       label: fr ? "Clients et sous-traitants inscrits" : "عملاء ومقاولون مسجلون",
-      detail: fr ? `${clients} client(s), ${providers} sous-traitant(s).` : `${clients} عميل، ${providers} مقاول.`,
+      detail: fr ? accord(`${clients} client(s), ${providers} sous-traitant(s).`) : `${clients} عميل، ${providers} مقاول.`,
       done: clients > 0 && providers > 0,
       href: `${a}/invitations-reseau${query}`,
     },
     {
       id: "actors",
       label: fr ? "Acteurs confirmés" : "فاعلون مؤكدون",
-      detail: fr ? `${verifiedClients} client(s) vérifié(s), ${verifiedProviders} sous-traitant(s) vérifié(s).` : `${verifiedClients} عميل مُتحقق، ${verifiedProviders} مقاول مُتحقق.`,
+      detail: fr ? accord(`${verifiedClients} client(s) vérifié(s), ${verifiedProviders} sous-traitant(s) vérifié(s).`) : `${verifiedClients} عميل مُتحقق، ${verifiedProviders} مقاول مُتحقق.`,
       done: verifiedClients > 0 && verifiedProviders > 0,
       href: verifiedClients === 0 ? `${a}/conformite-clients${query}` : `${a}/revues-capacites${query}`,
     },
@@ -89,7 +90,7 @@ export function buildLaunchReadiness(overview: PreparationOverview, locale: Loca
       label: fr ? "Catalogue traduit en arabe" : "الدليل مترجم إلى العربية",
       detail: arabicPending === 0
         ? (fr ? "Tous les services et catégories ont un nom arabe." : "كل الخدمات والفئات لها اسم عربي.")
-        : (fr ? `${arabicPending} nom(s) arabe(s) à reprendre.` : `${arabicPending} اسم عربي يجب استكماله.`),
+        : (fr ? accord(`${arabicPending} nom(s) arabe(s) à reprendre.`) : `${arabicPending} اسم عربي يجب استكماله.`),
       done: arabicPending === 0,
       href: anchor("catalogue"),
     },
@@ -104,7 +105,7 @@ export function buildLaunchReadiness(overview: PreparationOverview, locale: Loca
       id: "box",
       label: fr ? "Boxes et formules" : "الصناديق والصيغ",
       detail: overview.box_drafted > 0
-        ? (fr ? `${overview.box_drafted} réglage(s) de Box renseigné(s).` : `${overview.box_drafted} إعداد صندوق مكتمل.`)
+        ? (fr ? accord(`${overview.box_drafted} réglage(s) de Box renseigné(s).`) : `${overview.box_drafted} إعداد صندوق مكتمل.`)
         : (fr ? "Aucune Box n’est encore définie." : "لم يُحدَّد أي صندوق بعد."),
       done: overview.box_drafted > 0,
       href: anchor("box"),

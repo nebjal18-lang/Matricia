@@ -1,14 +1,14 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync,readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
-import { adminActorLinks, adminParcoursLinks } from "@/modules/admin/data/spaces/admin-nav";
-import { ADMIN_MOCKUP_SCREENS, genericMockups, matchingMockups } from "@/modules/admin/data/spaces/mockup-coverage";
+import { adminActorLinks,adminParcoursLinks } from "@/modules/admin/data/spaces/admin-nav";
+import { ADMIN_MOCKUP_SCREENS,genericMockups,matchingMockups } from "@/modules/admin/data/spaces/mockup-coverage";
 import { spaceLayoutFamily } from "@/modules/admin/data/spaces/layout-blueprint";
 import { buildAdminNav } from "@/modules/admin/ui/admin-nav";
 import { SpaceQueueBoard } from "@/modules/admin/screens/spaces/queue-kit";
-import { ConsultationSendBoard, DocumentReuseBoard, NotificationPreferencesBoard } from "@/modules/admin/screens/spaces/special-boards";
+import { ConsultationSendBoard,DocumentReuseBoard,NotificationPreferencesBoard } from "@/modules/admin/screens/spaces/special-boards";
 import { specialBoardCopy } from "@/modules/admin/data/spaces/special-copy";
 import { getCommandCenterMessages } from "@/modules/admin/screens/command-center/messages";
 
@@ -59,24 +59,22 @@ describe("admin dashboard mockups", () => {
     expect(queue).toContain("data-admin-layout=\"queue\"");
     expect(queue).toContain("data-admin-family=\"actor-pipeline\"");
     expect(queue).not.toContain("admin-chart-grid");
-    expect(queue).toContain("Parcours prestataire");
-    expect(queue).toContain("Dossiers nécessitant une action");
+    expect(queue).toContain("Parcours du sous-traitant");
+    // No empty « to handle » card when nothing waits.
+    expect(queue).not.toContain("Dossiers nécessitant une action");
     expect(diagnostics).toContain("data-admin-family=\"parcours-cycle\"");
     expect(diagnostics).toContain("Cycle du diagnostic");
     expect(kitSource).not.toContain("SubInterfaceVisual");
     expect(kitSource).toContain("data-admin-layout=\"detail\"");
     expect(kitSource).toContain("admin-dossier-next");
-    expect(kitSource).toContain("admin-detail-tabs");
     expect(kitSource).toContain('mode?: "queue" | "detail"');
-    expect(renderSource).toContain('compact={Boolean(row && view !== "queue")}');
+    expect(renderSource).toContain('film && view !== "queue" ? <AdminFilmStrip locale={locale} film={film} compact />');
     expect(kitSource).toContain("data-admin-layout=\"decision\"");
-    expect(kitSource).toContain("data-admin-layout=\"wizard\"");
-    expect(kitSource).toContain("data-admin-layout=\"compare\"");
+    expect(renderSource).toContain("<QuoteCompareBoard");
     expect(blueprintSource).toContain("État du dossier");
     expect(kitSource).toContain("Conversation du dossier");
-    expect(kitSource).toContain("Aperçu et versions");
-    expect(kitSource).toContain("Plan de réaffectation contrôlée");
-    expect(blueprintSource).toContain("Objet de la demande");
+    expect(kitSource).toContain("L’essentiel du dossier");
+    expect(renderSource).toContain("<ReplacementPanel");
     expect(renderSource).toContain("gouvernance");
     expect(renderSource).toContain("ConsultationSendBoard");
     expect(renderSource).toContain("DocumentReuseBoard");
@@ -98,7 +96,7 @@ describe("admin dashboard mockups", () => {
   it("compose les écrans consultation, réutilisation et préférences", () => {
     const row = { id: "m1", href: "/fr/administration/matching/m1", title: "Studio Atlas", cells: ["Demande", "Communication", "3", "—", "Revue", "Prêt", "0", "ACTIVE"], status: "ACTIVE", tone: "mint" as const, organizationId: "org-1" };
     const consultation = renderToStaticMarkup(<ConsultationSendBoard locale="fr" query="" row={row} />);
-    const reuse = renderToStaticMarkup(<DocumentReuseBoard locale="fr" query="" row={row} />);
+    const reuse = renderToStaticMarkup(<DocumentReuseBoard locale="fr" query="" row={row} targets={[{ group: "MISSION", id: "22222222-2222-4222-8222-222222222222", label: "Avec Studio Atlas" }]} />);
     const prefs = renderToStaticMarkup(<NotificationPreferencesBoard locale="fr" query="" />);
     const prefsWithTemplates = renderToStaticMarkup(
       <NotificationPreferencesBoard
@@ -118,19 +116,31 @@ describe("admin dashboard mockups", () => {
       />,
     );
     expect(consultation).toContain("data-admin-layout=\"consultation\"");
-    expect(consultation).toContain("Destinataires sélectionnés");
-    expect(consultation).toContain("Ouvrir la consultation après approbation");
+    // Nobody can be invited yet: no form, and the pages that explain why.
+    expect(consultation).not.toContain("<form");
+    expect(consultation).toContain("/fr/administration/qualification");
+    const candidates = JSON.stringify([
+      { provider_organization_id: "33333333-3333-4333-8333-333333333333", provider_name: "Atelier Anfa", eligible: true, score_basis_points: 8000, exclusion_reasons: [] },
+      { provider_organization_id: "44444444-4444-4444-8444-444444444444", provider_name: "Atelier Maârif", eligible: false, score_basis_points: 0, exclusion_reasons: ["CAPACITY"] },
+    ]);
+    const ready = renderToStaticMarkup(<ConsultationSendBoard locale="fr" query="" row={{ ...row, extras: { candidates } }} />);
+    expect(ready.match(/name="providerIds"/gu)).toHaveLength(1);
+    expect(ready).toContain('name="decision" value="SEND"');
+    expect(ready).toContain("Envoyer à l’approbation");
+    expect(ready).toContain("Sous-traitants écartés (1)");
     expect(reuse).toContain("data-admin-layout=\"document-reuse\"");
-    expect(reuse).toContain("Demander le consentement du propriétaire");
+    expect(reuse).toContain("Demander l’accord du propriétaire");
+    expect(reuse).toContain("Avec Studio Atlas");
+    expect(renderToStaticMarkup(<DocumentReuseBoard locale="fr" query="" row={row} />)).not.toContain("<form");
     expect(reuse).not.toContain("Destination interdite (autre organisation)");
     expect(reuse).not.toContain("Enregistrer le brouillon");
     expect(prefs).toContain("data-admin-layout=\"notification-preferences\"");
-    expect(prefs).toContain("Modèles de notification publiés");
+    expect(prefs).toContain("Messages envoyés automatiquement");
     expect(prefs).toContain("Aucun modèle actif");
     expect(prefs).not.toContain("Créer une règle");
     expect(prefsWithTemplates).toContain("NEW_MESSAGE");
     expect(prefsWithTemplates).toContain("E-mail · Dans l’application");
-    expect(specialBoardCopy("fr", "consultation").title).toBe("Préparer et envoyer une consultation");
+    expect(specialBoardCopy("fr", "consultation").title).toBe("Envoyer la demande aux sous-traitants");
     expect(consultation).not.toMatch(/exemple illustratif/i);
     expect(reuse).not.toMatch(/exemple illustratif/i);
     expect(prefs).not.toMatch(/exemple illustratif/i);
@@ -144,34 +154,25 @@ describe("admin dashboard mockups", () => {
     const commandPanel = readFileSync(new URL("./command-center/command-center-panel.tsx", import.meta.url), "utf8");
     const parcours = readFileSync(new URL("../../../app/[locale]/administration/parcours/page.tsx", import.meta.url), "utf8");
     const financePanel = readFileSync(new URL("./finance/finance-panel.tsx", import.meta.url), "utf8");
-    expect(finance).toContain('id="boxes"');
-    expect(finance).toContain('id="credits"');
-    expect(finance).toContain('id="plans"');
-    expect(finance).toContain('id="centres-couts"');
-    expect(finance).toContain("finance/offres");
-    expect(finance).toContain("finance/credits");
-    expect(finance).toContain('hubGroup="finance"');
+    expect(finance).toContain('id="cloture"');
+    expect(finance).toContain('id="pnl"');
+    expect(finance).toContain("rapprochements-couts");
     expect(financePanel).toContain("admin-org-layout");
     expect(financePanel).toContain("client-space-table");
     expect(financePanel).toContain("admin-treat-rail");
     expect(financePanel).toContain("admin-triage-select");
-    expect(financePanel).toContain("admin-finance-kpi");
-    expect(finance).toContain("FinanceWorkshops");
-    expect(finance).toContain("admin-finance-tabs");
+    expect(financePanel).toContain("WorkspaceFigures");
     expect(catalogue).toContain('id="domaines"');
     expect(catalogue).toContain('id="questions"');
     expect(catalogue).toContain('id="questionnaires"');
-    expect(catalogue).toContain("catalogComposeTitle");
-    expect(catalogue.match(/<CatalogContextRequired/g)).toHaveLength(1);
-    expect(catalogue).toContain('hubGroup="catalog"');
-    expect(catalogue).toContain('hubMode="strip"');
-    expect(catalogue).toContain("catalogWorkspaceTitle");
+    expect(catalogue).toContain("Choisissez une bibliothèque");
+    expect(catalogue).toContain("Choisissez le service à modifier.");
     expect(buildAdminNav("fr", "").find((item) => item.key === "actors")?.href).toContain("/administration/acteurs");
     expect(operations).toContain('id="outbox"');
     expect(operations).toContain('id="webhooks"');
-    expect(operations).toContain('id="parametres"');
-    expect(parcours).toContain("AdminHubBoard");
-    expect(parcours).toContain('groupId="parcours"');
+    expect(operations).toContain('id="sante"');
+    expect(parcours).toContain("<JourneyHub");
+    expect(parcours).toContain('buildHubMetrics("parcours"');
     expect(commandCenter.indexOf("<CommandCenterPanel")).toBeLessThan(commandCenter.indexOf("<AdminDirectoryBoard"));
     expect(commandCenter).toContain("const title = m.title");
     expect(commandCenter).toContain("<HomeHello title={title}");
@@ -191,6 +192,5 @@ describe("admin dashboard mockups", () => {
     expect(commandCenter).not.toContain("<details");
     expect(commandCenter).toContain("<AdminHomeWorkCards");
     expect(commandCenter).not.toContain('data-tone="mint"');
-    expect(parcours).toContain("hubParcoursPrereqTitle");
   });
 });

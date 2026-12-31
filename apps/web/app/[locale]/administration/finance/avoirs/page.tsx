@@ -1,9 +1,12 @@
 import { readableDate } from "@/modules/shared/lib/format/readable";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
+import { SearchX,Undo2 } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceEmpty,WorkspaceFigures } from "@/modules/shared/ui/workspace-figures";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { buildCreditNotesView, creditNotesHref, parseCreditNoteFilter } from "@/modules/admin/data/providers/credit-notes-view";
-import { loadAdminProviders } from "@/modules/admin/data/providers/repository";
+import { notFound,redirect } from "next/navigation";
+import { buildCreditNotesView,creditNotesHref,parseCreditNoteFilter } from "@/modules/admin/data/providers/credit-notes-view";
+import { loadAdminProviderMoney } from "@/modules/admin/data/providers/repository";
 import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
@@ -33,7 +36,7 @@ export default async function AdminCreditNotesPage({
   const selfPath = creditNotesHref(locale, filter, filter.page);
   const space = await resolveAdminSpace({ locale, organizationId: raw.organizationId });
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: selfPath }));
-  const result = await loadAdminProviders();
+  const result = await loadAdminProviderMoney();
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: selfPath }));
   const view = result.status === "success" ? buildCreditNotesView(result.dashboard.creditNotes, filter) : null;
   const truncated = result.status === "success" && result.dashboard.limitsReached.length > 0;
@@ -60,27 +63,29 @@ export default async function AdminCreditNotesPage({
         ) : (
           <>
             {truncated ? (
-              <p role="status" className="client-card mb-4 p-4">
+              <p role="status" className="client-card">
                 {fr ? "Le volume dépasse la limite d’affichage : affinez la recherche ou utilisez l’export comptable." : "الحجم يتجاوز حد العرض: دقّق البحث أو استعمل التصدير المحاسبي."}
               </p>
             ) : null}
-            <form method="get" className="client-card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_auto]">
-              <label className="grid gap-1 text-sm">
-                {fr ? "Rechercher (n° d’avoir, n° de facture, sous-traitant)" : "بحث (رقم الإشعار، رقم الفاتورة، المقاول)"}
-                <input name="q" defaultValue={filter.q} maxLength={120} className="min-h-11 rounded-md border px-3" />
-              </label>
-              <button type="submit" className="admin-primary-cta self-end">{fr ? "Rechercher" : "بحث"}</button>
-            </form>
-            <section className="admin-finance-kpi mb-4 flex flex-wrap gap-3" aria-label={fr ? "Totaux des avoirs" : "مجاميع الإشعارات"}>
-              {view.totalsByCurrency.length === 0 ? null : view.totalsByCurrency.map((total) => (
-                <p key={total.currency} className="client-card p-4">
-                  <strong className="block text-lg">{formatMinorAmount(total.totalMinor, total.currency, locale)}</strong>
-                  <span className="text-sm">{fr ? `${total.count} avoir(s)` : `${total.count} إشعار`}</span>
-                </p>
-              ))}
-            </section>
+            {view.rows.length === 0 && !filter.q ? null : (
+              <form method="get" role="search" className="client-card ws-form">
+                <WorkspaceField wide id="credit-note-search" label={fr ? "Rechercher" : "بحث"} hint={fr ? "Numéro d’avoir, numéro de facture ou nom du sous-traitant." : "رقم الإشعار أو رقم الفاتورة أو اسم المقاول."}>
+                  <input id="credit-note-search" name="q" type="search" defaultValue={filter.q} maxLength={120} aria-describedby="credit-note-search-hint" />
+                </WorkspaceField>
+                <div className="ws-form__foot"><button type="submit" className="admin-primary-cta">{fr ? "Rechercher" : "بحث"}</button></div>
+              </form>
+            )}
+            <WorkspaceFigures title={fr ? "Totaux des avoirs" : "مجاميع الإشعارات"} items={view.totalsByCurrency.map((total) => ({ id: total.currency, label: fr ? "Montant total des avoirs" : "مجموع الإشعارات الدائنة", value: formatMinorAmount(total.totalMinor, total.currency, locale), note: fr ? `${total.count} avoir${total.count > 1 ? "s" : ""}` : `عدد الإشعارات: ${total.count}`, tone: "coral" as const, Icon: Undo2 }))} />
             {view.rows.length === 0 ? (
-              <p className="client-card p-4">{filter.q ? (fr ? "Aucun avoir ne correspond à cette recherche." : "لا يوجد إشعار يطابق هذا البحث.") : (fr ? "Aucun avoir n’a encore été émis." : "لم يصدر أي إشعار دائن بعد.")}</p>
+              filter.q ? (
+                <WorkspaceEmpty Icon={SearchX} title={fr ? "Aucun avoir ne correspond à cette recherche" : "لا يوجد إشعار يطابق هذا البحث"}>
+                  <Link className="admin-primary-cta" href={`/${locale}/administration/finance/avoirs`}>{fr ? "Voir tous les avoirs" : "عرض كل الإشعارات"}</Link>
+                </WorkspaceEmpty>
+              ) : (
+                <WorkspaceEmpty Icon={Undo2} title={fr ? "Aucun avoir n’a encore été émis" : "لم يصدر أي إشعار دائن بعد"} detail={fr ? "Un avoir corrige une facture déjà envoyée à un sous-traitant. Ouvrez le dossier du sous-traitant, puis la facture à corriger." : "يصحح الإشعار الدائن فاتورة أُرسلت إلى مقاول. افتحوا ملف المقاول ثم الفاتورة المعنية."}>
+                  <Link className="admin-primary-cta" href={`/${locale}/administration/finance/prestataires`}>{fr ? "Choisir un sous-traitant" : "اختيار مقاول"}</Link>
+                </WorkspaceEmpty>
+              )
             ) : (
               <div className="client-card overflow-x-auto" role="region" aria-label={fr ? "Liste des avoirs" : "قائمة الإشعارات"} tabIndex={0}>
                 <table className="admin-table w-full text-sm">
@@ -108,7 +113,7 @@ export default async function AdminCreditNotesPage({
               </div>
             )}
             {view.pages > 1 ? (
-              <nav className="mt-4 flex gap-4" aria-label={fr ? "Pages des avoirs" : "صفحات الإشعارات"}>
+              <nav className="workspace-pager" aria-label={fr ? "Pages des avoirs" : "صفحات الإشعارات"}>
                 {view.page > 1 ? <Link href={creditNotesHref(locale, filter, view.page - 1)}>{fr ? "Page précédente" : "الصفحة السابقة"}</Link> : null}
                 <span>{fr ? `Page ${view.page} sur ${view.pages}` : `الصفحة ${view.page} من ${view.pages}`}</span>
                 {view.page < view.pages ? <Link href={creditNotesHref(locale, filter, view.page + 1)}>{fr ? "Page suivante" : "الصفحة التالية"}</Link> : null}

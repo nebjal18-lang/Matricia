@@ -15,14 +15,16 @@ for(const locale of["fr","ar"]as const){
   const page = await context.newPage();
   try {
    await page.goto(workspaceUrl(locale,"sous-traitant/reputation"));
-   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"مؤسستي":"Mon entreprise"})).toBeVisible();
-   await page.locator("details.client-ops > summary").click();
-   await expect(page.getByText(locale==="ar"?"الشارات الخاضعة للحوكمة":"Badges gouvernés")).toBeVisible();
+   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"سمعتكم":"Votre réputation"})).toBeVisible();
+   await expect(page.getByText(locale==="ar"?"الشارات المحصلة":"Badges obtenus").first()).toBeVisible();
    await accessible(page);
    await page.goto(workspaceUrl(locale,"sous-traitant/missions"));
    await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"المهام":"Missions"})).toBeVisible();
    await openProviderMission(page, locale);
-   await expect(page.getByText(locale==="ar"?"قائمة التحقق التعاقدية":"Checklist contractuelle").first()).toBeVisible();
+   await expect(page.getByRole("heading",{name:locale==="ar"?"المراحل":"Jalons",exact:true}).first()).toBeVisible();
+   // The checklist block appears only when the mission has something to check.
+   const checklist = page.locator('section[aria-labelledby^="checklist-"]');
+   if (await checklist.count()) await expect(checklist.first().getByRole("listitem").first()).toBeVisible();
    await accessible(page);
   } finally { await context.close(); }
  });
@@ -33,21 +35,21 @@ for(const locale of["fr","ar"]as const){
   const page=await context.newPage();
   try {
    await page.goto(`/${locale}/administration/incitations`);
-   await expect(page.getByRole("heading",{level:2,name:locale==="ar"?"السمعة وقوائم التحقق الموثقة":"Réputation et critères de référence"})).toBeVisible();
-   await expect(page.getByRole("button",{name:locale==="ar"?"إنشاء لقطة من الأحداث":"Créer un instantané à partir des événements"})).toBeVisible();
-   const publish=locale==="ar"?"نشر قائمة تحقق ثنائية اللغة":"Publier une checklist bilingue";
+   await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"الشارات والدعوات":"Badges et parrainage"})).toBeVisible();
+   for(const id of ["recalculer","points-a-verifier"])await page.locator(`#${id} > summary`).click();
+   await expect(page.getByRole("button",{name:locale==="ar"?"إعادة الحساب":"Recalculer",exact:true})).toBeVisible();
+   const publish=locale==="ar"?"نشر القائمة":"Publier la liste";
    const card=page.locator("form").filter({has:page.getByRole("button",{name:publish,exact:true})});
    const runToken=process.env.E2E_P28_RUN_TOKEN, serviceVersionId=process.env.E2E_P28_SERVICE_VERSION_ID;
    if(!runToken||!serviceVersionId)throw new Error("P28_DETERMINISTIC_SERVICE_REQUIRED");
    await card.locator('select[name="serviceVersionId"]').selectOption(serviceVersionId);
-   await card.locator('textarea[name="items"]').fill(JSON.stringify([{
-    key:"VERIFY_SCOPE",label_fr:"Vérifier le périmètre",label_ar:"فحص النطاق",
-    instructions_fr:"Comparer le livrable au contrat.",instructions_ar:"قارن التسليم بالعقد.",
-    proof_required:false,proof_types:[],
-   }]));
-   await card.getByLabel(locale==="ar"?"سبب النشر":"Motif de publication").fill(`E2E ${runToken} ${locale} ${info.project.name}`);
+   await card.locator("#point-0-labelFr").fill("Vérifier le périmètre");
+   await card.locator("#point-0-labelAr").fill("فحص النطاق");
+   await card.locator("#point-0-helpFr").fill("Comparer le livrable au contrat.");
+   await card.locator("#point-0-helpAr").fill("قارن التسليم بالعقد.");
+   await card.locator("#checklist-reason").fill(`E2E ${runToken} ${locale} ${info.project.name}`);
    await card.getByRole("button",{name:publish}).click();
-   await expect(card.getByRole("status")).toHaveText(locale==="ar"?"تم تسجيل العملية.":"Opération enregistrée.");
+   await expect(card.getByRole("status")).toHaveText(locale==="ar"?"تم الحفظ.":"Enregistré.");
    await accessible(page);
   } finally { await context.close(); }
  });

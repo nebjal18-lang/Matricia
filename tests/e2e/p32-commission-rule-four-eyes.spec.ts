@@ -1,3 +1,4 @@
+import { openFolds } from "./helpers/open-folds";
 import { existsSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 
@@ -32,6 +33,7 @@ for (const locale of ["fr", "ar"] as const) {
     const first = await open(browser, states.admin!, locale);
     try {
       await first.page.goto(`/${locale}/administration/finance/regle-commission`);
+      await openFolds(first.page);
       const form = first.page.locator("form").filter({ has: first.page.locator("#commission-reason") });
       await expect(form).toBeVisible();
       await first.page.locator("#commission-effective").fill(effective);
@@ -47,6 +49,7 @@ for (const locale of ["fr", "ar"] as const) {
     const second = await open(browser, states.admin2!, locale);
     try {
       await second.page.goto(`/${locale}/administration/finance/regle-commission`);
+      await openFolds(second.page);
       await expect(second.page.locator("h1").first()).toBeVisible();
       await expect(second.page.locator("[data-workspace-failure], [data-error-reason]")).toHaveCount(0);
       const decision = second.page.locator("form").filter({ has: second.page.locator("button[name=decision][value=approve]") }).filter({ has: second.page.locator(`input[name=ruleVersionId]`) });

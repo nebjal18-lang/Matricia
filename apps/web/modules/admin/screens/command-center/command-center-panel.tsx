@@ -1,31 +1,34 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState, type ReactNode } from "react";
-import { Eye, FileText, MoreHorizontal, Shield } from "lucide-react";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { useActionState,useId,useMemo,useState,type ReactNode } from "react";
+import { ProductionReference } from "@/modules/admin/screens/spaces/production-reference";
+import { Eye,FileText,MoreHorizontal,Shield,Wrench } from "lucide-react";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Label } from "@/modules/shared/ui/label";
 import { Textarea } from "@/modules/shared/ui/textarea";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import type { AdminActionRequest, AdminCommandCenter, AdminWorkItem } from "@/modules/admin/data/command-center/model";
+import type { AdminActionRequest,AdminCommandCenter,AdminWorkItem } from "@/modules/admin/data/command-center/model";
 import {
-  actionDossierLabel,
-  actionResourceLabel,
-  actionStatusTone,
-  compactDateTime,
-  formatAdminDateTime,
-  isWorkOverdue,
-  summarizeAdminWork,
-  workItemMotif,
-  workItemNextAction,
-  workItemOrganizationLabel,
-  RESOLUTION_CODES,
-  dossierHref,
-  shortReference,
+actionDossierLabel,
+actionResourceLabel,
+actionStatusTone,
+compactDateTime,
+formatAdminDateTime,
+isWorkOverdue,
+summarizeAdminWork,
+workItemMotif,
+workItemNextAction,
+workItemOrganizationLabel,
+RESOLUTION_CODES,
+dossierHref,
+shortReference,
 } from "@/modules/admin/data/command-center/view-model";
-import Link from "next/link";
-import { claimAdminWork, decideAdminAction, requestActionFromCenter, resolveAdminWork, sweepExceptionsFromCenter, type AdminActionState } from "./actions";
-import { getCommandCenterCodeLabel, type CommandCenterMessages, type CommandCodeGroup } from "./messages";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { claimAdminWork,decideAdminAction,requestActionFromCenter,resolveAdminWork,sweepExceptionsFromCenter,type AdminActionState } from "./actions";
+import { getCommandCenterCodeLabel,type CommandCenterMessages } from "./messages";
 
 /** Rows per page in the triage queue: enough to scan, short enough to read. */
 const TRIAGE_PAGE_SIZE = 20;
@@ -71,28 +74,6 @@ function Submit({ pending, label, wait }: { pending: boolean; label: string; wai
     <button type="submit" disabled={pending} className="admin-primary-cta min-h-11 w-full sm:w-auto">
       {pending ? wait : label}
     </button>
-  );
-}
-
-function Text({ id, label, name, required = true, help }: { id: string; label: string; name: string; required?: boolean; help?: string }) {
-  return (
-    <Field id={id} label={label} help={help}>
-      <Input id={id} name={name} required={required} className={control} dir="ltr" aria-describedby={help ? `${id}-help` : undefined} />
-    </Field>
-  );
-}
-
-function Select({ id, label, name, values, locale, group, m }: { id: string; label: string; name: string; values: string[]; locale: Locale; group: CommandCodeGroup; m: CommandCenterMessages }) {
-  return (
-    <Field id={id} label={label}>
-      <select id={id} name={name} className={control} required>
-        {values.map((value) => (
-          <option key={value || "empty"} value={value}>
-            {value ? getCommandCenterCodeLabel(locale, group, value) : m.none}
-          </option>
-        ))}
-      </select>
-    </Field>
   );
 }
 
@@ -250,12 +231,12 @@ function ActionDecisionForm({
         </div>
         <div>
           <dt className="text-muted-foreground">{locale === "ar" ? "طُلبت في" : "Demandée le"}</dt>
-          <dd><time dateTime={compactDateTime(action.requestedAt)} dir="ltr">{requestedAt}</time></dd>
+          <dd><time dateTime={compactDateTime(action.requestedAt)}>{requestedAt}</time></dd>
         </div>
         {executedAt ? (
           <div>
             <dt className="text-muted-foreground">{locale === "ar" ? "نُفذت في" : "Exécutée le"}</dt>
-            <dd><time dateTime={compactDateTime(action.executedAt!)} dir="ltr">{executedAt}</time></dd>
+            <dd><time dateTime={compactDateTime(action.executedAt!)}>{executedAt}</time></dd>
           </div>
         ) : null}
       </dl>
@@ -312,8 +293,8 @@ export function CommandCenterPanel({
 }) {
   const p = useId();
   const [request, requestAction, requesting] = useActionState(requestActionFromCenter, idle);
-  const [actionType, setActionType] = useState("ASSIGN_CASE");
-  const [environment, setEnvironment] = useState("DEVELOPMENT");
+  // Support access is given to the person in charge of the file: without one there is nobody to give it to.
+  const supportItems = dashboard.workItems.filter((item) => item.assignedTo && item.organizationId);
   const [sweep, sweepAction, sweeping] = useActionState(sweepExceptionsFromCenter, idle);
   const summary = summarizeAdminWork(dashboard.workItems, currentTime);
   const context = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
@@ -389,7 +370,7 @@ export function CommandCenterPanel({
               {" · "}
               <Link href={filterHref(null)} className="client-text-link">{m.clearFilter}</Link>
               {" · "}
-              {locale === "ar" ? `${totalCount} نتيجة` : `${totalCount} résultat(s)`}
+              {locale === "ar" ? `${totalCount} نتيجة` : `${totalCount} résultat${totalCount > 1 ? "s" : ""}`}
             </p>
           ) : null}
 
@@ -467,7 +448,7 @@ export function CommandCenterPanel({
                             </span>
                           </td>
                           <td>
-                            <time dateTime={item.dueAt} dir="ltr">{formatAdminDateTime(item.dueAt, locale)}</time>
+                            <time dateTime={item.dueAt}>{formatAdminDateTime(item.dueAt, locale)}</time>
                           </td>
                           <td>
                             <details
@@ -551,7 +532,7 @@ export function CommandCenterPanel({
                           <span className="client-status-chip" data-tone="violet">—</span>
                         </td>
                         <td>
-                          <time dateTime={compactDateTime(action.requestedAt)} dir="ltr">
+                          <time dateTime={compactDateTime(action.requestedAt)}>
                             {formatAdminDateTime(action.requestedAt, locale)}
                           </time>
                         </td>
@@ -644,8 +625,7 @@ export function CommandCenterPanel({
         </aside>
       </section>
 
-      <details className="client-card p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{m.secondaryTools}</summary>
+      <WorkspaceDisclosure Icon={Wrench} title={m.secondaryTools}>
         <div className="mt-4 space-y-4">
           <form method="get" action={`/${locale}/administration/command-center`} className="admin-filters" data-layout="orgs">
             {(["organizationId", "q"] as const).map((name) => (context.get(name) ? <input key={name} type="hidden" name={name} value={context.get(name)!} /> : null))}
@@ -682,7 +662,7 @@ export function CommandCenterPanel({
 
           {dashboard.capabilities?.requestAction !== false ? (
             <>
-              <details>
+              <details className="ws-more">
                 <summary className="min-h-11 cursor-pointer font-semibold">{m.sweep}</summary>
                 <form action={sweepAction} className="mt-3 flex flex-wrap items-end gap-3">
                   <input type="hidden" name="locale" value={locale} />
@@ -694,60 +674,40 @@ export function CommandCenterPanel({
                 </form>
               </details>
 
-              <details>
+              <details className="ws-more">
                 <summary className="min-h-11 cursor-pointer font-semibold">{m.newAction}</summary>
-                {dashboard.workItems.length === 0 ? (
-                  <p className="mt-5 text-sm text-muted-foreground">{m.noWorkForAction}</p>
+                {supportItems.length === 0 ? (
+                  <p className="mt-3">{m.noWorkForAction}</p>
                 ) : (
-                  <form action={requestAction} className="mt-5 space-y-4">
+                  <form action={requestAction} className="ws-form mt-3">
                     <Hidden locale={locale} keyValue={keys.at(-1)!} />
-                    <p className="text-sm text-muted-foreground">{m.actionScopeHint}</p>
-                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                      <Field id={`${p}-work`} label={m.workItemId}>
-                        <select id={`${p}-work`} name="workItemId" className={control} required>
-                          {dashboard.workItems.map((item) => {
-                            const org = enrichment[item.id]?.organization_name;
-                            const title = locale === "ar" ? item.titleAr : item.titleFr;
-                            return <option key={item.id} value={item.id}>{org ? `${title} — ${org}` : title}</option>;
-                          })}
-                        </select>
-                      </Field>
-                      <Field id={`${p}-action`} label={m.actionType}>
-                        <select id={`${p}-action`} name="actionType" className={control} required value={actionType} onChange={(event) => setActionType(event.target.value)}>
-                          {["ASSIGN_CASE", "CHANGE_CONFIGURATION", "GRANT_SUPPORT_ACCESS", "RESTRICT_ENTITY", "SUSPEND_ENTITY", "MANUAL_EXCEPTION", "AUTHORIZE_PRODUCTION_CHANGE"].map((value) => (
-                            <option key={value} value={value}>{getCommandCenterCodeLabel(locale, "action", value)}</option>
-                          ))}
-                        </select>
-                      </Field>
-                      <Field id={`${p}-env`} label={m.environment}>
-                        <select id={`${p}-env`} name="targetEnvironment" className={control} required value={environment} onChange={(event) => setEnvironment(event.target.value)}>
-                          {["DEVELOPMENT", "STAGING", "PRODUCTION"].map((value) => (
-                            <option key={value} value={value}>{getCommandCenterCodeLabel(locale, "environment", value)}</option>
-                          ))}
-                        </select>
-                      </Field>
-                      {environment === "PRODUCTION" ? (
-                        <Text id={`${p}-prod`} label={m.productionReference} name="productionAuthorizationReference" help={m.productionHelp} />
-                      ) : null}
-                      {actionType === "GRANT_SUPPORT_ACCESS" ? (
-                        <>
-                          <Select id={`${p}-support-mode`} label={m.supportMode} name="supportAccessMode" locale={locale} group="support" m={m} values={["READ_ONLY", "CASE_SCOPED"]} />
-                          <Field id={`${p}-support-duration`} label={m.supportExpiry} help={m.supportHelp}>
-                            <select id={`${p}-support-duration`} name="supportMinutes" className={control} required aria-describedby={`${p}-support-duration-help`}>
-                              {["15", "30", "60"].map((value) => <option key={value} value={value}>{`${value} ${m.minutes}`}</option>)}
-                            </select>
-                          </Field>
-                        </>
-                      ) : null}
-                      <div className="sm:col-span-2">
-                        <Field id={`${p}-reason`} label={m.reason}>
-                          <Textarea id={`${p}-reason`} name="reason" required minLength={10} className={control} />
-                        </Field>
-                      </div>
+                    <ProductionReference locale={locale} />
+                    <p className="ws-form__wide">{m.actionScopeHint}</p>
+                    <WorkspaceField id={`${p}-work`} label={m.workItemId} hint={m.supportHelp} wide>
+                      <select id={`${p}-work`} name="workItemId" required aria-describedby={`${p}-work-hint`}>
+                        {supportItems.map((item) => {
+                          const org = enrichment[item.id]?.organization_name;
+                          const title = locale === "ar" ? item.titleAr : item.titleFr;
+                          return <option key={item.id} value={item.id}>{org ? `${title} — ${org}` : title}</option>;
+                        })}
+                      </select>
+                    </WorkspaceField>
+                    <WorkspaceField id={`${p}-support-mode`} label={m.supportMode}>
+                      <select id={`${p}-support-mode`} name="supportAccessMode" required>
+                        {["READ_ONLY", "CASE_SCOPED"].map((value) => <option key={value} value={value}>{getCommandCenterCodeLabel(locale, "support", value)}</option>)}
+                      </select>
+                    </WorkspaceField>
+                    <WorkspaceField id={`${p}-support-duration`} label={m.supportExpiry}>
+                      <select id={`${p}-support-duration`} name="supportMinutes" required>
+                        {["15", "30", "60"].map((value) => <option key={value} value={value}>{`${value} ${m.minutes}`}</option>)}
+                      </select>
+                    </WorkspaceField>
+                    <WorkspaceField id={`${p}-reason`} label={m.reason} wide>
+                      <textarea id={`${p}-reason`} name="reason" rows={3} required minLength={10} />
+                    </WorkspaceField>
+                    <div className="ws-form__foot">
+                      <button type="submit" disabled={requesting} className="admin-primary-cta">{requesting ? m.processing : m.request}</button>
                     </div>
-                    <button type="submit" disabled={requesting} className="admin-primary-cta min-h-11 w-full sm:w-auto">
-                      {requesting ? m.processing : m.request}
-                    </button>
                     <Feedback state={request} m={m} />
                   </form>
                 )}
@@ -757,7 +717,7 @@ export function CommandCenterPanel({
             <p className="text-muted-foreground">{m.readOnlyCommandCenter}</p>
           )}
         </div>
-      </details>
+      </WorkspaceDisclosure>
     </div>
   );
 }

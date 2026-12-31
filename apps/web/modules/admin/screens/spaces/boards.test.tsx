@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { AdminDirectoryBoard, OrganizationFicheBoard, OrganizationsBoard } from "./boards";
+import { describe,expect,it } from "vitest";
+import { AdminDirectoryBoard, OrganizationsBoard } from "./boards";
+import { OrganizationFicheBoard } from "./organization-fiche";
 
 const row = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -48,21 +49,20 @@ describe("admin space boards", () => {
       renderToStaticMarkup(<OrganizationsBoard locale="fr" query="" rows={[row]} treat={[{ id: "t1", title: "Client · Communication", detail: "Demande ouverte", href: "/fr/administration/entreprises", tone: "sky" }]} />),
       renderToStaticMarkup(<OrganizationFicheBoard locale="fr" query="" fiche={fiche} />),
     ].join("\n");
-    expect(html).toContain("Acteurs &amp; accès");
+    expect(html).toContain("Entreprises et accès");
     expect(html).toContain("Organisations");
     expect(html).not.toContain("admin-dir-tip");
     expect(html).toContain("Actions sensibles");
     expect(html).toContain("Toutes les pages d’administration");
     expect(html).toContain("Créer");
-    expect(html).toContain("Archiver / restaurer");
+    expect(html).toContain("Les organisations en chiffres");
+    expect(html).toContain("Inclure les archives");
     expect(html).toContain("Client · Communication");
     expect(html).toContain("Studio Atlas");
     expect(html).toContain("Leila Mansouri");
     // The page header already names the organisation: no second title on a photo.
     expect(html).not.toContain("mat-scene-hero");
     expect(html).toContain("id=\"membres\"");
-    expect(html).toContain('data-panel="membres"');
-    expect(html).toContain('data-panel="overview"');
     expect(html).toContain("Aucune suppression définitive");
     expect(html).toContain("À traiter");
     expect(html).toContain("1 résultat");
@@ -88,7 +88,7 @@ describe("admin space boards", () => {
     expect(hidden).toContain("Client · Communication");
     expect(hidden).not.toContain("Client test A");
     expect(hidden).not.toContain("P05 A");
-    expect(hidden).toContain("1 élément(s) de test / démo masqué(s).");
+    expect(hidden).toContain("1 ligne de compte de test masquée.");
     expect(hidden).toContain("fixtures=1");
     const shown = renderToStaticMarkup(<OrganizationsBoard locale="fr" query="?fixtures=1" rows={[row, fixture]} treat={[]} includeFixtures />);
     expect(shown).toContain("Client test A");
@@ -99,7 +99,7 @@ describe("admin space boards", () => {
 });
 
 for (const locale of ["fr", "ar"] as const) {
-  it(`shows legal facts, exact membership statuses and unavailable Boxes in ${locale}`, () => {
+  it(`shows legal facts, the exact access of each person and every subscription in ${locale}`, () => {
     const html = renderToStaticMarkup(<OrganizationFicheBoard locale={locale} query="?organizationId=other" fiche={{ ...fiche,
       organization: { ...fiche.organization, client_legal_profile: { version: 1, legal_form: "SARL", activity: "Conseil technique", registered_city: null, registered_address: null, if_number: "12345678", rc_number: "87654" } },
       memberships: ["ACTIVE", "INVITED", "SUSPENDED", "REVOKED"].map((status, index) => ({ ...fiche.memberships[0]!, id: `member-${index}`, status, roles: index === 0 ? ["CLIENT_OWNER"] : ["PROVIDER_OWNER"] })),
@@ -111,18 +111,17 @@ for (const locale of ["fr", "ar"] as const) {
     expect(html).toContain(locale === "ar" ? "مسؤول" : "Administrateur");
     expect(html).toContain("Leila Mansouri");
     expect(html).toContain("leila.mansouri@studio-atlas.test");
-    expect(html).toContain(`${locale === "ar" ? "دعوة معلّقة" : "Invitation en attente"}</strong>`);
-    expect(html).toContain(`${locale === "ar" ? "وصول نشط" : "Accès actif"}</strong>`);
-    expect(html).toContain("admin-fiche-member-table");
-    expect(html).toContain(locale === "ar" ? "مدعوّة" : "Invitée");
-    expect(html).toContain(`${locale === "ar" ? "اشتراكات مرئية" : "Abonnements visibles"}</strong><small dir="ltr">2</small>`);
+    expect(html).toContain(`${locale === "ar" ? "دعوة معلّقة" : "Invitation en attente"}</span>`);
+    expect(html).toContain(`${locale === "ar" ? "وصول نشط" : "Accès actif"}</span>`);
+    expect(html).toContain(locale === "ar" ? "سحب الوصول" : "Accès retiré");
+    expect(html.match(/(?:Sans date de fin|بدون تاريخ نهاية)/gu)).toHaveLength(2);
     expect(html).toContain(`/administration/finance/offres?organizationId=${encodeURIComponent(row.id)}`);
-    expect(html).toContain(`/administration/utilisateurs?organizationId=${row.id}&amp;org=${row.id}`);
+    expect(html).toContain(`/administration/utilisateurs/${fiche.memberships[0]!.user_id}?organizationId=${row.id}`);
     expect(html).toContain(`/administration/utilisateurs/inviter?organizationId=${row.id}`);
     expect(html).toContain(`id="membres"`);
-    expect(html).toContain(locale === "ar" ? "— للتعبئة" : "— à compléter");
+    expect(html).toContain(locale === "ar" ? "غير مذكور" : "Non renseigné");
     expect(html).toContain('data-tone="mint"');
     expect(html).toContain('data-tone="violet"');
-    expect(html).toContain(locale === "ar" ? "دعوة عضو" : "Inviter un membre");
+    expect(html).toContain(locale === "ar" ? "دعوة شخص" : "Inviter une personne");
   });
 }

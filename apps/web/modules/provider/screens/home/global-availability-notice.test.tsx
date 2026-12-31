@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach,describe,expect,it,vi } from "vitest";
 
 vi.mock("@/modules/shared/lib/supabase/server", () => ({ getSupabaseServerClient: vi.fn(), getServerAuthUser: vi.fn() }));
 
 import { loadProviderGlobalAvailability } from "@/modules/provider/data/availability/repository";
 import { globalAvailabilityBlock } from "@/modules/provider/data/qualification/capacity-summary";
-import { ServicesBoard } from "@/modules/provider/screens/spaces/boards";
+import { ServicesBoard } from "@/modules/provider/screens/services/services-board";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
 type Row = { capacity_status: string; effective_from: string; effective_until: string | null };
@@ -17,7 +17,7 @@ function clientReturning(rows: Row[]) {
 
 const service = {
   id: "service", code: "SRV", label: { fr: "Audit", ar: "تدقيق" }, libraryLabel: { fr: "Informatique", ar: "معلوميات" },
-  capacityStatus: "AVAILABLE", requestStatus: "DECIDED", leadTimeDays: 3,
+  capacityStatus: "AVAILABLE", requestStatus: "DECIDED", leadTimeDays: 3, eligibility: { eligible: true, reasons: [], decisionVersion: 1, ruleVersion: null, checkedAt: null },
 } as never;
 
 describe("provider-wide availability", () => {

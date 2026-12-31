@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   resolveAdminSpace: vi.fn(),
@@ -100,7 +100,7 @@ describe("FranchiseApplicationsPage", () => {
     expect(html).toContain("admin-franchise-card");
     expect(html).toContain("admin-franchise-card__avatar");
     expect(html).toContain("admin-franchise-card__pipeline");
-    expect(html).toContain("admin-franchise-applications__stats");
+    expect(html).toContain("Chiffres clés des candidatures");
     expect(html).toContain('data-tone="ok"');
     expect(html).toContain("Gouvernance du mandat");
     expect(html).toContain("Ahmitech");
@@ -126,12 +126,14 @@ describe("FranchiseApplicationsPage", () => {
     } finally { vi.unstubAllEnvs(); }
   });
 
-  it("exposes continuation instead of silently truncating the 51st application", async () => {
+  it("counts every application and shows them page by page", async () => {
     mocks.from.mockImplementation((table: string) => query({ data: table === "franchise_applications" ? Array.from({ length: 51 }, (_, index) => ({ id: `bbbbbbbb-bbbb-4bbb-8bbb-${String(index).padStart(12, "0")}`, applicant_name: `Candidate ${index}`, reply_email: "candidate@example.invalid", territory_code: "CASABLANCA_SETTAT", domain_label: "IT", status: "REGISTERED", organization_id: null, franchise_id: null, row_version: 1, created_at: "2026-11-01T10:00:00.000Z" })) : [], error: null }));
     const html = renderToStaticMarkup(await FranchiseApplicationsPage({ params: Promise.resolve({ locale: "fr" }), searchParams: Promise.resolve({ fixtures: "1" }) }));
     expect(html).toContain("page=2");
-    expect(html).toContain("Candidate 49");
-    expect(html).not.toContain("Candidate 50");
+    expect(html).toContain("Page 1 sur 6");
+    expect(html).toContain("51 candidatures");
+    expect(html).toContain("Candidate 9<");
+    expect(html).not.toContain("Candidate 10<");
     expect(mocks.review.mock.calls[0]?.[0]).toMatchObject({ application: { id: "bbbbbbbb-bbbb-4bbb-8bbb-000000000000", rowVersion: 1 } });
   });
 
@@ -150,7 +152,7 @@ describe("FranchiseApplicationsPage", () => {
     expect(html).toContain("Pièces demandées");
     expect(html).toContain("Mandat proposé");
     expect(html).toContain("À traiter");
-    expect(html).toContain("Aucune candidature sur cette page.");
+    expect(html).toContain("Aucune candidature reçue");
     delete process.env.MATRICIA_DEMO_ACCESS_ENABLED;
     delete process.env.APP_ENV;
   });

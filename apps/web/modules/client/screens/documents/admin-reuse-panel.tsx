@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { shortReference } from "@/modules/shared/lib/format/display";

@@ -1,5 +1,45 @@
-import { describe, expect, it } from "vitest";
-import { buildAdminSections, resolveAdminSection } from "./admin-sections";
+import { describe,expect,it } from "vitest";
+import { existsSync,readdirSync } from "node:fs";
+import { join } from "node:path";
+import { adminPathOf,buildAdminSections,resolveAdminLinkId,resolveAdminSection } from "./admin-sections";
+
+const PAGES = join(process.cwd(), "app", "[locale]", "administration");
+function pagePaths(folder = PAGES, prefix = ""): string[] {
+  return readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const child = join(folder, entry.name);
+    return [...(existsSync(join(child, "page.tsx")) ? [path] : []), ...pagePaths(child, path)];
+  });
+}
+
+describe("current menu entry", () => {
+  const sections = buildAdminSections("fr", "?organizationId=abc");
+  const spaces = ["providers", "qualification", "capacite", "franchises", "territoires", "gouvernance", "diagnostics", "demandes", "matching", "devis", "contrats", "avenants", "missions", "jalons", "documents", "messagerie", "litiges"];
+
+  it("lights exactly one entry, in the section that is open, for every admin page", () => {
+    const paths = pagePaths().filter((path) => !path.startsWith("[space]")).concat(spaces, spaces.map((space) => `${space}/1/modifier`), "securite/sessions");
+    expect(paths.length).toBeGreaterThan(70);
+    for (const path of paths) {
+      const id = resolveAdminLinkId(sections, path);
+      const section = sections.find((item) => item.links.some((link) => link.id === id));
+      expect(id ?? (resolveAdminSection("home", path) === "volume" ? "volume" : null), path).not.toBeNull();
+      if (section) expect(section.key, path).toBe(resolveAdminSection("home", path));
+    }
+  });
+
+  it("keeps two pages of the same family apart", () => {
+    expect(resolveAdminLinkId(sections, "fusion-organisations", null, "orgs")).toBe("merge");
+    expect(resolveAdminLinkId(sections, "utilisateurs/acces", null, "users")).toBe("permissions");
+    expect(resolveAdminLinkId(sections, "utilisateurs/42/roles", null, "users")).toBe("users");
+    expect(resolveAdminLinkId(sections, "command-center", "exceptions")).toBe("exceptions");
+    expect(adminPathOf("/ar/administration/finance?organizationId=abc#pnl")).toBe("finance");
+  });
+
+  it("gives every entry its own address", () => {
+    const hrefs = sections.flatMap((section) => section.links.map((link) => link.href));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+});
 
 describe("buildAdminSections (Gold Master §22.1)", () => {
   it("expose exactement les 7 rubriques imposées, dans l’ordre", () => {
