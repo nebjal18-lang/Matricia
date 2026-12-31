@@ -36,8 +36,9 @@
 - Parcours navigateur `--all-workflows` sur le code de travail : 132 tests exécutés, 132 réussis, 0 ignoré, matrice visuelle des pages communes incluse. Corrigé au passage : `p32-subscription-plan-four-eyes.spec.ts` cherchait un formulaire par un `aria-labelledby` disparu ; il passe par `details#proposer form`.
 - Nettoyage distant après le passage : échec `UNAVAILABLE` (`remoteFixturesNeutralized: false`), cause non établie. Les données de test restent dans la base locale, jamais en production. Services Supabase locaux sains.
 - `--franchise-full-cycle` : 1 test réussi.
-- Notes des pages : pas encore refaites après correction. Crawl relancé sur le code de travail (client, sous-traitant, franchisé terminés ; administration en cours). Les notes restent dans des fichiers locaux à ne pas publier.
-- Reste : refaire les notes à partir du crawl ; cause du nettoyage distant ; en production, les 14 migrations `20261229100000` à `20261230270000` avant le web, avec autorisation.
+- Notes des pages refaites par grille automatique sur les relevés du crawl du code de travail : administration 9,9 (77 pages), client 9,8 (43), sous-traitant 9,8 (38), franchisé 9,9 (37). Cette grille mesure les défauts techniques (rendu, débordement, accessibilité, codes affichés, lenteur), pas le visuel : une note de 10 veut dire « aucun défaut mesuré », pas « revu à l’œil ». Revue visuelle à faire. Fichier local : `AUDIT_REPORT/NOTES_PAGES_2026-12-31.md`, à ne pas publier.
+- Identité fournisseur (administration/providers/[organizationId]/identite) : blocage non reproduit (267 prestataires et 25 autres organisations, 200 en moins de 1 s). Le blocage observé venait du processus de crawl. Aucune correction applicable sans reproduction.
+- Reste : revue visuelle des pages ; cause du nettoyage distant du passage navigateur ; en production, les 14 migrations `20261229100000` à `20261230270000` avant le web, avec autorisation.
 
 ## 2026-12-30 — Commission des missions IT : répartition possible depuis la finance (local, non commité)
 
