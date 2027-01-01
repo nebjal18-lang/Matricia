@@ -8,7 +8,6 @@ import { WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace
 import { casablancaIsoToLocal } from "@/modules/shared/lib/geo/casablanca-time";
 import { portfolioCalendarTitle } from "./calendar-title";
 import { Button } from "@/modules/shared/ui/button";
-import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/modules/shared/ui/card";
 import { Input } from "@/modules/shared/ui/input";
 import { Textarea } from "@/modules/shared/ui/textarea";
 import { budgetConsumption,displayCalendarDate,exactMoney,formatProgressBasisPoints,netAllocatedMinor,progressBarPercent,type Portfolio } from "@/modules/client/data/portfolio/model";
@@ -363,11 +362,11 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 function SiteForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId: string; m: Messages; keyValue: string }) {
   const [state, action, pending] = useActionState(createSite, idle);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.newSite}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.newSite}</h2>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Field label={m.nameFr}>
@@ -386,8 +385,8 @@ function SiteForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId: 
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -409,11 +408,11 @@ function ProjectForm({
   const [state, action, pending] = useActionState(project ? editProject : createProject, idle);
   const commandKey = project ? itemCommandKey(keyValue, project.id) : keyValue;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{project ? (locale === "ar" ? "تعديل المشروع" : "Modifier le projet") : m.newProject}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{project ? (locale === "ar" ? "تعديل المشروع" : "Modifier le projet") : m.newProject}</h2>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={commandKey} />
           {project ? (
@@ -460,8 +459,8 @@ function ProjectForm({
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -483,11 +482,11 @@ function TaskForm({
   const [state, action, pending] = useActionState(saveTask, idle);
   const commandKey = task ? itemCommandKey(keyValue, task.id) : keyValue;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{task ? (locale === "ar" ? "تعديل المهمة" : "Modifier la tâche") : m.newTask}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{task ? (locale === "ar" ? "تعديل المهمة" : "Modifier la tâche") : m.newTask}</h2>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} keyValue={commandKey} />
           <input type="hidden" name="expectedRowVersion" value={task?.rowVersion ?? 0} />
@@ -550,20 +549,20 @@ function TaskForm({
           <Button disabled={pending || projects.length === 0}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
 function ContractForm({ locale, projects, contracts, m, keyValue }: { locale: "fr" | "ar"; projects: Portfolio["projects"]; contracts: Portfolio["contracts"]; m: Messages; keyValue: string }) {
   const [state, action, pending] = useActionState(linkContract, idle);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.linkContract}</CardTitle>
-        <CardDescription>{m.linkContractHelp}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.linkContract}</h2>
+        <p className="text-sm text-muted-foreground">{m.linkContractHelp}</p>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} keyValue={keyValue} />
           <Select name="projectId" label={m.project}>
@@ -583,8 +582,8 @@ function ContractForm({ locale, projects, contracts, m, keyValue }: { locale: "f
           <Button disabled={pending || projects.length === 0 || contracts.length === 0}>{m.link}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -606,12 +605,12 @@ function BudgetForm({
 }) {
   const [state, action, pending] = useActionState(saveBudget, idle);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.newBudget}</CardTitle>
-        <CardDescription>{m.amountHelp}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.newBudget}</h2>
+        <p className="text-sm text-muted-foreground">{m.amountHelp}</p>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Field label={m.year}>
@@ -651,19 +650,19 @@ function BudgetForm({
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
 function CenterForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId: string; m: Messages; keyValue: string }) {
   const [state, action, pending] = useActionState(createCostCenter, idle);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.newCenter}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.newCenter}</h2>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Field label={m.nameFr}>
@@ -675,8 +674,8 @@ function CenterForm({ locale, orgId, m, keyValue }: { locale: "fr" | "ar"; orgId
           <Button disabled={pending}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -729,12 +728,12 @@ function AllocationForm({
       .join(" · ");
   };
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.newAllocation}</CardTitle>
-        <CardDescription>{m.referenceHelp}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.newAllocation}</h2>
+        <p className="text-sm text-muted-foreground">{m.referenceHelp}</p>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Select name="budgetId" label={m.budgets}>
@@ -822,19 +821,19 @@ function AllocationForm({
           <Button disabled={pending || targetsStatus === "unavailable" || budgets.length === 0 || centers.length === 0}>{m.save}</Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
 function EventForm({ locale, orgId, projects, m, keyValue }: { locale: "fr" | "ar"; orgId: string; projects: Portfolio["projects"]; m: Messages; keyValue: string }) {
   const [state, action, pending] = useActionState(scheduleEvent, idle);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.newEvent}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section className="client-card grid gap-4">
+      <header>
+        <h2 className="text-lg font-semibold">{m.newEvent}</h2>
+      </header>
+      <div className="grid gap-4">
         <form action={action} className="grid gap-3 md:grid-cols-2">
           <Hidden locale={locale} orgId={orgId} keyValue={keyValue} />
           <Select name="projectId" label={m.project} required={false}>
@@ -869,7 +868,7 @@ function EventForm({ locale, orgId, projects, m, keyValue }: { locale: "fr" | "a
           </Button>
           <Feedback state={state} m={m} />
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

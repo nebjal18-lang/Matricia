@@ -293,7 +293,9 @@ function useProviderCommand(command: (state: AdminProviderActionState, data: For
   return [state, action, pending, key] as const;
 }
 function serviceLabel(service: AdminProviderService, locale: Locale) {
-  return (locale === "ar" ? service.serviceName?.ar : service.serviceName?.fr) ?? service.serviceCode;
+  // Un code technique n'est jamais affiché : on prend l'autre langue, puis un libellé neutre.
+  const name = locale === "ar" ? (service.serviceName?.ar ?? service.serviceName?.fr) : (service.serviceName?.fr ?? service.serviceName?.ar);
+  return name || (locale === "ar" ? "خدمة بدون اسم" : "Service sans nom");
 }
 function ServiceCard({ service, messages, keyValue, locale }: { service: AdminProviderService; messages: AdminProviderMessages; keyValue: string; locale: Locale }) {
   const prefix = useId(),
