@@ -1,398 +1,190 @@
 "use client";
-import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
-import { commerceIdle } from "@/modules/admin/screens/finance/commerce-state";
 
-import { useActionState, type ReactNode } from "react";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
+import Link from "@/modules/shared/ui/intent-link";
+import { Boxes,CalendarSync,PackagePlus,Sparkles,Wallet } from "lucide-react";
 import type { AdminBoxesDashboard } from "@/modules/admin/data/boxes/model";
-import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { formatMinor } from "@/modules/shared/lib/subscriptions/model";
-import {
-  activateBenefitAction,
-  activateBoxAction,
-  createBenefitAction,
-  createBoxAction,
-  ensureWalletAction,
-  linkPlanBoxAction,
-  type CommerceActionState,
-} from "./commerce-actions";
-import type { CommerceMessages } from "./commerce-messages";
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { MoneyInput } from "@/modules/shared/ui/money-input";
+import { NameFields } from "@/modules/shared/ui/name-fields";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { BoxConfigurationApproval } from "./box-approval-panel";
+import { activateBenefitAction,activateBoxAction,createBenefitAction,createBoxAction,ensureWalletAction,linkPlanBoxAction } from "./commerce-actions";
+import { CommerceForm } from "./commerce-form";
+import type { CommerceMessages } from "./commerce-messages";
 import { OfferSlotsEditor } from "./offer-slots-editor";
 
-const control = "min-h-11 w-full rounded-md border bg-background px-3";
-const types = ["PLATFORM_FEATURE", "SERVICE_UNIT", "CREDIT_SERVICE", "PRIORITY", "QUOTA", "ACCESS_RIGHT", "SERVICE_SUBSIDY", "CONSULTATION", "REPORT", "CUSTOM"];
-const modes = ["SUBCONTRACTOR_POOL", "DIRECT_PROVIDER", "RFQ", "AUTOMATED_PLATFORM", "MATRICIA_INTERNAL", "VOLUME_POOL"];
+const benefitTypes = ["SERVICE_UNIT", "CREDIT_SERVICE", "CONSULTATION", "REPORT", "PLATFORM_FEATURE", "PRIORITY", "QUOTA", "ACCESS_RIGHT", "SERVICE_SUBSIDY", "CUSTOM"];
+const fulfillmentModes = ["SUBCONTRACTOR_POOL", "DIRECT_PROVIDER", "RFQ", "AUTOMATED_PLATFORM", "MATRICIA_INTERNAL", "VOLUME_POOL"];
 const boxTypes = ["MULTI_LIBRARY", "SEMI_CUSTOM", "CUSTOM", "FIXED", "ENTERPRISE", "MULTI_USER"];
+const isDraft = (status: string) => status === "DRAFT" || status === "UNDER_REVIEW";
+/** Old Boxes name their parts SLOT_1, SLOT_2…; recent ones carry the subject typed by the author. */
+export const slotName = (code: string, locale: Locale) => {
+  const rank = /^SLOT_(\d+)$/u.exec(code)?.[1];
+  return rank ? `${locale === "ar" ? "الجزء" : "Partie"} ${rank}` : localizeStatus(code, locale);
+};
+const statusTone = (status: string) => (status === "ACTIVE" ? "mint" : isDraft(status) ? "peach" : "sky");
 
-/**
- * Rôle ADM-031 / Gold Master §12.3–12.7 :
- * Une Box = offre unique multi-services (ex. créer une entreprise = comptable + marketing + …).
- * Services (avantages) → composer la Box (emplacements) → lier au plan → compte crédits.
- */
-
-function Feedback({ state, m, locale }: { state: CommerceActionState; m: CommerceMessages; locale: Locale }) {
-  if (state.status === "idle") return null;
-  if (state.status === "success") return <p role="status" className="text-sm text-primary">{m.success} {localizeStatus(state.outcome, locale)}</p>;
-  return <p role="alert" className="text-sm text-destructive">{m.errors[state.reason]}</p>;
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid gap-1 text-sm">{label}{children}</label>;
-}
-
-function pipelineStep(dashboard: AdminBoxesDashboard): 1 | 2 | 3 | 4 | 5 {
-  const activeBenefits = dashboard.benefits.filter((item) => item.status === "ACTIVE").length;
-  const activeBoxes = dashboard.boxes.filter((item) => item.status === "ACTIVE").length;
-  if (dashboard.benefits.length === 0 || activeBenefits === 0) return 1;
-  if (dashboard.boxes.length === 0 || activeBoxes === 0) return 2;
-  if (dashboard.plan_matrix.length === 0) return 3;
-  if (dashboard.wallets.length === 0) return 4;
-  return 5;
-}
-
-export function BoxesPanel({
-  locale, dashboard, m, auditOrganizationId, keys,
-}: {
-  locale: Locale;
-  dashboard: AdminBoxesDashboard;
-  m: CommerceMessages;
-  auditOrganizationId: string | null;
-  keys: Record<string, string>;
+/** Gold Master §12.3–12.7: a Box is one offer made of several services. Services, then the Box, then the plan that sells it. */
+export function BoxesPanel({ locale, dashboard, m, auditOrganizationId, keys }: {
+  locale: Locale; dashboard: AdminBoxesDashboard; m: CommerceMessages; auditOrganizationId: string | null; keys: Record<string, string>;
 }) {
-  const name = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
-  const draftBenefits = dashboard.benefits.filter((item) => item.status === "DRAFT" || item.status === "UNDER_REVIEW");
-  const draftBoxes = dashboard.boxes.filter((item) => item.status === "DRAFT" || item.status === "UNDER_REVIEW");
-  const activeBoxes = dashboard.boxes.filter((item) => item.status === "ACTIVE");
+  const ar = locale === "ar", t = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const name = (item: { name_fr: string; name_ar: string }) => (ar ? item.name_ar : item.name_fr);
+  const credits = (value: string) => `${BigInt(value).toLocaleString(ar ? "ar-MA" : "fr-MA")} ${t("crédits", "رصيد")}`;
   const canWrite = dashboard.capabilities.can_write && Boolean(auditOrganizationId);
-  const step = pipelineStep(dashboard);
-  const orgWallets = auditOrganizationId
-    ? dashboard.wallets.filter((wallet) => wallet.organization_id === auditOrganizationId)
-    : [];
-  const creditsHref = auditOrganizationId
-    ? `/${locale}/administration/finance/credits?organizationId=${encodeURIComponent(auditOrganizationId)}`
-    : `/${locale}/administration/finance/credits`;
-
-  const steps = locale === "ar"
-    ? [
-        { n: 1 as const, title: "الخدمات", body: "كل خدمة (محاسبة، تسويق…) تُعرَّف كميزة قابلة للاستهلاك." },
-        { n: 2 as const, title: "العرض Box", body: "جمع عدة خدمات في عرض واحد للعميل." },
-        { n: 3 as const, title: "الخطة", body: "ربط العرض بخطة اشتراك يشتريها العميل." },
-        { n: 4 as const, title: "المحفظة", body: "فتح محفظة المؤسسة. المنح اليدوي في صفحة الأرصدة." },
-      ]
-    : [
-        { n: 1 as const, title: "Services", body: "Chaque besoin (comptable, marketing…) devient un service consommable." },
-        { n: 2 as const, title: "Offre Box", body: "Regrouper plusieurs services en une seule offre client." },
-        { n: 3 as const, title: "Plan", body: "Attacher l’offre à un abonnement que le client achète." },
-        { n: 4 as const, title: "Compte crédits", body: "Ouvrir le compte crédits. Les attributions manuelles sont sur Packs crédits." },
-      ];
-
-  const focusCopy =
-    step === 1
-      ? locale === "ar"
-        ? "الخطوة الحالية: عرّفوا خدمات العرض (مثال: استشارة محاسبية، حملة تسويق) ثم انشروها."
-        : "Étape en cours : définissez les services de l’offre (ex. conseil comptable, campagne marketing) puis publiez-les."
-      : step === 2
-        ? locale === "ar"
-          ? "الخطوة الحالية: أنشئوا عرض Box يجمع عدة فئات/خدمات، ثم انشروه."
-          : "Étape en cours : créez l’offre Box qui regroupe plusieurs catégories/services, puis publiez-la."
-        : step === 3
-          ? locale === "ar"
-            ? "الخطوة الحالية: اربطوا العرض المنشور بخطة اشتراك."
-            : "Étape en cours : attachez l’offre publiée à un plan d’abonnement."
-          : step === 4
-            ? locale === "ar"
-              ? "الخطوة الحالية: افتحوا محفظة المؤسسة المرجعية."
-              : "Étape en cours : ouvrez le compte crédits de l’entreprise de référence."
-            : locale === "ar"
-              ? "المسار جاهز: العرض متعدد الخدمات جاهز. المنح اليدوي في صفحة Packs الأرصدة."
-              : "Parcours prêt : l’offre multi-services est prête. Les attributions sont sur Packs crédits.";
+  const activeBoxes = dashboard.boxes.filter((item) => item.status === "ACTIVE");
+  const boxName = (code: string, version: number) => {
+    const box = dashboard.boxes.find((item) => item.code === code && item.version === version) ?? dashboard.boxes.find((item) => item.code === code);
+    return box ? name(box) : localizeStatus(code, locale);
+  };
+  const wallets = auditOrganizationId ? dashboard.wallets.filter((wallet) => wallet.organization_id === auditOrganizationId) : [];
+  const creditsHref = `/${locale}/administration/finance/credits${auditOrganizationId ? `?organizationId=${encodeURIComponent(auditOrganizationId)}` : ""}`;
+  const form = { locale, m, auditOrganizationId: auditOrganizationId ?? "" };
 
   return (
-    <div className="admin-finance-focus space-y-5">
-      <p className="admin-finance-lead">
-        {locale === "ar"
-          ? "الهدف: عرض واحد للعميل يجمع عدة خدمات من فئات مختلفة (مثل إنشاء شركة = محاسبة + تسويق + …)، غالباً عبر مقاولين. المسار: خدمات ← عرض Box ← خطة ← محفظة."
-          : "Objectif : une offre unique pour le client qui regroupe plusieurs services de catégories différentes (ex. créer une entreprise = comptable + marketing + …), souvent via sous-traitants. Parcours : services → offre Box → plan → compte crédits."}
-      </p>
-      <p className="admin-finance-lead">{m.boxesHint}</p>
-
-      <ol className="admin-finance-pipeline" aria-label={locale === "ar" ? "مسار إعداد العرض" : "Parcours de configuration de l’offre"}>
-        {steps.map((item) => (
-          <li key={item.n} data-state={step === item.n ? "current" : step > item.n ? "done" : "todo"}>
-            <span className="admin-finance-pipeline__index" aria-hidden>{item.n}</span>
-            <span>
-              <strong>{item.title}</strong>
-              <span className="admin-finance-pipeline__body">{item.body}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-
-      <p role="status" className="admin-notice" data-tone={canWrite ? "sky" : "warn"}>
-        {canWrite ? focusCopy : (
-          dashboard.capabilities.can_write && !auditOrganizationId
-            ? (locale === "ar"
-              ? "اختاروا مؤسسة في القسم 1 واضغطوا «فتح إعداد العرض» — النماذج تتبع هذا المسار."
-              : "Choisissez une entreprise à la section 1 et cliquez sur « Ouvrir la configuration de l’offre » — les formulaires suivent ce parcours.")
-            : (locale === "ar"
-              ? "قراءة فقط: إنشاء أو نشر المزايا والصناديق يتطلب صلاحية كتابة مالية."
-              : "Lecture seule : créer ou publier avantages et Boxes exige une capacité d’écriture Finance.")
+    <div className="client-stack">
+      <section id="liste" className="client-card scroll-mt-24" aria-labelledby="boxes-list-title">
+        <WorkspaceHeading id="boxes-list-title" Icon={Boxes} title={t("Vos Boxes", "صناديقكم")} detail={t("Une Box réunit plusieurs services dans une seule offre.", "الصندوق يجمع عدة خدمات في عرض واحد.")} />
+        {dashboard.boxes.length === 0 ? (
+          <WorkspaceEmpty Icon={PackagePlus} title={t("Aucune Box pour l’instant", "لا صناديق حالياً")} detail={t("Composez la première à partir des tarifs de gros, ci-dessous.", "ركّبوا الأول من أسعار الجملة أدناه.")} />
+        ) : (
+          <ul className="ws-cards">
+            {dashboard.boxes.map((item) => (
+              <li key={item.id} className="client-card">
+                <div className="ws-cards__head">
+                  <h3>{name(item)}</h3>
+                  <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)}</span>
+                </div>
+                <p className="ws-cards__price" dir="ltr">{credits(item.credit_budget)}</p>
+                {item.needs_approval && isDraft(item.status) ? <p className="client-access-note">{m.needsApproval}</p> : null}
+                <dl className="ws-lines">
+                  <div><dt>{t("Type", "النوع")}</dt><dd>{localizeStatus(item.box_type, locale)}</dd></div>
+                  <div><dt>{t("Coût attendu", "التكلفة المتوقعة")}</dt><dd dir="ltr">{formatMinor(item.cost_expected_minor, item.currency, locale)}</dd></div>
+                  <div><dt>{t("Coût si tout est utilisé", "التكلفة عند استخدام الكل")}</dt><dd dir="ltr">{formatMinor(item.cost_full_minor, item.currency, locale)}</dd></div>
+                  {item.slots.length ? <div><dt>{t("Contenu", "المحتوى")}</dt><dd>{item.slots.map((slot) => slotName(slot.slot_code, locale)).join(ar ? "، " : ", ")}</dd></div> : null}
+                  <div><dt>{t("Version", "النسخة")}</dt><dd>{item.version}</dd></div>
+                </dl>
+                {canWrite && isDraft(item.status) ? (
+                  <details className="ws-more">
+                    <summary>{m.activateBox}</summary>
+                    <CommerceForm {...form} action={activateBoxAction} keyValue={keys[item.id]!} submit={m.activateBox} extra={{ boxVersionId: item.id }}>
+                      <WorkspaceField id={`box-approval-${item.id}`} label={t("Accord obtenu", "الموافقة")} hint={item.needs_approval ? t("Obligatoire : le coût dépasse la limite. Exemple : e-mail du 12 mars.", "إلزامي: التكلفة تتجاوز الحد.") : t("Facultatif.", "اختياري.")}>
+                        <input id={`box-approval-${item.id}`} name="approvalReference" type="text" required={item.needs_approval} minLength={3} aria-describedby={`box-approval-${item.id}-hint`} />
+                      </WorkspaceField>
+                    </CommerceForm>
+                  </details>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         )}
-      </p>
+      </section>
 
-      {/* Étape 1 — Services */}
-      <PipelineStage
-        id="boxes-avantages"
-        active={step === 1}
-        title={locale === "ar" ? "1. خدمات العرض" : "1. Services de l’offre"}
-        lead={locale === "ar"
-          ? "كل خدمة تُستهلك بالأرصدة. اختاروا نمط الإنجاز (مجمّع مقاولين، مقدم مباشر، طلب عروض…) حسب من يسلّمها."
-          : "Chaque service se consomme en crédits. Choisissez le mode de réalisation (pool sous-traitants, prestataire direct, RFQ…) selon qui le livre."}
-      >
-        {canWrite ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <CommandForm title={m.createBenefit} action={createBenefitAction} extra={{ effectiveFrom: dashboard.generated_at }} keyValue={keys.benefit} locale={locale} auditOrganizationId={auditOrganizationId!} m={m}>
-              <Field label={m.code}><Input name="code" required className={control} dir="ltr" pattern="[A-Z][A-Z0-9_]{2,79}" /></Field>
-              <Select name="benefitType" label={m.type} values={types} locale={locale} />
-              <Select name="fulfillmentMode" label={m.fulfillment} values={modes} locale={locale} />
-              <Field label={m.nameFr}><Input name="nameFr" required minLength={2} className={control} /></Field>
-              <Field label={m.nameAr}><Input name="nameAr" required minLength={2} className={control} /></Field>
-              <Field label={m.descriptionFr}><Input name="descriptionFr" required minLength={3} className={control} /></Field>
-              <Field label={m.descriptionAr}><Input name="descriptionAr" required minLength={3} className={control} /></Field>
-              <Field label={m.creditCost}><Input name="creditCost" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.referenceValue}><Input name="referenceValueMinor" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.internalCost}><Input name="internalCostMinor" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.currency}><Input name="currency" required defaultValue="MAD" maxLength={3} className={control} dir="ltr" /></Field>
-              <Field label={m.cancelRule}><Input name="cancellationRuleVersion" required defaultValue="CANCEL_V1" className={control} dir="ltr" /></Field>
-            </CommandForm>
-            <CommandForm title={m.activateBenefit} action={activateBenefitAction} keyValue={keys.activateBenefit} locale={locale} auditOrganizationId={auditOrganizationId!} m={m} disabled={draftBenefits.length === 0}>
-              <Select name="benefitVersionId" label={m.benefitVersion} values={draftBenefits.map((item) => item.id)} labels={draftBenefits.map((item) => `${item.code} v${item.version}`)} />
-              {draftBenefits.length === 0 ? <p className="admin-finance-empty">{locale === "ar" ? "لا مسودة ميزة للنشر." : "Aucune brouillon d’avantage à publier."}</p> : null}
-            </CommandForm>
-          </div>
+      <WorkspaceDisclosure id="services" Icon={Sparkles} tone="coral" title={t("Services d’une Box", "خدمات الصندوق")} detail={dashboard.benefits.length ? t(`${dashboard.benefits.length} service${dashboard.benefits.length > 1 ? "s" : ""}, payé${dashboard.benefits.length > 1 ? "s" : ""} en crédits par le client.`, `${dashboard.benefits.length} خدمات يدفعها العميل بالأرصدة.`) : t("Aucun service encore : commencez ici.", "لا خدمات بعد: ابدؤوا هنا.")}>
+        {dashboard.benefits.length ? (
+          <PagedTable
+            locale={locale} label={t("Services d’une Box", "خدمات الصندوق")}
+            head={<thead><tr><th scope="col">{t("Service", "الخدمة")}</th><th scope="col">{t("Réalisé par", "ينجزها")}</th><th scope="col">{t("Prix pour le client", "السعر للعميل")}</th><th scope="col">{t("Coût", "التكلفة")}</th><th scope="col">{t("État", "الحالة")}</th></tr></thead>}
+            rows={dashboard.benefits.map((item) => (
+              <tr key={item.id}>
+                <th scope="row">{name(item)}<small>{localizeStatus(item.benefit_type, locale)}</small></th>
+                <td data-label={t("Réalisé par", "ينجزها")}>{localizeStatus(item.fulfillment_mode, locale)}</td>
+                <td data-label={t("Prix pour le client", "السعر للعميل")} dir="ltr">{credits(item.credit_cost)}</td>
+                <td data-label={t("Coût", "التكلفة")} dir="ltr">{formatMinor(item.internal_cost_minor, item.currency, locale)}</td>
+                <td data-label={t("État", "الحالة")}>
+                  <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)}</span>
+                  {canWrite && isDraft(item.status) ? <CommerceForm {...form} soft action={activateBenefitAction} keyValue={keys[item.id]!} submit={t("Publier", "نشر")} extra={{ benefitVersionId: item.id }} /> : null}
+                </td>
+              </tr>
+            ))}
+          />
         ) : null}
-        <InventoryList
-          title={m.benefits}
-          empty={locale === "ar" ? "لا مزايا بعد — ابدؤوا بالإنشاء أعلاه." : "Aucun avantage encore — commencez par la création ci-dessus."}
-          items={dashboard.benefits.map((item) => (
-            <article key={item.id} className="admin-finance-row">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h4>{name(item.name_fr, item.name_ar)}</h4>
-                  <p className="text-sm"><span dir="ltr">{item.code}</span> · {localizeStatus(item.benefit_type, locale)} · <span dir="ltr">{item.credit_cost} cr · {formatMinor(item.internal_cost_minor, item.currency, locale)}</span></p>
-                </div>
-                <span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)} · v{item.version}</span>
-              </div>
-            </article>
-          ))}
-        />
-        <p className="admin-finance-links">
-          <a href={`/${locale}/administration/avantages/regles`}>{locale === "ar" ? "قواعد الأهلية" : "Règles d’admission"}</a>
-          <a href={`/${locale}/administration/avantages/livraisons`}>{locale === "ar" ? "تنفيذ المزايا" : "Exécution des avantages"}</a>
+        {canWrite ? (
+          <details className="ws-more" open={dashboard.benefits.length === 0}>
+            <summary>{m.createBenefit}</summary>
+            <CommerceForm {...form} action={createBenefitAction} keyValue={keys.benefit!} submit={m.createBenefit} extra={{ effectiveFrom: dashboard.generated_at, currency: "MAD", cancellationRuleVersion: "CANCEL_V1" }}>
+              <NameFields id="benefit-name" locale={locale} />
+              <WorkspaceField id="benefit-desc-fr" label={m.descriptionFr}><input id="benefit-desc-fr" name="descriptionFr" type="text" required minLength={3} /></WorkspaceField>
+              <WorkspaceField id="benefit-desc-ar" label={m.descriptionAr}><input id="benefit-desc-ar" name="descriptionAr" type="text" dir="rtl" lang="ar" required minLength={3} /></WorkspaceField>
+              <Choice id="benefit-type" name="benefitType" label={m.type} values={benefitTypes} locale={locale} />
+              <Choice id="benefit-mode" name="fulfillmentMode" label={t("Réalisé par", "ينجزها")} values={fulfillmentModes} locale={locale} />
+              <WorkspaceField id="benefit-credits" label={t("Prix en crédits", "السعر بالأرصدة")}><input id="benefit-credits" name="creditCost" type="text" inputMode="numeric" pattern="[0-9]+" dir="ltr" required /></WorkspaceField>
+              <WorkspaceField id="benefit-value" label={t("Valeur pour le client", "القيمة للعميل")} hint={t("Prix habituel du service.", "السعر المعتاد للخدمة.")}><MoneyInput id="benefit-value" name="referenceValueMinor" locale={locale} describedBy="benefit-value-hint" /></WorkspaceField>
+              <WorkspaceField id="benefit-cost" label={t("Coût pour Matricia", "التكلفة على ماتريسيا")}><MoneyInput id="benefit-cost" name="internalCostMinor" locale={locale} /></WorkspaceField>
+            </CommerceForm>
+          </details>
+        ) : null}
+        <p className="ws-legal">
+          <Link className="client-text-link" href={`/${locale}/administration/avantages/regles`}>{t("Règles d’accès aux services", "قواعد الوصول للخدمات")}</Link>{" · "}
+          <Link className="client-text-link" href={`/${locale}/administration/avantages/livraisons`}>{t("Services à livrer", "خدمات للتسليم")}</Link>
         </p>
-      </PipelineStage>
+      </WorkspaceDisclosure>
 
-      {/* Étape 2 — Offre Box multi-services */}
-      <PipelineStage
-        id="boxes-builder"
-        active={step === 2}
-        title={locale === "ar" ? "2. عرض Box متعدد الخدمات" : "2. Offre Box multi-services"}
-        lead={locale === "ar"
-          ? "هنا تنشئون العرض الفريد: عدة فئات (محاسبة، تسويق…) داخل Box واحد، بميزانية أرصدة وتكاليف منخفض/متوقع/100٪."
-          : "C’est ici que vous créez l’offre unique : plusieurs catégories (comptable, marketing…) dans une seule Box, avec budget crédits et coûts faible/attendu/100 %."}
-      >
-        {canWrite ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <CommandForm title={m.createBox} action={createBoxAction} extra={{ effectiveFrom: dashboard.generated_at }} keyValue={keys.box} locale={locale} auditOrganizationId={auditOrganizationId!} m={m}>
-              <Field label={m.code}><Input name="code" required className={control} dir="ltr" pattern="[A-Z][A-Z0-9_]{2,79}" /></Field>
-              <Select name="boxType" label={m.boxType} values={boxTypes} locale={locale} />
-              <Field label={m.nameFr}><Input name="nameFr" required minLength={2} className={control} /></Field>
-              <Field label={m.nameAr}><Input name="nameAr" required minLength={2} className={control} /></Field>
-              <Field label={m.budget}><Input name="creditBudget" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.rollover}><Input name="rolloverMonths" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.costLow}><Input name="costLowMinor" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.costExpected}><Input name="costExpectedMinor" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.costFull}><Input name="costFullMinor" required inputMode="numeric" pattern="[0-9]+" className={control} dir="ltr" defaultValue="0" /></Field>
-              <Field label={m.currency}><Input name="currency" required defaultValue="MAD" maxLength={3} className={control} dir="ltr" /></Field>
-              <OfferSlotsEditor locale={locale} m={m} benefits={dashboard.benefits} />
-            </CommandForm>
-            <CommandForm title={m.activateBox} action={activateBoxAction} keyValue={keys.activateBox} locale={locale} auditOrganizationId={auditOrganizationId!} m={m} disabled={draftBoxes.length === 0}>
-              <Select name="boxVersionId" label={m.boxVersion} values={draftBoxes.map((item) => item.id)} labels={draftBoxes.map((item) => `${item.code} v${item.version}`)} />
-              <Field label={m.approval}><Input name="approvalReference" className={control} /></Field>
-            </CommandForm>
-          </div>
-        ) : null}
-        <InventoryList
-          title={m.boxBuilder}
-          empty={locale === "ar" ? "لا عروض بعد — أكملوا الخدمات ثم أنشئوا عرض Box." : "Aucune offre encore — terminez les services puis créez une offre Box."}
-          items={dashboard.boxes.map((item) => (
-            <article key={item.id} className="admin-finance-row">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h4>{name(item.name_fr, item.name_ar)}</h4>
-                  <p className="text-sm"><span dir="ltr">{item.code}</span> · {localizeStatus(item.box_type, locale)} · <span dir="ltr">{item.credit_budget} cr</span></p>
-                  <p className="text-sm" dir="ltr">{formatMinor(item.cost_low_minor, item.currency, locale)} / {formatMinor(item.cost_expected_minor, item.currency, locale)} / {formatMinor(item.cost_full_minor, item.currency, locale)}</p>
-                </div>
-                <Badge variant={item.needs_approval ? "destructive" : "outline"}>{localizeStatus(item.status, locale)} · v{item.version}</Badge>
-              </div>
-              {item.needs_approval ? <p className="mt-2 text-sm text-destructive">{m.needsApproval}</p> : null}
-              {item.slots.length ? (
-                <ul className="mt-2 text-sm text-muted-foreground">
-                  {item.slots.map((slot) => (
-                    <li key={slot.id}>
-                      <span dir="ltr">{slot.slot_code}</span> · {localizeStatus(slot.slot_kind, locale)} · {slot.minimum_selections}–{slot.maximum_selections}
-                      {" "}
-                      <span>({locale === "ar" ? "فئة خدمة في العرض" : "catégorie de service dans l’offre"})</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </article>
-          ))}
-        />
-      </PipelineStage>
+      {canWrite ? (
+        <WorkspaceDisclosure id="nouvelle-box" Icon={PackagePlus} title={t("Créer une Box service par service", "إنشاء صندوق خدمة بخدمة")} detail={t("Sans passer par les tarifs de gros. Même nom : nouvelle version.", "دون المرور بأسعار الجملة. نفس الاسم: نسخة جديدة.")}>
+          <CommerceForm {...form} action={createBoxAction} keyValue={keys.box!} submit={t("Enregistrer la Box en brouillon", "حفظ الصندوق كمسودة")} extra={{ effectiveFrom: dashboard.generated_at, currency: "MAD" }}>
+            <NameFields id="box-name" locale={locale} />
+            <Choice id="box-type" name="boxType" label={m.boxType} values={boxTypes} locale={locale} />
+            <WorkspaceField id="box-credits" label={t("Crédits inclus", "الأرصدة المضمنة")}><input id="box-credits" name="creditBudget" type="text" inputMode="numeric" pattern="[0-9]+" dir="ltr" required /></WorkspaceField>
+            <WorkspaceField id="box-rollover" label={t("Crédits gardés, en mois", "مدة الاحتفاظ بالأرصدة بالأشهر")} hint={t("0 : les crédits non utilisés sont perdus.", "0: تضيع الأرصدة غير المستعملة.")}><input id="box-rollover" name="rolloverMonths" type="text" inputMode="numeric" pattern="[0-9]+" dir="ltr" defaultValue="0" required aria-describedby="box-rollover-hint" /></WorkspaceField>
+            <WorkspaceField id="box-low" label={t("Coût bas", "التكلفة الدنيا")}><MoneyInput id="box-low" name="costLowMinor" locale={locale} /></WorkspaceField>
+            <WorkspaceField id="box-expected" label={t("Coût attendu", "التكلفة المتوقعة")}><MoneyInput id="box-expected" name="costExpectedMinor" locale={locale} /></WorkspaceField>
+            <WorkspaceField id="box-full" label={t("Coût si tout est utilisé", "التكلفة عند استخدام الكل")}><MoneyInput id="box-full" name="costFullMinor" locale={locale} /></WorkspaceField>
+            <OfferSlotsEditor locale={locale} m={m} benefits={dashboard.benefits} />
+          </CommerceForm>
+        </WorkspaceDisclosure>
+      ) : null}
 
-      {/* Étape 3 — Matrice plan */}
-      <PipelineStage
-        id="simulation"
-        active={step === 3}
-        title={locale === "ar" ? "3. ربط الخطة بالصندوق" : "3. Lien plan ↔ Box"}
-        lead={locale === "ar"
-          ? "هذه المصفوفة هي محاكاة العرض للعميل (ليست انتحال هوية). كل خطة نشطة تُربط بصندوق منشور وقاعدة ميزانية."
-          : "Cette matrice simule l’offre client (pas d’impersonnation). Chaque plan actif se lie à une Box publiée et une règle de budget."}
-      >
-        {canWrite ? (
-          <CommandForm title={m.linkPlan} action={linkPlanBoxAction} extra={{ effectiveFrom: dashboard.generated_at }} keyValue={keys.link} locale={locale} auditOrganizationId={auditOrganizationId!} m={m} disabled={dashboard.plans.length === 0 || activeBoxes.length === 0}>
-            <Select name="planVersionId" label={m.plan} values={dashboard.plans.map((item) => item.id)} labels={dashboard.plans.map((item) => `${item.plan_code} v${item.version}`)} />
-            <Select name="boxVersionId" label={m.boxVersion} values={activeBoxes.map((item) => item.id)} labels={activeBoxes.map((item) => `${item.code} v${item.version}`)} />
-            <Field label={locale === "ar" ? "قاعدة الميزانية للدورة الممولة" : "Règle du budget par cycle financé"}>
-              <select name="budgetRule" required defaultValue="" className={control}>
-                <option value="" disabled>{locale === "ar" ? "اختر صراحة" : "Choisir explicitement"}</option>
-                <option value="AT_MOST">{locale === "ar" ? "عدم تجاوز الميزانية" : "Ne pas dépasser le budget"}</option>
-                <option value="EXACT">{locale === "ar" ? "استخدام الميزانية بالضبط" : "Utiliser exactement le budget"}</option>
-              </select>
-            </Field>
-            {dashboard.plans.length === 0 || activeBoxes.length === 0 ? (
-              <p className="admin-finance-empty">
-                {locale === "ar"
-                  ? "يلزم خطة نشطة وصندوق منشور (الخطوتان 1–2)."
-                  : "Il faut un plan actif et une Box publiée (étapes 1–2)."}
-              </p>
-            ) : null}
-          </CommandForm>
+      <WorkspaceDisclosure id="simulation" Icon={CalendarSync} tone="mint" title={t("Boxes vendues avec un abonnement", "صناديق تباع مع اشتراك")} detail={dashboard.plan_matrix.length ? t(`${dashboard.plan_matrix.length} abonnement${dashboard.plan_matrix.length > 1 ? "s" : ""} avec une Box.`, `${dashboard.plan_matrix.length} اشتراكات مع صندوق.`) : t("Aucune Box n’est encore liée à un abonnement.", "لا صندوق مرتبط باشتراك بعد.")}>
+        {dashboard.plan_matrix.length ? (
+          <ul className="ws-cards">
+            {dashboard.plan_matrix.map((item) => (
+              <li key={item.id} className="client-card">
+                <div className="ws-cards__head"><h3>{t("Abonnement", "اشتراك")} {localizeStatus(item.plan_code, locale)}</h3><span className="client-status-chip" data-tone={statusTone(item.status)}>{localizeStatus(item.status, locale)}</span></div>
+                <p>{boxName(item.box_code, item.box_version)}</p>
+                <BoxConfigurationApproval ruleId={item.id} locale={locale} />
+              </li>
+            ))}
+          </ul>
         ) : null}
-        <InventoryList
-          title={m.matrix}
-          empty={locale === "ar" ? "لا روابط بعد." : "Aucune liaison encore."}
-          items={dashboard.plan_matrix.map((item) => (
-            <li key={item.id} className="admin-finance-row text-sm">
-              <p>{item.plan_code} v{item.plan_version} → {item.box_code} v{item.box_version}</p>
-              <BoxConfigurationApproval ruleId={item.id} locale={locale} />
-            </li>
-          ))}
-        />
-      </PipelineStage>
+        {canWrite ? (
+          dashboard.plans.length === 0 || activeBoxes.length === 0 ? (
+            <p className="client-access-note">{t("Il faut un abonnement en vente et une Box publiée.", "يلزم اشتراك معروض وصندوق منشور.")} <Link className="client-text-link" href={`/${locale}/administration/finance/abonnements`}>{t("Voir les abonnements", "عرض الاشتراكات")}</Link></p>
+          ) : (
+            <CommerceForm {...form} action={linkPlanBoxAction} keyValue={keys.link!} submit={t("Lier la Box", "ربط الصندوق")} extra={{ effectiveFrom: dashboard.generated_at }}>
+              <Choice id="link-plan" name="planVersionId" label={t("Abonnement", "الاشتراك")} values={dashboard.plans.map((item) => item.id)} labels={dashboard.plans.map((item) => `${localizeStatus(item.plan_code, locale)} · ${formatMinor(item.monthly_price_minor, item.currency, locale)}`)} locale={locale} />
+              <Choice id="link-box" name="boxVersionId" label={t("Box", "الصندوق")} values={activeBoxes.map((item) => item.id)} labels={activeBoxes.map(name)} locale={locale} />
+              <Choice id="link-rule" name="budgetRule" label={t("Le client doit-il tout utiliser ?", "هل يجب على العميل استخدام الكل؟")} values={["AT_MOST", "EXACT"]} labels={[t("Non, jusqu’au budget de crédits", "لا، في حدود ميزانية الأرصدة"), t("Oui, exactement le budget de crédits", "نعم، ميزانية الأرصدة بالضبط")]} locale={locale} />
+            </CommerceForm>
+          )
+        ) : null}
+      </WorkspaceDisclosure>
 
-      {/* Étape 4 — ouverture wallet seule ; attributions / journal → Packs crédits */}
-      <PipelineStage
-        id="boxes-wallet"
-        active={step === 4 || step === 5}
-        title={locale === "ar" ? "4. فتح محفظة المؤسسة" : "4. Ouvrir le compte crédits de l’entreprise"}
-        lead={locale === "ar"
-          ? "آخر خطوة في الورشة: فتح المحفظة. المنح اليدوي، أرصدة الاشتراك ونشاط الدفتر في صفحة Packs الأرصدة."
-          : "Dernière étape de l’atelier : ouvrir le compte crédits. Attribution manuelle, crédits d’abonnement et journal sont sur Packs crédits."}
-      >
-        {canWrite ? (
-          <CommandForm title={m.ensureWallet} action={ensureWalletAction} keyValue={keys.wallet} locale={locale} auditOrganizationId={auditOrganizationId!} m={m} extra={{ organizationId: auditOrganizationId! }}>
-            <p className="text-sm text-muted-foreground">
-              {m.organization}: {locale === "ar" ? "المؤسسة المحددة أعلاه" : "Entreprise choisie ci-dessus"}
-            </p>
-          </CommandForm>
-        ) : null}
-        <p className="admin-finance-metrics-inline" role="status">
-          <span>{m.wallets} <strong dir="ltr">{dashboard.wallets.length}</strong></span>
-          {auditOrganizationId ? <span>{locale === "ar" ? "لهذه المؤسسة" : "Pour cette entreprise"} <strong dir="ltr">{orgWallets.length}</strong></span> : null}
-        </p>
-        <p className="admin-finance-links">
-          <a href={creditsHref}>{locale === "ar" ? "منح الأرصدة ومتابعة الدفتر ←" : "Attributions de crédits et journal →"}</a>
-        </p>
-      </PipelineStage>
+      {canWrite ? (
+        <WorkspaceDisclosure id="compte" Icon={Wallet} tone="peach" title={t("Compte de crédits de l’entreprise choisie", "حساب أرصدة المؤسسة المختارة")} detail={wallets.length ? t("Le compte est ouvert.", "الحساب مفتوح.") : t("Pas encore de compte : ouvrez-le pour attribuer des crédits.", "لا حساب بعد: افتحوه لمنح الأرصدة.")}>
+          {wallets.length ? (
+            <dl className="ws-lines">{wallets.map((wallet) => <div key={wallet.wallet_id}><dt>{wallet.organization_name}</dt><dd dir="ltr">{credits(wallet.balance)}</dd></div>)}</dl>
+          ) : (
+            <CommerceForm {...form} action={ensureWalletAction} keyValue={keys.wallet!} submit={t("Ouvrir le compte", "فتح الحساب")} extra={{ organizationId: auditOrganizationId! }} />
+          )}
+          <p><Link className="client-text-link" href={creditsHref}>{t("Attribuer des crédits", "منح أرصدة")}</Link></p>
+        </WorkspaceDisclosure>
+      ) : null}
     </div>
   );
 }
 
-function PipelineStage({
-  id, title, lead, active, children,
-}: {
-  id: string;
-  title: string;
-  lead: string;
-  active: boolean;
-  children: ReactNode;
-}) {
+function Choice({ id, name, label, values, labels, locale }: { id: string; name: string; label: string; values: readonly string[]; labels?: readonly string[] | undefined; locale: Locale }) {
   return (
-    <section id={id} className="admin-finance-stage scroll-mt-24" data-active={active ? "true" : "false"} aria-labelledby={`${id}-title`}>
-      <div className="admin-section-head">
-        <div>
-          <h3 id={`${id}-title`}>{title}</h3>
-          <p>{lead}</p>
-        </div>
-      </div>
-      <div className="admin-finance-stage__body space-y-4">{children}</div>
-    </section>
-  );
-}
-
-function InventoryList({ title, empty, items }: { title: string; empty: string; items: ReactNode[] }) {
-  return (
-    <section className="space-y-2">
-      <h4 className="admin-finance-subhead">{title}</h4>
-      {items.length ? <div className="admin-finance-list">{items}</div> : <p className="admin-finance-empty" role="status">{empty}</p>}
-    </section>
-  );
-}
-
-function Select({ name, label, values, labels, locale }: { name: string; label: string; values: string[]; labels?: string[]; locale?: Locale }) {
-  return (
-    <Field label={label}>
-      <select name={name} required className={control} disabled={values.length === 0}>
-        {values.length === 0 ? <option value="">—</option> : null}
-        {values.map((value, index) => <option key={value} value={value}>{labels?.[index] ?? (locale ? localizeStatus(value, locale) : value)}</option>)}
+    <WorkspaceField id={id} label={label}>
+      <select id={id} name={name} required defaultValue="">
+        <option value="" disabled>{locale === "ar" ? "اختاروا" : "Choisir"}</option>
+        {values.map((value, index) => <option key={value} value={value}>{labels?.[index] ?? localizeStatus(value, locale)}</option>)}
       </select>
-    </Field>
-  );
-}
-
-function CommandForm({
-  title, action, keyValue, locale, auditOrganizationId, m, children, disabled, extra,
-}: {
-  title: string;
-  action: (state: CommerceActionState, form: FormData) => Promise<CommerceActionState>;
-  keyValue: string;
-  locale: Locale;
-  auditOrganizationId: string;
-  m: CommerceMessages;
-  children: ReactNode;
-  disabled?: boolean;
-  extra?: Record<string, string>;
-}) {
-  const [state, formAction, pending] = useActionState(action, commerceIdle);
-  return (
-    <article className="admin-finance-form">
-      <h4>{title}</h4>
-      <form action={formAction} className="mt-3 grid gap-3">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="idempotencyKey" value={keyValue} />
-        <input type="hidden" name="auditOrganizationId" value={auditOrganizationId} />
-        {extra ? Object.entries(extra).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />) : null}
-        {children}
-        <Button type="submit" disabled={pending || disabled} className="min-h-11">{pending ? m.processing : m.save}</Button>
-        <Feedback state={state} m={m} locale={locale} />
-      </form>
-    </article>
+    </WorkspaceField>
   );
 }

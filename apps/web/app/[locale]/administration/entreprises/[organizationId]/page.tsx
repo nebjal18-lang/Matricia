@@ -1,19 +1,19 @@
+import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
 import { randomUUID } from "node:crypto";
 import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
-import { canApplyAdminDemo, demoOrganizationFiche } from "@/modules/admin/data/spaces/demo-overlay";
-import { buildOrganizationFicheTabs, parseOrganizationFicheTab } from "@/modules/admin/data/spaces/organization-fiche-tabs";
+import { canApplyAdminDemo,demoOrganizationFiche } from "@/modules/admin/data/spaces/demo-overlay";
+import { buildOrganizationFicheTabs } from "@/modules/admin/data/spaces/organization-fiche-tabs";
 import { adminStatusLabel } from "@/modules/admin/data/spaces/technical-labels";
 import { loadAdminOrganizationFiche } from "@/modules/admin/data/supervision/repository";
-import { ClientFicheBoard } from "@/modules/admin/screens/spaces/actor-boards";
-import { OrganizationFicheBoard } from "@/modules/admin/screens/spaces/boards";
+import { OrganizationFicheBoard } from "@/modules/admin/screens/spaces/organization-fiche";
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function AdminEnterpriseFichePage({
@@ -21,7 +21,7 @@ export default async function AdminEnterpriseFichePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; organizationId: string }>;
-  searchParams: Promise<{ organizationId?: string; onglet?: string }>;
+  searchParams: Promise<{ organizationId?: string;  }>;
 }) {
   const [{ locale, organizationId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
@@ -45,9 +45,6 @@ export default async function AdminEnterpriseFichePage({
         complianceCaseId: fiche.organization.client_compliance_snapshot?.case_id ?? null,
       })
     : [];
-  const requested = parseOrganizationFicheTab(query.onglet);
-  const current = tabs.some((tab) => tab.id === requested && tab.inline) ? requested : "synthese";
-  const tabSuffix = current === "synthese" ? "" : `${space.selectedQuery ? "&" : "?"}onglet=${current}`;
   const archiveHref = `${selfPath}/archiver${space.selectedQuery ? `${space.selectedQuery}&mode=disable` : "?mode=disable"}`;
 
   return (
@@ -60,16 +57,20 @@ export default async function AdminEnterpriseFichePage({
       actorCurrent="orgs"
       searchAction={`/${locale}/administration/entreprises`}
       searchPlaceholder={c.searchList}
-      alternateHref={`/${alternate}/administration/entreprises/${organizationId}${space.selectedQuery}${tabSuffix}`}
+      alternateHref={`/${alternate}/administration/entreprises/${organizationId}${space.selectedQuery}`}
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} organizationName={name} />}
       title={name}
-      lead={fr ? "Fiche unique de l’organisation : identité, rôles, dossiers et accès au même endroit." : "بطاقة موحدة للمؤسسة: الهوية والأدوار والملفات والولوج في مكان واحد."}
+      lead={fr ? "Ce qu’il reste à faire, son identité, son avancement et ses personnes." : "ما تبقى القيام به وهويتها وتقدمها وأشخاصها."}
       actions={
         fiche ? (
           <>
-            <span className="admin-status">{adminStatusLabel(fiche.organization.status, locale)}</span>
-            <Link href={`${selfPath}/modifier${space.selectedQuery}`} className="admin-primary-cta">{c.edit}</Link>
-            <Link href={archiveHref} className="admin-danger-cta">{c.disable}</Link>
+            <span className="client-status-chip" data-tone={statusTone(fiche.organization.status)}>{adminStatusLabel(fiche.organization.status, locale)}</span>
+            <Link href={`${selfPath}/modifier${space.selectedQuery}`} className="admin-primary-cta">
+              {c.edit}
+            </Link>
+            <Link href={archiveHref} className="admin-danger-cta">
+              {c.disable}
+            </Link>
           </>
         ) : null
       }
@@ -87,21 +88,17 @@ export default async function AdminEnterpriseFichePage({
         <>
           <nav className="client-tabs admin-fiche-tabs" aria-label={fr ? "Sections de la fiche" : "أقسام البطاقة"}>
             {tabs.map((tab) => (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                data-active={tab.id === current ? "true" : undefined}
-                aria-current={tab.id === current ? "page" : undefined}
-              >
+              <Link key={tab.id} href={tab.href} data-active={tab.id === "synthese" ? "true" : undefined} aria-current={tab.id === "synthese" ? "page" : undefined}>
                 {tab.label}
               </Link>
             ))}
           </nav>
-          {current === "client" ? (
-            <ClientFicheBoard locale={locale} query={space.selectedQuery} fiche={fiche} />
-          ) : (
-            <OrganizationFicheBoard locale={locale} query={space.selectedQuery} fiche={fiche} testAccount={{ isTestAccount: (await loadTestAccounts()).ids.includes(organizationId), idempotencyKey: randomUUID() }} />
-          )}
+          <OrganizationFicheBoard
+              locale={locale}
+              query={space.selectedQuery}
+              fiche={fiche}
+              testAccount={{ isTestAccount: (await loadTestAccounts()).ids.includes(organizationId), idempotencyKey: randomUUID() }}
+            />
         </>
       )}
     </AdminAppShell>

@@ -1,16 +1,16 @@
-import{randomUUID}from"node:crypto";
-import{accountAccessSchema}from"@/modules/admin/screens/account-access/model";
-import{AccountAccessPanel}from"@/modules/admin/screens/account-access/panel";
-import {getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
-import { notFound, redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
+import { accountAccessSchema } from "@/modules/admin/screens/account-access/model";
+import { AccountAccessPanel } from "@/modules/admin/screens/account-access/panel";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { z } from "zod";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import { loadAdminActorUser } from "@/modules/admin/data/spaces/actors-repository";
 import { EditUserRolesForm } from "@/modules/admin/screens/spaces/actor-forms";
-import { AdminActorLoadError, AdminActorOrganizationPicker } from "@/modules/admin/screens/spaces/actor-load-error";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminActorLoadError,AdminActorOrganizationPicker } from "@/modules/admin/screens/spaces/actor-load-error";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { isDemoOnlyRecordId } from "@/modules/admin/data/spaces/demo-records";
 import { DemoRecordNotice } from "@/modules/admin/screens/spaces/demo-record-notice";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -72,7 +72,6 @@ export default async function AdminUserRolesPage({
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/entreprises${space.selectedQuery}`, label: locale === "ar" ? "الفاعلون" : "Acteurs" }, { href: `/${locale}/administration/utilisateurs${space.selectedQuery}`, label: a.usersTitle }, { href: `/${locale}/administration/utilisateurs/${userId}${space.selectedQuery}`, label: row.displayName??row.email??a.userFiche }, { label: a.editRoles }]} />}
       title={a.editRoles}
       lead={a.editRolesLead}
-      kicker={locale === "ar" ? "وصول مضبوط لنظام أكثر أماناً" : "Des accès maîtrisés pour un écosystème plus sûr"}
     >
       <div className="client-page">
         {row.organizationId&&row.organizationName&&row.membershipId?(!contextResult.error&&context.success?<EditUserRolesForm

@@ -6,13 +6,13 @@ import type { AdminSpaceId } from "./admin-nav";
 import { ADMIN_SPACE_IDS } from "./admin-nav";
 import type { ActorUserRow } from "./actors-repository";
 import { inferOrgType } from "./directory";
-import { spaceHref, spaceSpec, statusTone } from "./screen-catalog";
+import { spaceHref,spaceSpec,statusTone } from "./screen-catalog";
 import type { SpaceRow } from "./space-data";
-import type { AdminOrganizationFiche, AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
+import type { AdminOrganizationFiche,AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import type { SafeComplianceCase } from "@/modules/admin/screens/conformite-clients/actions";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { mapAdminOrgRows, type AdminOrgRow } from "./view-model";
-import { buildDemoOrganizationFiche, buildDemoSupervisionOrganizations } from "./demo-supervision";
+import { mapAdminOrgRows,type AdminOrgRow } from "./view-model";
+import { buildDemoOrganizationFiche,buildDemoSupervisionOrganizations } from "./demo-supervision";
 import { demoExampleUuid } from "./demo-records";
 
 export function canApplyAdminDemo() {
@@ -95,18 +95,20 @@ function rolesForOrg(org: AdminSupervisionDashboard["organizations"][number]) {
   return ["CLIENT_OWNER"];
 }
 
+/** Invented people for the demonstration accounts: one contact per company, always the same one. */
+const demoGivenNames = ["Salma", "Youssef", "Imane", "Karim", "Nadia", "Omar", "Hajar", "Mehdi", "Samira", "Anas", "Leila", "Rachid"];
+const demoFamilyNames = ["Benali", "El Fassi", "Tazi", "Berrada", "Alaoui", "Chraibi", "Lahlou", "Idrissi", "Bennani", "Kettani", "Sefrioui"];
+
 export function demoActorUsers(): ActorUserRow[] {
-  return listDemoSupervisionOrganizations().map((org) => {
+  return listDemoSupervisionOrganizations().map((org, index) => {
     const actor = listAllDemoRegionalActors().find((item) => demoRegionalIds(item).organizationId === org.id);
-    const ids = actor ? demoRegionalIds(actor) : null;
+    const ids = actor ? demoRegionalIds(actor) : null, givenName = demoGivenNames[index % demoGivenNames.length]!, familyName = demoFamilyNames[index % demoFamilyNames.length]!;
     return {
-      userId: ids?.userIdSeed ?? org.id,
-      membershipId: ids?.membershipId ?? org.id,
-      organizationId: org.id,
-      organizationName: org.display_name,
-      roles: rolesForOrg(org),
-      status: org.status,
-      updatedAt: org.created_at,
+      userId: ids?.userIdSeed ?? org.id, membershipId: ids?.membershipId ?? org.id, organizationId: org.id, organizationName: org.display_name,
+      roles: rolesForOrg(org), status: org.status, updatedAt: org.created_at, givenName, familyName, displayName: `${givenName} ${familyName}`,
+      email: `${givenName}.${familyName}`.toLowerCase().replaceAll(" ", "") + "@matricia.test",
+      accountStatus: index % 9 === 4 ? "PENDING_CONFIRMATION" : "ACTIVE", lastSignInAt: index % 9 === 4 ? null : new Date(Date.parse(org.created_at) + (index % 7) * 86_400_000).toISOString(),
+      mfaStatus: index % 3 === 0 ? "ENABLED" : "DISABLED",
     };
   });
 }

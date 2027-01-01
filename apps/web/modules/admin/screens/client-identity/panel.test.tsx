@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
@@ -25,6 +25,8 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
+
+vi.mock("@/modules/admin/screens/clients/actions", () => ({ reviewComplianceDocument: vi.fn() }));
 
 vi.mock("@/modules/admin/screens/client-identity/actions", () => ({
   reviewClientIdentity: vi.fn(async () => ({ status: "idle" })),
@@ -119,8 +121,8 @@ describe("ClientIdentityPanel", () => {
     );
 
     expect(html).toContain("Identité de l’organisation");
-    expect(html).toContain("Identifiants canoniques");
-    expect(html).toContain("Représentant autorisé");
+    expect(html).toContain("Numéros officiels");
+    expect(html).toContain("Représentant");
     expect(html).toContain("SARL");
     expect(html).toContain("20 févr. 2020");
     expect(html).toContain("10 rue Exemple, 20000, Casablanca");
@@ -128,7 +130,7 @@ describe("ClientIdentityPanel", () => {
     expect(html).toContain("Gérante statutaire");
     expect(html).toContain("123456789012345");
     expect(html).toContain("Document d’immatriculation");
-    expect(html).toContain("Enregistrer la vérification des identifiants");
+    expect(html).toContain("Enregistrer la vérification");
     expect(html).toContain(`/fr/administration/conformite-clients/${caseId}`);
     expect(html).toContain('name="confirmed"');
     expect(html).toContain('value="yes"');
@@ -151,7 +153,7 @@ describe("ClientIdentityPanel", () => {
 
     expect(html).toContain("Lecture seule");
     expect(html).not.toContain('name="confirmed"');
-    expect(html).not.toContain("Enregistrer la vérification des identifiants");
+    expect(html).not.toContain("Enregistrer la vérification");
   });
 
   it("localizes the board in Arabic", () => {
@@ -166,6 +168,19 @@ describe("ClientIdentityPanel", () => {
 
     expect(html).toContain("هوية المؤسسة");
     expect(html).toContain("الممثل المخول");
-    expect(html).toContain("توثيق مراجعة المعرّفات");
+    expect(html).toContain("تسجيل التحقق");
+  });
+
+  it("offers an opinion only on a clean document that still waits for one", () => {
+    const base = context();
+    const [first, ...others] = base.identity_snapshot.documents;
+    const data = context({ identity_snapshot: { ...base.identity_snapshot, documents: [{ ...first!, status: "PENDING_REVIEW" }, ...others] } });
+    const keys = Object.fromEntries(data.identity_snapshot.documents.map((document) => [document.id, "99999999-9999-4999-8999-999999999999"]));
+    const html = renderToStaticMarkup(<ClientIdentityPanel data={data} locale="fr" requestKey="k" documentKeys={keys} messages={getClientIdentityMessages("fr")} />);
+    expect(html.match(/Vérifier ce document/g)).toHaveLength(1);
+    // The file on screen is the one approved: nobody copies a fingerprint by hand.
+    expect(html).toContain(`<input type="hidden" name="verifiedSha256" value="${first!.sha256}"/>`);
+    const infected = context({ identity_snapshot: { ...base.identity_snapshot, documents: [{ ...first!, status: "PENDING_REVIEW", scan_status: "PENDING" }, ...others] } });
+    expect(renderToStaticMarkup(<ClientIdentityPanel data={infected} locale="fr" requestKey="k" documentKeys={keys} messages={getClientIdentityMessages("fr")} />)).not.toContain("Vérifier ce document");
   });
 });

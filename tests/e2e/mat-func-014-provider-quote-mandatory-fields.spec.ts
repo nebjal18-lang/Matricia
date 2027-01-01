@@ -8,15 +8,15 @@ const copy = {
   fr: {
     heading: "Demandes & devis",
     accept: "Accepter",
-    save: "Créer la nouvelle version",
-    completeness: "Complétude avant création de version",
+    save: "Enregistrer le devis",
+    completeness: "Champs obligatoires remplis",
     validation: "Vérifiez les champs indiqués et les montants.",
   },
   ar: {
     heading: "الطلبات والعروض",
     accept: "قبول",
-    save: "إنشاء نسخة جديدة",
-    completeness: "الاكتمال قبل إنشاء النسخة",
+    save: "حفظ العرض",
+    completeness: "الحقول الإلزامية المملوءة",
     validation: "تحقق من الحقول والمبالغ.",
   },
 } as const;
@@ -48,11 +48,15 @@ async function openQuoteCard(page: Page, locale: MatFuncLocale, config: NonNulla
   await page.locator("#provider-organization-selector").selectOption(config.targetId);
   await expect(page).toHaveURL(new RegExp(`organizationId=${config.targetId}`));
   await page.goto(`/${locale}/sous-traitant/consultations/${scenario!.invitationId}?organizationId=${config.targetId}`);
-  const card = page.locator("#consult-quote-panel");
-  // The invitation is accepted once; later cases reopen the same request with its quote form.
-  const accept = page.locator("#invitation-decision").getByRole("button", { name: copy[locale].accept, exact: true });
-  await expect(accept.or(card.locator('[name="solution"]')).first()).toBeVisible();
+  const decision = page.locator("#invitation-decision");
+  // The invitation is accepted once; later cases reopen the same request and go on to its quote.
+  const accept = decision.getByRole("button", { name: copy[locale].accept, exact: true });
+  const quoteLink = decision.locator('a[href*="/sous-traitant/devis/"]');
+  await expect(accept.or(quoteLink).first()).toBeVisible();
   if (await accept.count()) await accept.click();
+  await quoteLink.click();
+  await expect(page).toHaveURL(/\/sous-traitant\/devis\//u);
+  const card = page.locator("main.provider-quote-editor");
   await expect(card.locator('[name="solution"]')).toBeVisible({ timeout: 30_000 });
   return card;
 }
@@ -77,7 +81,7 @@ async function fillCompleteQuote(card: Locator) {
   await card.locator('[name="validUntil"]').fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16));
   await card.locator('[name="lineLabel"]').fill("Forfait E2E");
   await card.locator('[name="quantity"]').fill("1");
-  await card.locator('[name="unitCode"]').fill("FORFAIT");
+  await card.locator('[name="unitCode"]').selectOption("FORFAIT");
   await card.locator('[name="unitPrice"]').fill("1250,50");
   await card.locator('[name="taxRuleVersionId"]').selectOption({ index: 1 });
   await card.locator('[name="changeReason"]').fill("Version de recette MAT-FUNC-014");
@@ -96,7 +100,7 @@ const mandatoryCases: MandatoryCase[] = [
   { id: "validUntil", label: "validUntil", breakField: async (card) => card.locator('[name="validUntil"]').fill("") },
   { id: "lineLabel", label: "lineLabel", breakField: async (card) => card.locator('[name="lineLabel"]').fill("") },
   { id: "quantity", label: "quantity", breakField: async (card) => card.locator('[name="quantity"]').fill("") },
-  { id: "unitCode", label: "unitCode", breakField: async (card) => card.locator('[name="unitCode"]').fill("") },
+  { id: "unitCode", label: "unitCode", breakField: async (card) => card.locator('[name="unitCode"]').selectOption("") },
   { id: "unitPrice", label: "unitPrice", breakField: async (card) => card.locator('[name="unitPrice"]').fill("") },
   { id: "taxRuleVersionId", label: "taxRuleVersionId", breakField: async (card) => card.locator('[name="taxRuleVersionId"]').selectOption({ index: 0 }) },
   { id: "changeReason", label: "changeReason", breakField: async (card) => card.locator('[name="changeReason"]').fill("") },

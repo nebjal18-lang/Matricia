@@ -41,19 +41,19 @@ try {
   proof.steps.push({ step: 'native_provider_keyboard_message_persists_once_in_same_postcontract_client_thread', passed: true }); await save();
   }
   stage = 'private-attachment-draft';
-  const workspace = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Message avec pièces jointes — brouillon privé', exact: true }) }).last();
+  const workspace = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Message avec pièces jointes', exact: true }) }).last();
   const bytes = localFixturePdf(['TEST ONLY / NON_CONTRACTUAL_DEMO', 'Private postcontract conversation attachment.', `Thread: ${proof.threadId}`]), sha256 = createHash('sha256').update(bytes).digest('hex'), attachmentBody = 'Pièce TEST préparée dans un brouillon privé — نص أصلي';
   const drafts = () => owner.client.rpc('get_internal_message_attachment_drafts_v1', { p_thread_id: proof.threadId, p_sender_organization_id: owner.actor.organizationId, p_page: 1 });
   if(resumeExisting){const existing=await drafts(),matches=existing.data?.drafts?.filter(d=>d.body===attachmentBody&&d.files.length===1&&d.files[0].name==='TEST_ONLY_MESSAGE.pdf'&&Number(d.files[0].size_bytes)===bytes.length&&d.files[0].upload_status==='UPLOADED'&&d.files[0].scan_status==='PENDING');if(existing.error||matches?.length!==1)throw Error('EXACT_NATIVE_PRIVATE_PENDING_ATTACHMENT_REQUIRED');await workspace.getByRole('button',{name:/^Reprendre.*Pièce TEST préparée/u}).tap();proof.nativeExistingPrivateDraftRecovered=true;}
   else{
-  await workspace.getByLabel('Texte du brouillon', { exact: true }).fill(attachmentBody);
-  await workspace.getByLabel('Ajouter des fichiers (5 au total, 10 Mio chacun)', { exact: true }).setInputFiles({ name: 'TEST_ONLY_MESSAGE.pdf', mimeType: 'application/pdf', buffer: bytes });
-  await workspace.getByRole('button', { name: 'Enregistrer et déposer les pièces', exact: true }).tap();
+  await workspace.getByLabel('Votre message', { exact: true }).fill(attachmentBody);
+  await workspace.getByLabel('Fichiers à joindre', { exact: true }).setInputFiles({ name: 'TEST_ONLY_MESSAGE.pdf', mimeType: 'application/pdf', buffer: bytes });
+  await workspace.getByRole('button', { name: 'Enregistrer et joindre les fichiers', exact: true }).tap();
   }
   await expect.poll(async () => { const r = await drafts(); return r.data?.drafts?.find(d => d.body === attachmentBody)?.files?.[0]?.upload_status; }, { timeout: 25000 }).toBe('UPLOADED');
   const draftResult = await drafts(), draft = draftResult.data.drafts.find(d => d.body === attachmentBody), file = draft.files[0];
   if (draftResult.data.attachments_allowed !== true || file.scan_status !== 'PENDING') throw Error('REAL_POSTSELECTION_PRIVATE_ATTACHMENT_REQUIRED');
-  await expect(workspace.getByRole('button', { name: 'Envoyer ce brouillon et ses pièces saines', exact: true })).toBeDisabled();
+  await expect(workspace.getByRole('button', { name: 'Envoyer le message et ses fichiers', exact: true })).toBeDisabled();
   const hidden = await client.client.from('internal_message_drafts').select('id').eq('id', draft.id); if (hidden.error?.code!=='42501'&&(hidden.error||hidden.data?.length!==0)) throw Error('CLIENT_MUST_NOT_READ_PROVIDER_PRIVATE_MESSAGE_DRAFT');
   proof.clientPrivateDraftDeniedBy=hidden.error?.code??'RLS_EMPTY';
   proof.draftId = draft.id; proof.uploadId = file.upload_id; proof.attachmentSha256 = sha256; proof.sizeBytes = bytes.length; await save();
@@ -66,8 +66,8 @@ try {
   const scan = await service.rpc('complete_internal_message_attachment_scan_job', { p_proof_id: file.upload_id, p_lease_token: job.lease_token, p_worker_id: job.worker_id, p_expected_row_version: job.row_version, p_result: 'CLEAN', p_engine_code: 'LOCAL_KNOWN_FIXTURE_PDF', p_engine_version: '1.0.0', p_computed_sha256: sha256, p_idempotency_key: `native-message-scan-${file.upload_id}` });
   if (scan.error || scan.data?.outcome !== 'INTERNAL_MESSAGE_ATTACHMENT_SCAN_RECORDED') throw Error('ACTUAL_NATIVE_MESSAGE_TEST_SCAN_REQUIRED:' + (scan.error?.code ?? 'INVALID_RESPONSE'));
   await workspace.getByRole('button', { name: 'Actualiser', exact: true }).tap();
-  await expect(workspace.getByRole('button', { name: 'Envoyer ce brouillon et ses pièces saines', exact: true })).toBeEnabled();
-  await workspace.getByRole('button', { name: 'Envoyer ce brouillon et ses pièces saines', exact: true }).tap();
+  await expect(workspace.getByRole('button', { name: 'Envoyer le message et ses fichiers', exact: true })).toBeEnabled();
+  await workspace.getByRole('button', { name: 'Envoyer le message et ses fichiers', exact: true }).tap();
   await expect.poll(async () => (await thread(owner)).messages.filter(m => m.body === attachmentBody).length, { timeout: 20000 }).toBe(1);
   const published = (await thread(client)).messages.find(m => m.body === attachmentBody); if (published?.attachments?.length !== 1 || !published.attachments[0].download_ready) throw Error('ACTUAL_SCANNED_ATTACHMENT_PUBLICATION_REQUIRED');
   proof.attachmentId = published.attachments[0].id;
@@ -76,7 +76,7 @@ try {
   proof.steps.push({ step: 'real_private_pdf_draft_quarantine_native_test_scan_and_touch_publish_exact_client_bytes_foreign_denials', passed: true });
   stage='client-reply-after-mission-completion';const clientPage=await cc.newPage(),reply='Réponse Client TEST après réception — جواب العميل الأصلي';await clientPage.goto(`${origin}/fr/messagerie?fil=${proof.threadId}&organizationId=${client.actor.organizationId}`,{waitUntil:'domcontentloaded',timeout:90000});const replyForm=clientPage.locator('form').filter({has:clientPage.locator(`input[name="threadId"][value="${proof.threadId}"]`)}).filter({has:clientPage.locator('textarea[name="body"]')});await replyForm.locator('[name="body"]').fill(reply);await replyForm.getByRole('button').last().tap();await expect.poll(async()=>(await thread(owner)).messages.filter(m=>m.body===reply).length,{timeout:20000}).toBe(1);proof.steps.push({step:'independent_client_touch_reply_remains_available_after_native_mission_completion',passed:true});
   await page.goto(`${origin}/ar/sous-traitant/messages/${proof.threadId}?organizationId=${owner.actor.organizationId}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl'); await expect(page.locator('.provider-message-thread')).toContainText(body); await expect(page.locator('.provider-message-thread')).toContainText(attachmentBody);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl'); await expect(page.locator('.ws-bubbles')).toContainText(body); await expect(page.locator('.ws-bubbles')).toContainText(attachmentBody);
   if (new URL(page.url()).searchParams.get('organizationId') !== owner.actor.organizationId) throw Error('AR_MESSAGE_TENANT_CONTEXT_MUST_PERSIST');
   await page.screenshot({ path: resolve(directory, 'postcontract-thread-ar-390.png'), fullPage: true }); proof.steps.push({ step: 'arabic_thread_preserves_original_user_text_and_exact_organization', passed: true }); proof.status = 'PASSED';
 } catch (error) { proof.status = 'FAILED'; proof.failureStage = stage; proof.failure = safeError(error.message); process.exitCode = 1; await contexts[0]?.context.pages().at(-1)?.screenshot({path:resolve(directory,'failure.png'),fullPage:true}).catch(()=>{}); }

@@ -30,7 +30,7 @@ describe("deterministic marketing content engine",()=>{
   });
   it("renders authoritative minor units exactly in French and Arabic",()=>{
     const offer={quoteVersionId:"55555555-5555-4555-8555-555555555555",totalMinor:"120000",currency:"MAD"};
-    expect(generateServiceContent({...input,offer})[0]?.body).toContain("1 200,00 MAD");
-    expect(generateServiceContent({...input,language:"AR",serviceName:"النسخ الاحتياطي",valueProposition:"حماية البيانات الأساسية بمسار موثق.",offer})[0]?.body).toContain("١٬٢٠٠٫٠٠ MAD");
+    expect(generateServiceContent({...input,offer})[0]?.body).toContain("1.200,00\u00a0MAD");
+    expect(generateServiceContent({...input,language:"AR",serviceName:"النسخ الاحتياطي",valueProposition:"حماية البيانات الأساسية بمسار موثق.",offer})[0]?.body).toContain("1.200,00\u00a0د.م.");
   });
 });

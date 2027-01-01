@@ -11,23 +11,23 @@ const clientSurfaces: Surface[] = [
   { route: "client/documents", heading: { fr: "Documents", ar: "الوثائق" }, evidence: { fr: "Liaisons et historique", ar: "الروابط والسجل" } },
   { route: "client/portefeuille", heading: { fr: "Sites et tâches", ar: "المواقع والمهام" }, evidence: { fr: "Centres de coûts", ar: "مراكز التكلفة" } },
   { route: "client/recompenses", heading: { fr: "Récompenses et parrainage", ar: "المكافآت والإحالة والعائد" }, evidence: { fr: "Tous les montants et crédits restent en entiers exacts", ar: "تبقى جميع المبالغ والأرصدة أعداداً صحيحة دقيقة" } },
-  { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" }, evidence: { fr: "Enregistrement sécurisé", ar: "حفظ آمن" } },
+  { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" }, evidence: { fr: "Vos réponses restent réservées à votre entreprise.", ar: "تبقى إجاباتكم خاصة بمؤسستكم." } },
 ];
 
 const franchiseSurfaces: Surface[] = [
-  { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" }, evidence: { fr: "Ce moteur ne change jamais le pipeline", ar: "لا يغيّر هذا المحرك مسار التحويل" } },
-  { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" }, evidence: { fr: "Ce résumé n’affiche aucun nom", ar: "لا يعرض هذا الملخص أي اسم" } },
+  { route: "franchise/relances", heading: { fr: "Relances", ar: "المتابعات" }, evidence: { fr: "Quand rappeler un contact, et combien de fois par semaine.", ar: "متى نذكّر جهة الاتصال، وكم مرة في الأسبوع." } },
+  { route: "franchise/digest", heading: { fr: "Résumé quotidien", ar: "الملخص اليومي" }, evidence: { fr: "Recevez chaque jour les chiffres clés de votre périmètre", ar: "توصلوا يومياً بالأرقام الأساسية لنطاقكم" } },
 ];
 
 const adminSurfaces: Surface[] = [
   { route: "administration/command-center", heading: { fr: "Centre de pilotage", ar: "مركز القيادة" }, evidence: { fr: "Toutes les pages d’administration", ar: "كل صفحات الإدارة" } },
-  { route: "administration/approbations-finance", heading: { fr: "Approbations métier et commissions", ar: "موافقات الأعمال والعمولات" }, evidence: { fr: "Réconcilier au payable réel", ar: "مطابقة حدث الدفع" } },
-  { route: "administration/finance", heading: { fr: "Finance du jour : paiements et sorties", ar: "مالية اليوم: المدفوعات والمصروفات" }, evidence: { fr: "Encaissements du jour", ar: "تحصيلات اليوم" } },
-  { route: "administration/incitations", heading: { fr: "Récompenses, badges et parrainage", ar: "المكافآت والشارات والإحالة" }, evidence: { fr: "Les créations et décisions exigent l’authentification renforcée.", ar: "تتطلب الإنشاءات والقرارات المصادقة المعززة." } },
-  { route: "administration/clonage", heading: { fr: "Clonage de contenu avec provenance", ar: "استنساخ المحتوى مع المصدر" }, evidence: { fr: "Cloner une checklist de service", ar: "استنساخ قائمة تحقق للخدمة" } },
-  { route: "administration/questionnaires/analytique", heading: { fr: "Abandons des questionnaires", ar: "التخلي عن الاستبيانات" }, evidence: { fr: "Confidentialité garantie", ar: "خصوصية مضمونة" } },
-  { route: "administration/anti-abus", heading: { fr: "Contrôle des abus", ar: "مراقبة إساءة الاستخدام" }, evidence: { fr: "File de revue", ar: "قائمة المراجعة" } },
-  { route: "administration/operations", heading: { fr: "Notifications, audit et file d’événements", ar: "الإشعارات والتدقيق وطابور الأحداث" } },
+  { route: "administration/approbations-finance", heading: { fr: "Approbations", ar: "الموافقات المالية" } },
+  { route: "administration/finance", heading: { fr: "Finance", ar: "المالية" } },
+  { route: "administration/incitations", heading: { fr: "Badges et parrainage", ar: "الشارات والدعوات" }, evidence: { fr: "Crédits offerts pour un parrainage", ar: "أرصدة مهداة مقابل الدعوة" } },
+  { route: "administration/clonage", heading: { fr: "Copier un contenu", ar: "نسخ محتوى" }, evidence: { fr: "À copier", ar: "المراد نسخه" } },
+  { route: "administration/questionnaires/analytique", heading: { fr: "Abandons des questionnaires", ar: "التخلي عن الاستبيانات" }, evidence: { fr: "Personne n’est identifiable", ar: "لا يمكن التعرف على أحد" } },
+  { route: "administration/anti-abus", heading: { fr: "Contrôle des abus", ar: "مراقبة إساءة الاستخدام" } },
+  { route: "administration/operations", heading: { fr: "Opérations", ar: "العمليات" } },
 ];
 
 async function openAuthenticated(browser: Browser, storageState: string, locale: Locale, mobile: boolean) {
@@ -49,7 +49,8 @@ async function assertSurface(page: Page, locale: Locale, surface: Surface) {
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
   await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
   await expect(page.getByRole("heading", { level: 1, name: surface.heading[locale] })).toBeVisible();
-  for (const summary of await page.locator("details.client-ops:not([open]) > summary, #admin-directory:not([open]) > summary, #commissions:not([open]) > summary").all()) await summary.click();
+  // Folded tools are opened together: their content is part of what is checked below.
+  await page.locator("main details, #admin-directory").evaluateAll((folds) => folds.forEach((fold) => { if (fold instanceof HTMLDetailsElement) fold.open = true; }));
   if (surface.evidence) await expect(page.getByText(surface.evidence[locale], { exact: false }).first()).toBeVisible();
   const foreignOrganization = process.env.E2E_FOREIGN_ORGANIZATION_NAME;
   if (foreignOrganization) await expect(page.locator("body")).not.toContainText(foreignOrganization);

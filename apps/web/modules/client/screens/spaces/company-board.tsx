@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { BellRing, Building2, ChevronRight, FileText, Globe, Info, Lock, MapPin, Monitor, Pencil, Phone, Plus, Send, Settings, ShieldCheck, Tag, UserRound, UsersRound, Briefcase, Hash } from "lucide-react";
 import type { ReactNode } from "react";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";

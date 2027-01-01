@@ -1,5 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { AdminJourneyHelp, normalizeAdminQuery } from "./admin-journey-help";
+import { AdminJourneyHelp,normalizeAdminQuery } from "./admin-journey-help";
 
 /** Étape 5 du parcours — confirmer clients et prestataires avant le commerce. */
 export function AdminStep5Gate({
@@ -17,13 +17,13 @@ export function AdminStep5Gate({
     <AdminJourneyHelp
       locale={locale}
       current={current}
-      summary={fr ? "Étape 5 du parcours : confirmer les clients et prestataires" : "الخطوة 5 من المسار: تأكيد العملاء ومقدمي الخدمات"}
+      summary={fr ? "Étape 5 du parcours : confirmer les clients et les sous-traitants" : "الخطوة 5 من المسار: تأكيد العملاء ومقدمي الخدمات"}
       purpose={fr
         ? "Vérifiez l’identité et les justificatifs. Un client doit être vérifié, et un prestataire qualifié pour le service, avant tout diagnostic ou demande."
         : "تحققوا من الهوية والوثائق. يجب التحقق من العميل وتأهيل مقدم الخدمة للخدمة المعنية قبل أي تشخيص أو طلب."}
       links={[
         { id: "conformite", href: `/${locale}/administration/conformite-clients${q}`, label: fr ? "Conformité clients" : "امتثال العملاء" },
-        { id: "providers", href: `/${locale}/administration/providers${q}`, label: fr ? "Prestataires" : "مقدمو الخدمات" },
+        { id: "providers", href: `/${locale}/administration/providers${q}`, label: fr ? "Sous-traitants" : "مقدمو الخدمات" },
         { id: "qualification", href: `/${locale}/administration/qualification${q}`, label: fr ? "Qualification" : "التأهيل" },
         { id: "capacite", href: `/${locale}/administration/capacite${q}`, label: fr ? "Capacité" : "القدرة" },
       ]}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const texts: Record<Locale, { label: Record<"FULL" | "PAUSED", string>; action: string }> = {

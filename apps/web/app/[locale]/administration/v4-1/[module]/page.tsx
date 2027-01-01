@@ -1,18 +1,17 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { buttonVariants } from "@/modules/shared/ui/button";
-import { adminV41Modules, type AdminV41Module } from "@/modules/admin/data/v41/model";
-import { loadAdminV41ExternalValidations, loadAdminV41Overview } from "@/modules/admin/data/v41/repository";
+import { adminV41Modules,type AdminV41Module } from "@/modules/admin/data/v41/model";
+import { loadAdminV41ExternalValidations,loadAdminV41Overview } from "@/modules/admin/data/v41/repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { cn } from "@/modules/shared/lib/utils";
 import { getAdminV41Messages } from "@/modules/admin/screens/v4-1/module/messages";
 import { AdminV41OverviewPanel } from "@/modules/admin/screens/v4-1/module/overview-panel";
 import { ExternalValidationPanel } from "@/modules/admin/screens/v4-1/module/validation-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
-import { AdminOffFilmGate } from "@/modules/admin/ui/admin-off-film-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +24,6 @@ export default async function AdminV41Page({ params }: { params: Promise<{ local
   const m = getAdminV41Messages(locale);
   return (
     <AdminModulePage locale={locale} active="settings" path={`v4-1/${selected}`} title={m.title} lead={m.intro}>
-      <AdminOffFilmGate
-        locale={locale}
-        role={locale === "ar" ? "الوحدات الخارجية والمراجعات" : "Modules et validations externes"}
-      />
       {result.status === "error" ? (
         <Alert variant="destructive">
           <AlertTitle>{result.reason === "FORBIDDEN" ? m.forbidden : m.unavailable}</AlertTitle>
@@ -38,7 +33,7 @@ export default async function AdminV41Page({ params }: { params: Promise<{ local
         </Alert>
       ) : (
         <>
-          <AdminV41OverviewPanel overview={result.value} selected={selected} locale={locale} m={m} />
+          <AdminV41OverviewPanel overview={result.value} selected={selected} locale={locale} m={m} proofs={validations.status === "success" ? { approved: validations.value.checklist.filter((item) => item.approved).length, total: validations.value.checklist.length } : undefined} />
           {validations.status === "success" ? (
             <ExternalValidationPanel
               dashboard={validations.value}

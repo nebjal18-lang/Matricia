@@ -1,15 +1,14 @@
 import { AdminAccessIssue } from "@/modules/admin/ui/admin-access-issue";
 import { adminAccessIssueFromReason } from "@/modules/admin/data/spaces/access-issue";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { resolveDemoCatalogQuestionsWorkspace } from "@/modules/admin/data/spaces/demo-catalog-questions";
 import { createServerRuleValidationRepository } from "@/modules/shared/lib/rule-validation/server-repository";
 import { getRuleValidationMessages } from "@/modules/admin/screens/catalogue/validation/messages";
 import { RuleValidationPanel } from "@/modules/admin/screens/catalogue/validation/rule-validation-panel";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
-import { AdminStep1Gate } from "@/modules/admin/ui/admin-step1-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +48,6 @@ export default async function RuleValidationPage({
       title={messages.title}
       lead={messages.description}
     >
-      <AdminStep1Gate locale={locale} current="validation" />
       {resolved?.demoFallback ? (
         <Alert className="mb-4">
           <AlertTitle>{locale === "ar" ? "عرض بيانات تجريبية" : "Données de démonstration"}</AlertTitle>

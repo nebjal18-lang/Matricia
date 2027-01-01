@@ -2,6 +2,8 @@ import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
 import { z } from "zod";
 
 const uuid = z.string().uuid();
+/** The dossiers a row belongs to, found by the database through the real keys. Only on the section asked for. */
+const linkedDossiers = z.object({ request_id: uuid.nullable(), matching_id: uuid.nullable(), quote_id: uuid.nullable(), contract_id: uuid.nullable(), mission_id: uuid.nullable() }).optional();
 
 export const supervisionSchema = z.object({
   notifications:z.array(z.object({id:uuid,organization_id:uuid,organization_name:z.string(),event_type:z.string(),channel:z.string(),status:z.string(),priority:z.string(),read_at:z.string().nullable(),updated_at:z.string(),error_code:z.string().nullable(),attempt_count:z.number().int().nonnegative()})).optional(),
@@ -20,6 +22,7 @@ export const supervisionSchema = z.object({
     open_disputes: z.number().int().nonnegative(),
   })),
   requests: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     organization_id: uuid,
     organization_name: z.string(),
@@ -38,6 +41,7 @@ export const supervisionSchema = z.object({
     source_code: z.string().nullable().optional(),
   })),
   quotes: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     rfq_id: uuid,
     request_id: uuid,
@@ -51,6 +55,7 @@ export const supervisionSchema = z.object({
     updated_at: z.string().nullable(),
   })),
   missions: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     contract_id: uuid,
     status: z.string(),
@@ -80,6 +85,7 @@ export const supervisionSchema = z.object({
     assignee_label: z.string().nullable(),
   })).default({}),
   matching: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     request_id: uuid,
     organization_id: uuid,
@@ -99,6 +105,7 @@ export const supervisionSchema = z.object({
     })).default([]),
   })).default([]),
   contracts: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     status: z.string(),
     current_version: z.number().int().nonnegative(),
@@ -110,6 +117,7 @@ export const supervisionSchema = z.object({
     mission_id: uuid.nullable(),
   })).default([]),
   amendments: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     contract_id: uuid,
     status: z.string(),
@@ -122,7 +130,7 @@ export const supervisionSchema = z.object({
     object_ar: z.string().nullable().optional(),
     currency: z.string().nullable().optional(),
   })).default([]),
-  milestones:z.array(z.object({id:uuid,mission_id:uuid,milestone_key:z.string(),title_fr:z.string(),title_ar:z.string(),status:z.string(),organization_id:uuid,owner_name:z.string(),due_at:z.string().nullable(),deliverable_count:z.number().int().nonnegative(),proof_count:z.number().int().nonnegative()})).optional(),
+  milestones:z.array(z.object({chain:linkedDossiers,id:uuid,mission_id:uuid,milestone_key:z.string(),title_fr:z.string(),title_ar:z.string(),status:z.string(),organization_id:uuid,owner_name:z.string(),due_at:z.string().nullable(),deliverable_count:z.number().int().nonnegative(),proof_count:z.number().int().nonnegative()})).optional(),
   documents: z.array(z.object({
     id: uuid,
     kind: z.string(),
@@ -138,6 +146,7 @@ export const supervisionSchema = z.object({
     access_label: z.string().nullable().optional(),
   })).default([]),
   messages: z.array(z.object({
+    chain: linkedDossiers,
     id: uuid,
     subject: z.string(),
     status: z.string(),
@@ -228,7 +237,11 @@ export const ficheSchema = z.object({
   })),
 }).passthrough();
 
-export type AdminSupervisionDashboard = z.infer<typeof supervisionSchema> & { testAccounts?: TestAccounts };
+export type AdminSupervisionDashboard = z.infer<typeof supervisionSchema> & {
+  testAccounts?: TestAccounts;
+  /** Lignes du catalogue de démonstration. À ne pas confondre avec `read_only` (rôle auditeur). */
+  demoCatalogue?: boolean;
+};
 export type AdminOrganizationFiche = z.infer<typeof ficheSchema>;
 export type AdminSupervisionResult<T> =
   | { status: "success"; value: T }

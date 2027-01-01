@@ -2,15 +2,15 @@ import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import { ProviderSectionAdvice } from "@/modules/provider/screens/home/section-advice";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { loadProviderDocumentVault } from "@/modules/provider/data/qualification/document-vault";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { ProviderEntryDocuments } from "@/modules/provider/screens/qualification/entry-documents";
 import { casablancaToday } from "@/modules/client/data/documents/expiry";
-import { ProviderDocumentsBoard } from "@/modules/provider/screens/spaces/boards";
-import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ProviderDocumentsBoard } from "@/modules/provider/screens/documents/documents-board";
+import { ProviderActions,ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -57,6 +57,7 @@ export default async function ProviderDocumentsPage({ params, searchParams }: { 
           locale={locale}
           query={space.selectedQuery}
           documents={result.documents}
+          today={casablancaToday()}
           search={query.q ?? ""}
           view={view}
         />

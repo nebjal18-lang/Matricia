@@ -1,16 +1,16 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import {SubscriptionUpgradeOptions} from "@/modules/client/screens/abonnement/upgrade-options";
+import { SubscriptionUpgradeOptions } from "@/modules/client/screens/abonnement/upgrade-options";
 import { randomUUID } from "node:crypto";
 import { loadSubscriptionFunding } from "@/modules/client/screens/abonnement/funding";
 import { SubscriptionFundingNotice } from "@/modules/client/screens/abonnement/funding-notice";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { getSubscriptionMessages } from "@/modules/client/screens/abonnement/messages";
-import {subscriptionDateLabels} from "@/modules/client/screens/abonnement/display";
-import {workflowStatusLabel} from "@/modules/shared/lib/i18n/workflow-statuses";
+import { subscriptionDateLabels } from "@/modules/client/screens/abonnement/display";
+import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import { SubscriptionPanel } from "@/modules/client/screens/abonnement/subscription-panel";
 import { SubscriptionBoard } from "@/modules/client/screens/spaces/subscription-board";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
@@ -86,9 +86,10 @@ export default async function SubscriptionPage({ params, searchParams }: { param
           })),
         }}
       >
-        <div className="space-y-6">
-          <SubscriptionPanel dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} showCredits={creditsOpen} />
-          <SubscriptionFundingNotice showCredits={creditsOpen} funding={funding} locale={locale} organizationId={selectedId} />
+        <div className="client-stack">
+          <SubscriptionPanel showCredits={creditsOpen} dateLabels={subscriptionDateLabels(result.dashboard,locale)} dashboard={result.dashboard} locale={locale} messages={messages} keys={keys} gateways={gateways} />
+          {/* Without a subscription the card above already says so, with the way to start one. */}
+          {!result.dashboard.subscription && funding?.status === "NO_ACTIVE_PAID_CYCLE" ? null : <SubscriptionFundingNotice showCredits={creditsOpen} funding={funding} locale={locale} organizationId={selectedId} />}
           <SubscriptionUpgradeOptions locale={locale} organizationId={selectedId}/>
         </div>
       </SubscriptionBoard>

@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { ArrowRight, FilePlus2, FileText, MessageCircle, Scale, Search, Users } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { ArrowRight, FilePlus2, FileText, MessageCircle, Scale, Search, Users, FolderOpen } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { clientRequestStatusFilterGroups } from "@/modules/client/data/rfq/status-groups";
 import { requestCompareHref, type RequestRow } from "@/modules/client/data/spaces/requests-view";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
@@ -80,9 +81,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
       </section>
       <div className="client-rq-layout">
         <article className="client-card client-rq-list" id="filtres">
-          <header>
-            <h2>{c.allRequests}</h2>
-            <form method="get" className="client-rq-tools">
+          <WorkspaceHeading id="requests-1" Icon={FolderOpen} title={c.allRequests}><form method="get" className="client-rq-tools">
               {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
               <label className="client-rq-search">
                 <Search className="size-4" aria-hidden />
@@ -99,7 +98,7 @@ export function RequestsBoard({ locale, query, compareHref, rows, searchQuery, s
               />
               <button type="submit" className="client-rq-open">{t.search}</button>
             </form>
-          </header>
+          </WorkspaceHeading>
           {rows.length === 0 ? (
             <div className="client-empty-state">
               {filtering ? (

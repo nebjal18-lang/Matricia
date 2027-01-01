@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
+import Link from "@/modules/shared/ui/intent-link";
 import { Ban, FileText, Lightbulb, Lock } from "lucide-react";
 import type { ProviderAdvice } from "@/modules/provider/data/home/advice";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -72,7 +73,7 @@ const copy = {
 } as const;
 
 function formatDate(value: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+  return formatCivilDay(value, locale);
 }
 
 export function ProviderHomeMatricia({ locale, query, balance, receivables }: { locale: Locale; query: string; balance: MatriciaBalance | null | undefined; receivables?: { totals: Array<{ currency: string; amountMinor: string }> } | null }) {

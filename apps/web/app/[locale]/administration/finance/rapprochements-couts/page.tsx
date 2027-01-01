@@ -1,10 +1,13 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { FileCheck2,ListChecks,SearchX } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { notFound,redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { sensitivePageContext } from "@/modules/admin/ui/sensitive-page-context";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
-import { financeCostReadRoles, loadAdminFinanceCostTargets } from "@/modules/admin/data/finance-cost-proofs/repository";
+import { financeCostReadRoles,loadAdminFinanceCostTargets } from "@/modules/admin/data/finance-cost-proofs/repository";
 import { FinanceCostProofPanel } from "@/modules/admin/screens/pnl/finance-cost-proof-panel";
 import { financeCostProofCopy } from "@/modules/admin/screens/pnl/finance-cost-proof-copy";
 
@@ -31,21 +34,28 @@ export default async function FinanceCostReconciliationPage({ params, searchPara
     selected.set("page", String(page));
     return `/${locale}/administration/${path}?${selected}`;
   };
-  return context.wrap(<div className="client-page space-y-5">
-    <Link href={`/${locale}/administration/finance`} className="inline-flex min-h-11 items-center underline">{c.backFinance}</Link>
-    <form method="get" action={`/${locale}/administration/${path}`} role="search" className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
+  const searching = typeof query.q === "string" && query.q.trim() !== "";
+  const nothing = result.status === "success" && !result.value.targets.length && !searching && result.value.page <= 1;
+  return context.wrap(<div className="client-page">
+    {nothing ? null : <form method="get" action={`/${locale}/administration/${path}`} role="search" className="client-card ws-form">
       <input type="hidden" name="page" value="1" />
-      <label htmlFor="finance-cost-target-search" className="grid min-w-0 flex-1 gap-2">{c.searchTargets}<input id="finance-cost-target-search" name="q" defaultValue={typeof query.q === "string" ? query.q : ""} maxLength={100} className="min-h-11 rounded border px-3"/></label>
-      <button type="submit" className="admin-btn-outline inline-flex min-h-11 items-center">{c.search}</button>
-    </form>
-    {result.status === "error" ? result.reason === "VALIDATION" ? <section role="alert" className="space-y-3 rounded-xl border p-4"><p>{c.invalidQuery}</p><Link href={`/${locale}/administration/${path}`} className="inline-flex min-h-11 items-center underline">{c.resetQuery}</Link></section> : <WorkspaceFailure locale={locale} reason={result.reason} returnPath={self} supportReference="FINANCE_COST_TARGETS"/> : <>
-      {result.value.targets.length ? <FinanceCostProofPanel locale={locale} workspace={{ status: "success", targets: result.value.targets, canUpload: result.value.canUpload }} returnPath={self}/> : <p role="status">{result.value.search ? c.emptyTargetPage : c.emptyPageNoSearch}</p>}
-      {result.value.page > 1 || result.value.hasMore ? <nav className="flex flex-wrap items-center gap-4" aria-label={c.targetPages}>
-        <span>{ar ? "الصفحة" : "Page"} {result.value.page}{result.value.search ? (ar ? " · بحث على المجموعة" : " · recherche sur la collection") : ""}{result.value.hasMore ? (ar ? " · المزيد متاح" : " · suite disponible") : ""}</span>
-        {result.value.page > 1 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page - 1)}>{c.previous}</Link> : null}
-        {result.value.hasMore && result.value.page < 10000 ? <Link className="inline-flex min-h-11 items-center underline" href={href(result.value.page + 1)}>{c.next}</Link> : null}
+      <WorkspaceField wide id="finance-cost-target-search" label={c.searchTargets}><input id="finance-cost-target-search" name="q" type="search" defaultValue={typeof query.q === "string" ? query.q : ""} maxLength={100}/></WorkspaceField>
+      <div className="ws-form__foot"><button type="submit" className="admin-primary-cta">{c.search}</button></div>
+    </form>}
+    {result.status === "error" ? result.reason === "VALIDATION" ? <WorkspaceEmpty Icon={SearchX} title={c.invalidQuery}><Link href={`/${locale}/administration/${path}`} className="admin-primary-cta">{c.resetQuery}</Link></WorkspaceEmpty> : <WorkspaceFailure locale={locale} reason={result.reason} returnPath={self} supportReference="FINANCE_COST_TARGETS"/> : <>
+      {result.value.targets.length ? <FinanceCostProofPanel locale={locale} workspace={{ status: "success", targets: result.value.targets, canUpload: result.value.canUpload }} returnPath={self}/>
+        : searching || !nothing ? <WorkspaceEmpty Icon={SearchX} title={c.emptyTargetPage}><Link href={`/${locale}/administration/${path}`} className="admin-primary-cta">{c.resetQuery}</Link></WorkspaceEmpty>
+        : <>
+          <WorkspaceEmpty Icon={FileCheck2} title={c.emptyTitle} detail={c.emptyPageNoSearch}><Link href={`/${locale}/administration/finance`} className="admin-primary-cta">{c.seeFinance}</Link></WorkspaceEmpty>
+          <section className="client-card" aria-labelledby="cost-steps"><WorkspaceHeading id="cost-steps" Icon={ListChecks} tone="mint" title={c.stepsTitle}/><ol className="ws-steps">{c.steps.map((step) => <li key={step}>{step}</li>)}</ol></section>
+        </>}
+      {result.value.page > 1 || result.value.hasMore ? <nav className="workspace-pager" aria-label={c.targetPages}>
+        {result.value.page > 1 ? <Link className="client-soft-link" rel="prev" href={href(result.value.page - 1)}>{c.previous}</Link> : null}
+        <span>{ar ? "الصفحة" : "Page"} {result.value.page}</span>
+        {result.value.hasMore && result.value.page < 10000 ? <Link className="client-soft-link" rel="next" href={href(result.value.page + 1)}>{c.next}</Link> : null}
       </nav> : null}
       {result.value.hasMore && result.value.page >= 10000 ? <p role="status">{c.refineSearch}</p> : null}
     </>}
+    <Link href={`/${locale}/administration/finance`} className="client-ghost-link justify-self-start">{c.backFinance}</Link>
   </div>);
 }

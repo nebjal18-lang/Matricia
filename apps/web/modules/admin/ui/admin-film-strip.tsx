@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { Route } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { AdminProcessStrip } from "@/modules/shared/shell/admin-process-strip";
 import type { AdminFilmContext } from "@/modules/admin/data/spaces/admin-film";
@@ -19,23 +21,16 @@ export function AdminFilmStrip({
   if (compact) {
     // Contexte film seulement — le CTA primaire vit dans le dossier (évite le double bouton).
     return (
-      <section className="admin-film-compact mb-4" aria-label={film.title}>
-        <div className="admin-film-compact__body">
-          <p className="admin-film-compact__title">{film.title}</p>
-          <p className="admin-film-compact__why">{film.why}</p>
-          {film.nextAction ? (
-            <p className="admin-film-compact__next">
-              <span className="font-semibold">{locale === "ar" ? "الإجراء التالي" : "Prochaine action"}:</span> {film.nextAction}
-            </p>
-          ) : null}
-        </div>
-        {blocker ? <p className="admin-notice mt-2 w-full">{blocker}</p> : null}
-      </section>
+      <p className="admin-film-compact">
+        <strong>{film.title}</strong> <span>{film.why}</span>
+        {blocker ? <span className="admin-notice">{blocker}</span> : null}
+      </p>
     );
   }
 
   return (
-    <section className="mb-4 space-y-3" aria-label={film.title}>
+    <WorkspaceDisclosure Icon={Route} title={film.title} detail={film.why}>
+      <div className="mt-3 space-y-3">
       <AdminProcessStrip
         locale={locale}
         title={film.title}
@@ -44,7 +39,6 @@ export function AdminFilmStrip({
         blocker={blocker}
         steps={film.steps}
       />
-      <p className="text-sm text-[var(--ad-muted)]">{film.why}</p>
       <p className="client-actions">
         {film.prevHref ? (
           <Link href={film.prevHref} className="admin-soft-cta">
@@ -57,6 +51,7 @@ export function AdminFilmStrip({
           </Link>
         ) : null}
       </p>
-    </section>
+      </div>
+    </WorkspaceDisclosure>
   );
 }

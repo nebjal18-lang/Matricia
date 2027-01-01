@@ -1,14 +1,14 @@
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithoutRef,ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
+import { ratePhase,TaxPanel } from "./tax-panel";
+import { getMoroccoTaxMessages } from "./messages";
 vi.mock("@/modules/shared/ui/alert", () => ({ Alert: ({ children, ...props }: { children: ReactNode } & ComponentPropsWithoutRef<"div">) => <div {...props}>{children}</div>, AlertDescription: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/modules/shared/ui/badge", () => ({ Badge: ({ children }: { children: ReactNode }) => <span>{children}</span> }));
 vi.mock("@/modules/shared/ui/button", () => ({ Button: ({ children, ...props }: ComponentPropsWithoutRef<"button">) => <button {...props}>{children}</button> }));
 vi.mock("@/modules/shared/ui/input", () => ({ Input: (props: ComponentPropsWithoutRef<"input">) => <input {...props} /> }));
 vi.mock("@/modules/shared/ui/label", () => ({ Label: ({ children, ...props }: ComponentPropsWithoutRef<"label">) => <label {...props}>{children}</label> }));
 vi.mock("./actions", () => ({ simulateTax: async () => ({ status: "idle" }), proposeTaxRule: async () => ({ status: "idle" }), decideTaxRule: async () => ({ status: "idle" }) }));
-import { TaxPanel } from "./tax-panel";
-import { getMoroccoTaxMessages } from "./messages";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const dashboard = {
@@ -25,7 +25,7 @@ const retiredOnly = {
 function render(locale: "fr" | "ar", data = dashboard) {
   return renderToStaticMarkup(
     <div dir={locale === "ar" ? "rtl" : "ltr"}>
-      <TaxPanel dashboard={data} locale={locale} m={getMoroccoTaxMessages(locale)} keys={keys} />
+      <TaxPanel today="2026-12-30" dashboard={data} locale={locale} m={getMoroccoTaxMessages(locale)} keys={keys} />
     </div>,
   );
 }
@@ -45,7 +45,7 @@ describe("TaxPanel localisation et accessibilité", () => {
   it("réaffiche les taux retirés s’il n’y a plus d’actif", () => {
     const text = render("fr", retiredOnly).replace(/<[^>]+>/g, " ");
     expect(text).toContain("Changer le taux");
-    expect(text).toContain("Retirée");
+    expect(text).toContain("Aucun taux aujourd’hui");
     expect(text).not.toContain("Aucun taux actif");
   });
 
@@ -68,7 +68,23 @@ describe("TaxPanel localisation et accessibilité", () => {
 });
 
 it("submits an explicit global context without inventing a tenant", () => {
-  const html = renderToStaticMarkup(<TaxPanel dashboard={{ ...dashboard, context: { kind: "PLATFORM" } }} locale="fr" m={getMoroccoTaxMessages("fr")} keys={keys} />);
+  const html = renderToStaticMarkup(<TaxPanel today="2026-12-30" dashboard={{ ...dashboard, context: { kind: "PLATFORM" } }} locale="fr" m={getMoroccoTaxMessages("fr")} keys={keys} />);
   expect(html).toContain('name="contextKind" value="PLATFORM"');
   expect(html).not.toContain('name="organizationId"');
+});
+
+describe("a validated rate applies only between its two dates", () => {
+  const rule = (effectiveFrom: string, effectiveTo: string | null, status = "ACTIVE") => ({ status, effectiveFrom, effectiveTo });
+  it("separates today's rate from the coming and the finished ones, both dates included", () => {
+    expect(ratePhase(rule("2026-01-01", null), "2026-12-30")).toBe("NOW");
+    expect(ratePhase(rule("2026-01-01", "2026-12-30"), "2026-12-30")).toBe("NOW");
+    expect(ratePhase(rule("2026-12-31", null), "2026-12-30")).toBe("LATER");
+    expect(ratePhase(rule("2026-01-01", "2026-12-29"), "2026-12-30")).toBe("OVER");
+    expect(ratePhase(rule("2026-01-01", null, "RETIRED"), "2026-12-30")).toBe("OVER");
+  });
+  it("never lists a coming rate among the rates in force", () => {
+    const html = renderToStaticMarkup(<TaxPanel today="2026-12-30" dashboard={{ ...dashboard, rules: [{ ...dashboard.rules[0]!, effectiveFrom: "2027-03-20" }] }} locale="fr" m={getMoroccoTaxMessages("fr")} keys={keys} />);
+    expect(html).toContain("Taux à venir");
+    expect(html).toContain("Aucun taux actif");
+  });
 });

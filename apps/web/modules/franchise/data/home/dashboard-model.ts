@@ -1,3 +1,4 @@
+import { formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { FranchiseCrmDashboard } from "@/modules/franchise/data/crm/model";
 import { humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { plural } from "@/modules/shared/lib/format/plural";
@@ -117,16 +118,7 @@ function percentFromBps(bps: number): string {
 }
 
 /** Formats a minor-unit amount (string of digits, may be signed) without floats. */
-export function formatMinorAmount(minor: string, currency: string, locale: Locale): string {
-  const value = BigInt(minor);
-  const negative = value < BigInt(0);
-  const abs = negative ? -value : value;
-  const units = abs / BigInt(100);
-  const cents = String(abs % BigInt(100)).padStart(2, "0");
-  const grouped = units.toString().replace(/\B(?=(\d{3})+(?!\d))/gu, " ");
-  const amount = `${negative ? "-" : ""}${grouped},${cents}`;
-  return locale === "ar" ? `${amount} ${currency === "MAD" ? "د.م." : currency}` : `${amount} ${currency}`;
-}
+export { formatMinorAmount };
 
 function bigSum(values: string[]): bigint {
   return values.reduce((total, value) => total + BigInt(value), BigInt(0));

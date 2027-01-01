@@ -1,11 +1,12 @@
-﻿import Link from "next/link";
+﻿import Link from "@/modules/shared/ui/intent-link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Activity, Briefcase, Building2, Home, Landmark, Layers, Search, Settings, ShoppingCart, Users } from "lucide-react";
+import { Activity,Briefcase,Building2,Home,Landmark,Layers,Search,Settings,ShoppingCart,Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { type AdminNavKey } from "@/modules/admin/ui/admin-nav";
-import { buildAdminSections, resolveAdminSection } from "@/modules/admin/ui/admin-sections";
+import { adminPathOf,buildAdminSections,resolveAdminLinkId,resolveAdminSection } from "@/modules/admin/ui/admin-sections";
+import { AdminSideLinks } from "@/modules/admin/ui/admin-side-links";
 import { AdminSearchShortcut } from "@/modules/admin/ui/admin-search-shortcut";
 import { AdminSideGroup } from "@/modules/admin/ui/admin-side-group";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
@@ -66,15 +67,10 @@ export function AdminAppShell({
   const q = selectedQuery;
   const p = `/${locale}`;
   const sections = buildAdminSections(locale, q);
-  const currentPath = (alternateHref.split("/administration/")[1] ?? "").split("?")[0] ?? "";
+  const currentPath = adminPathOf(alternateHref);
   const currentSection = resolveAdminSection(active, currentPath);
-  const typeOf = (href: string) => new URLSearchParams(href.split("?")[1]?.split("#")[0] ?? "").get("type");
-  const currentType = typeOf(alternateHref);
-  const isCurrentLink = (href: string) => {
-    if (href.includes("#")) return false;
-    const linkPath = (href.split("/administration/")[1] ?? "").split("?")[0] ?? "";
-    return linkPath.length > 0 && linkPath === currentPath && typeOf(href) === currentType;
-  };
+  const currentType = new URLSearchParams(alternateHref.split("?")[1]?.split("#")[0] ?? "").get("type");
+  const currentLinkId = resolveAdminLinkId(sections, currentPath, currentType, actorCurrent ?? parcoursCurrent);
   const sectionIcons = { overview: Home, companies: Users, business: Briefcase, subscriptions: Layers, volume: ShoppingCart, finance: Landmark, administration: Settings } as const;
   const Frame = mainLandmark ? "main" : "div";
   const sideNav = (
@@ -91,12 +87,7 @@ export function AdminAppShell({
         }
         return (
           <AdminSideGroup key={section.key} label={section.label} active={section.key === currentSection} icon={<Icon aria-hidden className="size-4" />}>
-            {section.links.map((link) => {
-              const current = isCurrentLink(link.href) || actorCurrent === link.id || parcoursCurrent === link.id;
-              return (
-                <Link key={link.id} href={link.href} data-current={current ? "true" : undefined} aria-current={current ? "page" : undefined}>{link.label}</Link>
-              );
-            })}
+            <AdminSideLinks links={section.links} currentId={currentLinkId} currentPath={currentPath} />
           </AdminSideGroup>
         );
       })}

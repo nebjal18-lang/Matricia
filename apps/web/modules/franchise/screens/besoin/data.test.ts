@@ -39,7 +39,7 @@ describe("franchise need questions, reading", () => {
     answers.franchises = { data: [{ id: franchiseId, operator_code: "OP", territory_code: "CASA" }], error: null };
     const rows = await loadPendingNeedQuestions();
     expect(calls).toContainEqual({ table: "franchise_need_question_versions", method: "is", args: ["franchise_need_question_decisions", null] });
-    expect(rows).toMatchObject([{ questionFr: "Question 1", decision: null, franchiseLabel: "OP · CASA" }]);
+    expect(rows).toMatchObject([{ questionFr: "Question 1", decision: null, franchise: { operatorCode: "OP", territoryCode: "CASA" } }]);
   });
 
   it("reports a failed read instead of an empty list", async () => {

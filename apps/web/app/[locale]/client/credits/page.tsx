@@ -19,7 +19,7 @@ import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { CreditPackCatalogue } from "@/modules/client/screens/credits/credit-pack-catalogue";
 import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
 

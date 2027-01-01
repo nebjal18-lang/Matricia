@@ -1,5 +1,5 @@
 "use client";
-import Link from"next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import{useActionState,useState}from"react";
 import{generateSelectedQuoteContract,type ContractGenerationState}from"./contract-generation-actions";
 export type TemplateChoice={id:string;code:string;version:number;title_fr:string;title_ar:string};

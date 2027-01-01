@@ -1,8 +1,10 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
+import { FileQuestion } from "lucide-react";
 
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
 import type { AdminNavKey } from "@/modules/admin/ui/admin-nav";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceEmpty } from "@/modules/shared/ui/workspace-figures";
 
 /** Page reached from an example row of the demo mode: there is no record to show or change. */
 export function DemoRecordNotice({ locale, active, path, backPath }: {
@@ -14,14 +16,15 @@ export function DemoRecordNotice({ locale, active, path, backPath }: {
   const fr = locale === "fr";
   return (
     <AdminModulePage locale={locale} active={active} path={path} title={fr ? "Fiche d’exemple" : "بطاقة تجريبية"}>
-      <section className="admin-panel space-y-2">
-        <p>{fr
-          ? "Cette ligne est un exemple du mode démonstration. Elle n’existe pas dans la base : il n’y a rien à consulter ni à modifier."
-          : "هذا السطر مثال من وضع العرض التجريبي. لا يوجد في قاعدة البيانات، فلا شيء للاطلاع عليه أو تعديله."}</p>
-        <p className="client-actions">
+      <div className="client-page">
+        <WorkspaceEmpty
+          Icon={FileQuestion}
+          title={fr ? "Cette ligne est un exemple" : "هذا السطر مثال"}
+          detail={fr ? "Elle vient du mode démonstration : il n’y a rien à consulter ni à modifier." : "يأتي من وضع العرض التجريبي: لا شيء للاطلاع عليه أو تعديله."}
+        >
           <Link className="admin-soft-cta" href={`/${locale}/administration/${backPath}`}>{fr ? "Retour à la liste" : "العودة إلى القائمة"}</Link>
-        </p>
-      </section>
+        </WorkspaceEmpty>
+      </div>
     </AdminModulePage>
   );
 }

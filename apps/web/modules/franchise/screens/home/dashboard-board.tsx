@@ -1,13 +1,13 @@
-import Link from "next/link";
-import { AlertTriangle, BookOpen, CheckCircle2, Circle, CircleCheck, ClipboardList, Clock, FileText, ListChecks, MessageSquareText, Play, Send, SlidersHorizontal, Sparkles, Users, Workflow, type LucideIcon } from "lucide-react";
-import type { AssistedAction, DashboardTone, FranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
+import Link from "@/modules/shared/ui/intent-link";
+import { AlertTriangle,BookOpen,CheckCircle2,Circle,CircleCheck,ClipboardList,Clock,FileText,ListChecks,MessageSquareText,Play,Send,SlidersHorizontal,Sparkles,Users,Workflow,type LucideIcon } from "lucide-react";
+import type { AssistedAction,DashboardTone,FranchiseDashboardModel } from "@/modules/franchise/data/home/dashboard-model";
 import { franchiseHomeCopy } from "@/modules/franchise/data/home/home-copy";
-import type { FranchiseHomeOverview, FranchiseJourneyStepId, FranchiseQueueState } from "@/modules/franchise/data/home/overview";
+import type { FranchiseHomeOverview,FranchiseJourneyStepId,FranchiseQueueState } from "@/modules/franchise/data/home/overview";
 import type { FranchiseCatalogKind } from "@/modules/franchise/data/library/workspace-model";
-import { casablancaDateFormat, formatDateCasablanca, humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
+import { casablancaDateFormat,formatDateCasablanca,humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 import { plural } from "@/modules/shared/lib/format/plural";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { HomeCard, HomeGo, HomeHello, HomeIcon, HomeJourney, HomePhoto, HomeRows, HomeScoreRing, HomeStatTiles, type HomeTone } from "@/modules/shared/ui/home/home-parts";
+import { HomeCard,HomeGo,HomeHello,HomeIcon,HomeJourney,HomePhoto,HomeRows,HomeScoreRing,HomeStatTiles,type HomeTone } from "@/modules/shared/ui/home/home-parts";
 import { HomeProgressChart } from "@/modules/shared/ui/home/home-progress-chart";
 
 const TONE_LABEL: Record<DashboardTone, [string, string]> = {
@@ -279,8 +279,7 @@ function FinanceCard({ locale, model }: { locale: Locale; model: FranchiseDashbo
           <dl className="client-ov-facts">
             <div>
               <dt>{t.entryFee}</dt>
-              <dd>{finance.exempt ? t.entryFeeExempt : finance.entryFee ? <><bdi>{finance.entryFee.remaining}</bdi> {t.entryFeeLeft} · {finance.entryFee.mode}</> : t.entryFeeNone}</dd>
-              {finance.entryFee ? <small>{t.entryFeeNote}</small> : null}
+              <dd>{finance.exempt ? t.entryFeeExempt : finance.entryFee ? <><bdi>{finance.entryFee.remaining}</bdi> {t.entryFeeLeft} · {finance.entryFee.mode}</> : t.entryFeeNone}{finance.entryFee ? <small className="block font-normal">{t.entryFeeNote}</small> : null}</dd>
             </div>
           </dl>
           <Link href={finance.href} className="client-text-link">{t.financeOpen}<HomeGo /></Link>

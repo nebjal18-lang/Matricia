@@ -1,5 +1,5 @@
 "use client";
-import{useActionState,useId}from"react";import Link from "next/link";import type{RewardsDashboard}from"@/modules/shared/lib/rewards-referrals-roi/model";import{Button}from"@/modules/shared/ui/button";import{Label}from"@/modules/shared/ui/label";import type{Locale}from"@/modules/shared/lib/i18n/locale";import{advanceReferral,calculateRoi,createReferralLink,decideBaseline,submitBaseline,recordSavings,type ValueActionState}from"./actions";import type{ValueMessages}from"./messages";
+import{useActionState,useId}from"react";import Link from "@/modules/shared/ui/intent-link";import type{RewardsDashboard}from"@/modules/shared/lib/rewards-referrals-roi/model";import{Button}from"@/modules/shared/ui/button";import{Label}from"@/modules/shared/ui/label";import type{Locale}from"@/modules/shared/lib/i18n/locale";import{advanceReferral,calculateRoi,createReferralLink,decideBaseline,submitBaseline,recordSavings,type ValueActionState}from"./actions";import type{ValueMessages}from"./messages";
 import { audienceTypeLabel, conversionStageLabel } from "./value-display-labels";
 import { evidenceSourceLabel } from "./value-forms-labels";
 const idle:ValueActionState={status:"idle"},control="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-base";

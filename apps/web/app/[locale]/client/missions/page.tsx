@@ -1,3 +1,5 @@
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { FolderOpen } from "lucide-react";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -42,8 +44,7 @@ export default async function ClientMissionsPage({ params, searchParams }: { par
         query: space.selectedQuery,
         selectedId: query.projet,
       }) : undefined} />}
-      <details className="client-ops" open={result.status === "error"}>
-        <summary>{c.opsMissions}</summary>
+      <WorkspaceDisclosure className="client-ops" open={result.status === "error"} Icon={FolderOpen} tone="violet" title={c.opsMissions} detail={locale === "ar" ? "العقد والمراحل والملاحق، مع إجراءاتها." : "Le contrat, les étapes et les avenants, avec leurs actions."}>
         {result.status === "error" ? (
           <Alert>
             <AlertTitle>{missionAccessIssue ? messages.noOrg : messages.loadError}</AlertTitle>
@@ -68,7 +69,7 @@ export default async function ClientMissionsPage({ params, searchParams }: { par
             ) : null}
           </div>
         )}
-      </details>
+      </WorkspaceDisclosure>
     </ClientAppShell>
   );
 }

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
-import { buildHubMetrics, buildSpaceHubMetrics } from "./hub-metrics";
+import { buildHubMetrics,buildSpaceHubMetrics } from "./hub-metrics";
 
 const dash = {
   as_of: "2026-11-13T00:00:00.000Z",
@@ -22,14 +22,20 @@ const dash = {
 } as unknown as AdminSupervisionDashboard;
 
 describe("buildHubMetrics", () => {
-  it("builds KPI strips without charts for every admin hub", () => {
-    for (const group of ["home", "actors", "parcours", "catalog", "finance", "growth", "ops"] as const) {
+  it("counts four figures for both overview pages", () => {
+    for (const group of ["actors", "parcours"] as const) {
       const metrics = buildHubMetrics(group, dash, "fr");
       expect(metrics.kpis).toHaveLength(4);
       expect(metrics.kpis.every((item) => Number.isFinite(item.value))).toBe(true);
       expect("charts" in metrics).toBe(false);
     }
     expect(buildHubMetrics("actors", dash, "fr").kpis.map((item) => item.value)).toEqual([1, 1, 0, 1]);
+  });
+
+  it("leaves test accounts out of every figure", () => {
+    const marked = { ...dash, testAccounts: { ids: ["22222222-2222-4222-8222-222222222222"], names: ["Provider B"] } } as AdminSupervisionDashboard;
+    expect(buildHubMetrics("actors", marked, "fr").kpis.map((item) => item.value)).toEqual([1, 0, 0, 0]);
+    expect(buildHubMetrics("parcours", marked, "fr").kpis.map((item) => item.value)).toEqual([0, 1, 0, 0]);
   });
 
   it("builds per-hub parcours KPIs", () => {

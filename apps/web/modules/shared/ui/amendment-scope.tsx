@@ -1,4 +1,36 @@
 import { z } from "zod";
-export function AmendmentScope({reason,scope,deliverables,locale}:{reason?:string;scope?:Record<string,unknown>;deliverables?:Array<Record<string,unknown>>;locale:"fr"|"ar"}){
- const ar=locale==="ar";return <div className="my-4 space-y-4">{reason?<section><h4 className="font-semibold">{ar?"سبب الملحق":"Motif de l’avenant"}</h4><p className="whitespace-pre-wrap">{reason}</p></section>:null}{typeof scope?.description==="string"?<section><h4 className="font-semibold">{ar?"النطاق المقترح":"Périmètre proposé"}</h4><p className="whitespace-pre-wrap">{scope.description}</p></section>:null}{deliverables?.length?<section><h4 className="font-semibold">{ar?"النتائج ومعايير الاستلام":"Livrables et critères de réception"}</h4><ul className="mt-3 space-y-3">{deliverables.map((item,index)=>{const details=z.object({acceptance_criteria:z.array(z.object({key:z.string(),label_fr:z.string(),label_ar:z.string()}))}).safeParse(item.details);return <li key={index} className="rounded-lg border p-3"><p>{item.operation==="ADD"?ar?"إضافة":"Ajout":item.operation==="REMOVE"?ar?"سحب مقترح":"Retrait proposé":ar?"استبدال مقترح":"Remplacement proposé"}</p><p className="whitespace-pre-wrap font-medium">{String(item[ar?"label_ar":"label_fr"]??item.item_key??"")}</p>{details.success?<ul className="mt-3 space-y-2">{details.data.acceptance_criteria.map(criterion=><li key={criterion.key} className="whitespace-pre-wrap border-s-2 ps-3">{ar?criterion.label_ar:criterion.label_fr}</li>)}</ul>:<p className="mt-2 text-sm">{ar?"لا توجد معايير استلام مفصلة مسجلة لهذا البند.":"Aucun critère de réception détaillé enregistré pour cet élément."}</p>}</li>})}</ul></section>:null}</div>;
+
+const criteriaSchema = z.object({ acceptance_criteria: z.array(z.object({ key: z.string(), label_fr: z.string(), label_ar: z.string() })) });
+
+export function AmendmentScope({ reason, scope, deliverables, locale }: { reason?: string; scope?: Record<string, unknown>; deliverables?: Array<Record<string, unknown>>; locale: "fr" | "ar" }) {
+  const ar = locale === "ar";
+  const operation = (value: unknown) =>
+    value === "ADD" ? (ar ? "إضافة" : "Ajout") : value === "REMOVE" ? (ar ? "سحب مقترح" : "Retrait proposé") : ar ? "استبدال مقترح" : "Remplacement proposé";
+  return (
+    <div className="client-stack">
+      {reason ? <section><h4>{ar ? "سبب الملحق" : "Motif de l’avenant"}</h4><p className="whitespace-pre-wrap">{reason}</p></section> : null}
+      {typeof scope?.description === "string" ? <section><h4>{ar ? "النطاق المقترح" : "Périmètre proposé"}</h4><p className="whitespace-pre-wrap">{scope.description}</p></section> : null}
+      {deliverables?.length ? (
+        <section>
+          <h4>{ar ? "النتائج ومعايير الاستلام" : "Livrables et critères de réception"}</h4>
+          <ul className="ws-lines ws-lines--list">
+            {deliverables.map((item, index) => {
+              const details = criteriaSchema.safeParse(item.details);
+              return (
+                <li key={index}>
+                  <div>
+                    <strong className="whitespace-pre-wrap">{String(item[ar ? "label_ar" : "label_fr"] ?? item.item_key ?? "")}</strong>
+                    {details.success ? (
+                      <ul>{details.data.acceptance_criteria.map((criterion) => <li key={criterion.key} className="whitespace-pre-wrap">{ar ? criterion.label_ar : criterion.label_fr}</li>)}</ul>
+                    ) : <small>{ar ? "لا توجد معايير استلام مفصلة مسجلة لهذا البند." : "Aucun critère de réception détaillé enregistré pour cet élément."}</small>}
+                  </div>
+                  <span className="client-status-chip" data-tone={item.operation === "ADD" ? "mint" : "peach"}>{operation(item.operation)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
 }

@@ -96,13 +96,13 @@ export function adminStatusLabel(code: string, locale: Locale): string {
 }
 
 /** 750 points de base → « 7,5 % » ; calcul entier, sans flottant. */
-export function basisPointsLabel(basisPoints: number, locale: Locale): string {
+export function basisPointsLabel(basisPoints: number): string {
   if (!Number.isInteger(basisPoints)) return String(basisPoints);
   const sign = basisPoints < 0 ? "-" : "";
   const abs = Math.abs(basisPoints);
   const units = Math.trunc(abs / 100);
   const cents = abs % 100;
-  const decimals = cents === 0 ? "" : `${locale === "ar" ? "٫" : ","}${String(cents).padStart(2, "0").replace(/0$/u, "")}`;
+  const decimals = cents === 0 ? "" : `,${String(cents).padStart(2, "0").replace(/0$/u, "")}`;
   return `${sign}${units}${decimals} %`;
 }
 

@@ -24,7 +24,7 @@ for(const locale of ['fr','ar'] as const)test(`MAT-FUNC-009 ${locale} compares t
    const reason=`Human decision ${key} ${level}`;await form.locator('[name="reason"]').fill(reason);
    if(decision==='DEFERRED')await form.locator('[name="deferredUntil"]').fill(item.deferredDate);
    await form.getByRole('button',{name:locale==='fr'?'Enregistrer la décision':'تسجيل القرار',exact:true}).click();
-   await expect(form.getByRole('status')).toHaveText(locale==='fr'?'Décision enregistrée, auditée et historisée.':'تم تسجيل القرار وتدقيقه وحفظ تاريخه.');
+   await expect(form.getByRole('status')).toHaveText(locale==='fr'?'Votre choix est enregistré.':'تم حفظ اختياركم.');
    proof.push({level,decision,reason,key:commandKey});
   }
   writeFileSync(resolve(output,`${key}.json`),JSON.stringify(proof),{mode:0o600});

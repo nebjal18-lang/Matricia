@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { formatCivilDay, formatMinorAmount } from "@/modules/shared/lib/format/display";
+import Link from "@/modules/shared/ui/intent-link";
+import { BadgePercent,FilePen,Gauge,History } from "lucide-react";
+import { WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { formatCivilDay,formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { providerVatMessages } from "@/modules/shared/lib/provider-vat/messages";
 import type { ProviderVatStatus } from "@/modules/shared/lib/provider-vat/model";
@@ -20,30 +22,17 @@ export function ProviderVatStatusPanel({
 }) {
   const m = providerVatMessages(locale);
   const awaiting = data.declarations.some((item) => item.decision === null);
-  const current =
-    data.blocked_reason === "PROVIDER_VAT_STATUS_EXPIRED"
-      ? m.expired
-      : data.blocked_reason
-        ? m.ruleUnavailable
-        : data.current_status
-          ? m[data.current_status]
-          : m.none;
+  const current = data.blocked_reason === "PROVIDER_VAT_STATUS_EXPIRED" ? m.expired : data.blocked_reason ? m.ruleUnavailable : data.current_status ? m[data.current_status] : m.none;
   return (
     <div className="client-stack">
-      <section className="client-card mat-hero" data-tone={data.blocked_reason ? "peach" : "mint"}>
-        <h2>{m.current}</h2>
-        <p role="status">{current}</p>
-        {data.ceiling_minor ? (
-          <p>
-            {m.ceiling} : <bdi>{formatMinorAmount(data.ceiling_minor, "MAD", locale)}</bdi>
-          </p>
-        ) : null}
-      </section>
+      <WorkspaceFigures title={m.current} items={[
+        { id: "current", label: m.current, value: data.current_status && !data.blocked_reason ? current : locale === "ar" ? "لا وضع مصادق عليه" : "Aucun statut validé", ...(data.current_status && !data.blocked_reason ? {} : { note: current }), tone: data.blocked_reason ? "coral" : "mint", Icon: BadgePercent },
+        ...(data.ceiling_minor ? [{ id: "ceiling", label: m.ceiling, value: <bdi>{formatMinorAmount(data.ceiling_minor, "MAD", locale)}</bdi>, tone: "peach" as const, Icon: Gauge }] : []),
+        { id: "history", label: m.history, value: awaiting ? m.decision.PENDING : data.declarations.length ? <bdi>{data.declarations.length}</bdi> : locale === "ar" ? "لا شيء" : "Aucune déclaration", tone: "violet", Icon: History },
+      ]} />
 
-      <section className="client-card" data-tone="sky">
-        <header>
-          <h2>{m.declare}</h2>
-        </header>
+      <section className="client-card" aria-labelledby="vat-declare-title">
+        <WorkspaceHeading id="vat-declare-title" Icon={FilePen} title={m.declare}>{data.can_declare && !awaiting ? <Link href={documentsHref} className="client-ghost-link">{m.upload}</Link> : null}</WorkspaceHeading>
         {!data.can_declare ? (
           <p>{m.readOnly}</p>
         ) : awaiting ? (
@@ -51,25 +40,18 @@ export function ProviderVatStatusPanel({
         ) : (
           <>
             {data.evidence_options.length === 0 ? <p>{m.noEvidence}</p> : null}
-            <Link href={documentsHref} className="client-text-link min-h-11">
-              {m.upload}
-            </Link>
+            
             <VatDeclarationForm organizationId={organizationId} locale={locale} requestKey={requestKey} today={data.today} evidence={data.evidence_options} />
           </>
         )}
       </section>
 
-      <section className="client-card" data-tone="peach">
-        <header>
-          <h2>{m.history}</h2>
-        </header>
-        {data.declarations.length === 0 ? (
-          <p>{m.noHistory}</p>
-        ) : (
-          <ul className="client-stack">
+      {data.declarations.length ? <section className="client-card" aria-labelledby="vat-history-title">
+        <WorkspaceHeading id="vat-history-title" Icon={History} tone="peach" title={m.history} />
+        <ul className="ws-cards">
             {data.declarations.map((item) => (
-              <li key={item.id} className="rounded-lg border p-3">
-                <h3 className="font-semibold">
+              <li key={item.id}>
+                <h3>
                   {m.version(item.version)} · {m.decision[item.decision ?? "PENDING"]}
                 </h3>
                 <p>{m.situations[item.liability_basis ?? "EXEMPT"]}</p>
@@ -92,14 +74,13 @@ export function ProviderVatStatusPanel({
                     {m.reason} : <bdi>{item.reason}</bdi>
                   </p>
                 ) : null}
-                <a className="client-text-link min-h-11" href={`/api/provider/documents/${item.evidence_document_version_id}`}>
+                <a className="client-text-link" href={`/api/provider/documents/${item.evidence_document_version_id}`}>
                   {m.document}
                 </a>
               </li>
             ))}
           </ul>
-        )}
-      </section>
+      </section> : null}
     </div>
   );
 }

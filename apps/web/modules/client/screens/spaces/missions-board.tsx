@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { ArrowRight, Bell, CalendarDays, Check, FileText, FolderOpen, Info, ListChecks, Package, PenLine, Scale } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { ArrowRight, Bell, CalendarDays, Check, FileText, FolderOpen, Info, ListChecks, Package, PenLine, Scale, Briefcase } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { ReactNode } from "react";
 import type { MissionBoardView, MissionValidation, StepState } from "@/modules/client/data/spaces/missions-view";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
@@ -82,7 +83,7 @@ export function MissionsBoard({ locale, query, view }: { locale: Locale; query: 
     return (
       <main className="client-page">
         <article className="client-card">
-          <header><h2>{c.misTitle}</h2></header>
+          <WorkspaceHeading id="missions-1" Icon={Briefcase} title={c.misTitle} />
           <p>{locale === "ar" ? "لا توجد مهمة جارية. أكملوا طلبكم للحصول على عروض، ثم اختيار مقدم الخدمة والعقد يفتحان المهمة." : "Aucune mission en cours. Complétez votre demande pour recevoir des devis ; le choix du prestataire et le contrat ouvriront la mission."}</p>
           <div className="client-offer-actions">
             <Link href={`/${locale}/client/demandes${query}`} className="client-rq-open">{c.allRequests}<Go /></Link>

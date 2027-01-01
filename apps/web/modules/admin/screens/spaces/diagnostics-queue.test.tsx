@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import type { SpaceRow } from "@/modules/admin/data/spaces/space-data";
 import { SpaceQueueBoard } from "./queue-kit";
 
@@ -31,7 +31,7 @@ describe("diagnostics SpaceQueueBoard", () => {
       <SpaceQueueBoard locale="fr" query="" space="diagnostics" rows={[fixtureRow, operationalRow]} treat={[operationalRow]} />,
     );
     expect(hidden).toContain("Atlas Conseil");
-    expect(hidden).toContain("1 élément(s) de test / démo masqué(s).");
+    expect(hidden).toContain("1 ligne de compte de test masquée.");
     expect(hidden).toContain("fixtures=1");
     expect(hidden).toContain("admin-queue-progress");
     expect(hidden).toContain("Score");

@@ -4,15 +4,14 @@ import { loadProviderClientReceivables } from "@/modules/provider/data/billing/c
 import { ProviderBillingOverview } from "@/modules/provider/screens/facturation/billing-overview";
 import { summarizeMatriciaBalance } from "@/modules/provider/data/billing/matricia-balance";
 import { casablancaToday } from "@/modules/client/data/documents/expiry";
-import { ProviderListPagination } from "@/modules/provider/ui/list-pagination";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
+import { HandCoins } from "lucide-react";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertTitle } from "@/modules/shared/ui/alert";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { loadProviderBilling } from "@/modules/provider/data/billing/repository";
-import { BillingBoard } from "@/modules/provider/screens/spaces/boards";
 import { BillingPanel } from "@/modules/provider/screens/facturation/billing-panel";
 import { getBillingMessages } from "@/modules/provider/screens/facturation/messages";
 import { loadBillingMissionOptions } from "@/modules/provider/screens/facturation/options";
@@ -51,23 +50,29 @@ export default async function ProviderBillingPage({ params, searchParams }: { pa
   // "Déclarer l’encaissement" from a mission row preselects it and its remaining amount.
   const preselected = typeof query.mission === "string" ? receivableRows?.find((row) => row.missionId === query.mission) ?? null : null;
   const today = casablancaToday();
+  const ar = locale === "ar";
   return (
     <ProviderAppShell locale={locale} organizations={space.organizations} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} active="billing" title={c.finTitle} lead={c.finLead}>
       <ProviderSectionAdvice section="billing" locale={locale} organizationId={space.selectedOrganizationId ?? null} query={space.selectedQuery} />
-      <ProviderBillingOverview locale={locale} query={space.selectedQuery} balance={result.status === "success" ? summarizeMatriciaBalance(result.dashboard.invoices, today) : null} receivables={receivableRows} canDeclare={missions.length > 0} today={today} />
-      {result.status === "success" ? <ProviderListPagination locale={locale} path={`/${locale}/sous-traitant/facturation`} query={space.selectedQuery} page={result.dashboard.listPage ?? 1} hasMore={Boolean(result.dashboard.hasMoreInvoices)} /> : null}
-      <BillingBoard locale={locale} query={space.selectedQuery} dashboard={result.status === "success" ? result.dashboard : null} />
-      <details id="facturation-operation" className="client-ops">
-        <summary>{c.opsBilling}</summary>
-        {result.status === "error" ? (
-          <Alert variant={result.reason === "NO_BILLING_ORGANIZATION" ? "default" : "destructive"}><AlertTitle>{result.reason === "NO_BILLING_ORGANIZATION" ? m.noOrg : m.loadError}</AlertTitle></Alert>
-        ) : (
+      <ProviderBillingOverview
+        locale={locale}
+        query={space.selectedQuery}
+        balance={result.status === "success" ? summarizeMatriciaBalance(result.dashboard.invoices, today) : null}
+        receivables={receivableRows}
+        invoices={result.status === "success" ? result.dashboard.invoices : []}
+        canDeclare={missions.length > 0}
+        today={today}
+      />
+      <div className="client-page client-stack">
+        {result.status === "error" ? <p role="alert" className="client-card">{result.reason === "NO_BILLING_ORGANIZATION" ? m.noOrg : m.loadError}</p> : (
           <>
             <BillingPanel dashboard={result.dashboard} missions={missions} preselected={preselected ? { missionId: preselected.missionId, remainingMinor: preselected.remainingMinor } : null} locale={locale} m={m} keys={Array.from({ length: 6 }, () => crypto.randomUUID())} />
-            <DecidePaymentsPanel locale={locale} payments={directPayments} />
+            <WorkspaceDisclosure id="facturation-operation" Icon={HandCoins} tone="violet" title={`${ar ? "أداءات صرح بها عملاؤكم" : "Paiements déclarés par vos clients"} (${directPayments.length})`} detail={ar ? "أكدوا الاستلام أو اعترضوا." : "Confirmez que vous avez reçu l’argent, ou contestez."}>
+              <DecidePaymentsPanel locale={locale} payments={directPayments} />
+            </WorkspaceDisclosure>
           </>
         )}
-      </details>
+      </div>
     </ProviderAppShell>
   );
 }

@@ -1,40 +1,30 @@
 "use client";
+import { BadgeCheck, Gavel } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { ChooseDecisionOption } from "@/modules/shared/ui/choose-decision-option";
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 
-import{ProductionReference}from"./production-reference";
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState,useState } from "react";
 import type { DecisionContext } from "@/modules/shared/lib/dispute-economics/model";
-import { EconomicRulePanel, DecisionRestriction } from "@/modules/shared/lib/dispute-economics/panel";
-import Link from "next/link";
-import { ActorIntentForm } from "@/modules/admin/screens/spaces/actor-forms";
+import { EconomicRulePanel,DecisionRestriction } from "@/modules/shared/lib/dispute-economics/panel";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
 import { QualificationQuestionnaireReview } from "@/modules/admin/screens/providers/qualification-questionnaire-review";
 import {
-  requestSpaceMutation,
-  submitFranchiseGovernance,
-  submitProviderCompany,
-  submitProviderDocument,
-  submitProviderQualification,
-  type AdminActionState,
-  type AdminProviderActionState,
-  type FranchiseActionState,
+submitFranchiseGovernance,
+submitProviderCompany,
+submitProviderDocument,
+submitProviderQualification,
+type AdminProviderActionState,
+type FranchiseActionState,
 } from "./space-actions";
-import { decideAdminDispute, type DomainActionState } from "./domain-actions";
+import { decideAdminDispute,type DomainActionState } from "./domain-actions";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { StableIdempotencyField } from "@/modules/shared/ui/stable-idempotency-field";
 
-const idle: AdminActionState = { status: "idle" };
 const idleProvider: AdminProviderActionState = { status: "idle" };
 const idleFranchise: FranchiseActionState = { status: "idle" };
 const idleDomain: DomainActionState = { status: "idle" };
-
-function Field({ id, label, required, children }: { id: string; label: string; required?: boolean; children: ReactNode }) {
-  return (
-    <div className="admin-field">
-      <label htmlFor={id}>{label}{required ? " *" : ""}</label>
-      {children}
-    </div>
-  );
-}
 
 function Feedback({ state, locale }: { state: { status: string; reason?: string }; locale: Locale }) {
   if (state.status === "success") return <p className="admin-banner" data-tone="ok" role="status">{locale === "ar" ? "تم تسجيل الإجراء." : "Action enregistrée."}</p>;
@@ -42,182 +32,139 @@ function Feedback({ state, locale }: { state: { status: string; reason?: string 
   return <p className="admin-banner" data-tone="danger" role="alert">{state.reason?errorReasonLabel(state.reason,locale):(locale === "ar" ? "تعذر التنفيذ." : "Exécution refusée.")}</p>;
 }
 
-export function SpaceMutationForm({
-  locale,
-  query,
-  space,
-  itemId,
-  organizationId,
-  resourceType,
-  title,
-  submitLabel,
-  fields,
-}: {
-  locale: Locale;
-  query: string;
-  space: string;
-  itemId: string;
-  organizationId?: string;
-  resourceType: string;
-  title: string;
-  submitLabel: string;
-  fields?: ReactNode;
-}) {
-  const [state, action, pending] = useActionState(requestSpaceMutation, idle);
+/** One choice per line: its name, then what it changes. */
+function Choices({ name, legend, options, value, onChange }: { name: string; legend: string; options: ReadonlyArray<{ value: string; label: string; hint: string }>; value?: string | undefined; onChange?: (value: string) => void }) {
   return (
-    <form action={action} className="client-stack">
-      <input type="hidden" name="locale" value={locale} /><ProductionReference locale={locale}/>
-      <input type="hidden" name="space" value={space} />
-      <input type="hidden" name="itemId" value={itemId} />
-      <input type="hidden" name="organizationId" value={organizationId ?? ""} />
-      <input type="hidden" name="resourceId" value={itemId} />
-      <input type="hidden" name="resourceType" value={resourceType} />
-      <article className="client-card">
-        <header><h2>{title}</h2></header>
-        <div className="admin-form-grid">
-          {fields}
-          <Field id={`${space}-reason`} label={locale === "ar" ? "التبرير" : "Justification"} required>
-            <textarea id={`${space}-reason`} name="justification" required minLength={10} maxLength={1000} />
-          </Field>
-        </div>
-      </article>
-      <div className="admin-form-foot">
-        <Link href={`/${locale}/administration/${space}${query}`} className="client-ghost-link">{locale === "ar" ? "إلغاء" : "Annuler"}</Link>
-        <button type="submit" name="intent" value="SAVE_DRAFT" className="admin-soft-cta" disabled={pending}>{locale === "ar" ? "حفظ المسودة" : "Enregistrer le brouillon"}</button>
-        <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? "…" : submitLabel}</button>
+    <fieldset className="ws-form__wide">
+      <legend>{legend}</legend>
+      <div className="ws-check-grid">
+        {options.map((option) => (
+          <label key={option.value} className="ws-check">
+            <input type="radio" name={name} value={option.value} required {...(onChange ? { checked: value === option.value, onChange: () => onChange(option.value) } : {})} />
+            <span>
+              <strong>{option.label}</strong>
+              <small>{option.hint}</small>
+            </span>
+          </label>
+        ))}
       </div>
-      <Feedback state={state} locale={locale} />
-    </form>
+    </fieldset>
   );
 }
 
-export function QualificationDecisionForm({
-  locale,
-  query,
-  qualificationId,
-  organizationId,
-  rowVersion = "1",
-}: {
-  locale: Locale;
-  query: string;
-  qualificationId: string;
-  organizationId?: string;
-  rowVersion?: string;
-}) {
+export function QualificationDecisionForm({ locale, query, qualificationId, rowVersion = "1" }: { locale: Locale; query: string; qualificationId: string; rowVersion?: string }) {
   const [state, action, pending] = useActionState(submitProviderQualification, idleProvider);
-  const [status, setStatus] = useState("INFORMATION_REQUIRED");
+  const [status, setStatus] = useState("");
   const [score, setScore] = useState("");
   const [ready, setReady] = useState(false);
   const [expectedRowVersion, setExpectedRowVersion] = useState(rowVersion);
-  const ar = locale === "ar";
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   const needsEvidence = status === "APPROVED" || status === "CONDITIONAL";
   return (
-    <div className="client-stack">
-    <form action={action} className="client-stack">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="qualificationId" value={qualificationId} />
-      <input type="hidden" name="expectedRowVersion" value={expectedRowVersion} />
-      <StableIdempotencyField />
-      <article className="client-card">
-        <header><h2>{ar ? "قرار التأهيل" : "Décision de qualification"}</h2></header>
-        <div className="admin-radio-row" data-cards="true">
-          <label data-tone="mint"><input type="radio" name="status" value="APPROVED" checked={status === "APPROVED"} onChange={() => setStatus("APPROVED")} /><strong>{ar ? "تأهيل" : "Qualifier"}</strong><small>{ar ? "مطابق للمتطلبات" : "Prestataire conforme aux exigences"}</small></label>
-          <label data-tone="violet"><input type="radio" name="status" value="CONDITIONAL" checked={status === "CONDITIONAL"} onChange={() => setStatus("CONDITIONAL")} /><strong>{ar ? "بشروط" : "Qualifier sous conditions"}</strong><small>{ar ? "مع تحفظات" : "Sous réserve de la réalisation de conditions"}</small></label>
-          <label data-tone="sky"><input type="radio" name="status" value="INFORMATION_REQUIRED" checked={status === "INFORMATION_REQUIRED"} onChange={() => setStatus("INFORMATION_REQUIRED")} /><strong>{ar ? "طلب تكميل" : "Demander un complément"}</strong><small>{ar ? "وثائق إضافية" : "Informations ou pièces supplémentaires nécessaires"}</small></label>
-          <label data-tone="peach"><input type="radio" name="status" value="REJECTED" checked={status === "REJECTED"} onChange={() => setStatus("REJECTED")} /><strong>{ar ? "رفض" : "Refuser"}</strong><small>{ar ? "غير مطابق" : "Prestataire non conforme"}</small></label>
-        </div>
-        <QualificationQuestionnaireReview
-          qualificationId={qualificationId}
-          locale={locale}
-          required={needsEvidence}
-          onReviewed={(selection) => {
-            setReady(Boolean(selection));
-            setScore(selection?.engineScorePercent ?? "");
-            if (selection) setExpectedRowVersion(String(selection.rowVersion));
-          }}
+    <section className="client-card client-stack" aria-labelledby="qualification-decision">
+      <WorkspaceHeading id="qualification-decision" Icon={BadgeCheck} tone="mint" title={t("Votre décision", "قراركم")} detail={t("Pour qualifier, relisez d’abord les réponses du sous-traitant.", "قبل التأهيل، راجعوا أولاً أجوبة المقاول.")} />
+      <form action={action} className="ws-form">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="qualificationId" value={qualificationId} />
+        <input type="hidden" name="expectedRowVersion" value={expectedRowVersion} />
+        <StableIdempotencyField />
+        <Choices
+          name="status"
+          legend={t("Que décidez-vous ?", "ما قراركم؟")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "APPROVED", label: t("Qualifier", "تأهيل"), hint: t("Il reçoit des consultations pour ce service.", "يتلقى استشارات لهذه الخدمة.") },
+            { value: "CONDITIONAL", label: t("Qualifier sous conditions", "تأهيل بشروط"), hint: t("Il doit encore remplir les conditions écrites plus bas.", "عليه استيفاء الشروط المكتوبة أدناه.") },
+            { value: "INFORMATION_REQUIRED", label: t("Demander un complément", "طلب تكميل"), hint: t("Il manque une information ou une pièce.", "تنقص معلومة أو وثيقة.") },
+            { value: "REJECTED", label: t("Refuser", "رفض"), hint: t("Il ne reçoit rien pour ce service.", "لا يتلقى شيئاً لهذه الخدمة.") },
+          ]}
         />
-        <div className="admin-form-grid">
-          <Field id="qual-score" label={ar ? "النتيجة %" : "Score %"}>
-            <input id="qual-score" name="scorePercent" inputMode="decimal" value={score} onChange={(event) => setScore(event.target.value)} required={needsEvidence} disabled={!needsEvidence} />
-          </Field>
-          <Field id="qual-expires" label={ar ? "انتهاء القرار" : "Expiration"}>
+        {needsEvidence ? (
+          <div className="ws-form__wide">
+            <QualificationQuestionnaireReview
+              qualificationId={qualificationId}
+              locale={locale}
+              required
+              onReviewed={(selection) => {
+                setReady(Boolean(selection));
+                setScore(selection?.engineScorePercent ?? "");
+                if (selection) setExpectedRowVersion(String(selection.rowVersion));
+              }}
+            />
+          </div>
+        ) : null}
+        {needsEvidence ? (
+          <WorkspaceField id="qual-score" label={t("Score en %", "النتيجة بالنسبة المئوية")}>
+            <input id="qual-score" name="scorePercent" inputMode="decimal" value={score} onChange={(event) => setScore(event.target.value)} required />
+          </WorkspaceField>
+        ) : null}
+        {needsEvidence ? (
+          <WorkspaceField id="qual-expires" label={t("Valable jusqu’au (facultatif)", "صالح إلى غاية (اختياري)")}>
             <input id="qual-expires" name="expiresAt" type="datetime-local" />
-          </Field>
-          <Field id="qual-block" label={ar ? "شروط حاجزة" : "Conditions bloquantes"}>
-            <textarea id="qual-block" name="blockingConditions" rows={3} />
-          </Field>
-          <Field id="qual-reason" label={ar ? "التبرير" : "Justification"} required>
-            <textarea id="qual-reason" name="rationale" required minLength={3} maxLength={2000} />
-          </Field>
+          </WorkspaceField>
+        ) : null}
+        {status === "CONDITIONAL" ? (
+          <WorkspaceField id="qual-block" label={t("Conditions à remplir", "الشروط المطلوبة")} hint={t("Une condition par ligne.", "شرط واحد في كل سطر.")} wide>
+            <textarea id="qual-block" name="blockingConditions" rows={3} required aria-describedby="qual-block-hint" />
+          </WorkspaceField>
+        ) : null}
+        <WorkspaceField id="qual-reason" label={t("Pourquoi", "السبب")} wide>
+          <textarea id="qual-reason" name="rationale" rows={3} required minLength={3} maxLength={2000} />
+        </WorkspaceField>
+        <div className="ws-form__foot">
+          <button type="submit" className="admin-primary-cta" disabled={pending || !status || (needsEvidence && !ready)}>{pending ? t("Enregistrement…", "جارٍ التسجيل…") : t("Enregistrer la décision", "تسجيل القرار")}</button>
+          <Link href={`/${locale}/administration/qualification${query}`} className="client-ghost-link">{t("Annuler", "إلغاء")}</Link>
+          {needsEvidence && !ready ? <small>{t("Confirmez d’abord la lecture du questionnaire.", "أكدوا أولاً قراءة الاستبيان.")}</small> : null}
         </div>
-      </article>
-      <aside className="client-stack">
-        <article className="admin-banner" data-tone="warn">
-          <strong>{ar ? "تحقق بتحقق مزدوج" : "Contrôle à double validation"}</strong>
-          <p>{ar ? "لا يمكن للمستخدم أن يصادق على ملفه. تتطلب الموافقة مراجعة الاستبيان." : "Un utilisateur ne peut pas approuver son propre dossier. L’approbation exige la revue du questionnaire."}</p>
-        </article>
-      </aside>
-      <div className="admin-form-foot">
-        <Link href={`/${locale}/administration/qualification${query}`} className="client-ghost-link">{ar ? "إلغاء" : "Annuler"}</Link>
-        <button type="submit" className="admin-soft-cta" name="status" value="INFORMATION_REQUIRED" disabled={pending}>{ar ? "طلب تكميل" : "Demander un complément"}</button>
-        <button type="submit" className="admin-primary-cta" disabled={pending || (needsEvidence && !ready)}>{pending ? "…" : ar ? "إرسال القرار" : "Soumettre la décision"}</button>
-      </div>
-      <Feedback state={state} locale={locale} />
-    </form>
-    {organizationId ? (
-      <ActorIntentForm locale={locale} organizationId={organizationId} resourceId={qualificationId} resourceType="PROVIDER_QUALIFICATION" intent="RESTRICT_ENTITY" reason="Mode auditeur demandé depuis la décision de qualification." label={ar ? "وضع المدقق" : "Mode auditeur"} />
-    ) : null}
-    </div>
+        <Feedback state={state} locale={locale} />
+      </form>
+    </section>
   );
 }
 
-export function CompanyDecisionForm({
-  locale,
-  organizationId,
-  rowVersion,
-  partnerStatus,
-}: {
-  locale: Locale;
-  organizationId: string;
-  rowVersion: string;
-  partnerStatus: string;
-}) {
+export function CompanyDecisionForm({ locale, organizationId, rowVersion, partnerStatus }: { locale: Locale; organizationId: string; rowVersion: string; partnerStatus: string }) {
   const [state, action, pending] = useActionState(submitProviderCompany, idleProvider);
-  const ar = locale === "ar";
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   return (
-    <form action={action} className="client-stack"><a href={`/${locale}/administration/providers/${organizationId}/identite`}>{ar?"مراجعة الهوية الحالية ووثائقها":"Revoir l’identité courante et ses pièces"}</a>
-      <input type="hidden" name="organizationId" value={organizationId} />
-      <input type="hidden" name="expectedRowVersion" value={rowVersion} />
-      <StableIdempotencyField />
-      <input type="hidden" name="locale" value={locale} />
-      <div className="admin-form-grid">
-        <Field id="company-status" label={ar ? "قرار الشركة" : "Décision société"} required>
-          <select id="company-status" name="companyStatus" defaultValue="UNDER_REVIEW" required>
-            <option value="UNDER_REVIEW">{ar ? "قيد المراجعة" : "En revue"}</option>
-            <option value="VERIFIED">{ar ? "موثق" : "Vérifié"}</option>
-            <option value="REJECTED">{ar ? "مرفوض" : "Refusé"}</option>
-            <option value="SUSPENDED">{ar ? "موقوف" : "Suspendu"}</option>
-          </select>
-        </Field>
-        <Field id="partner-status" label={ar ? "عقد الشريك" : "Contrat partenaire"} required>
+    <section className="client-card client-stack" aria-labelledby="company-decision">
+      <WorkspaceHeading id="company-decision" Icon={BadgeCheck} tone="mint" title={t("Votre décision", "قراركم")} detail={t("Vérifiez son identité et ses pièces avant de décider.", "راجعوا هويته ووثائقه قبل القرار.")}>
+        <Link href={`/${locale}/administration/providers/${organizationId}/identite`} className="admin-soft-cta">{t("Voir son identité et ses pièces", "عرض هويته ووثائقه")}</Link>
+      </WorkspaceHeading>
+      <form action={action} className="ws-form">
+        <input type="hidden" name="organizationId" value={organizationId} />
+        <input type="hidden" name="expectedRowVersion" value={rowVersion} />
+        <input type="hidden" name="ruleVersion" value="PROVIDER-COMPANY-V1" />
+        <input type="hidden" name="locale" value={locale} />
+        <StableIdempotencyField />
+        <Choices
+          name="companyStatus"
+          legend={t("L’entreprise", "المؤسسة")}
+          options={[
+            { value: "VERIFIED", label: t("Vérifiée", "موثقة"), hint: t("Son identité et ses pièces sont conformes.", "هويتها ووثائقها مطابقة.") },
+            { value: "UNDER_REVIEW", label: t("Encore en contrôle", "قيد المراجعة"), hint: t("Il reste un point à vérifier.", "بقيت نقطة للتحقق.") },
+            { value: "REJECTED", label: t("Refusée", "مرفوضة"), hint: t("Elle ne peut pas travailler sur la plateforme.", "لا يمكنها العمل على المنصة.") },
+            { value: "SUSPENDED", label: t("Suspendue", "موقوفة"), hint: t("Elle ne reçoit plus de travail pour le moment.", "لا تتلقى عملاً في الوقت الحالي.") },
+          ]}
+        />
+        <WorkspaceField id="partner-status" label={t("Contrat de partenaire", "عقد الشريك")}>
           <select id="partner-status" name="partnerContractStatus" defaultValue={partnerStatus} required>
-            <option value="NOT_SIGNED">{ar ? "غير موقع" : "Non signé"}</option>
-            <option value="PENDING">{ar ? "معلق" : "En attente"}</option>
-            <option value="SIGNED">{ar ? "موقع" : "Signé"}</option>
-            <option value="EXPIRED">{ar ? "منتهٍ" : "Expiré"}</option>
-            <option value="TERMINATED">{ar ? "منتهٍ" : "Résilié"}</option>
+            <option value="NOT_SIGNED">{t("Non signé", "غير موقع")}</option>
+            <option value="PENDING">{t("En attente de signature", "في انتظار التوقيع")}</option>
+            <option value="SIGNED">{t("Signé", "موقع")}</option>
+            <option value="EXPIRED">{t("Expiré", "منتهي الصلاحية")}</option>
+            <option value="TERMINATED">{t("Résilié", "مفسوخ")}</option>
           </select>
-        </Field>
-        <Field id="rule-version" label={ar ? "نسخة القاعدة" : "Version de règle"} required>
-          <input id="rule-version" name="ruleVersion" required minLength={3} defaultValue="PROVIDER-COMPANY-V1" />
-        </Field>
-        <Field id="company-reason" label={ar ? "السبب" : "Motif"} required>
-          <textarea id="company-reason" name="reason" required minLength={3} />
-        </Field>
-      </div>
-      <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? "…" : ar ? "إرسال" : "Soumettre"}</button>
-      <Feedback state={state} locale={locale} />
-    </form>
+        </WorkspaceField>
+        <WorkspaceField id="company-reason" label={t("Pourquoi", "السبب")} wide>
+          <textarea id="company-reason" name="reason" rows={3} required minLength={3} />
+        </WorkspaceField>
+        <div className="ws-form__foot">
+          <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? t("Enregistrement…", "جارٍ التسجيل…") : t("Enregistrer la décision", "تسجيل القرار")}</button>
+        </div>
+        <Feedback state={state} locale={locale} />
+      </form>
+    </section>
   );
 }
 
@@ -251,38 +198,41 @@ export function DisputeDecisionForm({
   const [state, action, pending] = useActionState(decideAdminDispute, idleDomain);
   const ar = locale === "ar";
   if (context.status === "error" || !context.canDecide) return <DecisionRestriction context={context} locale={locale} />;
+  const outcomes: ReadonlyArray<{ value: string; label: string; free?: boolean }> = [
+    { value: "MUTUAL_AGREEMENT", label: ar ? "اتفق الطرفان" : "Les deux parties sont d’accord" },
+    { value: "COMPLIANT", label: ar ? "العمل مطابق" : "Le travail est conforme" },
+    { value: "MINOR_CORRECTION", label: ar ? "يلزم تصحيح طفيف" : "Une petite correction suffit" },
+    { value: "OUT_OF_SCOPE", label: ar ? "الطلب خارج نطاق العقد" : "La demande sort du contrat" },
+    { value: "CLIENT_ABUSE", label: ar ? "إساءة من العميل" : "Le client abuse" },
+    { value: "NON_COMPLIANT_CONFIRMED", label: ar ? "العمل غير مطابق" : "Le travail n’est pas conforme", free: true },
+  ];
   return (
-    <form action={action} className="client-stack">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="caseId" value={caseId} />
       <input type="hidden" name="idempotencyKey" value={commandKey} />
-      <article className="client-card">
-        <header><h2>{ar ? "قرار النزاع" : "Décision du litige"}</h2></header>
-        <EconomicRulePanel context={context.economics} locale={locale} />
-        {!context.policy ? <p role="status">{ar ? "تعذر تحميل سياسة الملف. لا يمكن اختيار سوى عدم المطابقة الذي يعيد الخادم التحقق منه." : "La politique du dossier est indisponible. Seule la non-conformité, vérifiée par le serveur, reste sélectionnable."}</p> : null}
-        <div className="admin-form-grid">
-          <Field id="dispute-outcome" label={ar ? "النتيجة" : "Décision"} required>
-            <select id="dispute-outcome" name="outcome" required defaultValue={context.policy ? "MUTUAL_AGREEMENT" : "NON_COMPLIANT_CONFIRMED"}>
-              <option value="MUTUAL_AGREEMENT" disabled={!context.policy}>{ar ? "اتفاق" : "Accord mutuel"}</option>
-              <option value="COMPLIANT" disabled={!context.policy}>{ar ? "مطابق" : "Conforme"}</option>
-              <option value="MINOR_CORRECTION" disabled={!context.policy}>{ar ? "تصحيح طفيف" : "Correction mineure"}</option>
-              <option value="OUT_OF_SCOPE" disabled={!context.policy}>{ar ? "خارج النطاق" : "Hors périmètre"}</option>
-              <option value="CLIENT_ABUSE" disabled={!context.policy}>{ar ? "إساءة من العميل" : "Abus client"}</option>
-              <option value="NON_COMPLIANT_CONFIRMED">{ar ? "عدم مطابقة مؤكد" : "Non-conformité confirmée"}</option>
-            </select>
-          </Field>
-          <fieldset className="space-y-2">
-            <legend>{ar ? "الأدلة الموجودة في الملف" : "Preuves présentes au dossier"}</legend>
-            {context.evidence.length === 0 ? <p>{ar ? "لا يوجد دليل متاح؛ أضف الأدلة إلى الملف أولاً." : "Aucune preuve accessible ; complétez d’abord le dossier."}</p> : context.evidence.map(item => <label key={item.id} className="flex min-h-11 items-start gap-3"><input type="checkbox" name="evidenceIds" value={item.id} /><span className="break-words">{item.statement ?? (ar ? "دليل في الملف" : "Pièce du dossier")}</span></label>)}
-          </fieldset>
-          <Field id="dispute-reason" label={ar ? "التبرير" : "Justification"} required>
-            <textarea id="dispute-reason" name="reason" required minLength={10} maxLength={2000} />
-          </Field>
-        </div>
-      </article>
-      <div className="admin-form-foot">
-        <Link href={`/${locale}/administration/litiges${query}`} className="client-ghost-link">{ar ? "إلغاء" : "Annuler"}</Link>
+      <div className="ws-form__wide"><EconomicRulePanel context={context.economics} locale={locale} /></div>
+      {!context.policy ? <p role="status" className="client-access-note ws-form__wide">{ar ? "تعذر تحميل قواعد الملف. لا يمكن اختيار سوى «العمل غير مطابق»." : "Les règles du dossier sont indisponibles. Seul « Le travail n’est pas conforme » peut être choisi."}</p> : null}
+      <WorkspaceField id="dispute-outcome" label={ar ? "القرار" : "Décision"} wide>
+        <select id="dispute-outcome" name="outcome" required defaultValue="">
+          <ChooseDecisionOption locale={locale} />
+          {outcomes.map((item) => <option key={item.value} value={item.value} disabled={!item.free && !context.policy}>{item.label}</option>)}
+        </select>
+      </WorkspaceField>
+      <fieldset className="ws-form__wide">
+        <legend>{ar ? "الأدلة التي استندتم إليها" : "Preuves sur lesquelles vous vous appuyez"}</legend>
+        {context.evidence.length === 0 ? <p role="status">{ar ? "لا يوجد دليل في الملف. اطلبوا من الطرفين إضافة دليل أولاً." : "Aucune preuve au dossier. Demandez d’abord aux parties d’en ajouter une."}</p> : (
+          <div className="ws-check-grid">
+            {context.evidence.map((item) => <label key={item.id} className="ws-check"><input type="checkbox" name="evidenceIds" value={item.id} /><span>{item.statement ?? (ar ? "دليل في الملف" : "Pièce du dossier")}</span></label>)}
+          </div>
+        )}
+      </fieldset>
+      <WorkspaceField id="dispute-reason" label={ar ? "السبب" : "Pourquoi"} hint={ar ? "10 أحرف على الأقل. يقرأه الطرفان." : "10 caractères minimum. Les deux parties le lisent."} wide>
+        <textarea id="dispute-reason" name="reason" rows={4} required minLength={10} maxLength={2000} aria-describedby="dispute-reason-hint" />
+      </WorkspaceField>
+      <div className="ws-form__foot">
         <button type="submit" className="admin-primary-cta" disabled={pending || context.evidence.length === 0}>{pending ? "…" : ar ? "تسجيل القرار" : "Enregistrer la décision"}</button>
+        <Link href={`/${locale}/administration/litiges${query}`} className="client-ghost-link">{ar ? "إلغاء" : "Annuler"}</Link>
       </div>
       <DisputeDecisionFeedback state={state} locale={locale} />
     </form>
@@ -291,92 +241,65 @@ export function DisputeDecisionForm({
 
 export function DocumentDecisionForm({ locale, documentVersionId }: { locale: Locale; documentVersionId: string }) {
   const [state, action, pending] = useActionState(submitProviderDocument, idleProvider);
-  const ar = locale === "ar";
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   return (
-    <form action={action} className="client-stack">
-      <input type="hidden" name="documentVersionId" value={documentVersionId} />
-      <StableIdempotencyField />
-      <input type="hidden" name="locale" value={locale} />
-      <div className="admin-form-grid">
-        <Field id="doc-status" label={ar ? "القرار" : "Décision"} required>
-          <select id="doc-status" name="status" defaultValue="VERIFIED">
-            <option value="VERIFIED">{ar ? "مطابق" : "Vérifié"}</option>
-            <option value="REJECTED">{ar ? "مرفوض" : "Rejeté"}</option>
-          </select>
-        </Field>
-        <Field id="doc-rule" label={ar ? "نسخة القاعدة" : "Version de règle"} required>
-          <input id="doc-rule" name="ruleVersion" required defaultValue="PROVIDER-DOCUMENT-V1" />
-        </Field>
-        <Field id="doc-reason" label={ar ? "التبرير" : "Justification"} required>
-          <textarea id="doc-reason" name="rationale" required minLength={3} />
-        </Field>
-      </div>
-      <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? "…" : ar ? "مراجعة" : "Examiner"}</button>
-      <Feedback state={state} locale={locale} />
-    </form>
-  );
-}
-
-export function GovernanceDecisionForm({
-  locale,
-  query,
-  approvalRequestId,
-  rowVersion,
-}: {
-  locale: Locale;
-  query: string;
-  approvalRequestId: string;
-  rowVersion: string;
-}) {
-  const [state, action, pending] = useActionState(submitFranchiseGovernance, idleFranchise);
-  const ar = locale === "ar";
-  return (
-    <form action={action} className="client-stack">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="approvalRequestId" value={approvalRequestId} />
-      <input type="hidden" name="rowVersion" value={rowVersion} />
-      <StableIdempotencyField />
-      <article className="client-card">
-        <header><h2>{ar ? "منطقة القرار" : "Zone de décision"}</h2></header>
-        <div className="admin-radio-row">
-          <label><input type="radio" name="decision" value="APPROVE" defaultChecked /> {ar ? "موافقة" : "Approuver"}</label>
-          <label><input type="radio" name="decision" value="REJECT" /> {ar ? "رفض" : "Refuser"}</label>
+    <section className="client-card client-stack" aria-labelledby="document-decision">
+      <WorkspaceHeading id="document-decision" Icon={BadgeCheck} tone="mint" title={t("Votre décision", "قراركم")} detail={t("Ouvrez le fichier avant de décider.", "افتحوا الملف قبل القرار.")}>
+        <a href={`/api/provider/documents/${documentVersionId}`} className="admin-soft-cta">{t("Ouvrir le fichier", "فتح الملف")}</a>
+      </WorkspaceHeading>
+      <form action={action} className="ws-form">
+        <input type="hidden" name="documentVersionId" value={documentVersionId} />
+        <input type="hidden" name="ruleVersion" value="PROVIDER-DOCUMENT-V1" />
+        <input type="hidden" name="locale" value={locale} />
+        <StableIdempotencyField />
+        <Choices
+          name="status"
+          legend={t("Le document", "الوثيقة")}
+          options={[
+            { value: "VERIFIED", label: t("Conforme", "مطابقة"), hint: t("Lisible, à jour et au bon nom.", "مقروءة وسارية وبالاسم الصحيح.") },
+            { value: "REJECTED", label: t("À refuser", "للرفض"), hint: t("Le sous-traitant doit en envoyer une autre.", "على المقاول إرسال وثيقة أخرى.") },
+          ]}
+        />
+        <WorkspaceField id="doc-reason" label={t("Pourquoi", "السبب")} wide>
+          <textarea id="doc-reason" name="rationale" rows={3} required minLength={3} />
+        </WorkspaceField>
+        <div className="ws-form__foot">
+          <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? t("Enregistrement…", "جارٍ التسجيل…") : t("Enregistrer la décision", "تسجيل القرار")}</button>
         </div>
-        <Field id="gov-reason" label={ar ? "التبرير" : "Justification"} required>
-          <textarea id="gov-reason" name="reason" required minLength={3} maxLength={1000} />
-        </Field>
-      </article>
-      <div className="admin-form-foot">
-        <Link href={`/${locale}/administration/gouvernance${query}`} className="client-ghost-link">{ar ? "إلغاء" : "Annuler"}</Link>
-        <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? "…" : ar ? "إرسال القرار" : "Soumettre la décision"}</button>
-      </div>
-      <Feedback state={state} locale={locale} />
-    </form>
+        <Feedback state={state} locale={locale} />
+      </form>
+    </section>
   );
 }
 
-export function SpaceSensitiveActions({
-  locale,
-  organizationId,
-  resourceId,
-  resourceType,
-}: {
-  locale: Locale;
-  organizationId?: string;
-  resourceId: string;
-  resourceType: string;
-}) {
-  const ar = locale === "ar";
+export function GovernanceDecisionForm({ locale, query, approvalRequestId, rowVersion }: { locale: Locale; query: string; approvalRequestId: string; rowVersion: string }) {
+  const [state, action, pending] = useActionState(submitFranchiseGovernance, idleFranchise);
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   return (
-    <div className="admin-revoke">
-      <article data-tone="warn">
-        <strong>{ar ? "تعليق" : "Suspendre"}</strong>
-        <ActorIntentForm locale={locale} organizationId={organizationId} resourceId={resourceId} resourceType={resourceType} intent="SUSPEND_ENTITY" reason="Suspension demandée depuis le tableau de bord d’administration." label={ar ? "تعليق" : "Suspendre"} tone="soft" />
-      </article>
-      <article data-tone="danger">
-        <strong>{ar ? "أرشفة" : "Archiver"}</strong>
-        <ActorIntentForm locale={locale} organizationId={organizationId} resourceId={resourceId} resourceType={resourceType} intent="RESTRICT_ENTITY" reason="Archivage demandé. Aucune suppression définitive." label={ar ? "أرشفة" : "Archiver"} tone="danger" />
-      </article>
-    </div>
+    <section className="client-card client-stack" aria-labelledby="governance-decision">
+      <WorkspaceHeading id="governance-decision" Icon={Gavel} title={t("Votre décision", "قراركم")} detail={t("Vous ne pouvez pas décider de votre propre demande.", "لا يمكنكم البت في طلبكم.")} />
+      <form action={action} className="ws-form">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="approvalRequestId" value={approvalRequestId} />
+        <input type="hidden" name="rowVersion" value={rowVersion} />
+        <StableIdempotencyField />
+        <Choices
+          name="decision"
+          legend={t("Que décidez-vous ?", "ما قراركم؟")}
+          options={[
+            { value: "APPROVE", label: t("Approuver", "موافقة"), hint: t("Le changement s’applique.", "يُطبق التغيير.") },
+            { value: "REJECT", label: t("Refuser", "رفض"), hint: t("Rien ne change.", "لا يتغير شيء.") },
+          ]}
+        />
+        <WorkspaceField id="gov-reason" label={t("Pourquoi", "السبب")} wide>
+          <textarea id="gov-reason" name="reason" rows={3} required minLength={3} maxLength={1000} />
+        </WorkspaceField>
+        <div className="ws-form__foot">
+          <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? t("Enregistrement…", "جارٍ التسجيل…") : t("Enregistrer la décision", "تسجيل القرار")}</button>
+          <Link href={`/${locale}/administration/gouvernance${query}`} className="client-ghost-link">{t("Annuler", "إلغاء")}</Link>
+        </div>
+        <Feedback state={state} locale={locale} />
+      </form>
+    </section>
   );
 }

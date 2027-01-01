@@ -81,7 +81,7 @@ export function ValuePanel({ dashboard: d, locale, m }: { dashboard: RewardsDash
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <p>{m.trigger} : {rewardReferenceTypeLabel(locale, grant.trigger_reference_type)}</p>
-                  <details>
+                  <details className="ws-more">
                     <summary>{m.lot}</summary>
                     <p dir="ltr">{shortReference(grant.credit_lot_id)}</p>
                     <p dir="ltr">{shortReference(String(grant.credit_ledger_entry_id))}</p>

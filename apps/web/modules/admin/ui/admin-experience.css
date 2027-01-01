@@ -415,44 +415,9 @@
   }
 }
 
-.admin-hub-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 0 0 0.35rem;
-  padding: 0;
-}
-
 .admin-hub-wrap {
   padding-bottom: 0 !important;
 }
-
-.admin-hub-strip a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  border: 1px solid var(--client-line);
-  border-radius: 999px;
-  background: #fff;
-  padding: 0 0.85rem;
-  color: var(--client-ink);
-  text-decoration: none;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.admin-hub-strip[data-tone="violet"] a:hover,
-.admin-hub-strip[data-tone="violet"] a:focus-visible { background: var(--mat-violet-soft); color: var(--mat-violet); }
-.admin-hub-strip[data-tone="peach"] a:hover,
-.admin-hub-strip[data-tone="peach"] a:focus-visible { background: var(--mat-coral-soft); color: var(--mat-coral-ink); }
-.admin-hub-strip[data-tone="mint"] a:hover,
-.admin-hub-strip[data-tone="mint"] a:focus-visible { background: var(--mat-mint-soft); color: var(--mat-mint-ink); }
-.admin-hub-strip[data-tone="amber"] a:hover,
-.admin-hub-strip[data-tone="amber"] a:focus-visible { background: #fff1e0; color: #9a530f; }
-.admin-hub-strip[data-tone="sky"] a:hover,
-.admin-hub-strip[data-tone="sky"] a:focus-visible { background: var(--mat-navy-tint); color: var(--mat-navy-soft); }
-.admin-hub-strip[data-tone="plum"] a:hover,
-.admin-hub-strip[data-tone="plum"] a:focus-visible { background: var(--mat-violet-line); color: var(--mat-violet-strong); }
 
 .admin-dir-card {
   overflow: visible;
@@ -1730,33 +1695,18 @@
 }
 
 .admin-film-compact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.85rem 1.25rem;
-  border: 1px solid var(--client-line);
-  border-radius: var(--mat-radius-medium, 14px);
-  background: #fff;
-  padding: 0.95rem 1.1rem;
-}
-
-.admin-film-compact__title {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--client-ink);
-}
-
-.admin-film-compact__why,
-.admin-film-compact__next {
-  margin: 0.25rem 0 0;
-  max-width: 42rem;
   color: var(--client-muted);
   font-size: 0.88rem;
   line-height: 1.45;
 }
+
+.admin-film-compact strong {
+  color: var(--client-ink);
+  margin-inline-end: 0.35rem;
+}
+
+
 
 .admin-dossier-next {
   border: 1px solid var(--client-line);
@@ -1855,9 +1805,14 @@
 /* Side rail only when the main board still has room for status columns at 100% zoom. */
 @media (min-width: 1480px) {
   .admin-two {
-    grid-template-columns: minmax(0, 1fr) 16.5rem;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
     align-items: start;
   }
+
+  /* The rail is narrow: a priority reads on two lines instead of leaving its card. */
+  .admin-two > aside .admin-treat { grid-template-columns: minmax(0, 1fr); }
+  .admin-two > aside .admin-treat li { flex-wrap: wrap; }
+  .admin-two > aside .admin-treat strong { white-space: normal; }
 }
 
 .admin-workspace .client-space-table {
@@ -2047,6 +2002,44 @@
   display: grid;
   gap: 1rem;
 }
+
+.admin-prep-roles {
+  display: grid;
+  gap: 0.9rem 2rem;
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .admin-prep-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.admin-prep-roles dt {
+  color: var(--client-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-prep-roles dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}
+
+.admin-prep-count {
+  display: inline-block;
+  min-width: 1.9rem;
+  border-radius: 999px;
+  background: var(--mat-violet-soft);
+  padding: 0.1rem 0.6rem;
+  font-size: 0.85rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.admin-compare > summary span { color: var(--client-muted); }
+.admin-compare > :not(summary) { margin-top: 0.9rem; }
+.admin-compare__table th[scope="row"] { min-width: 10rem; text-align: start; font-weight: 600; }
+.admin-compare__table td { min-width: 11rem; }
+.admin-compare__table td[data-best="true"] { background: var(--mat-mint-soft); font-weight: 700; }
 
 .admin-prep-head h2 {
   margin: 0;
@@ -2645,26 +2638,6 @@
   }
 }
 
-.admin-identity-review {
-  display: grid;
-  gap: 1rem;
-}
-
-.admin-identity-review-hero {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.admin-identity-review-hero h2 {
-  margin: 0;
-  font-size: clamp(1.35rem, 2vw, 1.75rem);
-}
-
-.admin-identity-review-hero p {
-  margin: 0;
-  color: var(--client-muted);
-}
-
 .admin-inline-note {
   margin: 0;
   color: var(--client-muted);
@@ -2694,15 +2667,7 @@
   text-underline-offset: 0.15em;
 }
 
-.admin-identity-review .admin-banner code {
-  display: block;
-  margin-top: 0.45rem;
-  font-size: 0.78rem;
-  word-break: break-all;
-}
-
-.admin-form-grid .admin-soft-cta,
-.admin-identity-review .admin-soft-cta {
+.admin-form-grid .admin-soft-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;

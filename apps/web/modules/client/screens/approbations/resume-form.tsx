@@ -1,7 +1,7 @@
 "use client";
 import {useActionState} from "react";
 import { workspaceSecurityHref } from "@/modules/shared/lib/auth/security-href";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {Button} from "@/modules/shared/ui/button";
 import type {Locale} from "@/modules/shared/lib/i18n/locale";
 import type {ClientApprovalRequest} from "./model";

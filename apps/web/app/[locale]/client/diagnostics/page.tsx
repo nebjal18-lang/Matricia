@@ -2,7 +2,7 @@ import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
 import {readAllPages}from"@/modules/shared/lib/data/read-pages";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { createServerDiagnosticsRepository } from "@/modules/shared/lib/diagnostics-opportunities/server-repository";

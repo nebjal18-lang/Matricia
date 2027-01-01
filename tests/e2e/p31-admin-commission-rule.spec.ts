@@ -26,11 +26,13 @@ for (const locale of ["fr", "ar"] as const) {
       await expect(page.locator("h1").first()).toBeVisible();
 
       const form = page.locator("form").filter({ has: page.locator("#commission-reason") });
+      await page.locator("details").filter({ has: form }).locator("summary").first().click();
       await expect(form).toBeVisible();
       // Les valeurs actives préremplissent le formulaire : aucune ne doit être vide.
-      for (const id of ["#commission-rate", "#commission-provider-client-rate", "#commission-fees"]) {
+      for (const id of ["#commission-rate", "#commission-provider-client-rate"]) {
         await expect(page.locator(id)).not.toHaveValue("");
       }
+      await expect(form.locator('input[name="feeCategories"]:checked').first()).toBeAttached();
 
       const effective = new Date(Date.now() + 45 * 24 * 3600 * 1000).toISOString().slice(0, 10);
       await page.locator("#commission-effective").fill(effective);

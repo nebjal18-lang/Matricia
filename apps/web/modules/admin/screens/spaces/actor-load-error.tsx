@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
 import type { ActorUserResult } from "@/modules/admin/data/spaces/actors-repository";
 import { AdminAppShell } from "@/modules/admin/ui/admin-app-shell";

@@ -7,7 +7,7 @@ const surfaces = [
   { route: "client/questionnaires", heading: { fr: "Mes questionnaires", ar: "استبياناتي" } },
   { route: "client/diagnostics", heading: { fr: "Comprendre vos priorités", ar: "فهم أولوياتكم" } },
   { route: "client/diagnostics/assistance", heading: { fr: "Demander une assistance", ar: "طلب مساعدة" } },
-  { route: "client/diagnostics/solutions", heading: { fr: "Solutions adaptées à vos priorités", ar: "حلول مناسبة لأولوياتكم" } },
+  { route: "client/diagnostics/solutions", heading: { fr: "Solutions adaptées à vos priorités", ar: "حلول ملائمة لأولوياتكم" } },
   { route: "client/diagnostics/evolution", heading: { fr: "Évolution de mes diagnostics", ar: "تطور تشخيصاتي" } },
 ] as const;
 

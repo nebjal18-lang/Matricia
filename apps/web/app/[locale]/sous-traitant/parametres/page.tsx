@@ -1,5 +1,7 @@
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
@@ -69,6 +71,7 @@ export default async function ProviderSettingsPage({
       lead={lead}
     >
       <ProviderSettingsBoard
+        creditsOpen={isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv())}
         locale={locale}
         query={space.selectedQuery}
         notifications={notificationsLoaded ? notif.dashboard : null}

@@ -1,13 +1,13 @@
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { providerContextReadState } from "@/modules/provider/data/spaces/organization-context";
 import { loadProviderDashboard } from "@/modules/provider/data/qualification/repository";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import { providerSearchQuery } from "@/modules/provider/data/spaces/list-rows";
-import { ServicesBoard } from "@/modules/provider/screens/spaces/boards";
-import { ProviderActions, ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
+import { ServicesBoard } from "@/modules/provider/screens/services/services-board";
+import { ProviderActions,ProviderAppShell } from "@/modules/provider/ui/provider-app-shell";
 import { ProviderReadState } from "@/modules/provider/ui/provider-read-state";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 

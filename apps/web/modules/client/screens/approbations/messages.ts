@@ -1,7 +1,7 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const fr = {
-  title: "Approbations multi-personnes",
+  title: "À valider à plusieurs",
   intro: "Devis, contrats et paiements peuvent exiger plusieurs validations. Une décision n’exécute pas de paiement seule.",
   empty: "Aucune demande d’approbation n’est en attente pour cette organisation.",
   resource: "Objet",
@@ -30,9 +30,9 @@ const fr = {
   resources: { QUOTE_SELECTION: "Sélection d’un devis", CONTRACT_GENERATION: "Préparation d’un contrat", COST_ALLOCATION: "Affectation budgétaire", MARKETING_CAMPAIGN: "Campagne marketing" },
   resourceFallback: "Dossier métier", resume: "Revenir au dossier",
   policyTitle: "Règles d’approbation de l’entreprise",
-  policyIntro: "Un propriétaire ou administrateur propose une règle ; un autre doit l’activer avec un code de vérification. Les seuils s’appliquent à la devise indiquée. Une devise différente exige une règle adaptée.",
+  policyIntro: "Une personne propose une règle, une autre l’active avec un code. Chaque règle vaut pour une seule devise.",
   policyUnavailable: "Les règles ne sont pas disponibles. Impossible de confirmer la configuration actuelle.",
-  policyEmpty: "Aucune règle d’approbation de ces engagements n’est publiée pour cette organisation.",
+  policyEmpty: "Aucune règle pour le moment.",
   propose: "Créer une règle", activate: "Activer cette version", approvalsCount: "Nombre de personnes distinctes requises",
   roles: "Rôles autorisés à approuver", threshold: "Approbation obligatoire à partir de", currency: "Devise",
   buyerLimit: "Limite sans approbation pour le rôle Acheteur (facultatif)",
@@ -48,7 +48,7 @@ const fr = {
 
 const ar: typeof fr = {
   ...fr,
-  title: "الموافقات متعددة الأشخاص",
+  title: "للموافقة من عدة أشخاص",
   intro: "قد تتطلب العروض والعقود والمدفوعات عدة تصديقات. لا ينفذ القرار أي دفع بمفرده.",
   empty: "لا يوجد طلب موافقة معلّق لهذه المؤسسة.",
   resource: "الموضوع",
@@ -76,9 +76,9 @@ const ar: typeof fr = {
   resources: { QUOTE_SELECTION: "اختيار عرض سعر", CONTRACT_GENERATION: "إعداد عقد", COST_ALLOCATION: "تخصيص الميزانية", MARKETING_CAMPAIGN: "حملة تسويقية" },
   resourceFallback: "ملف مهني", resume: "العودة إلى الملف",
   policyTitle: "قواعد موافقة المؤسسة",
-  policyIntro: "يقترح المالك أو المسؤول قاعدة، ويفعّلها شخص آخر برمز التحقق. تُطبق الحدود بالعملة المحددة. تتطلب العملة المختلفة قاعدة مناسبة.",
+  policyIntro: "يقترح شخص قاعدة ويفعلها شخص آخر برمز. تخص كل قاعدة عملة واحدة.",
   policyUnavailable: "القواعد غير متاحة. لا يمكن تأكيد الإعداد الحالي.",
-  policyEmpty: "لم تُنشر قواعد موافقة لهذه الالتزامات داخل المؤسسة.",
+  policyEmpty: "لا توجد قاعدة حاليا.",
   propose: "اقتراح قاعدة", activate: "تفعيل هذه النسخة", approvalsCount: "عدد الأشخاص المختلفين المطلوبين",
   roles: "الأدوار المسموح لها بالموافقة", threshold: "تلزم الموافقة ابتداءً من", currency: "العملة",
   buyerLimit: "حدّ دور المشتري دون موافقة (اختياري)", effectiveFrom: "تُطبق ابتداءً من", changeReason: "سبب التغيير", version: "النسخة",

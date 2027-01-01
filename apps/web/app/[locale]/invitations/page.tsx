@@ -1,61 +1,49 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { MailCheck,MailOpen,UserPlus } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
-import { Badge } from "@/modules/shared/ui/badge";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { buttonVariants } from "@/modules/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
-import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
+import { isLocale,type Locale } from "@/modules/shared/lib/i18n/locale";
 import { cn } from "@/modules/shared/lib/utils";
-import { listInvitations, type SafeInvitation } from "./actions";
+import { listInvitations,type SafeInvitation } from "./actions";
 import { InvitationDecisionForm } from "./invitation-decision-form";
 import { InviteForm } from "./invite-form";
 import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
-import { getInvitationMessages, type InvitationMessages } from "./messages";
+import { getInvitationMessages,type InvitationMessages } from "./messages";
 
 function dateLabel(value: string, locale: Locale): string {
   const date = new Date(value);
   return casablancaDateFormat(locale === "fr" ? "fr-MA" : "ar-MA", {
     dateStyle: "medium",
-    timeStyle: "short" }).format(date);
+    timeStyle: "short",
+  }).format(date);
 }
 
 function InvitationCard({ invitation, locale, messages }: { invitation: SafeInvitation; locale: Locale; messages: InvitationMessages }) {
   const canDecide = invitation.direction === "RECEIVED" && invitation.status === "PENDING";
+  const tone = { PENDING: "sky", ACCEPTED: "mint", DECLINED: "coral", REVOKED: "coral", EXPIRED: "peach" } as const;
   return (
-    <Card>
-      <CardHeader className="space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="break-words text-lg">{invitation.organizationName ?? messages.unknownOrganization}</CardTitle>
-            {invitation.direction === "MANAGED" ? <CardDescription>{messages.invitedMember}</CardDescription> : null}
-          </div>
-          <Badge variant="outline">{messages.statuses[invitation.status]}</Badge>
+    <li>
+      <div className="ws-cards__head">
+        <h3>{invitation.organizationName ?? messages.unknownOrganization}</h3>
+        <span className="client-status-chip" data-tone={tone[invitation.status]}>{messages.statuses[invitation.status]}</span>
+      </div>
+      <dl className="ws-lines">
+        <div><dt>{messages.rolesLabel}</dt><dd>{invitation.roles.length ? invitation.roles.map((role) => messages.roles[role]).join(" · ") : messages.noRoles}</dd></div>
+        <div><dt>{messages.createdAt}</dt><dd><time dateTime={invitation.createdAt}>{dateLabel(invitation.createdAt, locale)}</time></dd></div>
+        <div><dt>{messages.expiresAt}</dt><dd><time dateTime={invitation.expiresAt}>{dateLabel(invitation.expiresAt, locale)}</time></dd></div>
+      </dl>
+      {canDecide ? (
+        <div className="ws-pair">
+          <InvitationDecisionForm invitationId={invitation.id} locale={locale} mode="accept" messages={messages} />
+          <InvitationDecisionForm invitationId={invitation.id} locale={locale} mode="decline" messages={messages} />
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <p className="text-sm font-medium">{messages.rolesLabel}</p>
-          {invitation.roles.length > 0 ? (
-            <ul className="mt-2 flex flex-wrap gap-2" aria-label={messages.rolesLabel}>
-              {invitation.roles.map((role) => <li key={role}><Badge variant="secondary">{messages.roles[role]}</Badge></li>)}
-            </ul>
-          ) : <p className="mt-1 text-sm text-muted-foreground">{messages.noRoles}</p>}
-        </div>
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-muted-foreground">{messages.createdAt}</dt><dd className="mt-1 font-medium"><time dateTime={invitation.createdAt}>{dateLabel(invitation.createdAt, locale)}</time></dd></div>
-          <div><dt className="text-muted-foreground">{messages.expiresAt}</dt><dd className="mt-1 font-medium"><time dateTime={invitation.expiresAt}>{dateLabel(invitation.expiresAt, locale)}</time></dd></div>
-        </dl>
-        {canDecide ? (
-          <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
-            <InvitationDecisionForm invitationId={invitation.id} locale={locale} mode="accept" messages={messages} />
-            <InvitationDecisionForm invitationId={invitation.id} locale={locale} mode="decline" messages={messages} />
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+      ) : null}
+    </li>
   );
 }
 
@@ -74,7 +62,9 @@ export default async function InvitationsPage({ params }: { params: Promise<{ lo
             <AlertTitle>{messages.loadErrorTitle}</AlertTitle>
             <AlertDescription>
               <p>{messages.loadErrorDescription}</p>
-              <Link href={`/${locale}/invitations`} className={cn(buttonVariants({ variant: "outline" }), "mt-2 min-h-11")}>{messages.retry}</Link>
+              <Link href={`/${locale}/invitations`} className={cn(buttonVariants({ variant: "outline" }), "mt-2 min-h-11")}>
+                {messages.retry}
+              </Link>
             </AlertDescription>
           </Alert>
         </div>
@@ -85,27 +75,34 @@ export default async function InvitationsPage({ params }: { params: Promise<{ lo
   const received = result.invitations.filter((invitation) => invitation.direction === "RECEIVED");
   const managed = result.invitations.filter((invitation) => invitation.direction === "MANAGED");
   return (
-    <ConnectedAppShell locale={locale} currentPath={`/${locale}/invitations`} title={messages.title} lead={messages.description} kicker={messages.eyebrow} clientActive="company" providerActive="company" franchiseActive="governance">
-      <div className="space-y-8">
-
-        <Card className="shadow-lg">
-          <CardHeader><CardTitle>{messages.createTitle}</CardTitle><CardDescription>{messages.createDescription}</CardDescription></CardHeader>
-          <CardContent><InviteForm locale={locale} organizations={result.organizations} messages={messages} idempotencyKey={randomUUID()} /></CardContent>
-        </Card>
-
-        <section aria-labelledby="received-invitations-title" className="space-y-4">
-          <h2 id="received-invitations-title" className="text-2xl font-semibold">{messages.receivedTitle}</h2>
-          {received.length === 0 ? <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{messages.receivedEmpty}</p> : (
-            <ul className="grid gap-4">{received.map((invitation) => <li key={invitation.id}><InvitationCard invitation={invitation} locale={locale} messages={messages} /></li>)}</ul>
-          )}
+    <ConnectedAppShell
+      locale={locale}
+      currentPath={`/${locale}/invitations`}
+      title={messages.title}
+      lead={messages.description}
+      kicker={messages.eyebrow}
+      clientActive="company"
+      providerActive="company"
+      franchiseActive="governance"
+    >
+      <div className="client-stack">
+        {received.length ? (
+          <section className="client-card" aria-labelledby="received-invitations-title">
+            <WorkspaceHeading id="received-invitations-title" Icon={MailOpen} tone="coral" title={messages.receivedTitle} />
+            <ul className="ws-cards">{received.map((invitation) => <InvitationCard key={invitation.id} invitation={invitation} locale={locale} messages={messages} />)}</ul>
+          </section>
+        ) : null}
+        <section className="client-card" aria-labelledby="create-invitation-title">
+          <WorkspaceHeading id="create-invitation-title" Icon={UserPlus} title={messages.createTitle} detail={messages.createDescription} />
+          <InviteForm locale={locale} organizations={result.organizations} messages={messages} idempotencyKey={randomUUID()} />
         </section>
 
-        <section aria-labelledby="managed-invitations-title" className="space-y-4">
-          <h2 id="managed-invitations-title" className="text-2xl font-semibold">{messages.managedTitle}</h2>
-          {managed.length === 0 ? <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">{messages.managedEmpty}</p> : (
-            <ul className="grid gap-4 sm:grid-cols-2">{managed.map((invitation) => <li key={invitation.id}><InvitationCard invitation={invitation} locale={locale} messages={messages} /></li>)}</ul>
-          )}
-        </section>
+        {managed.length ? (
+          <section className="client-card" aria-labelledby="managed-invitations-title">
+            <WorkspaceHeading id="managed-invitations-title" Icon={MailCheck} tone="peach" title={messages.managedTitle} />
+            <ul className="ws-cards">{managed.map((invitation) => <InvitationCard key={invitation.id} invitation={invitation} locale={locale} messages={messages} />)}</ul>
+          </section>
+        ) : <WorkspaceEmpty Icon={MailCheck} title={messages.managedEmpty} />}
       </div>
     </ConnectedAppShell>
   );

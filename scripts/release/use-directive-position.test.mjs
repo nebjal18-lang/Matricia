@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
@@ -28,7 +28,9 @@ test("une directive placée après un import est détectée", () => {
 test("aucune page ni action ne place sa directive après un import", () => {
   const files = execFileSync("git", ["ls-files", "apps", "packages"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })
     .split("\n")
-    .filter((file) => /\.(?:ts|tsx)$/u.test(file) && !/\.test\.tsx?$/u.test(file));
+    .filter((file) => /\.(?:ts|tsx)$/u.test(file) && !/\.test\.tsx?$/u.test(file))
+    // A file removed but not committed yet is still listed by Git.
+    .filter((file) => existsSync(resolve(root, file)));
   assert.ok(files.length > 100);
   assert.deepEqual(files.filter((file) => hasMisplacedDirective(readFileSync(resolve(root, file), "utf8"))), []);
 });

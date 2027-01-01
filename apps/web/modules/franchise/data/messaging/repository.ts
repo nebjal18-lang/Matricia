@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { inboxPayload,threadPagePayload,type MessageCursor } from "@/modules/shared/lib/internal-messaging/model";
-const targets=z.array(z.object({rfq_id:z.string().uuid(),organization_id:z.string().uuid(),kind:z.enum(["CLIENT","PROVIDER"])}));
+const targets=z.array(z.object({rfq_id:z.string().uuid(),organization_id:z.string().uuid(),kind:z.enum(["CLIENT","PROVIDER"]),
+    // Absent until migration 20261230270000 is applied.
+    service_name_fr: z.string().nullish(),
+    service_name_ar: z.string().nullish(),
+    opened_at: z.string().nullish(),
+  }));
 export async function loadFranchiseMessaging(input:{franchiseId:string;threadId?:string|undefined;search?:string|undefined;page?:number|undefined;cursor?:MessageCursor|undefined}){
  const client=await getSupabaseServerClient();
  const [inboxResult,targetsResult,conversationResult]=await Promise.all([

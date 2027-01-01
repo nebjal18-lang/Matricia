@@ -1,16 +1,17 @@
+import { openFolds } from "./helpers/open-folds";
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { assertNoHorizontalOverflow, openMatFuncSession } from "./helpers/mat-func-session";
 
 const copy = {
   fr: {
-    heading: "Mon entreprise",
+    heading: "Votre qualification",
     organization: "Organisation prestataire",
     choose: "Afficher",
     help: /aident l[’']équipe|ne donne aucune approbation automatique|PDF, JPEG ou PNG, 10 Mo maximum|régions cochées/,
   },
   ar: {
-    heading: "مؤسستي",
+    heading: "تأهيلكم",
     organization: "منظمة مقدم الخدمات",
     choose: "عرض",
     help: /تساعد هذه المعلومات|لا تمنح التصريحات|PDF أو JPEG أو PNG|الجهات المحددة/,
@@ -24,6 +25,7 @@ for (const locale of ["fr", "ar"] as const) {
     const { context, page } = await openMatFuncSession(browser, state!, locale, true);
     try {
       await page.goto(`/${locale}/sous-traitant/qualification`);
+      await openFolds(page);
       await expect(page.getByRole("heading", { level: 1, name: copy[locale].heading })).toBeVisible();
       const selector = page.locator("#provider-organization-selector");
       if (await selector.count()) {

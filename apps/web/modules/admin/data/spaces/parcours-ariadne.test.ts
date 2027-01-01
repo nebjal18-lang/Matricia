@@ -1,16 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import {
-  buildParcoursAriadneChain,
-  buildParcoursFilmIndex,
-  formatCompleteness,
-  formatExclusionReasons,
-  formatScoreBasisPoints,
-  resolveParcoursFilmIds,
+buildParcoursAriadneChain,
+buildParcoursFilmIndex,
+formatCompleteness,
+formatExclusionReasons,
+formatScoreBasisPoints,
+resolveParcoursFilmIds,
 } from "./parcours-ariadne";
-import { mapAvenantsRows, mapDemandesRows, mapMatchingRows } from "./parcours-space-rows";
+import { mapAvenantsRows,mapDemandesRows,mapMatchingRows,mapDevisRows } from "./parcours-space-rows";
 
 const dash = {
+  demoCatalogue: true,
   as_of: "2026-11-18T00:00:00.000Z",
   read_only: true,
   organizations: [],
@@ -120,6 +121,13 @@ const dash = {
 } as unknown as AdminSupervisionDashboard;
 
 describe("parcours ariadne + rows", () => {
+  it("links a real row through the keys the database gives, and never guesses", () => {
+    const real = { ...dash, demoCatalogue: undefined } as typeof dash;
+    expect(resolveParcoursFilmIds(buildParcoursFilmIndex(real), { requestId: real.requests[0]!.id }).quoteId ?? null).toBeNull();
+    const [row] = mapDevisRows("fr", "", { ...real, quotes: [{ ...real.quotes[0]!, chain: { request_id: real.requests[0]!.id, matching_id: null, quote_id: real.quotes[0]!.id, contract_id: real.contracts[0]!.id, mission_id: null } }] });
+    expect(row?.chain?.map((item) => item.key)).toEqual(["demande", "devis", "contrat"]);
+  });
+
   it("indexes the film and builds a clickable chain", () => {
     const index = buildParcoursFilmIndex(dash);
     const ids = resolveParcoursFilmIds(index, { requestId: dash.requests[0]!.id });

@@ -1,11 +1,46 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Card,CardContent,CardHeader,CardTitle } from "@/modules/shared/ui/card";
+import { UserSearch } from "lucide-react";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { MatchingRunSummary } from "@/modules/client/data/rfq/model";
 import { getRequestDetailMessages } from "./detail-messages";
 
-export function MatchingHistory({locale,runs}:{locale:Locale;runs:MatchingRunSummary[]}){
-  const m=getRequestDetailMessages(locale),date=casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium",timeStyle:"short"});
-  return <section aria-labelledby="matching-history-title" data-testid="matching-history"><h2 id="matching-history-title" className="mb-3 text-xl font-semibold">{m.title}</h2>{runs.length===0?<p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{m.empty}</p>:<ol className="space-y-4">{runs.map((run)=><li key={run.id} data-testid="matching-run"><Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="text-base">{m.statuses[run.status]}</CardTitle><Badge variant="outline">{m.policy} : <bdi>{run.policyVersion}</bdi></Badge></div></CardHeader><CardContent className="space-y-4 text-sm"><dl className="grid gap-3 sm:grid-cols-2"><div><dt className="text-muted-foreground">{m.started}</dt><dd>{date.format(new Date(run.startedAt))}</dd></div><div><dt className="text-muted-foreground">{m.result}</dt><dd>{run.eligibleCount} {m.eligible} · {run.evaluatedCount} {m.evaluated}</dd></div></dl>{run.criteria.length>0?<div><h3 className="font-semibold">{m.criteria}</h3><ul className="mt-2 list-disc space-y-1 ps-5">{run.criteria.map((criterion)=><li key={criterion}>{m.criteriaLabels[criterion as keyof typeof m.criteriaLabels]??criterion.replaceAll("_"," ")}</li>)}</ul></div>:null}{run.exclusionReasons.length>0?<div><h3 className="font-semibold">{m.excluded}</h3><ul className="mt-2 list-disc space-y-1 ps-5">{run.exclusionReasons.map((reason)=><li key={reason.code}>{m.reasonLabels[reason.code as keyof typeof m.reasonLabels]??reason.code.replaceAll("_"," ")} · {reason.count}</li>)}</ul></div>:null}</CardContent></Card></li>)}</ol>}</section>;
+export function MatchingHistory({ locale, runs }: { locale: Locale; runs: MatchingRunSummary[] }) {
+  const m = getRequestDetailMessages(locale),
+    date = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <section aria-labelledby="matching-history-title" data-testid="matching-history" className="client-card">
+      <WorkspaceHeading id="matching-history-title" Icon={UserSearch} title={m.title} {...(runs.length === 0 ? { detail: m.empty } : {})} />
+      {runs.length === 0 ? null : (
+        <ol className="ws-cards" data-wide="true">
+          {runs.map((run) => (
+            <li key={run.id} data-testid="matching-run">
+              <div className="ws-cards__head">
+                <h3>{m.statuses[run.status]}</h3>
+                <small>{date.format(new Date(run.startedAt))}</small>
+              </div>
+              <p>{run.eligibleCount} {m.eligible} · {run.evaluatedCount} {m.evaluated}</p>
+              {run.criteria.length > 0 || run.exclusionReasons.length > 0 ? (
+                <details className="ws-more">
+                  <summary>{locale === "ar" ? "كيف تم الاختيار" : "Comment la sélection a été faite"}</summary>
+                  {run.criteria.length > 0 ? (
+                    <>
+                      <h4>{m.criteria}</h4>
+                      <ul>{run.criteria.map((criterion) => <li key={criterion}>{m.criteriaLabels[criterion as keyof typeof m.criteriaLabels] ?? (locale === "ar" ? "معيار آخر" : "Autre critère")}</li>)}</ul>
+                    </>
+                  ) : null}
+                  {run.exclusionReasons.length > 0 ? (
+                    <>
+                      <h4>{m.excluded}</h4>
+                      <ul>{run.exclusionReasons.map((reason) => <li key={reason.code}>{m.reasonLabels[reason.code as keyof typeof m.reasonLabels] ?? (locale === "ar" ? "سبب آخر" : "Autre motif")} · {reason.count}</li>)}</ul>
+                    </>
+                  ) : null}
+                </details>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound } from "next/navigation";
 import { loadFranchiseWizardDrafts } from "@/modules/franchise/data/wizard/repository";
 import { ServiceWizard } from "@/modules/franchise/screens/wizard/service-wizard";

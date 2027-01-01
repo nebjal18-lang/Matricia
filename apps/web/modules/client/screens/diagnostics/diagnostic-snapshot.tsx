@@ -1,31 +1,130 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from"next/link";
-import { formatExactScore, type DiagnosticDetail, type Opportunity } from "@/modules/shared/lib/diagnostics-opportunities/model";
+import Link from "@/modules/shared/ui/intent-link";
+import { Calculator } from "lucide-react";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { formatExactScore,type DiagnosticDetail,type Opportunity } from "@/modules/shared/lib/diagnostics-opportunities/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { formatDimensionKey, labelSolutionLevel } from "./journey";
+import { formatDimensionKey,labelSolutionLevel } from "./journey";
 import type { Messages } from "./messages";
 
 export function DiagnosticSnapshot({ detail, locale, m }: { detail: DiagnosticDetail; locale: Locale; m: Messages }) {
   const policyVersion = textValue(detail.scoringPolicySnapshot.version);
   const policyHash = textValue(detail.scoringPolicySnapshot.content_hash);
-  const formula=detail.scoringPolicySnapshot.score_source==="FINAL_PUBLISHED_RULE_EVALUATION"?(locale==="fr"?"L’évaluation finale des règles publiées est convertie en une note sur 100.":"يحول التقييم النهائي للقواعد المنشورة إلى نتيجة من 100."):(locale==="fr"?"Méthode historique conservée ; voir la trace détaillée.":"منهجية تاريخية محفوظة؛ راجعوا التتبع المفصل.");
+  const formula =
+    detail.scoringPolicySnapshot.score_source === "FINAL_PUBLISHED_RULE_EVALUATION"
+      ? locale === "fr"
+        ? "Vos réponses sont comparées aux règles publiées, puis converties en une note sur 100."
+        : "يحول التقييم النهائي للقواعد المنشورة إلى نتيجة من 100."
+      : locale === "fr"
+        ? "Ce bilan garde la méthode en vigueur le jour où il a été fait."
+        : "يحتفظ هذا التشخيص بالمنهجية المعمول بها يوم إنجازه.";
   const questionnaireVersion = textValue(detail.explanation.questionnaire_version_id);
-  return <section aria-labelledby="diagnostic-snapshot" className="rounded-xl border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="diagnostic-snapshot" className="text-xl font-semibold">{m.snapshot}</h2><p className="mt-1 text-sm text-muted-foreground">{m.snapshotIntro}</p></div><span className="rounded-full border px-3 py-1 text-sm">{detail.status === "SUPERSEDED" ? m.superseded : m.current}</span></div><dl className="mt-4 grid min-w-0 gap-3 text-sm sm:grid-cols-2"><Datum label={m.policyVersion} value={policyVersion}/><Datum label={m.formula} value={formula}/><Datum label={m.completedAt} value={casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(detail.completedAt))}/></dl><details className="mt-4 rounded-lg border p-3 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-medium">{m.technicalDetails}</summary><dl className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2"><Datum label={m.session} value={detail.sessionId} mono/><Datum label={m.library} value={detail.libraryId} mono/><Datum label={m.inputManifest} value={detail.inputManifestHash} mono/><Datum label={m.policyHash} value={policyHash} mono/><Datum label={m.questionnaireVersion} value={questionnaireVersion} mono/><Datum label={m.formula} value={textValue(detail.explanation.formula)} mono/></dl></details></section>;
+  return (
+    <WorkspaceDisclosure id="diagnostic-snapshot" Icon={Calculator} title={m.snapshot} detail={formula}>
+      <dl className="ws-lines">
+        <Datum label={m.completedAt} value={casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(detail.completedAt))} />
+        <Datum label={m.findingStatus} value={detail.status === "SUPERSEDED" ? m.superseded : m.current} />
+      </dl>
+      <details className="ws-more">
+        <summary>{m.technicalDetails}</summary>
+        <p>{m.snapshotIntro}</p>
+        <dl className="ws-lines">
+          <Datum label={m.policyVersion} value={policyVersion} />
+          <Datum label={m.session} value={detail.sessionId} mono />
+          <Datum label={m.library} value={detail.libraryId} mono />
+          <Datum label={m.inputManifest} value={detail.inputManifestHash} mono />
+          <Datum label={m.policyHash} value={policyHash} mono />
+          <Datum label={m.questionnaireVersion} value={questionnaireVersion} mono />
+          <Datum label={m.formula} value={textValue(detail.explanation.formula)} mono />
+        </dl>
+      </details>
+    </WorkspaceDisclosure>
+  );
 }
 
 export function SubscoreExplanation({ subscore, m }: { subscore: DiagnosticDetail["subscores"][number]; m: Messages }) {
-  return <div><strong dir="ltr">{formatExactScore(subscore.score)}/100</strong><p className="text-sm text-muted-foreground">{formatDimensionKey(subscore.key)}</p><dl className="mt-2 grid gap-2 text-sm"><Datum label={m.weightedPoints} value={subscore.weightedPoints}/><Datum label={m.maximumPoints} value={subscore.maximumPoints}/><Datum label={m.explanation} value={summarize(subscore.explanation)}/></dl></div>;
+  return (
+    <div>
+      <strong dir="ltr">{formatExactScore(subscore.score)}/100</strong>
+      <p className="text-sm text-muted-foreground">{formatDimensionKey(subscore.key)}</p>
+      <dl className="mt-2 grid gap-2 text-sm">
+        <Datum label={m.weightedPoints} value={subscore.weightedPoints} />
+        <Datum label={m.maximumPoints} value={subscore.maximumPoints} />
+        <Datum label={m.explanation} value={summarize(subscore.explanation)} />
+      </dl>
+    </div>
+  );
 }
 
 export function FindingExplanation({ anomaly, m }: { anomaly: DiagnosticDetail["anomalies"][number]; m: Messages }) {
-  return <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><Datum label={m.anomalyCode} value={anomaly.code}/><Datum label={m.findingStatus} value={anomaly.status}/><Datum label={m.explanation} value={summarize(anomaly.explanation)}/><Datum label={m.ruleSnapshot} value={summarize(anomaly.ruleSnapshot)}/></dl>;
+  return (
+    <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+      <Datum label={m.anomalyCode} value={anomaly.code} />
+      <Datum label={m.findingStatus} value={anomaly.status} />
+      <Datum label={m.explanation} value={summarize(anomaly.explanation)} />
+      <Datum label={m.ruleSnapshot} value={summarize(anomaly.ruleSnapshot)} />
+    </dl>
+  );
 }
 
 export function OpportunityContext({ opportunity, detail, locale, m }: { opportunity: Opportunity; detail: DiagnosticDetail; locale: Locale; m: Messages }) {
-  const anomaly = detail.anomalies.find((value) => value.id === opportunity.anomalyId), recommendation = detail.recommendations.find((value) => value.id === opportunity.recommendationId), serviceName = locale === "ar" ? opportunity.serviceNameAr : opportunity.serviceNameFr;
-  return <div className="space-y-3"><p className="font-medium">{m.whyOpportunity}: {anomaly ? locale === "ar" ? anomaly.titleAr : anomaly.titleFr : (locale==="fr"?"Règle de questionnaire publiée":"قاعدة استبيان منشورة")}</p>{recommendation ? <p className="text-sm">{locale === "ar" ? recommendation.textAr : recommendation.textFr}</p> : null}<dl className="grid gap-2 text-sm sm:grid-cols-2"><Datum label={m.solutionLevel} value={labelSolutionLevel(locale, opportunity.solutionLevel)}/><Datum label={m.service} value={serviceName ?? m.serviceUnavailable}/><Datum label={m.missingFields} value={opportunity.missingFields.length ? opportunity.missingFields.map(field=>field==="published_solution_level"?(locale==="fr"?"Niveau de solution publié à préciser":"تحديد مستوى الحل المنشور"):field==="published_service"?(locale==="fr"?"Service publié à préciser":"تحديد الخدمة المنشورة"):typeof field==="string"?field:m.completeRequired).join(", ") : m.none}/>{opportunity.serviceRequestId ? <Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/client/demandes/${opportunity.serviceRequestId}?${new URLSearchParams({organizationId:detail.organizationId})}`}>{locale==="fr"?"Consulter la demande créée":"عرض الطلب الذي تم إنشاؤه"}</Link> : null}</dl><details className="rounded border p-3"><summary className="min-h-11 cursor-pointer">{m.technicalDetails}</summary><dl><Datum label={m.knownData} value={summarize(opportunity.knownData)}/>{opportunity.serviceId?<Datum label={m.service} value={opportunity.serviceId} mono/>:null}</dl></details><p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">{m.humanDecision}</p></div>;
+  const anomaly = detail.anomalies.find((value) => value.id === opportunity.anomalyId),
+    recommendation = detail.recommendations.find((value) => value.id === opportunity.recommendationId),
+    serviceName = locale === "ar" ? opportunity.serviceNameAr : opportunity.serviceNameFr;
+  return (
+    <div className="client-stack">
+      <p>
+        {m.whyOpportunity}: {anomaly ? (locale === "ar" ? anomaly.titleAr : anomaly.titleFr) : locale === "fr" ? "Règle de questionnaire publiée" : "قاعدة استبيان منشورة"}
+      </p>
+      {recommendation ? <p>{locale === "ar" ? recommendation.textAr : recommendation.textFr}</p> : null}
+      <dl className="ws-lines">
+        <Datum label={m.solutionLevel} value={labelSolutionLevel(locale, opportunity.solutionLevel)} />
+        <Datum label={m.service} value={serviceName ?? m.serviceUnavailable} />
+        {opportunity.missingFields.length ? <Datum label={m.missingFields} value={opportunity.missingFields
+                  .map((field) =>
+                    field === "published_solution_level"
+                      ? locale === "fr"
+                        ? "Niveau de solution publié à préciser"
+                        : "تحديد مستوى الحل المنشور"
+                      : field === "published_service"
+                        ? locale === "fr"
+                          ? "Service publié à préciser"
+                          : "تحديد الخدمة المنشورة"
+                        : typeof field === "string"
+                          ? field
+                          : m.completeRequired,
+                  )
+                  .join(", ")} /> : null}
+        </dl>
+      {opportunity.serviceRequestId ? (
+          <Link
+            className="client-ghost-link justify-self-start"
+            href={`/${locale}/client/demandes/${opportunity.serviceRequestId}?${new URLSearchParams({ organizationId: detail.organizationId })}`}
+          >
+            {locale === "fr" ? "Consulter la demande créée" : "عرض الطلب الذي تم إنشاؤه"}
+          </Link>
+        ) : null}
+      <p className="client-access-note">{m.humanDecision}</p>
+    </div>
+  );
 }
 
-function Datum({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) { return <div className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className={mono ? "mt-1 break-all font-mono text-xs" : "mt-1 break-words font-medium"} dir={mono ? "ltr" : "auto"}>{value || "—"}</dd></div>; }
-function summarize(value: Record<string, unknown>) { const entries = Object.entries(value); return entries.length ? entries.map(([key, item]) => `${key}: ${textValue(item)}`).join(" · ") : "—"; }
-function textValue(value: unknown) { if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value); if (value === null || value === undefined) return "—"; return JSON.stringify(value); }
+function Datum({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd className={mono ? "break-all font-mono text-xs" : undefined} dir={mono ? "ltr" : "auto"}>
+        {value || "—"}
+      </dd>
+    </div>
+  );
+}
+function summarize(value: Record<string, unknown>) {
+  const entries = Object.entries(value);
+  return entries.length ? entries.map(([key, item]) => `${key}: ${textValue(item)}`).join(" · ") : "—";
+}
+function textValue(value: unknown) {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value === null || value === undefined) return "—";
+  return JSON.stringify(value);
+}

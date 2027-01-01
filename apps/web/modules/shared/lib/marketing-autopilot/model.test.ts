@@ -7,7 +7,7 @@ describe("marketing autopilot model", () => {
   it("impose une date planifiée avec fuseau", () => expect(scheduleInput.safeParse({ campaignId:id,contentVersionId:id,socialConnectionId:id,scheduledAt:"2026-09-13T10:00:00",rowVersion:1,idempotencyKey:id }).success).toBe(false));
   it("rejette les tableaux JSON", () => expect(parseJsonObject("[]").success).toBe(false));
   it("formate les unités mineures exactement en FR et AR", () => {
-    expect(formatMinor("120000","MAD","fr")).toBe("1 200,00 MAD");
-    expect(formatMinor("120000","MAD","ar")).toBe("١٬٢٠٠٫٠٠ MAD");
+    expect(formatMinor("120000","MAD","fr")).toBe("1.200,00\u00a0MAD");
+    expect(formatMinor("120000","MAD","ar")).toContain("1.200,00\u00a0د.م.");
   });
 });

@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { decideMissionCommissionRule, proposeMissionCommissionRule } from "@/modules/admin/data/mission-commission/repository";
-import { missionCommissionCaseCodes, percentToBasisPoints } from "@/modules/admin/data/mission-commission/model";
+import { decideMissionCommissionRule,proposeMissionCommissionRule } from "@/modules/admin/data/mission-commission/repository";
+import { missionCommissionCaseCodes,percentToBasisPoints } from "@/modules/admin/data/mission-commission/model";
 import { casablancaLocalToIso } from "@/modules/shared/lib/geo/casablanca-time";
 
 const text = (form: FormData, key: string) => { const value = form.get(key); return typeof value === "string" ? value.trim() : ""; };
@@ -37,7 +37,7 @@ export async function proposeMissionCommissionRuleAction(form: FormData): Promis
     commissionRateBps: rate,
     providerClientCommissionRateBps: providerClientRate,
     cases,
-    feeCategories: text(form, "feeCategories").split(/[\s,;]+/).filter(Boolean).map((code) => code.toUpperCase()),
+    feeCategories: form.getAll("feeCategories").join(",").split(/[\s,;]+/).filter(Boolean).map((code) => code.toUpperCase()),
     effectiveFrom: from,
     reason: text(form, "reason"),
     idempotencyKey: text(form, "idempotencyKey"),

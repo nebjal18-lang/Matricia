@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight, Check, CloudUpload, FileImage, FileText, FolderOpen, ListChecks, LockKeyhole, Search, Share2, ShieldCheck, Users } from "lucide-react";
+import { WorkspaceHeading,WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import type { ReactNode } from "react";
 import type { DocumentBoardRow, DossierKind } from "@/modules/client/data/spaces/documents-view";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
@@ -107,15 +108,13 @@ export function DocumentsBoard({ locale, query, children, documents, total, sear
       <p className="client-dc-safety"><span className="client-rq-icon" data-shape="square" aria-hidden><LockKeyhole className="size-5" /></span>{c.safety}</p>
       <div className="client-dc-layout">
         <section className="client-card client-rq-list" aria-labelledby="documents-liste">
-          <header>
-            <h2 id="documents-liste">{t.all}</h2>
-            <form method="get" role="search" className="client-rq-tools">
+          <WorkspaceHeading id="documents-liste" Icon={FileText} title={t.all}><form method="get" role="search" className="client-rq-tools">
               {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
               <label className="client-rq-search"><Search className="size-4" aria-hidden /><span className="sr-only">{t.search}</span><input type="search" name="q" defaultValue={search} maxLength={200} placeholder={t.search} /></label>
               <button type="submit" className="client-rq-open">{t.submit}</button>
               {search ? <Link href={`/${locale}/client/documents${query}`} className="client-rq-open">{t.reset}</Link> : null}
             </form>
-          </header>
+          </WorkspaceHeading>
           {rows.length === 0 ? <p className="client-dc-empty" role="status">{search ? t.noMatch : t.empty}</p> : (
             <>
               <table className="client-rq-table" role="table">
@@ -176,7 +175,7 @@ export function DocumentsBoard({ locale, query, children, documents, total, sear
           )}
         </section>
       </div>
-      {children ? <details className="client-ops" id="acces-documents"><summary>{c.opsDocs}</summary>{children}</details> : null}
+      {children ? <WorkspaceDisclosure className="client-ops" id="acces-documents" Icon={FolderOpen} tone="violet" title={c.opsDocs} detail={locale === "ar" ? "إيداع ملف واختيار من يمكنه قراءته." : "Déposer un fichier et choisir qui peut le lire."}>{children}</WorkspaceDisclosure> : null}
     </main>
   );
 }

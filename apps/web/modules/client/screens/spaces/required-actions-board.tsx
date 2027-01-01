@@ -1,5 +1,5 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight } from "lucide-react";
 import { clientDashboardCopy } from "@/modules/client/data/home/copy";
 import { toClientPriorityRows, type ClientPriorityRow } from "@/modules/client/data/home/view-model";

@@ -1,8 +1,10 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import { readPage, readRelatedPages } from "@/modules/shared/lib/data/read-pages";
-import Link from "next/link";
+import { readAllPages,readRelatedPages } from "@/modules/shared/lib/data/read-pages";
+import Link from "@/modules/shared/ui/intent-link";
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { CheckCircle2,FolderOpen,Hourglass,Inbox,MapPin } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures } from "@/modules/shared/ui/workspace-figures";
+import { notFound,redirect } from "next/navigation";
 import { z } from "zod";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
@@ -10,21 +12,23 @@ import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { adminFixturesHiddenLabel } from "@/modules/admin/data/spaces/actor-presentation";
 import { FranchiseApplicationInviteForm } from "@/modules/admin/screens/franchise-applications/invite-form";
 import {
-  FranchiseApplicationReview,
-  type FranchiseApplicationReviewCopy,
-  type FranchiseApplicationReviewModel,
+FranchiseApplicationReview,
+type FranchiseApplicationReviewCopy,
+type FranchiseApplicationReviewModel,
 } from "@/modules/admin/screens/franchise-applications/review-forms";
 import {
-  filterFranchiseApplications,
-  isFranchiseApplicationSettled,
-  isFranchiseApplicationTreat,
-  organizationDisplayName,
+filterFranchiseApplications,
+isFranchiseApplicationSettled,
+isFranchiseApplicationTreat,
+organizationDisplayName,
 } from "@/modules/admin/screens/franchise-applications/model";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { AdminStep2Gate } from "@/modules/admin/ui/admin-step2-gate";
-import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
+import { moroccoRegionName } from "@/modules/shared/lib/geo/morocco-regions";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+
+const PAGE_SIZE = 10;
 
 const rowSchema = z.object({
   id: z.string().uuid(),
@@ -122,12 +126,17 @@ export default async function FranchiseApplicationsPage({
   const client = await getSupabaseServerClient();
   const { data: auth } = await client.auth.getUser();
   const pageInput = z.coerce.number().int().min(1).max(20001).safeParse(query.page ?? "1");
-  const page = pageInput.success ? pageInput.data : 1;
-  const loaded = await readPage((from, to) => client.from("franchise_applications").select("id,applicant_name,reply_email,territory_code,domain_label,status,organization_id,franchise_id,row_version,created_at").order("created_at", { ascending: false }).order("id").range(from, to), { offset: (page - 1) * 50, pageSize: 50 });
+  const requestedPage = pageInput.success ? pageInput.data : 1;
+  // Figures and filters speak of every application: they are read together, then shown page by page.
+  const loaded = await readAllPages((from, to) => client.from("franchise_applications").select("id,applicant_name,reply_email,territory_code,domain_label,status,organization_id,franchise_id,row_version,created_at").order("created_at", { ascending: false }).order("id").range(from, to),
+  );
   const rows = z.array(rowSchema).safeParse(loaded.data);
   const list = rows.success ? rows.data : [];
   const listReady = pageInput.success && !loaded.error && rows.success;
-  const { visible, hiddenFixtures, treatCount } = filterFranchiseApplications(list, { vue, includeFixtures });
+  const { visible: matching, hiddenFixtures, treatCount } = filterFranchiseApplications(list, { vue, includeFixtures });
+  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE)), page = Math.min(requestedPage, pageCount);
+  const visible = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const shown = filterFranchiseApplications(list, { vue: "all", includeFixtures }).visible, activeCount = shown.filter((row) => row.status === "ACTIVE").length;
   const candidateRows = visible.filter((row) => !row.organization_id && ["COMPANY_REVIEW", "DOCUMENT_REVIEW"].includes(row.status));
   const candidatePairs: Array<readonly [string, Array<{ id: string; name: string }> | null]> = [];
   for (let offset = 0; offset < candidateRows.length; offset += 8) {
@@ -171,7 +180,7 @@ export default async function FranchiseApplicationsPage({
         franchiseId: row.franchise_id,
         isIt: row.domain_label.trim().toUpperCase().startsWith("IT —") || row.domain_label.trim().toUpperCase().startsWith("IT -"),
         organizations: candidates.get(row.id) ?? [],
-        franchises: franchises.filter((item) => item.operator_organization_id === row.organization_id && !bound.has(item.id)).map((item) => ({ id: item.id, label: `${moroccoRegionLabel(item.territory_code, locale) || item.territory_code} · ${statusLabels[item.status]?.[locale] ?? item.status}` })),
+        franchises: franchises.filter((item) => item.operator_organization_id === row.organization_id && !bound.has(item.id)).map((item) => ({ id: item.id, label: `${moroccoRegionName(item.territory_code, locale) || item.territory_code} · ${statusLabels[item.status]?.[locale] ?? item.status}` })),
         approval: approval ? { id: approval.id, rowVersion: approval.row_version, requestedByMe: approval.requested_by === auth.user?.id } : null,
         invitationId: invitation?.id ?? null,
         invitationPending: Boolean(invitation && invitation.status === "SENT" && Date.parse(invitation.expires_at) > invitationsResult.observedAt),
@@ -180,14 +189,14 @@ export default async function FranchiseApplicationsPage({
   });
   const copy: FranchiseApplicationReviewCopy = {
     reason: fr ? "Motif de la décision" : "سبب القرار",
-    reasonHint: fr ? "Obligatoire pour tracer la décision (audit, 3 caractères min.)." : "إلزامي لتوثيق القرار (تدقيق، 3 أحرف على الأقل).",
-    company: fr ? "Passer en revue société" : "الانتقال إلى مراجعة الشركة",
+    reasonHint: fr ? "Gardé dans l’historique du dossier. 3 caractères au moins." : "يُحفظ في سجل الملف. 3 أحرف على الأقل.",
+    company: fr ? "Vérifier la société" : "الانتقال إلى مراجعة الشركة",
     documents: fr ? "Demander les pièces" : "طلب الوثائق",
     close: fr ? "Clore" : "إغلاق",
-    link: fr ? "Lier l’organisation" : "ربط المؤسسة",
-    organization: fr ? "Organisation du candidat" : "مؤسسة المترشح",
-    noOrganization: fr ? "Organisation non liée : le candidat doit créer puis rattacher sa société franchisée depuis son dossier." : "مؤسسة غير مرتبطة: يجب أن ينشئ المترشح شركة الامتياز ويربطها من ملفه.",
-    nextStepLinkOrg: fr ? "Prochaine étape : lier une organisation avant de poursuivre le mandat." : "الخطوة التالية: ربط مؤسسة قبل متابعة التفويض.",
+    link: fr ? "Relier la société" : "ربط المؤسسة",
+    organization: fr ? "Société du candidat" : "مؤسسة المترشح",
+    noOrganization: fr ? "Le candidat n’a pas encore créé sa société dans Matricia. Il le fait depuis son dossier." : "مؤسسة غير مرتبطة: يجب أن ينشئ المترشح شركة الامتياز ويربطها من ملفه.",
+    nextStepLinkOrg: fr ? "À faire maintenant : relier le dossier à la société du candidat." : "الخطوة التالية: ربط مؤسسة قبل متابعة التفويض.",
     documentsBlocked: fr ? "Liez une organisation avant de proposer le mandat." : "اربطوا مؤسسة قبل اقتراح التفويض.",
     bind: fr ? "Rattacher ce mandat existant" : "ربط هذا التفويض الموجود",
     franchise: fr ? "Mandat déjà proposé pour cette organisation" : "تفويض مقترح سابقاً لهذه المؤسسة",
@@ -233,40 +242,26 @@ export default async function FranchiseApplicationsPage({
       userEmail={space.userEmail}
       active="actors"
       actorCurrent="franchise-applications"
+      title={fr ? "Candidatures franchise" : "ترشيحات الامتياز"}
+      lead={fr ? "Recevoir un dossier, vérifier la société et les pièces, puis proposer le mandat. Une deuxième personne l’approuve." : "استلام الملف، ثم التحقق من الشركة والوثائق، ثم اقتراح التفويض. يعتمده شخص ثانٍ."}
       alternateHref={`/${alternate}/administration/candidatures-franchise${space.selectedQuery}`}
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/command-center${space.selectedQuery}`, label: c.crumbAdmin }, { href: `/${locale}/administration/acteurs${space.selectedQuery}`, label: c.navActors }, { label: fr ? "Candidatures franchise" : "ترشيحات الامتياز" }]} />}
     >
       <div className="client-page admin-franchise-applications">
-        <header className="admin-section-head admin-franchise-applications__head">
-          <div>
-            <p className="admin-franchise-applications__kicker">{fr ? "Acteurs" : "الفاعلون"}</p>
-            <h1>{fr ? "Candidatures franchise" : "ترشيحات الامتياز"}</h1>
-            <p>
-              {fr
-                ? "Créez et instruisez les dossiers ici ; l’annuaire des franchisés ne liste que les actifs. Après la revue de la société et des pièces : mandat, double validation, puis activation par le candidat."
-                : "هنا تُنشأ الملفات وتُدرس. دليل أصحاب الامتياز يعرض النشطين فقط. بعد مراجعة الشركة والوثائق: التفويض، تحقق مزدوج، ثم التفعيل من المترشح."}
-            </p>
-            <div className="admin-franchise-applications__toolbar">
-              <FranchiseApplicationInviteForm locale={locale} query={space.selectedQuery} idempotencyKey={inviteKey} open={inviteOpen} />
-              <p className="client-actions">
-                <Link className="client-ghost-link" href={`/${locale}/franchise/candidature`}>{fr ? "Formulaire public candidat" : "استمارة المترشح العامة"}</Link>
-                <Link className="client-ghost-link" href={`/${locale}/administration/franchises${space.selectedQuery}`}>{fr ? "Annuaire franchisés (actifs)" : "دليل أصحاب الامتياز (نشطون)"}</Link>
-              </p>
-            </div>
-          </div>
-          {listReady ? (
-            <div className="admin-franchise-applications__stats" aria-label={fr ? "Synthèse file" : "ملخص الطابور"}>
-              <div>
-                <span>{fr ? "Visibles" : "الظاهرة"}</span>
-                <strong>{visible.length}</strong>
-              </div>
-              <div data-tone={treatCount > 0 ? "high" : "ok"}>
-                <span>{fr ? "À traiter" : "للمعالجة"}</span>
-                <strong>{treatCount}</strong>
-              </div>
-            </div>
-          ) : null}
-        </header>
+        {listReady ? (
+          <WorkspaceFigures title={fr ? "Chiffres clés des candidatures" : "الأرقام الأساسية للترشيحات"} items={[
+            { id: "treat", label: fr ? "À traiter" : "للمعالجة", value: treatCount, note: treatCount ? undefined : fr ? "Rien à décider" : "لا قرار مطلوب", tone: "coral", Icon: Hourglass, href: queueHref(locale, space.selectedQuery, { vue: "treat", fixtures: includeFixtures }) },
+            { id: "all", label: fr ? "Candidatures reçues" : "ترشيحات مستلمة", value: shown.length, tone: "violet", Icon: Inbox },
+            { id: "active", label: fr ? "Devenues franchises actives" : "أصبحت امتيازات نشطة", value: activeCount, tone: "mint", Icon: CheckCircle2, href: `/${locale}/administration/franchises${space.selectedQuery}` },
+          ]} />
+        ) : null}
+        <div className="admin-franchise-applications__toolbar">
+          <FranchiseApplicationInviteForm locale={locale} query={space.selectedQuery} idempotencyKey={inviteKey} open={inviteOpen} />
+          <p className="client-actions">
+            <Link className="client-ghost-link" href={`/${locale}/franchise/candidature`}><FolderOpen aria-hidden className="size-4" />{fr ? "Formulaire du candidat" : "استمارة المترشح"}</Link>
+            <Link className="client-ghost-link" href={`/${locale}/administration/franchises${space.selectedQuery}`}><MapPin aria-hidden className="size-4" />{fr ? "Franchises actives" : "الامتيازات النشطة"}</Link>
+          </p>
+        </div>
         <AdminStep2Gate locale={locale} query={space.selectedQuery} current="candidatures" />
         {listReady ? (
           <nav className="admin-pills admin-franchise-applications__pills" aria-label={fr ? "Filtres candidatures" : "مرشحات الترشيحات"}>
@@ -281,21 +276,12 @@ export default async function FranchiseApplicationsPage({
           <p role="status" className="client-access-note">
             {adminFixturesHiddenLabel(hiddenFixtures, locale)}{" "}
             <Link className="client-text-link" href={queueHref(locale, space.selectedQuery, { vue, fixtures: true })}>
-              {fr ? "Afficher les données de démo" : "إظهار بيانات العرض"}
+              {fr ? "Les afficher" : "إظهارها"}
             </Link>
           </p>
         ) : null}
-        {listReady ? <nav className="workspace-pager" aria-label={fr ? "Pages des candidatures" : "صفحات الترشيحات"}>
-          <p>{fr ? `Page ${page} — compteurs et filtres sur cette page` : `الصفحة ${page} — الأعداد والمرشحات تخص هذه الصفحة`}</p>
-          {page > 1 ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page - 1 })}>{fr ? "Précédente" : "السابق"}</Link> : null}
-          {loaded.nextOffset !== null ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page + 1 })}>{fr ? "Suivante" : "التالي"}</Link> : null}
-        </nav> : null}
-        {!listReady ? <p role="alert" className="admin-panel">{fr ? "Les candidatures sont indisponibles." : "الترشيحات غير متاحة."}</p> : visible.length === 0 ? (
-          <p className="admin-panel">
-            {list.length === 0
-              ? (fr ? "Aucune candidature sur cette page." : "لا يوجد ترشيح مسجّل.")
-              : (fr ? "Aucune candidature ne correspond à ce filtre sur cette page." : "لا يوجد ترشيح مطابق لهذا المرشح.")}
-          </p>
+        {!listReady ? <p role="alert" className="client-access-note">{fr ? "Les candidatures sont indisponibles." : "الترشيحات غير متاحة."}</p> : visible.length === 0 ? (
+          <WorkspaceEmpty Icon={Inbox} title={shown.length === 0 ? (fr ? "Aucune candidature reçue" : "لا يوجد ترشيح") : fr ? "Aucune candidature dans cette étape" : "لا يوجد ترشيح في هذه المرحلة"} detail={shown.length === 0 ? (fr ? "Un dossier arrive ici quand un candidat remplit le formulaire, ou quand vous l’ouvrez pour lui." : "يصل الملف عندما يملأ المترشح الاستمارة أو عندما تفتحونه له.") : fr ? "Choisissez une autre étape ci-dessus." : "اختاروا مرحلة أخرى أعلاه."} />
         ) : (
           <ul className="admin-franchise-applications__list">
             {models.map(({ row, model, keys, organization }) => {
@@ -346,7 +332,7 @@ export default async function FranchiseApplicationsPage({
                     <dl className="admin-work-meta admin-franchise-card__meta">
                       <div>
                         <dt>{fr ? "Territoire" : "الإقليم"}</dt>
-                        <dd>{moroccoRegionLabel(row.territory_code, locale) || row.territory_code}</dd>
+                        <dd>{moroccoRegionName(row.territory_code, locale) || row.territory_code}</dd>
                       </div>
                       <div>
                         <dt>{fr ? "Domaine" : "المجال"}</dt>
@@ -354,7 +340,7 @@ export default async function FranchiseApplicationsPage({
                       </div>
                       <div>
                         <dt>{fr ? "Déposée le" : "أُودعت في"}</dt>
-                        <dd><time dateTime={row.created_at} dir="ltr">{formatCreatedAt(row.created_at, locale)}</time></dd>
+                        <dd><time dateTime={row.created_at}>{formatCreatedAt(row.created_at, locale)}</time></dd>
                       </div>
                       <div>
                         <dt>{fr ? "Organisation" : "المؤسسة"}</dt>
@@ -390,6 +376,13 @@ export default async function FranchiseApplicationsPage({
             })}
           </ul>
         )}
+        {listReady && pageCount > 1 ? (
+          <nav className="workspace-pager" aria-label={fr ? "Pages des candidatures" : "صفحات الترشيحات"}>
+            {page > 1 ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page - 1 })}>{fr ? "Précédent" : "السابق"}</Link> : <span aria-disabled="true">{fr ? "Précédent" : "السابق"}</span>}
+            <p>{fr ? `Page ${page} sur ${pageCount}` : `الصفحة ${page} من ${pageCount}`}<small>{fr ? `${matching.length} candidatures` : `${matching.length} ترشيحات`}</small></p>
+            {page < pageCount ? <Link href={queueHref(locale, space.selectedQuery, { vue, fixtures: includeFixtures, page: page + 1 })}>{fr ? "Suivant" : "التالي"}</Link> : <span aria-disabled="true">{fr ? "Suivant" : "التالي"}</span>}
+          </nav>
+        ) : null}
       </div>
     </AdminAppShell>
   );

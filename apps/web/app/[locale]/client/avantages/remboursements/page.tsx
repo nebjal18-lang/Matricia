@@ -1,7 +1,7 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import {randomUUID} from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
 import {isLocale} from "@/modules/shared/lib/i18n/locale";

@@ -1,3 +1,4 @@
+import { formatCivilDay, formatMinorAmount } from "@/modules/shared/lib/format/display";
 import { z } from "zod";
 export const uuid = z.string().uuid();
 export const solutionLevel = z.enum(["ESSENTIAL", "STANDARD", "ADVANCED"]);
@@ -38,14 +39,7 @@ export type SolutionBundle = { id: string; organizationId: string; key: string; 
 const localeTag = (locale: "fr" | "ar") => locale === "ar" ? "ar-MA" : "fr-MA";
 
 export function formatMinorExact(value: string, currency: string, locale: "fr" | "ar") {
-  const formatter = new Intl.NumberFormat(localeTag(locale), { style: "currency", currency });
-  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-  const scale = BigInt(10) ** BigInt(digits);
-  const amount = BigInt(value);
-  const whole = amount / scale;
-  const fraction = (amount % scale).toString().padStart(digits, "0");
-  const integer = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 0 }).format(whole);
-  return formatter.formatToParts(0).map((part) => part.type === "integer" ? integer : part.type === "fraction" ? fraction : part.value).join("");
+  return formatMinorAmount(value, currency, locale);
 }
 
 export function formatScoreBps(value: number, locale: "fr" | "ar") {
@@ -62,7 +56,7 @@ export function formatExactDecimal(value: string, locale: "fr" | "ar") {
 }
 
 export function formatSolutionDate(value: string, locale: "fr" | "ar") {
-  return new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`));
+  return formatCivilDay(value.slice(0, 10), locale);
 }
 
 export function narrativeText(value: SolutionNarrative | ExplanationValue, locale: "fr" | "ar") {

@@ -1,9 +1,35 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { PagedList, PagedTable, pageWindow } from "./paged-rows";
+import { describe,expect,it } from "vitest";
+import { pageNumber,pageWindow } from "@/modules/shared/lib/page-window";
+import { LinkPagedTable } from "./link-paged-table";
+import { PagedList,PagedTable } from "./paged-rows";
 
 const rows = (count: number) => Array.from({ length: count }, (_, index) => <tr key={index}><td>Dossier {index + 1}</td></tr>);
 const count = (html: string, tag: string) => html.split(`<${tag}>`).length - 1;
+
+describe("LinkPagedTable", () => {
+  const table = (page: number, total = 45) => renderToStaticMarkup(
+    <LinkPagedTable locale="fr" label="Devis" head={<thead><tr><th>Devis</th></tr></thead>} items={Array.from({ length: total }, (_, index) => index + 1)} page={page} href={(next) => `/fr/devis?page=${next}`} row={(item) => <tr key={item}><td>Dossier {item}</td></tr>} />,
+  );
+
+  it("builds the open page only, whatever the length of the list", () => {
+    expect(count(table(1, 3000), "td")).toBe(20);
+    expect(table(3)).toContain("Dossier 45");
+    expect(count(table(3), "td")).toBe(5);
+  });
+
+  it("links to the neighbours, and to nothing past the ends", () => {
+    expect(table(1)).toContain('href="/fr/devis?page=2"');
+    expect(table(1)).not.toContain('rel="prev"');
+    expect(table(99)).toContain('href="/fr/devis?page=2"');
+    expect(table(99)).not.toContain('rel="next"');
+    expect(table(1, 20)).not.toContain("workspace-pager");
+  });
+
+  it("reads a page number from an address without trusting it", () => {
+    expect(["3", "0", "-1", "1e9", "abc", undefined, ["4", "5"]].map((value) => pageNumber(value))).toEqual([3, 1, 1, 1, 1, 1, 4]);
+  });
+});
 
 describe("pageWindow", () => {
   it("covers every row once, whatever the length", () => {

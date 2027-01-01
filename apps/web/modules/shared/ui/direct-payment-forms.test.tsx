@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { AllocatePaymentsPanel, CommissionReceiptsPanel, type AllocationCandidate } from "./direct-payment-forms";
+import { describe,expect,it,vi } from "vitest";
+import { directPaymentCopy } from "@/modules/shared/lib/finance/direct-payment";
+import { AllocatePaymentsPanel,CommissionReceiptsPanel,type AllocationCandidate } from "./direct-payment-forms";
 
 vi.mock("@/modules/shared/lib/finance/direct-payment-actions", () => ({
   allocateCommissionAction: vi.fn(), declareDirectPaymentAction: vi.fn(), decideDirectPaymentAction: vi.fn(), recordCommissionReceiptAction: vi.fn(),
@@ -9,7 +10,7 @@ vi.mock("@/modules/shared/lib/finance/direct-payment-actions", () => ({
 const candidate: AllocationCandidate = {
   id: "p1", missionId: "m1", clientName: "Client SARL", providerName: "Sous-traitant SARL", contractualMinor: "1200000", paidMinor: "1200000", currency: "MAD",
   paidAt: "2026-12-24T11:00:00Z", method: "BANK_TRANSFER", reference: "VIR-1", decision: "CONFIRMED", decisionReason: null, recordedByCurrentUser: false,
-  suggestedFranchiseId: null, suggestedPriceMinor: "1000000",
+  suggestedFranchiseId: null, suggestedPriceMinor: "1000000", itMission: false,
 };
 const receivable = {
   allocationId: "a1", clientName: "Client SARL", providerName: "Sous-traitant SARL", paymentReference: "VIR-1",
@@ -21,6 +22,20 @@ describe("commission allocation form", () => {
     const html = renderToStaticMarkup(<AllocatePaymentsPanel locale="fr" payments={[candidate]} />);
     expect(html).toContain('value="10000.00"');
     expect(html).not.toContain('value="12000.00"');
+  });
+
+  for (const locale of ["fr", "ar"] as const) it(`tells who shares an IT commission, and only then (${locale})`, () => {
+    const c = directPaymentCopy(locale);
+    const it = renderToStaticMarkup(<AllocatePaymentsPanel locale={locale} payments={[{ ...candidate, itMission: true, suggestedFranchiseId: "f-it" }]} />);
+    expect(it).toContain(c.allocateIt);
+    expect(it).toContain('value="f-it"');
+    expect(renderToStaticMarkup(<AllocatePaymentsPanel locale={locale} payments={[candidate]} />)).not.toContain(c.allocateIt);
+  });
+
+  it("explains why an IT mission waits when no IT franchise is active, without a form bound to fail", () => {
+    const html = renderToStaticMarkup(<AllocatePaymentsPanel locale="fr" payments={[{ ...candidate, itMission: true }]} />);
+    expect(html).toContain("aucune franchise IT n’est en activité");
+    expect(html).not.toContain("<form");
   });
 });
 

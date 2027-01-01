@@ -1,102 +1,44 @@
-import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Info,
-  MessageSquare,
-  Paperclip,
-  Scale,
-  Shield,
-} from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { CalendarClock,CalendarDays,CheckCircle2,CircleAlert,FileText,Hourglass,ListChecks,MessageSquare,Paperclip,ReceiptText,Shield,Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatMinorExact } from "@/modules/client/data/rfq/model";
-import { offerDetailMessages, unitLabel } from "@/modules/client/data/rfq/quote-detail-copy";
-import type { ClientOfferDetail, ClientOfferDocument, ClientOfferPoint } from "@/modules/client/data/rfq/quote-detail-model";
+import { offerDetailMessages,unitLabel } from "@/modules/client/data/rfq/quote-detail-copy";
+import type { ClientOfferDetail } from "@/modules/client/data/rfq/quote-detail-model";
+import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
+import { plural } from "@/modules/shared/lib/format/plural";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceDisclosure,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
-function offerPointTitle(id: ClientOfferPoint["id"], locale: Locale) {
-  const titles = {
-    fr: { scope: "Périmètre", timeline: "Délais", exclusions: "Exclusions", terms: "Conditions" },
-    ar: { scope: "النطاق", timeline: "الآجال", exclusions: "الاستثناءات", terms: "الشروط" },
-  } as const;
-  return titles[locale][id];
-}
-
-function PointIcon({ id }: { id: ClientOfferPoint["id"] }) {
-  if (id === "timeline") return <CalendarDays className="size-4" aria-hidden />;
-  if (id === "exclusions") return <AlertTriangle className="size-4" aria-hidden />;
-  if (id === "terms") return <Shield className="size-4" aria-hidden />;
-  return <FileText className="size-4" aria-hidden />;
-}
-
-function pointTone(id: ClientOfferPoint["id"], action: ClientOfferPoint["action"]) {
-  if (id === "timeline") return "peach";
-  if (id === "exclusions") return "sky";
-  if (id === "terms") return "mint";
-  return action === "review" ? "violet" : "peach";
-}
-
-function DocIcon({ kind }: { kind: ClientOfferDocument["kind"] }) {
-  if (kind === "xlsx") return <FileSpreadsheet className="size-4" aria-hidden />;
-  if (kind === "docx") return <FileText className="size-4" aria-hidden />;
-  if (kind === "pdf") return <FileText className="size-4" aria-hidden />;
-  return <Paperclip className="size-4" aria-hidden />;
-}
-
-function CheckList({
-  title,
-  items,
-  empty,
-  tone,
-  icon,
-}: {
-  title: string;
-  items: readonly string[];
-  empty: string;
-  tone: "mint" | "violet" | "sky" | "teal";
-  icon: ReactNode;
-}) {
+function CheckList({ title, items, empty }: { title: string; items: readonly string[]; empty: string }) {
+  const known = items.filter((item) => item.trim() && !/^(?:Non précisé|Non renseigné|غير محدد)/u.test(item.trim()));
   return (
-    <div className="client-offer-block" data-tone={tone}>
-      <h3>
-        <span className="client-feed-icon" data-tone={tone === "teal" ? "mint" : tone}>{icon}</span>
-        {title}
-      </h3>
-      <ul>
-        {(items.length > 0 ? items : [empty]).map((item) => (
-          <li key={item}>
-            <CheckCircle2 className="size-4" aria-hidden />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="client-stack">
+      <h3>{title}</h3>
+      {known.length === 0 ? (
+        <p className="client-access-note">{empty}</p>
+      ) : (
+        <ul className="ws-checks">
+          {known.map((item) => (
+            <li key={item} data-ok="true">
+              <CheckCircle2 aria-hidden />
+              <span dir="auto">{item}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
-export function ClientOfferDetailView({
-  locale,
-  selectedQuery,
-  detail,
-}: {
-  locale: Locale;
-  selectedQuery: string;
-  detail: ClientOfferDetail;
-}): ReactNode {
+export function ClientOfferDetailView({ locale, selectedQuery, detail }: { locale: Locale; selectedQuery: string; detail: ClientOfferDetail }): ReactNode {
   const copy = offerDetailMessages(locale);
-  const BackIcon = locale === "ar" ? ArrowRight : ArrowLeft;
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const money = (minor: string) => formatMinorExact(minor, detail.currency, locale);
+  const taxed = BigInt(detail.amounts.taxMinor) > BigInt(0);
+  const versions = detail.publishedVersions ?? [];
   return (
-    <main className="client-page">
-      {detail.revisionInProgress?<article className="client-card" role="status"><h2>{locale==="ar"?"يجري إعداد مراجعة للعرض":"Révision du devis en cours"}</h2><p>{locale==="ar"?"هذه نسخة منشورة سابقة محفوظة للاطلاع. المسودة الجديدة خاصة بمقدم الخدمة؛ لا يمكن اختيار العرض حتى إعادة نشر النسخة الجديدة وتحديث المقارنة.":"Vous consultez une version publiée conservée dans l’historique. Le nouveau brouillon reste privé au prestataire ; la sélection attend sa republication et une comparaison actualisée."}</p></article>:null}
-
-      <nav className="client-crumb" aria-label={copy.crumbDetail}>
+    <main className="client-page client-stack">
+      <nav className="client-crumb" aria-label={t("Fil d’Ariane", "مسار التنقل")}>
         <Link href={`/${locale}/client/demandes${selectedQuery}`}>{copy.crumbRequests}</Link>
         <span aria-hidden>/</span>
         <Link href={detail.comparisonHref}>{copy.crumbCompare}</Link>
@@ -104,185 +46,198 @@ export function ClientOfferDetailView({
         <span>{copy.crumbDetail}</span>
       </nav>
 
-      <header className="client-mast client-offer-mast">
-        <div>
-          <h1>
-            {copy.title}
-            {detail.label ? <em>{detail.label}</em> : null}
-          </h1>
-          <p>{copy.lead}</p>
-        </div>
-        <div className="client-offer-actions">
-          <Link href={detail.comparisonHref} className="client-ghost-link">
-            <BackIcon className="size-4" aria-hidden />
-            {copy.backCompare}
-          </Link>
-          <Link href={detail.askHref} className="client-cta">
+      <section className="client-card client-stack" aria-labelledby="offer-title">
+        <WorkspaceHeading id="offer-title" Icon={ReceiptText} title={detail.label || copy.title} detail={detail.description}>
+          <Link href={detail.askHref} className="admin-soft-cta">
             <MessageSquare className="size-4" aria-hidden />
             {copy.askQuestion}
           </Link>
-        </div>
-      </header>
-      {detail.publishedVersions?.length?<nav className="client-card" aria-label={locale==="ar"?"النسخ المنشورة للعرض":"Versions publiées du devis"}><p>{locale==="ar"?"نسخة العرض المعروضة":"Version du devis affichée"} : {detail.displayedVersionNumber}</p><ul>{detail.publishedVersions.map(version=><li key={version.id}><Link aria-current={version.id===detail.quoteVersionId?"page":undefined} className="client-text-link" href={`/${locale}/client/demandes/${detail.requestId}/offres/${detail.quoteId}?${new URLSearchParams({...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/,""))),versionId:version.id})}`}>{locale==="ar"?"النسخة":"Version"} {version.version} — {casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium"}).format(new Date(version.submittedAt))}</Link></li>)}</ul></nav>:null}
-
-      <section className="client-offer-layout">
-        <div className="client-offer-main">
-          <article className="client-card" aria-labelledby="cover-title">
-            <header>
-              <h2 id="cover-title">
-                <FileText className="size-4" aria-hidden />
-                {copy.coverTitle}
-              </h2>
-            </header>
-            <div className="client-offer-cover">
-              <CheckList title={copy.scope} items={detail.inclusions} empty={copy.emptyList} tone="mint" icon={<CheckCircle2 className="size-4" aria-hidden />} />
-              <CheckList title={copy.deliverables} items={detail.deliverables} empty={copy.emptyList} tone="violet" icon={<FileText className="size-4" aria-hidden />} />
-              <CheckList title={copy.delays} items={detail.delays} empty={copy.emptyList} tone="sky" icon={<CalendarDays className="size-4" aria-hidden />} />
-              <CheckList title={copy.conditions} items={detail.conditions} empty={copy.emptyList} tone="teal" icon={<Shield className="size-4" aria-hidden />} />
-            </div>
-          </article>
-
-          <article className="client-card client-compare" aria-labelledby="quote-title">
-            <header>
-              <h2 id="quote-title">
-                <FileSpreadsheet className="size-4" aria-hidden />
-                {copy.quoteTitle}
-              </h2>
-            </header>
-            {detail.lines.length === 0 ? (
-              <p>{copy.emptyList}</p>
-            ) : (
-              <div className="client-table-wrap" role="region" tabIndex={0} aria-label={copy.conditions}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{copy.label}</th>
-                      <th>{copy.quantity}</th>
-                      <th>{copy.unit}</th>
-                      <th>{copy.tax}</th>
-                      <th>{copy.total}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.lines.map((line) => (
-                      <tr key={line.id}>
-                        <td>{line.label}</td>
-                        <td dir="ltr">{line.quantity}</td>
-                        <td>{unitLabel(line.unitCode, locale)}</td>
-                        <td dir="ltr">{line.taxLabel}</td>
-                        <td dir="ltr">{formatMinorExact(line.totalMinor, detail.currency, locale)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+          <Link href={detail.comparisonHref} className="admin-primary-cta">
+            {copy.backCompare}
+          </Link>
+        </WorkspaceHeading>
+        {detail.revisionInProgress ? (
+          <p className="client-access-note" role="status">
+            <strong>{t("Révision du devis en cours.", "يجري إعداد مراجعة للعرض.")}</strong>{" "}
+            {t(
+              "Vous lisez la dernière version envoyée. Vous pourrez choisir cette offre quand le prestataire aura renvoyé son devis.",
+              "تقرؤون آخر نسخة أُرسلت. يمكنكم اختيار هذا العرض عندما يعيد مقدم الخدمة إرساله.",
             )}
-          </article>
+          </p>
+        ) : null}
+      </section>
 
-          <article className="client-card" aria-labelledby="flags-title">
-            <header>
-              <h2 id="flags-title">
-                <AlertTriangle className="size-4" aria-hidden />
-                {copy.flagsTitle}
-              </h2>
-            </header>
-            {detail.flags.length === 0 ? (
-              <p>{copy.noFlags}</p>
-            ) : (
-              <ul className="client-offer-flags">
-                {detail.flags.map((flag) => (
-                  <li key={flag.id}>
-                    <span className="client-feed-icon" data-tone={flag.tone === "clarify" ? "peach" : "sky"}>
-                      {flag.tone === "clarify" ? <AlertTriangle className="size-4" aria-hidden /> : <Info className="size-4" aria-hidden />}
-                    </span>
-                    <span>{flag.text}</span>
-                    <em className="client-status-chip" data-tone={flag.tone === "clarify" ? "peach" : "sky"}>
-                      {flag.tone === "clarify" ? copy.clarify : copy.confirm}
-                    </em>
-                  </li>
+      <WorkspaceFigures
+        title={copy.summaryTitle}
+        items={[
+          {
+            id: "price",
+            label: t("Prix total", "السعر الإجمالي"),
+            value: <bdi>{money(detail.amounts.totalMinor)}</bdi>,
+            note: taxed
+              ? t(
+                  `${money(detail.amounts.subtotalMinor)} HT + ${money(detail.amounts.taxMinor)} de TVA`,
+                  `${money(detail.amounts.subtotalMinor)} دون الضريبة + ${money(detail.amounts.taxMinor)} ضريبة`,
+                )
+              : t("Sans TVA", "دون ضريبة القيمة المضافة"),
+            tone: "violet",
+            Icon: Wallet,
+          },
+          { id: "start", label: t("Début proposé", "البداية المقترحة"), value: <bdi>{detail.startOn}</bdi>, tone: "mint", Icon: CalendarDays },
+          {
+            id: "duration",
+            label: t("Durée", "المدة"),
+            value: plural(detail.durationDays, locale, { one: "{n} jour", other: "{n} jours" }, { one: "يوم واحد", two: "يومان", few: "{n} أيام", other: "{n} يوماً" }),
+            tone: "peach",
+            Icon: Hourglass,
+          },
+          { id: "validity", label: copy.validUntil, value: <bdi>{detail.validUntil}</bdi>, tone: "coral", Icon: CalendarClock },
+        ]}
+      />
+
+      <section className="client-card client-stack" aria-labelledby="cover-title">
+        <WorkspaceHeading id="cover-title" Icon={ListChecks} tone="mint" title={copy.coverTitle} />
+        <div className="ws-columns">
+          <CheckList title={copy.scope} items={detail.inclusions} empty={copy.emptyList} />
+          <CheckList title={copy.deliverables} items={detail.deliverables} empty={copy.emptyList} />
+        </div>
+      </section>
+
+      <section className="client-card client-stack" aria-labelledby="quote-title">
+        <WorkspaceHeading
+          id="quote-title"
+          Icon={FileText}
+          title={copy.quoteTitle}
+          detail={
+            detail.lines.length === 0
+              ? t("Le prestataire n’a pas détaillé les lignes de son devis.", "لم يفصل مقدم الخدمة بنود عرضه.")
+              : t("Chaque ligne, taxe comprise.", "كل بند شاملاً الضريبة.")
+          }
+        >
+          {detail.lines.length === 0 ? (
+            <Link href={detail.askHref} className="admin-soft-cta">
+              {t("Demander le détail", "طلب التفصيل")}
+            </Link>
+          ) : null}
+        </WorkspaceHeading>
+        {detail.lines.length === 0 ? null : (
+          <div className="client-table-wrap" role="region" tabIndex={0} aria-label={copy.quoteTitle}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{copy.label}</th>
+                  <th scope="col">{copy.quantity}</th>
+                  <th scope="col">{copy.unit}</th>
+                  <th scope="col">{copy.tax}</th>
+                  <th scope="col">{copy.total}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.lines.map((line) => (
+                  <tr key={line.id}>
+                    <td dir="auto">{line.label}</td>
+                    <td>
+                      <bdi>{line.quantity}</bdi>
+                    </td>
+                    <td>{unitLabel(line.unitCode, locale)}</td>
+                    <td>
+                      <bdi>{line.taxLabel}</bdi>
+                    </td>
+                    <td>
+                      <bdi>{money(line.totalMinor)}</bdi>
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-            )}
-          </article>
-        </div>
-
-        <aside className="client-offer-aside">
-          <article className="client-card" aria-labelledby="summary-title">
-            <header>
-              <h2 id="summary-title">
-                <Scale className="size-4" aria-hidden />
-                {copy.summaryTitle}
-              </h2>
-            </header>
-            <p>{copy.summaryLead}</p>
-            <ul className="client-offer-points">
-              {detail.points.map((point) => (
-                <li key={point.id}>
-                  <span className="client-feed-icon" data-tone={pointTone(point.id, point.action)}>
-                    <PointIcon id={point.id} />
-                  </span>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {detail.options?.length ? (
+          <div className="client-stack">
+            <h3>{t("Options en plus du prix total", "خيارات إضافية خارج السعر الإجمالي")}</h3>
+            <ul className="ws-lines ws-lines--list">
+              {detail.options.map((option) => (
+                <li key={option.id}>
+                  <span dir="auto">{option.label}</span>
                   <span>
-                    <strong>{offerPointTitle(point.id, locale)}</strong>
-                    <small>{point.hint}</small>
+                    <bdi>{money(option.amountMinor)}</bdi>{" "}
+                    {detail.optionPriceBasis === "EXCLUDING_TAX" ? t("HT", "دون الضريبة") : t("(taxe à faire préciser)", "(الضريبة بحاجة إلى توضيح)")}
                   </span>
-                  <em className="client-status-chip" data-tone={point.action === "review" ? "violet" : point.id === "terms" ? "mint" : "peach"}>
-                    {point.action === "review" ? copy.review : copy.compare}
-                  </em>
                 </li>
               ))}
             </ul>
-          </article>
-
-          {detail.options?.length?<article className="client-card"><h2>{locale==="ar"?"خيارات غير مشمولة في الإجمالي الأساسي":"Options hors total de base"}</h2><ul>{detail.options.map(option=><li key={option.id}><span dir="auto">{option.label}</span> — <span dir="ltr">{formatMinorExact(option.amountMinor,detail.currency,locale)}</span> {detail.optionPriceBasis==="EXCLUDING_TAX"?(locale==="ar"?"دون الضريبة":"HT"):(locale==="ar"?"— يجب توضيح المعالجة الضريبية لهذه النسخة السابقة":"— base fiscale de cette option historique à clarifier")}</li>)}</ul><p>{locale==="ar"?"يتطلب إدراج خيار نسخة عرض جديدة ببنود محسوبة الضريبة قبل الاختيار.":"L’intégration d’une option au périmètre nécessite une nouvelle version du devis avec des lignes fiscalisées avant sélection."}</p></article>:null}
-          <article className="client-card" aria-labelledby="docs-title">
-            <header>
-              <h2 id="docs-title">
-                <Paperclip className="size-4" aria-hidden />
-                {copy.documentsTitle}
-              </h2>
-            </header>
-            <p>{copy.documentsLead}</p>
-            {detail.documents.length === 0 ? (
-              <p>{copy.noDocuments}</p>
-            ) : (
-              <ul className="client-feed">
-                {detail.documents.map((document) => (
-                  <li key={document.id}>
-                    <Link href={document.href}>
-                      <span className="client-feed-icon" data-tone={document.kind === "pdf" ? "rose" : document.kind === "xlsx" ? "mint" : "sky"}>
-                        <DocIcon kind={document.kind} />
-                      </span>
-                      <span>
-                        <strong>{document.fileName}</strong>
-                        <small>{document.kind.toUpperCase()}</small>
-                      </span>
-                      <em>{copy.openDocument}</em>
-                      <Download className="size-4" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
-
-          <article className="client-card client-offer-hint" aria-labelledby="hint-title">
-            <h2 id="hint-title" className="client-offer-hint-title">
-              <Info className="size-4" aria-hidden />
-              {copy.compareHint}
-            </h2>
-            <p>{copy.compareHintBody}</p>
-            <Link href={detail.comparisonHref} className="client-text-link">
-              {copy.backCompare}
-              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-            </Link>
-          </article>
-        </aside>
+            <p className="client-access-note">
+              {t("Pour ajouter une option, demandez au prestataire un nouveau devis qui la comprend.", "لإضافة خيار، اطلبوا من مقدم الخدمة عرضاً جديداً يشمله.")}
+            </p>
+          </div>
+        ) : null}
       </section>
 
-      <footer className="client-offer-foot">
-        <p>{copy.footnote}</p>
-        <p>{copy.morocco}</p>
-      </footer>
+      <section className="client-card client-stack" aria-labelledby="flags-title">
+        <WorkspaceHeading
+          id="flags-title"
+          Icon={CircleAlert}
+          tone="peach"
+          title={copy.flagsTitle}
+          detail={detail.flags.length === 0 ? copy.noFlags : t("Posez vos questions avant de choisir.", "اطرحوا أسئلتكم قبل الاختيار.")}
+        />
+        {detail.flags.length === 0 ? null : (
+          <ul className="ws-lines ws-lines--list">
+            {detail.flags.map((flag) => (
+              <li key={flag.id}>
+                <span dir="auto">{flag.text}</span>
+                <span className="client-status-chip" data-tone={flag.tone === "clarify" ? "peach" : "sky"}>
+                  {flag.tone === "clarify" ? copy.clarify : copy.confirm}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="client-card client-stack" aria-labelledby="conditions-title">
+        <WorkspaceHeading id="conditions-title" Icon={Shield} title={copy.conditions} />
+        <CheckList title={t("Ce que le prestataire garantit et demande", "ما يضمنه مقدم الخدمة وما يطلبه")} items={detail.conditions} empty={copy.emptyList} />
+      </section>
+
+      <section className="client-card client-stack" aria-labelledby="docs-title">
+        <WorkspaceHeading id="docs-title" Icon={Paperclip} tone="mint" title={copy.documentsTitle} detail={detail.documents.length === 0 ? copy.noDocuments : copy.documentsLead} />
+        {detail.documents.length === 0 ? null : (
+          <ul className="ws-lines ws-lines--list">
+            {detail.documents.map((document) => (
+              <li key={document.id}>
+                <span dir="auto">{document.fileName}</span>
+                <a href={document.href} className="client-text-link" aria-label={`${copy.openDocument} — ${document.fileName}`}>
+                  {copy.openDocument}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {versions.length > 1 ? (
+        <WorkspaceDisclosure
+          Icon={FileText}
+          title={t("Versions publiées du devis", "النسخ المنشورة للعرض")}
+          detail={t(`Vous lisez la version ${detail.displayedVersionNumber}.`, `تقرؤون النسخة ${detail.displayedVersionNumber}.`)}
+        >
+          <ul className="ws-lines ws-lines--list">
+            {versions.map((version) => (
+              <li key={version.id}>
+                <span>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long" }).format(new Date(version.submittedAt))}</span>
+                <Link
+                  aria-current={version.id === detail.quoteVersionId ? "page" : undefined}
+                  className="client-text-link"
+                  href={`/${locale}/client/demandes/${detail.requestId}/offres/${detail.quoteId}?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(selectedQuery.replace(/^\?/, ""))), versionId: version.id })}`}
+                >
+                  {t("Version", "النسخة")} {version.version}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </WorkspaceDisclosure>
+      ) : null}
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { loadMyFranchiseApplications } from "@/modules/franchise/data/candidature/repository";
 import { MyFranchiseApplications } from "@/modules/franchise/screens/candidature/my-applications";
 import { getFranchisePresentation } from "@/modules/public/data/franchise-presentation";

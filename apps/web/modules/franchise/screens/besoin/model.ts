@@ -16,7 +16,8 @@ export type NeedQuestionRow = {
   domain: NeedDomain;
   questionFr: string;
   questionAr: string;
-  options: { fr: string; ar: string; serviceCode: string }[];
+  /** `serviceFr` and `serviceAr`: the name clients read for the service; null when the common catalogue no longer names it. */
+  options: { fr: string; ar: string; serviceCode: string; serviceFr: string | null; serviceAr: string | null }[];
   retired: boolean;
   reason: string;
   proposedAt: string;
@@ -26,7 +27,9 @@ export type NeedQuestionRow = {
 
 export type NeedServiceChoice = { library: string; code: string; nameFr: string; nameAr: string };
 
-export type PendingNeedQuestion = NeedQuestionRow & { franchiseLabel: string };
+/** Who proposed a question: codes and territory names as recorded, null when the franchise is unreadable. */
+export type NeedQuestionFranchise = { operatorCode: string; territoryCode: string; territoryFr: string | null; territoryAr: string | null };
+export type PendingNeedQuestion = NeedQuestionRow & { franchise: NeedQuestionFranchise | null };
 
 /** Situations typed in the form: the first two are required, the others are kept only when complete. */
 export function readSituations(read: (name: string) => string): { fr: string; ar: string; service_code: string }[] {
@@ -95,7 +98,7 @@ export function needCopy(locale: Locale) {
     listTitle: t("Mes questions", "أسئلتي"),
     empty: t("Aucune question proposée pour le moment. Le prédiagnostic de vos clients utilise les questions communes.", "لا توجد أسئلة مقترحة حالياً. يستعمل التشخيص المسبق لعملائك الأسئلة المشتركة."),
     unreadable: t("Les questions n’ont pas pu être lues. Rechargez la page ; rien n’a été modifié.", "تعذّرت قراءة الأسئلة. أعيدوا تحميل الصفحة؛ لم يتغير أي شيء."),
-    version: (n: number) => t(`Version ${n}`, `النسخة ${n}`),
+    unnamedService: t("Service retiré du catalogue", "خدمة سُحبت من الكتالوج"),
     status: {
       PENDING: t("En attente de validation", "في انتظار المراجعة"),
       APPROVED: t("En ligne", "منشور"),

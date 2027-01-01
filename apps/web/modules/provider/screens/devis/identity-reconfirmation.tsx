@@ -2,7 +2,7 @@
 import { humanizeIsoDatesInText } from "@/modules/shared/lib/format/display";
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type {Locale} from "@/modules/shared/lib/i18n/locale";
 import {loadSelectedQuoteIdentity,proposeSelectedQuoteIdentity,type ReconfirmationParty,type SelectedQuoteIdentityContext} from "@/modules/provider/data/quotes/identity-reconfirmation";
 

@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { SignatureSetup, SignatureSetupState, SignatureSide } from "@/modules/shared/lib/signature-setup/model";
-import { Button } from "@/modules/shared/ui/button";
+import { FileSignature, PenLine, Send, ShieldCheck, Users } from "lucide-react";
+import { WorkspaceEmpty, WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
 import { addContractSigner, recordSignerAuthority, startContractSignature } from "./actions";
 
 const idle: SignatureSetupState = { status: "idle" };
-const field = "min-h-11 w-full rounded-md border bg-background px-3";
 const copy = {
   fr: {
     notConfigured: "La signature électronique n’est pas encore activée. Contactez Matricia.",
@@ -47,8 +48,8 @@ const copy = {
     errors: {
       VALIDATION: "Vérifiez les champs et les dates.",
       UNAUTHENTICATED: "Reconnectez-vous.",
-      MFA_REQUIRED: "Cette action demande l’authentification renforcée (second facteur).",
-      FORBIDDEN: "Vous n’avez pas le droit d’effectuer cette action. Vérifiez votre rôle et le second facteur.",
+      MFA_REQUIRED: "Confirmez d’abord votre code de sécurité, puis recommencez.",
+      FORBIDDEN: "Vous n’avez pas le droit d’effectuer cette action. Vérifiez votre rôle et votre code de sécurité.",
       NOT_CONFIGURED: "La signature électronique n’est pas configurée.",
       DOCUMENT: "Le document du contrat n’a pas pu être préparé. Vérifiez que les identités des deux parties sont complètes.",
       FILE: "Joignez un fichier PDF de 10 Mo maximum.",
@@ -111,12 +112,12 @@ function ActionForm({ action, locale, contractId, label, children }: { action: A
   const [state, submit, pending] = useActionState(action, idle);
   const text: Copy = copy[locale];
   return (
-    <form action={submit} className="space-y-3">
+    <form action={submit} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="contractId" value={contractId} />
       {children}
-      <Button disabled={pending} className="min-h-11 w-full sm:w-auto">{pending ? text.pending : label}</Button>
-      {state.status === "error" ? <p role="alert" className="text-sm text-destructive">{text.errors[state.reason]}</p> : null}
+      <div className="ws-form__foot"><button disabled={pending} className="client-cta">{pending ? text.pending : label}</button></div>
+      {state.status === "error" ? <p role="alert">{text.errors[state.reason]}</p> : null}
     </form>
   );
 }
@@ -128,75 +129,73 @@ export function SignatureSetupPanel({ setup, locale }: { setup: SignatureSetup; 
   const complete = setup.signers.length === 2 && setup.signers.every((signer) => signer.authorized);
   if (!draft) {
     return setup.envelope && setup.envelope.status !== "DRAFT"
-      ? <section className="client-card space-y-3"><p role="status">{text.sent}</p><Link className="client-text-link" href={`/${locale}/signatures/${setup.envelope.id}/preparation`}>{text.follow}</Link></section>
-      : <p className="client-card" role="status">{text.notDraft}</p>;
+      ? <WorkspaceEmpty Icon={PenLine} title={text.sent}><Link className="client-cta" href={`/${locale}/signatures/${setup.envelope.id}/preparation`}>{text.follow}</Link></WorkspaceEmpty>
+      : <WorkspaceEmpty Icon={FileSignature} title={text.notDraft} />;
   }
-  if (!setup.policy) return <p className="client-card" role="status">{text.notConfigured}</p>;
+  if (!setup.policy) return <WorkspaceEmpty Icon={FileSignature} title={text.notConfigured} />;
   return (
-    <div className="space-y-5">
-      <section className="client-card space-y-3" aria-labelledby="signature-document">
-        <h2 id="signature-document">{text.documentStep}</h2>
-        {setup.envelope ? <p role="status">{text.ready}</p> : setup.side === "CLIENT"
-          ? <><p>{text.documentLead}</p><ActionForm action={startContractSignature} locale={locale} contractId={setup.contractId} label={text.start} /></>
-          : <p role="status">{text.waitingClient}</p>}
+    <>
+      <section className="client-card" aria-labelledby="signature-document">
+        <WorkspaceHeading id="signature-document" Icon={FileSignature} title={text.documentStep} detail={setup.envelope ? text.ready : setup.side === "CLIENT" ? text.documentLead : text.waitingClient} />
+        {!setup.envelope && setup.side === "CLIENT" ? <ActionForm action={startContractSignature} locale={locale} contractId={setup.contractId} label={text.start} /> : null}
       </section>
       {setup.envelope ? (
-        <section className="client-card space-y-4" aria-labelledby="signature-signers">
-          <h2 id="signature-signers">{text.signerStep}</h2>
-          <p>{text.signerLead}</p>
-          {sides.map((side) => {
-            const signer = setup.signers.find((item) => item.side === side);
-            const candidates = setup.candidates.filter((item) => item.side === side);
-            return (
-              <div key={side} className="space-y-2 border-t pt-3">
-                <h3 className="font-semibold">{text[side]}</h3>
-                {signer ? <p><bdi>{signer.name}</bdi></p> : setup.side !== "CLIENT" ? <p>{text.missing}</p> : candidates.length === 0 ? <p>{text.none}</p> : (
-                  <ActionForm action={addContractSigner} locale={locale} contractId={setup.contractId} label={text.add}>
-                    <input type="hidden" name="side" value={side} />
-                    <label className="block space-y-1"><span className="text-sm">{text.choose}</span>
-                      <select name="signerUserId" required defaultValue="" className={field}>
-                        <option value="" disabled>{text.choose}</option>
-                        {candidates.map((candidate) => <option key={candidate.userId} value={candidate.userId}>{candidate.name}</option>)}
-                      </select>
-                    </label>
+        <section className="client-card" aria-labelledby="signature-signers">
+          <WorkspaceHeading id="signature-signers" Icon={Users} tone="peach" title={text.signerStep} detail={text.signerLead} />
+          <div className="ws-cards">
+            {sides.map((side) => {
+              const signer = setup.signers.find((item) => item.side === side);
+              const candidates = setup.candidates.filter((item) => item.side === side);
+              return (
+                <article key={side} className="client-card">
+                  <h3>{text[side]}</h3>
+                  {signer ? <p><bdi>{signer.name}</bdi></p> : setup.side !== "CLIENT" ? <p>{text.missing}</p> : candidates.length === 0 ? <p>{text.none}</p> : (
+                    <ActionForm action={addContractSigner} locale={locale} contractId={setup.contractId} label={text.add}>
+                      <input type="hidden" name="side" value={side} />
+                      <WorkspaceField id={`signer-${side}`} label={text.choose} wide>
+                        <select id={`signer-${side}`} name="signerUserId" required defaultValue="">
+                          <option value="" disabled>{text.choose}</option>
+                          {candidates.map((candidate) => <option key={candidate.userId} value={candidate.userId}>{candidate.name}</option>)}
+                        </select>
+                      </WorkspaceField>
+                    </ActionForm>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+      {setup.signers.length > 0 ? (
+        <section className="client-card" aria-labelledby="signature-authority">
+          <WorkspaceHeading id="signature-authority" Icon={ShieldCheck} tone="mint" title={text.authorityStep} />
+          <div className="client-stack">
+            {setup.signers.map((signer) => (
+              <article key={signer.id} className="ws-panel">
+                <h3>{text[signer.side]} · <bdi>{signer.name}</bdi></h3>
+                {signer.authorized ? <p role="status"><span className="client-status-chip" data-tone="mint">{text.authorized}</span></p> : signer.side !== setup.side ? <p>{text.awaiting}</p> : (
+                  <ActionForm action={recordSignerAuthority} locale={locale} contractId={setup.contractId} label={text.record}>
+                    <input type="hidden" name="signerId" value={signer.id} />
+                    <WorkspaceField id={`authority-${signer.id}`} label={text.authorityType}>
+                      <select id={`authority-${signer.id}`} name="authorityType">{(["LEGAL_REPRESENTATIVE", "MANDATE", "DELEGATION"] as const).map((type) => <option key={type} value={type}>{text[type]}</option>)}</select>
+                    </WorkspaceField>
+                    <WorkspaceField id={`from-${signer.id}`} label={text.from}><input id={`from-${signer.id}`} type="date" name="validFrom" required /></WorkspaceField>
+                    <WorkspaceField id={`until-${signer.id}`} label={text.until}><input id={`until-${signer.id}`} type="date" name="validUntil" required /></WorkspaceField>
+                    <WorkspaceField id={`evidence-${signer.id}`} label={text.evidence}><input id={`evidence-${signer.id}`} type="file" name="evidence" accept="application/pdf" required /></WorkspaceField>
                   </ActionForm>
                 )}
-              </div>
-            );
-          })}
+              </article>
+            ))}
+          </div>
         </section>
       ) : null}
       {setup.signers.length > 0 ? (
-        <section className="client-card space-y-4" aria-labelledby="signature-authority">
-          <h2 id="signature-authority">{text.authorityStep}</h2>
-          {setup.signers.map((signer) => (
-            <div key={signer.id} className="space-y-3 border-t pt-3">
-              <h3 className="font-semibold">{text[signer.side]} · <bdi>{signer.name}</bdi></h3>
-              {signer.authorized ? <p role="status">{text.authorized}</p> : signer.side !== setup.side ? <p>{text.awaiting}</p> : (
-                <ActionForm action={recordSignerAuthority} locale={locale} contractId={setup.contractId} label={text.record}>
-                  <input type="hidden" name="signerId" value={signer.id} />
-                  <label className="block space-y-1"><span className="text-sm">{text.authorityType}</span>
-                    <select name="authorityType" className={field}>{(["LEGAL_REPRESENTATIVE", "MANDATE", "DELEGATION"] as const).map((type) => <option key={type} value={type}>{text[type]}</option>)}</select>
-                  </label>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block space-y-1"><span className="text-sm">{text.from}</span><input type="date" name="validFrom" required className={field} /></label>
-                    <label className="block space-y-1"><span className="text-sm">{text.until}</span><input type="date" name="validUntil" required className={field} /></label>
-                  </div>
-                  <label className="block space-y-1"><span className="text-sm">{text.evidence}</span><input type="file" name="evidence" accept="application/pdf" required className={`${field} py-2`} /></label>
-                </ActionForm>
-              )}
-            </div>
-          ))}
+        <section className="client-card" aria-labelledby="signature-submit">
+          <WorkspaceHeading id="signature-submit" Icon={Send} tone="coral" title={text.submitStep} detail={complete && setup.side === "CLIENT" ? text.submitLead : text.submitWait}>
+            {complete && setup.side === "CLIENT" ? <Link className="client-cta" href={`/${locale}/client/contrats#contrat-${setup.contractId}`}>{text.submit}</Link> : null}
+          </WorkspaceHeading>
         </section>
       ) : null}
-      {setup.signers.length > 0 ? (
-        <section className="client-card space-y-3" aria-labelledby="signature-submit">
-          <h2 id="signature-submit">{text.submitStep}</h2>
-          {complete && setup.side === "CLIENT"
-            ? <><p>{text.submitLead}</p><Link className="client-cta" href={`/${locale}/client/contrats#contrat-${setup.contractId}`}>{text.submit}</Link></>
-            : <p role="status">{text.submitWait}</p>}
-        </section>
-      ) : null}
-    </div>
+    </>
   );
 }

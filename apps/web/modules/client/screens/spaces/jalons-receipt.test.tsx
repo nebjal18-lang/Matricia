@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 import { getMissionMessages } from "@/modules/client/screens/missions/messages";
 import type { ContractMissionDashboard } from "@/modules/shared/lib/contracts-missions/model";
 import { JalonsBoard } from "./milestones-board";
@@ -50,7 +50,7 @@ function mission(overrides: { signatures?: number; criteria?: number } = {}): Co
 
 describe("jalon receipt truth", () => {
   it("does not call a contract signed when no signature is recorded", () => {
-    const html = renderToStaticMarkup(<JalonsBoard locale="fr" query="" organizationName="Client" mission={mission()} messages={getMissionMessages("fr")} />);
+    const html = renderToStaticMarkup(<JalonsBoard locale="fr" query="" mission={mission()} messages={getMissionMessages("fr")} />);
     expect(html).toContain("Signature non enregistrée");
     expect(html).not.toContain("Contrat signé");
     expect(html).toContain("1 sur 1 livrables soumis");
@@ -60,10 +60,10 @@ describe("jalon receipt truth", () => {
   });
 
   it("keeps unsigned until both contractual signatures exist", () => {
-    const one = renderToStaticMarkup(<JalonsBoard locale="fr" query="" organizationName="Client" mission={mission({ signatures: 1 })} messages={getMissionMessages("fr")} />);
+    const one = renderToStaticMarkup(<JalonsBoard locale="fr" query="" mission={mission({ signatures: 1 })} messages={getMissionMessages("fr")} />);
     expect(one).toContain("Signature non enregistrée");
     expect(one).not.toContain("Contrat signé");
-    const both = renderToStaticMarkup(<JalonsBoard locale="fr" query="" organizationName="Client" mission={mission({ signatures: 2 })} messages={getMissionMessages("fr")} />);
+    const both = renderToStaticMarkup(<JalonsBoard locale="fr" query="" mission={mission({ signatures: 2 })} messages={getMissionMessages("fr")} />);
     expect(both).toContain("Contrat signé");
   });
 });

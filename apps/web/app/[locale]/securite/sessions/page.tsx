@@ -1,16 +1,15 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { pageTitleMetadata } from "@/modules/shared/lib/seo/page-title";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { MonitorSmartphone,ShieldCheck } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
-import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
 import { getDictionary } from "@/modules/shared/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/modules/shared/lib/i18n/locale";
-import { listMySessions, type SafeSession } from "./actions";
+import { isLocale,type Locale } from "@/modules/shared/lib/i18n/locale";
+import { listMySessions,type SafeSession } from "./actions";
 import { RevokeSessionForm } from "./revoke-session-form";
 import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
@@ -56,8 +55,8 @@ export default async function SessionsPage({ params, searchParams }: { params: P
   if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: selfPath }));
   const messages = getDictionary(locale).sessions;
   const c = spaceCopy(locale);
-  const alternate = locale === "fr" ? "ar" : "fr";
   const adminWorkspace = query.workspace === "administration";
+  const others = result.status === "success" ? result.sessions.filter((session) => !session.isCurrent).length : 0;
 
   return (
     <ConnectedAppShell
@@ -89,47 +88,38 @@ export default async function SessionsPage({ params, searchParams }: { params: P
           <Link href={`/${locale}/organisation/roles${query.organizationId ? `?organizationId=${query.organizationId}` : ""}`}>{c.people}</Link>
         </nav>
         )}
-        <p>
-          <Link href={translateLocalPath(selfPath, locale, alternate)} hrefLang={alternate} className="client-text-link">{messages.language}</Link>
-        </p>
         {result.status === "error" ? (
           <WorkspaceFailure locale={locale} reason={result.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfPath} />
         ) : result.sessions.length === 0 ? (
-          <article className="client-card">
-            <h2>{messages.emptyTitle}</h2>
-            <p>{messages.emptyDescription}</p>
-          </article>
+          <WorkspaceEmpty Icon={MonitorSmartphone} title={messages.emptyTitle} detail={messages.emptyDescription} />
         ) : (
-          <section id="sessions" aria-labelledby="session-list-title" className="client-card">
-            <h2 id="session-list-title">{messages.listTitle}</h2>
-            <ul className="grid gap-4">
-              {result.sessions.map((session) => (
-                <li key={session.id}>
-                  <Card className={session.isCurrent ? "border-primary/50" : undefined}>
-                    <CardHeader>
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <CardTitle>{deviceLabel(session, messages)}</CardTitle>
-                        {session.isCurrent ? <Badge>{messages.current}</Badge> : null}
-                      </div>
-                      <CardDescription className="break-words text-start">{readableUserAgent(session.userAgent, messages.userAgentUnavailable)}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                        <div><dt className="text-muted-foreground">{messages.lastActive}</dt><dd className="mt-1 font-medium">{dateLabel(session.lastSeenAt, locale, messages.dateUnavailable)}</dd></div>
-                        <div><dt className="text-muted-foreground">{messages.created}</dt><dd className="mt-1 font-medium">{dateLabel(session.createdAt, locale, messages.dateUnavailable)}</dd></div>
-                        <div><dt className="text-muted-foreground">{messages.expires}</dt><dd className="mt-1 font-medium">{session.expiresAt ? dateLabel(session.expiresAt, locale, messages.dateUnavailable) : messages.noExpiry}</dd></div>
-                      </dl>
-                      {session.isCurrent ? (
-                        <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">{messages.currentProtection}</p>
-                      ) : (
-                        <RevokeSessionForm sessionId={session.id} locale={locale} messages={messages.revokeForm} />
-                      )}
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <>
+            <WorkspaceFigures title={messages.listTitle} items={[
+              { id: "open", label: locale === "ar" ? "أجهزة متصلة" : "Appareils connectés", value: result.sessions.length, tone: "violet", Icon: MonitorSmartphone },
+              { id: "others", label: locale === "ar" ? "أجهزة أخرى غير هذا الجهاز" : "Autres que celui-ci", value: others, note: others === 0 ? (locale === "ar" ? "لا شيء للتحقق منه" : "Rien à vérifier") : (locale === "ar" ? "تحققوا أنها تخصكم" : "Vérifiez qu’ils sont à vous"), tone: others === 0 ? "mint" : "peach", Icon: ShieldCheck },
+            ]} />
+            <section id="sessions" aria-labelledby="session-list-title" className="client-card">
+              <WorkspaceHeading id="session-list-title" Icon={MonitorSmartphone} title={messages.listTitle} detail={locale === "ar" ? "إن لم تتعرفوا على جهاز، أغلقوا جلسته ثم غيروا كلمة المرور." : "Un appareil inconnu ? Fermez sa session, puis changez votre mot de passe."} />
+              <ul className="ws-cards">
+                {result.sessions.map((session) => (
+                  <li key={session.id}>
+                    <div className="ws-cards__head">
+                      <h3>{readableUserAgent(session.userAgent, deviceLabel(session, messages))}</h3>
+                      {session.isCurrent ? <span className="client-status-chip" data-tone="mint">{messages.current}</span> : null}
+                    </div>
+                    <dl className="ws-lines">
+                      <div><dt>{messages.lastActive}</dt><dd>{dateLabel(session.lastSeenAt, locale, messages.dateUnavailable)}</dd></div>
+                      <div><dt>{messages.created}</dt><dd>{dateLabel(session.createdAt, locale, messages.dateUnavailable)}</dd></div>
+                      <div><dt>{messages.expires}</dt><dd>{session.expiresAt ? dateLabel(session.expiresAt, locale, messages.dateUnavailable) : messages.noExpiry}</dd></div>
+                    </dl>
+                    {session.isCurrent
+                      ? <p className="client-access-note">{messages.currentProtection}</p>
+                      : <RevokeSessionForm sessionId={session.id} locale={locale} messages={messages.revokeForm} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
         )}
       </main>
     </ConnectedAppShell>

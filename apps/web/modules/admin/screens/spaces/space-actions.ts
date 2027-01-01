@@ -18,7 +18,6 @@ function prepareFourEyes(form: FormData) {
   const intent = value(form, "intent") || "CHANGE_CONFIGURATION";
   const summary = {
     intent,
-    draft: intent==="SAVE_DRAFT",
     space: value(form, "space"),
     view: value(form, "view"),
     note: value(form, "note"),

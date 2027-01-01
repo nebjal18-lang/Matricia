@@ -9,7 +9,20 @@
   --ws-shadow: 0 6px 22px rgb(26 20 70 / 5%);
   --ws-head-row: #f8f6fb;
   --ad-border: var(--mat-border);
+  --ws-page-max: 95rem;
+  --ws-field-max: 40rem;
+  --ws-text-max: 52rem;
 }
+
+/* On a wide screen the page keeps a readable width: a label stays next to its value. */
+.client-workspace > .client-frame > :not(.client-scene) {
+  width: 100%;
+  max-width: var(--ws-page-max);
+  margin-inline: auto;
+}
+.client-workspace :where(main, .client-frame) :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select) { max-width: var(--ws-field-max); }
+.client-workspace :where(main, .client-frame) :where(textarea) { max-width: var(--ws-text-max); }
+.client-workspace .client-frame :is(.client-mast p, .client-card > p, .client-page > p, .admin-page-standard > p) { max-width: var(--ws-text-max); }
 
 /* Facts of a record: a label above its value, as many columns as fit. */
 .client-workspace .admin-facts {
@@ -21,6 +34,28 @@
 
 .client-workspace .admin-facts dt { color: var(--mat-slate); font-size: 0.8rem; }
 .client-workspace .admin-facts dd { margin: 0.1rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Key figures and empty states, same look as the reference homes. */
+.client-workspace .ws-icon { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 999px; background: var(--mat-violet-soft); color: var(--mat-violet-ink, var(--mat-violet)); }
+.client-workspace .ws-icon[data-tone="coral"] { background: var(--mat-coral-soft); color: var(--mat-coral-ink); }
+.client-workspace .ws-icon[data-tone="peach"] { background: #fff3dc; color: #8a5300; }
+.client-workspace .ws-icon[data-tone="mint"] { background: var(--mat-mint-soft); color: var(--mat-mint-ink); }
+@media (min-width: 64rem) { .client-workspace .ws-figures.ws-figures[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.client-workspace .ws-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 1rem; min-width: 0; }
+.client-workspace .client-card.ws-figure { display: flex; align-items: center; gap: 0.9rem; min-height: 5.75rem; margin: 0; padding: 1rem 1.1rem; color: inherit; text-decoration: none; }
+.client-workspace .ws-figure__text { flex: 1 1 0; display: grid; gap: 0.1rem; min-width: 0; font-size: 0.86rem; font-weight: 600; overflow-wrap: anywhere; }
+.client-workspace .ws-figure__text strong { font-family: var(--mat-font-display); font-size: 1.45rem; line-height: 1.15; color: var(--mat-navy); }
+.client-workspace .ws-figure__text strong[data-text="true"] { font-size: 1.05rem; line-height: 1.3; overflow-wrap: break-word; }
+[dir="rtl"].client-workspace .ws-figure__text strong { font-family: "Noto Sans Arabic", sans-serif; }
+.client-workspace .ws-figure__text small { color: var(--mat-slate); font-size: 0.78rem; font-weight: 400; }
+.client-workspace .ws-figure__go { flex: none; color: var(--mat-coral-ink); }
+.client-workspace a.ws-figure:hover { border-color: var(--mat-violet-line); }
+.client-workspace a.ws-figure:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; }
+.client-workspace .client-card.ws-empty { display: flex; align-items: flex-start; gap: 1rem; padding: 1.4rem 1.5rem; }
+.client-workspace .ws-empty > div { display: grid; gap: 0.45rem; min-width: 0; max-width: var(--ws-text-max); }
+.client-workspace .ws-empty__title { font-weight: 700; color: var(--mat-navy); }
+.client-workspace .ws-empty p { margin: 0; }
+.client-workspace .ws-empty__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.35rem; }
 
 /* 1. Page frame: every page starts on the same line, whatever wrapper it uses. */
 .client-workspace :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) {
@@ -84,6 +119,10 @@
 }
 .client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs ul) { display: flex; flex-wrap: nowrap; gap: 0.15rem; }
 .client-workspace .provider-section-tabs ul { margin: 0; padding: 0; list-style: none; }
+/* On a narrow screen the bar scrolls: a tab never shrinks under its own words. */
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) :is(a, li) { flex: none; }
+/* The bar opens on the current tab, even when that tab is the last one. */
+.client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a[aria-current="page"] { scroll-initial-target: nearest; scroll-margin-inline: 1.5rem; }
 .client-workspace :is(.client-section-tabs, .franchise-section-tabs, .provider-section-tabs) a {
   display: inline-flex;
   align-items: center;
@@ -190,6 +229,9 @@
 .client-workspace :is(.client-ghost-link, .client-soft-link, .client-secondary-action, .franchise-tool, .franchise-tool-ghost, .admin-soft-cta, .admin-btn-outline):hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
 .client-workspace .franchise-tool[data-active="true"] { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
 .client-workspace :is(.client-cta, .client-need-cta, .client-kpi-cta, .franchise-tool-primary, .admin-primary-cta, .admin-danger-cta, .client-danger-action) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   justify-content: center;
   width: fit-content;
   max-width: 100%;
@@ -210,9 +252,61 @@
 .client-workspace :is(.client-cta, .client-need-cta, .client-ghost-link, .client-soft-link, .client-secondary-action, .franchise-tool, .franchise-tool-primary, .admin-soft-cta, .admin-primary-cta, .admin-btn-outline):focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; }
 .client-workspace :is(.client-cta, .client-ghost-link, .client-soft-link, .franchise-tool, .franchise-tool-primary, .admin-soft-cta, .admin-primary-cta, .admin-btn-outline):disabled { opacity: 0.55; cursor: not-allowed; }
 .client-workspace [data-slot="button"] { border-radius: var(--ws-radius-inner); font-weight: 650; }
+.client-workspace [data-slot="button"][data-variant="default"] { background: var(--client-cta, #cf2f45); color: var(--client-cta-ink, #fff); }
+.client-workspace [data-slot="button"][data-variant="default"]:hover { filter: brightness(0.92); }
 .client-workspace [data-slot="button"][data-variant="outline"] { border: 1px solid var(--mat-violet-line); background: #fff; color: var(--mat-violet-strong); }
 .client-workspace [data-slot="button"][data-variant="outline"]:hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
 .client-workspace .client-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+/* 5b. Controls and frames written with bare utilities get the look of ws-field, the ghost link and ws-panel: no page falls back to browser defaults. */
+.client-workspace .client-frame :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea):is(.border, :not([class]), [class=""]) {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--mat-border);
+  border-radius: var(--ws-radius-inner);
+  background-color: #fff;
+  color: var(--mat-navy);
+  font: inherit;
+  font-weight: 400;
+}
+.client-workspace .client-frame textarea:is(.border, :not([class])) { min-height: 96px; resize: vertical; }
+.client-workspace .client-frame :is(input, select, textarea):is(.border, :not([class])):focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 1px; }
+.client-workspace .client-frame :is(input, select, textarea):is(.border, :not([class])):is(:disabled, [readonly]) { background-color: #f8f6fb; color: var(--mat-slate); }
+.client-workspace .client-frame :is(button, a).border:not([data-slot], [role="tab"], .bg-primary, .rounded-full, [class*="client-"], [class*="admin-"], [class*="provider-"], [class*="franchise-"], [class*="ws-"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--mat-violet-line);
+  border-radius: var(--ws-radius-inner);
+  background: #fff;
+  color: var(--mat-violet-strong);
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.client-workspace .client-frame :is(button, a).border:not([data-slot], [role="tab"], .bg-primary, .rounded-full, [class*="client-"], [class*="admin-"], [class*="provider-"], [class*="franchise-"], [class*="ws-"]):is(:hover, [aria-pressed="true"]) { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
+.client-workspace .client-frame :is(button, a).border:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; }
+.client-workspace .client-frame button.border:disabled { opacity: 0.55; cursor: not-allowed; }
+.client-workspace .client-frame :is(div, section, article, aside, li, ul, dl, form, fieldset, details, label, p).border:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl) { border-color: var(--mat-border); border-radius: var(--ws-radius-inner); }
+.client-workspace .client-frame fieldset { min-width: 0; }
+.client-workspace .client-frame legend { font-weight: 650; color: var(--mat-navy); }
+.client-workspace .client-frame details:not([class]) > summary { min-height: 44px; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--mat-violet-strong); font-weight: 600; }
+.client-workspace .client-frame details:not([class]) > summary::before { content: "›"; font-size: 1.2em; line-height: 1; transition: rotate 0.15s; }
+[dir="rtl"].client-workspace .client-frame details:not([class]) > summary::before { content: "‹"; }
+.client-workspace .client-frame details:not([class])[open] > summary::before { rotate: 90deg; }
+
+/* A bare form: labels above their control, two or three per line when there is room, long texts and buttons on their own line. */
+.client-workspace .client-frame form label:is(:not([class]), .block, .grid):not(:has(> :is(input[type="checkbox"], input[type="radio"]))) { display: grid; gap: 6px; min-width: 0; align-content: start; font-size: 1rem; font-weight: 600; color: var(--mat-navy); }
+.client-workspace .client-frame form label:is(:not([class]), .block):has(> :is(input[type="checkbox"], input[type="radio"])) { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; line-height: 1.5; cursor: pointer; }
+.client-workspace .client-frame :is(input[type="checkbox"], input[type="radio"]):not([class*="client-"], [class*="admin-"], [data-slot]) { flex: none; width: 20px; height: 20px; accent-color: var(--mat-violet); }
+.client-workspace .client-frame form.grid:not([class*="grid-cols"], [class*="client-"], [class*="admin-"], [class*="franchise-"], [class*="provider-"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 16px 20px; align-items: start; }
+.client-workspace .client-frame form.grid:not([class*="grid-cols"], [class*="client-"], [class*="admin-"], [class*="franchise-"], [class*="provider-"]) > :is(p, h2, h3, h4, button, fieldset, section, article, aside, dl, ul, ol, details, header, label:has(textarea), label:has(input[type="checkbox"]), div:has(textarea), div:has(> button)) { grid-column: 1 / -1; }
+.client-workspace .client-frame form.grid > button { justify-self: start; }
 
 /* 6. Status chips. */
 .client-workspace :is(.client-status-chip, .admin-status, .mat-status) {
@@ -278,6 +372,7 @@
 .workspace-pager small { display: block; color: var(--mat-slate); font-size: 0.76rem; font-weight: 500; }
 .workspace-pager > button { cursor: pointer; }
 .workspace-pager > button:disabled { cursor: default; opacity: 0.45; }
+.workspace-pager > span { cursor: default; border-style: dashed; color: var(--mat-slate); font-weight: 500; }
 
 /* Notification settings: one line per channel. */
 .notification-preference {
@@ -401,6 +496,9 @@
 .client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em):has(+ a:last-child) { grid-column: 2; grid-row: 2; justify-self: start; }
 .client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em) + a:last-child { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-top: 0.35rem; }
 .client-workspace .client-feed > li > :is(.client-feed-icon, .franchise-kpi-icon):first-child + span + :is(span, em) + a[aria-label]:last-child { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; }
+/* Text first, then a status and an action: they sit on the same line, at the end. */
+.client-workspace .client-feed > li:has(> span:first-child:not([class]) ~ :is(.client-status-chip, .ws-actions, .client-ghost-link)) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.7rem 0; }
+.client-workspace .client-feed > li > span:first-child:not([class]):has(~ :is(.client-status-chip, .ws-actions, .client-ghost-link)) { display: grid; flex: 1 1 16rem; min-width: 0; }
 .client-workspace .client-feed > li[data-selected="true"] { padding-inline: 0.6rem; border-radius: 10px; }
 .client-workspace .client-feed a:not([class]) { min-height: 3.6rem; padding: 0.5rem 0; border-radius: 8px; }
 .client-workspace .client-feed strong { font-size: 0.92rem; line-height: 1.35; }
@@ -482,8 +580,8 @@
 .client-workspace :where(legend) { padding-inline: 0.4rem; font-weight: 650; }
 
 /* 10. Collapsible sections. */
-.client-workspace .client-ops { margin: 0; padding: 0.35rem 1.35rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius); background: #fff; box-shadow: var(--ws-shadow); }
-.client-workspace .client-ops[open] { padding-bottom: 1.25rem; }
+.client-workspace .client-ops:not(.ws-disclosure) { margin: 0; padding: 0.35rem 1.35rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius); background: #fff; box-shadow: var(--ws-shadow); }
+.client-workspace .client-ops[open]:not(.ws-disclosure) { padding-bottom: 1.25rem; }
 .client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary {
   display: flex;
   flex-wrap: wrap;
@@ -499,6 +597,8 @@
 .client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-inline-end: 0.2rem; border-inline-end: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 160ms; }
 [dir="rtl"].client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named)) > summary::before { transform: rotate(45deg); }
 .client-workspace :is(.client-ops, details.client-card, details.admin-panel, details.admin-note, .client-card details:not(.admin-row-menu), .admin-panel details:not(.admin-row-menu), :is(.client-page-standard, .provider-page-standard, .franchise-page-standard, .admin-page-standard) details:not(.admin-row-menu, .admin-work-inline-claim, .admin-fiche-member-menu, .client-ms-attach, .admin-finance-details, .client-account-named))[open] > summary::before { transform: rotate(45deg); }
+/* The fold mark sits at the end of a section fold, like every other section of the page. */
+.client-workspace :is(.client-ops, .ws-panel) > summary::before { order: 1; margin-inline: auto 0.2rem; }
 /* A summary drawn as a main button keeps the button ink, not the text colour of a plain summary. */
 .client-workspace .client-card details:not(.admin-row-menu) > summary.franchise-tool-primary { color: var(--client-cta-ink, #fff); }
 .client-workspace :is(.client-ops, .client-card details, .admin-panel details) > summary:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 2px; border-radius: 8px; }
@@ -607,7 +707,7 @@
 .client-workspace .client-table td[dir="ltr"] { white-space: nowrap; }
 .client-workspace .provider-planning-range { display: flex; flex-wrap: wrap; gap: 0 0.35rem; }
 /* One look for every page-by-page control. A single page needs none. */
-.workspace-pager > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 1px solid var(--mat-violet-line); border-radius: 12px; background: #fff; padding: 0.45rem 0.95rem; color: var(--mat-violet-strong); font-size: 0.86rem; font-weight: 650; text-decoration: none; }
+.workspace-pager > :is(a, button, span) { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 1px solid var(--mat-violet-line); border-radius: 12px; background: #fff; padding: 0.45rem 0.95rem; color: var(--mat-violet-strong); font-size: 0.86rem; font-weight: 650; text-decoration: none; }
 .workspace-pager > :is(a, button:enabled):hover { border-color: var(--mat-violet); background: var(--mat-violet-soft); }
 .workspace-pager:not(:has(a, button)) { display: none; }
 /* The franchise applications title follows every other page title. */
@@ -682,3 +782,225 @@
 .client-workspace .provider-invoice-top > .client-card > svg:first-child { margin-bottom: 0.4rem; color: var(--mat-rose-ink); }
 .client-workspace .client-section-tabs > a { flex: none; white-space: nowrap; }
 .client-workspace h3, .client-workspace .client-card p { overflow-wrap: anywhere; }
+
+/* A percentage: the sign stays beside the number, in both reading directions. */
+.ws-percent { display: flex; align-items: center; gap: 8px; }
+.ws-percent > input { flex: 1; min-width: 0; }
+.ws-percent > span { color: var(--mat-slate); font-weight: 600; }
+
+/* A form opened on demand: one line with its icon, its name and what it is for. */
+.client-workspace .ws-disclosure > summary { display: flex; align-items: center; gap: 16px; min-height: 56px; cursor: pointer; list-style: none; border-radius: 12px; }
+.client-workspace details.client-card.ws-disclosure > summary::-webkit-details-marker { display: none; }
+.client-workspace details.client-card.ws-disclosure > summary::before { content: none !important; }
+.client-workspace .ws-disclosure > summary:focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 4px; }
+.client-workspace .ws-disclosure__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.client-workspace .ws-disclosure__text strong { font-size: 1.05rem; color: var(--mat-navy); }
+.client-workspace .ws-disclosure__text small { font-size: 0.875rem; color: var(--mat-slate); }
+.client-workspace .ws-disclosure__mark { flex: none; color: var(--mat-violet); transition: transform 0.2s ease; }
+.client-workspace details.client-card.ws-disclosure { padding-block: 12px; }
+.client-workspace details.client-card.ws-disclosure[open] { padding-block: 16px 22px; }
+.client-workspace .ws-disclosure[open] > summary .ws-disclosure__mark { transform: rotate(180deg); }
+.client-workspace .ws-disclosure__body { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--mat-border); }
+.client-workspace .ws-disclosure__body > :is(.client-card, .ws-panel, form, section) + :is(.client-card, .ws-panel, form, section) { margin-top: 20px; }
+@media (prefers-reduced-motion: reduce) { .client-workspace .ws-disclosure__mark { transition: none; } }
+
+/* Title of a card. */
+.client-workspace .ws-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 18px; }
+.client-workspace .ws-heading__text { flex: 1 1 14rem; min-width: 0; }
+.client-workspace .ws-heading > .ws-heading__text:last-child { flex-basis: 0; min-width: 6rem; }
+.client-workspace .ws-heading__text h2 { margin: 0; }
+.client-workspace .ws-heading__text p { margin: 2px 0 0; color: var(--mat-slate); font-size: 0.925rem; }
+.client-workspace .ws-heading__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Things to compare side by side: offers, rules, badges. */
+.client-workspace .ws-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-cards > * { display: grid; gap: 12px; align-content: start; padding: 20px; border: 1px solid var(--mat-border); border-radius: 16px; background: #fff; min-width: 0; }
+.client-workspace .ws-cards :is(h2, h3) { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.client-workspace .ws-cards__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.client-workspace .ws-cards__price { font-family: var(--mat-font-display); font-size: 1.9rem; line-height: 1.1; color: var(--mat-navy); }
+.client-workspace .ws-cards__price small { font-family: var(--mat-font-sans); font-size: 0.9rem; color: var(--mat-slate); }
+.client-workspace .ws-lines { display: grid; gap: 8px; margin: 0; }
+.client-workspace .ws-lines > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--mat-border); }
+.client-workspace .ws-lines dt { color: var(--mat-slate); font-size: 0.9rem; }
+.client-workspace .ws-lines dd { margin: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+
+/* Steps told in order, numbered by the page. */
+.client-workspace .ws-steps { counter-reset: ws-step; display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-steps > li { counter-increment: ws-step; display: flex; align-items: flex-start; gap: 14px; line-height: 1.55; }
+.client-workspace .ws-steps > li::before { content: counter(ws-step); flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--mat-violet-soft); color: var(--mat-violet-strong); font-weight: 700; }
+
+/* Full text of a clause: same letters as the page, line breaks kept. */
+.client-workspace .ws-legal { margin: 0; padding: 14px 16px; border: 1px solid var(--mat-border); border-radius: var(--mat-radius-md, 14px); background: var(--mat-surface, #fff); font-family: var(--mat-font-sans); font-size: 0.95rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.client-workspace .ws-cards[data-wide="true"] { grid-template-columns: minmax(0, 1fr); }
+
+/* Forms: one name, one control, one line of help. */
+.client-workspace .ws-form { display: grid; gap: 18px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+.client-workspace .ws-form > :is(.ws-form__wide, .ws-form__foot, [data-span="full"]) { grid-column: 1 / -1; }
+.client-workspace .ws-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.client-workspace .ws-field > label { font-weight: 600; color: var(--mat-navy); }
+.client-workspace .ws-field > small { color: var(--mat-slate); font-size: 0.875rem; line-height: 1.45; }
+.client-workspace .ws-field :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--mat-border); border-radius: 12px; background: #fff; color: var(--mat-navy); font: inherit; }
+.client-workspace .ws-field textarea { min-height: 96px; resize: vertical; }
+.client-workspace .ws-field :is(input, select, textarea):focus-visible { outline: 3px solid var(--mat-violet); outline-offset: 1px; }
+.client-workspace .ws-check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; line-height: 1.5; cursor: pointer; }
+.client-workspace .ws-check small { display: block; color: var(--mat-slate); font-weight: 400; }
+.client-workspace .ws-check > input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--mat-violet); }
+.client-workspace .ws-form + .ws-form { margin-top: 18px; }
+.client-workspace .ws-form[data-inline] { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.client-workspace .ws-form[data-inline] > .ws-field { flex: 1 1 16rem; max-width: 30rem; }
+.client-workspace .ws-form[data-inline] > .ws-form__foot { padding-top: 30px; }
+.client-workspace .ws-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-checklist > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--mat-border); }
+.client-workspace .client-card[aria-current="true"] { border-color: var(--mat-violet); }
+.client-workspace .ws-form__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.client-workspace .ws-form__foot > p { margin: 0; }
+.client-workspace .ws-repeat { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-repeat > li { padding: 18px; border: 1px solid var(--mat-border); border-radius: 16px; background: #fff; }
+
+/* A step of a longer file, inside a card. */
+.client-workspace .ws-panel { display: grid; gap: 14px; margin: 0; padding: 16px; border: 1px solid var(--mat-border); border-radius: var(--mat-radius-md, 14px); background: var(--mat-surface, #fff); }
+.client-workspace details.ws-panel > summary { cursor: pointer; font-weight: 650; }
+
+/* A rarely used action inside a card: closed by default, a plain link-like line. */
+.client-workspace .ws-more > summary { display: inline-flex; min-height: 44px; align-items: center; cursor: pointer; color: var(--mat-violet); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; list-style: none; }
+.client-workspace .ws-more > summary::-webkit-details-marker { display: none; }
+.client-workspace .ws-more > summary > small { display: inline-block; margin-inline-start: 10px; color: var(--client-muted); font-size: 12.5px; font-weight: 400; text-decoration: none; }
+.client-workspace .ws-more[open] > summary { margin-block-end: 8px; }
+
+/* A list of such lines: the title reads first, the detail sits at the end of the line. */
+.client-workspace .ws-lines--list { padding: 0; list-style: none; }
+.client-workspace .ws-lines--list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 44px; padding-block: 6px; border-top: 1px solid var(--mat-border); }
+.client-workspace .ws-lines--list > li:first-child { border-top: 0; }
+.client-workspace .ws-lines--list > li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.client-workspace .ws-lines--list small, .client-workspace .ws-steps > li small { display: block; color: var(--mat-slate); font-size: 0.9rem; font-weight: 400; line-height: 1.5; }
+.client-workspace .ws-columns { display: grid; gap: 20px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
+.client-workspace .ws-more-list { display: grid; }
+.client-workspace .ws-more-list > .ws-more { border-block-start: 1px solid var(--mat-border); }
+.client-workspace .ws-more-list > .ws-more:first-child { border-block-start: 0; }
+.client-workspace .ws-more-list > .ws-more > summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-block: 8px; color: var(--mat-ink); text-decoration: none; }
+.client-workspace .ws-more-list > .ws-more > summary > strong { flex: 1; min-width: 12rem; text-align: start; }
+.client-workspace .ws-more-list > .ws-more > summary:hover { color: var(--mat-violet); }
+.client-workspace .ws-more-list > .ws-more > summary > small { margin-inline-start: 0; }
+.client-workspace .ws-more-list > .ws-more[open] { padding-block-end: 16px; }
+
+/* One large search field, its button on the same line. */
+.client-workspace .ws-search { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.client-workspace .ws-search > svg { flex: none; inline-size: 1.2rem; block-size: 1.2rem; color: var(--mat-muted); }
+.client-workspace .ws-search > input[type="search"] { flex: 1 1 14rem; min-width: 0; min-height: 2.9rem; padding: 0 0.9rem; border: 1px solid var(--mat-border); border-radius: 10px; background: #fff; }
+/* Three ways into the finances: same shape and same button, only the icon colour differs. */
+.client-workspace .client-fi-lane .client-kpi-cta[data-tone],
+.client-workspace .client-fi-lane .client-kpi-cta { border: 1px solid var(--mat-border); background: #fff; color: var(--mat-violet); }
+.client-workspace .ws-bars { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-bars > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.client-workspace .ws-bars > li > i { grid-column: 1 / -1; block-size: 8px; min-inline-size: 8px; border-radius: 999px; background: var(--mat-violet); }
+
+/* Stages of one file, top to bottom: done, current, to come. */
+.client-workspace .ws-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-timeline > li { position: relative; display: grid; gap: 2px; padding: 0 0 18px; padding-inline-start: 34px; line-height: 1.45; }
+.client-workspace .ws-timeline > li:last-child { padding-bottom: 0; }
+.client-workspace .ws-timeline > li::before { content: ""; position: absolute; inset-inline-start: 4px; top: 3px; width: 16px; height: 16px; border: 2px solid var(--mat-border); border-radius: 999px; background: #fff; box-sizing: border-box; }
+.client-workspace .ws-timeline > li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 11px; top: 21px; bottom: -1px; width: 2px; background: var(--mat-border); }
+.client-workspace .ws-timeline > li[data-state="done"]::before { border-color: var(--mat-mint-ink); background: var(--mat-mint-ink); }
+.client-workspace .ws-timeline > li[data-state="current"]::before { border-color: var(--mat-violet); background: var(--mat-violet); box-shadow: 0 0 0 4px var(--mat-violet-soft); }
+.client-workspace .ws-timeline small { color: var(--mat-slate); font-size: 0.875rem; }
+
+/* One subject and its points inside a card. */
+.client-workspace .ws-topic { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--mat-border); }
+.client-workspace .ws-topic h3 { margin: 0; font-family: var(--mat-font-sans); font-size: 1rem; font-weight: 650; }
+.client-workspace .ws-topic :is(ul, p) { margin: 0; }
+.client-workspace .ws-topic ul { display: grid; gap: 4px; padding-inline-start: 1.1rem; list-style: disc; }
+
+/* Points verified before an action: the mark says yes or not yet, the text says it too. */
+.client-workspace .ws-checks { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.client-workspace .ws-checks > li { display: flex; align-items: flex-start; gap: 10px; }
+.client-workspace .ws-checks svg { flex: none; margin-top: 2px; color: var(--mat-coral-ink, #b4400f); }
+.client-workspace .ws-checks > li[data-ok="true"] svg { color: var(--mat-mint-ink); }
+.client-workspace .ws-checks span { display: grid; min-width: 0; }
+.client-workspace .ws-checks small { color: var(--mat-slate); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+/* Two cards side by side, equal height; one below the other when the page is narrow. */
+.client-workspace .ws-pair { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: stretch; }
+.client-workspace .ws-pair > .client-card { align-content: start; margin: 0; }
+.client-workspace .ws-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.client-workspace :is(.client-card, .ws-panel) > p + .ws-actions { margin-top: 14px; }
+
+/* Actions right under a list of facts keep the rhythm of the card. */
+.client-workspace :is(.ws-lines, .client-offer-facts) + :is(.ws-actions, .ws-more) { margin-top: 0.9rem; }
+.client-workspace .ws-actions + .ws-more { margin-top: 0.6rem; }
+.client-workspace .client-offer-price small { display: block; font-family: var(--font-sans, inherit); font-size: 0.8rem; font-weight: 500; color: var(--mat-muted); }
+
+/* One repeated group inside a form: a light frame, its fields on the same grid. */
+.client-workspace .ws-row { padding: 0.9rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius-inner); margin-top: 0.75rem; }
+.client-workspace .ws-row > p { margin: 0; font-weight: 600; color: inherit; }
+/* A short list beside its detail; one column on a phone. */
+.client-workspace .ws-split { display: grid; gap: 1.1rem; align-items: start; }
+@media (min-width: 64rem) { .client-workspace .ws-split { grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr); } .client-workspace .ws-split[data-side="end"] { grid-template-columns: minmax(0, 2.2fr) minmax(17rem, 1fr); } }
+.client-workspace .ws-split > .client-card { margin: 0; }
+/* Library forms of the franchise space: two columns, full-width messages and confirmations. */
+.client-workspace :is(.franchise-props-form, .franchise-props-form fieldset) { display: grid; gap: 16px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.client-workspace .franchise-props-form > *, .client-workspace .franchise-props-form fieldset > * { margin: 0; min-width: 0; }
+.client-workspace :is(.franchise-props-form, .franchise-props-form fieldset) > :is(fieldset, details, p, legend, [role="status"], [role="alert"], label:has(> input[type="checkbox"]), .grid) { grid-column: 1 / -1; }
+.client-workspace :is(.franchise-props-form, .franchise-props-form fieldset) > button { grid-column: 1 / -1; justify-self: start; }
+.client-workspace .franchise-props-form fieldset fieldset { padding: 0.9rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius-inner); }
+.client-workspace .ws-cell-note { display: block; color: var(--mat-muted); }
+.client-workspace .ws-search > select { flex: 0 1 14rem; min-width: 0; min-height: 2.9rem; padding: 0 0.9rem; border: 1px solid var(--mat-border); border-radius: 10px; background: #fff; }
+
+/* One column when nothing is selected, a narrow field, and a select inside a list line. */
+.client-workspace .ws-split[data-single="true"] { grid-template-columns: minmax(0, 1fr); }
+.client-workspace .ws-form[data-inline] > .ws-field[data-size="short"] { flex: 0 1 7rem; }
+.client-workspace .ws-inline-select { min-height: 44px; max-width: 14rem; padding: 0 0.75rem; border: 1px solid var(--mat-border); border-radius: var(--ws-radius-inner); background: var(--mat-surface, #fff); }
+.client-workspace .ws-form > :is(.ws-check, .ws-checks, button, [role="status"], [role="alert"]) { grid-column: 1 / -1; }
+.client-workspace .ws-form > button { justify-self: start; }
+
+/* A fieldset groups fields for screen readers; inside a form it draws no second frame. */
+.client-workspace :is(fieldset.ws-form, fieldset.client-stack, .ws-form > fieldset) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; min-width: 0; }
+.client-workspace .ws-form > fieldset { grid-column: 1 / -1; }
+.client-workspace .ws-form > fieldset:not(.ws-form, .client-stack) { display: grid; gap: 18px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+.client-workspace .ws-form > fieldset > :is(fieldset, button, legend, p, .ws-check, .ws-checks, .ws-form__wide, .ws-form__foot, [role="status"], [role="alert"], div:not(.ws-field)) { grid-column: 1 / -1; }
+.client-workspace .ws-form > fieldset > button { justify-self: start; }
+.client-workspace .ws-check-grid { display: grid; gap: 4px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.client-workspace .ws-form .ws-checks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+/* French on one side, Arabic on the other: never three columns. */
+@media (min-width: 760px) { .client-workspace :is(.ws-form[data-pairs], .ws-form[data-pairs] > fieldset:not(.client-stack)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.client-workspace .ws-split > .client-card > h3 { margin-block: 1.25rem 0.5rem; }
+.client-workspace .ws-split > .client-card > .client-cta { margin-top: 1rem; }
+
+/* Conversations: the same list and bubbles as the client space. */
+.client-workspace .provider-messages-grid { display: grid; gap: 16px; align-items: start; }
+.client-workspace .ws-threads { display: grid; gap: 2px; margin: 12px -8px 0; padding: 0; list-style: none; }
+.client-workspace .ws-threads > li { padding: 0; border: 0; }
+.client-workspace .ws-threads a { display: grid; justify-items: start; gap: 4px; min-height: 44px; padding: 12px; border-radius: 12px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.client-workspace .ws-threads a:hover { background: #f8f6fb; }
+.client-workspace .ws-threads a[aria-current] { background: var(--mat-violet-soft); }
+.client-workspace .ws-threads small { color: var(--client-muted); }
+.client-workspace .ws-threads em { font-style: normal; }
+.client-workspace .ws-thread-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--mat-border); }
+.client-workspace .ws-thread-head h2 { flex: 1 1 14rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.client-workspace .ws-bubbles { display: grid; gap: 14px; margin: 0 0 20px; padding: 0; list-style: none; }
+.client-workspace .ws-bubbles > li { display: block; max-width: 88%; padding: 0; border: 0; }
+.client-workspace .ws-bubbles > li[data-side="out"] { justify-self: end; }
+.client-workspace .ws-bubbles > li > div { padding: 12px 16px; border-radius: 14px; background: #f1eff6; overflow-wrap: anywhere; }
+.client-workspace .ws-bubbles > li[data-side="out"] > div { background: #e4efff; }
+.client-workspace .ws-bubbles small { margin-inline-start: 10px; color: #55516f; }
+.client-workspace .ws-bubbles p { margin: 5px 0 0; line-height: 1.5; white-space: pre-line; }
+@media (min-width: 900px) { .client-workspace .provider-messages-grid { grid-template-columns: 19rem minmax(0, 1fr); } }
+@media (max-width: 640px) { .client-workspace .ws-bubbles > li { max-width: 100%; } }
+
+/* A share shown as a bar: the figure is always written next to it. */
+.client-workspace .ws-meter { display: block; inline-size: 100%; block-size: 10px; border: 0; border-radius: 999px; background: var(--mat-border); appearance: none; overflow: hidden; }
+.client-workspace .ws-meter::-webkit-meter-bar { block-size: 10px; border: 0; border-radius: 999px; background: var(--mat-border); }
+.client-workspace .ws-meter::-webkit-meter-optimum-value { border-radius: 999px; background: var(--mat-violet, #5b3fc4); }
+.client-workspace .ws-meter::-webkit-progress-bar { border-radius: 999px; background: var(--mat-border); }
+.client-workspace .ws-meter::-webkit-progress-value { border-radius: 999px; background: var(--mat-violet, #5b3fc4); }
+.client-workspace .ws-meter::-moz-progress-bar { border-radius: 999px; background: var(--mat-violet, #5b3fc4); }
+.client-workspace .ws-meter::-moz-meter-bar { border-radius: 999px; background: var(--mat-violet, #5b3fc4); }
+
+/* Older panels written with utility frames: same border, corner, ground and breathing room as .ws-panel. */
+.client-workspace main :is(li, article, section, form, div, aside, details)[class~="border"]:is([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-md"], [class~="rounded"]):not([class*="bg-"], [class*="border-amber"], [class*="border-destructive"]) { padding: 16px; border-color: var(--mat-border); border-radius: var(--mat-radius-md, 14px); background: var(--mat-surface, #fff); }
+.client-workspace main :is(p, div, section, aside)[class~="border"][class*="bg-amber"] { padding: 14px 16px; border-color: #f0d9b5; border-radius: var(--mat-radius-md, 14px); font-size: 1rem; font-weight: 400; }
+
+/* A French title on an Arabic page keeps its own punctuation, and stays on the right. */
+[dir="rtl"].client-workspace :is(.ws-heading h2, .ws-cards__head h3, main h1) { unicode-bidi: plaintext; text-align: right; }
+
+/* The chart runs left to right in both languages; each date under it is still read in its own direction. */
+.client-workspace .client-ov-chart-month { unicode-bidi: plaintext; }

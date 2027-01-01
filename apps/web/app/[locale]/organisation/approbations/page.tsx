@@ -8,7 +8,7 @@ import { ClientApprovalPoliciesPanel } from "@/modules/client/screens/approbatio
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { clientApprovalsPath } from "@/modules/client/ui/client-legacy-routes";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 
 const copy = {
   fr: { title: "Règles d’approbation", lead: "Décidez qui valide les devis, contrats et paiements de votre entreprise, et suivez les approbations en cours." },

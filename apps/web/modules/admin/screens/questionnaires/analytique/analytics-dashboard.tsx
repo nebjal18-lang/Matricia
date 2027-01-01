@@ -1,4 +1,74 @@
-import{Alert,AlertDescription,AlertTitle}from"@/modules/shared/ui/alert";import{Badge}from"@/modules/shared/ui/badge";import{Card,CardContent,CardDescription,CardHeader,CardTitle}from"@/modules/shared/ui/card";import type{Dashboard,Trend}from"@/modules/shared/lib/questionnaire-abandonment-analytics/model";import type{Messages}from"./messages";
-const pct=(v:number,l:"fr"|"ar")=>new Intl.NumberFormat(l==="ar"?"ar-MA":"fr-MA",{minimumFractionDigits:2,maximumFractionDigits:2}).format(v/100);const metric=(l:string,v:string)=><Card><CardHeader className="pb-3"><CardDescription>{l}</CardDescription><CardTitle className="text-2xl" dir="ltr">{v}</CardTitle></CardHeader></Card>;
-function List({rows,locale:l,m}:{rows:Trend[];locale:"fr"|"ar";m:Messages}){if(!rows.length)return <p className="admin-panel p-5 text-muted-foreground">{m.empty}</p>;return <div className="grid gap-3 lg:grid-cols-2">{rows.slice(0,12).map(r=><Card key={`${r.questionnaireVersionId}:${r.dimensionType}:${r.sectionId}:${r.questionVersionId}`}><CardContent className="p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold text-balance">{l==="ar"?r.labelAr:r.labelFr}</p><p className="mt-1 text-xs text-muted-foreground"><span dir="ltr">{m.versionShort}{r.questionnaireVersion}</span> · <time dateTime={r.periodStart}>{r.periodStart}</time>–<time dateTime={r.periodEnd}>{r.periodEnd}</time></p></div><Badge variant={r.deltaBps!==null&&r.deltaBps>0?"destructive":"outline"}>{r.deltaBps===null?m.firstPeriod:r.deltaBps===0?m.stable:`${r.deltaBps>0?"+":"−"}${pct(Math.abs(r.deltaBps),l)} ${m.points}`}</Badge></div><div className="mt-4 grid grid-cols-3 gap-2 text-sm"><div><p className="text-muted-foreground">{m.sample}</p><strong>{r.sampleCount}</strong></div><div><p className="text-muted-foreground">{m.abandonments}</p><strong>{r.abandonmentCount}</strong></div><div><p className="text-muted-foreground">{m.rate}</p><strong>{pct(r.abandonmentRateBps,l)} %</strong></div></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${m.rate}: ${pct(r.abandonmentRateBps,l)} %`}><div className="h-full rounded-full bg-primary" style={{inlineSize:`${r.abandonmentRateBps/100}%`}}/></div></CardContent></Card>)}</div>}
-export function AnalyticsDashboard({d,locale,m}:{d:Dashboard;locale:"fr"|"ar";m:Messages}){const groups:[string,Trend[],string][]=[[m.questionnaires,d.questionnaires,"questionnaires"],[m.sections,d.sections,"sections"],[m.questions,d.questions,"questions"]];return <div className="space-y-8"><div className="grid gap-4 lg:grid-cols-2"><Alert><AlertTitle>{m.privacyTitle}</AlertTitle><AlertDescription>{m.privacyText}</AlertDescription></Alert><Alert><AlertTitle>{m.humanTitle}</AlertTitle><AlertDescription>{m.humanText}</AlertDescription></Alert></div><section aria-labelledby="policy"><h2 id="policy" className="mb-4 text-2xl font-semibold">{m.policy}</h2><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{metric(m.policyVersion,String(d.policy.version))}{metric(m.threshold,`${d.policy.minimumGroupSize} ${m.sessions}`)}{metric(m.period,`${d.policy.aggregationPeriodDays} ${m.days}`)}{metric(m.retention,`${d.policy.retentionDays} ${m.days}`)}{metric(m.periods,String(d.periods))}</div>{d.limited?<p className="mt-3 text-sm text-muted-foreground">{m.limited}</p>:null}<p className="mt-3 text-sm leading-6 text-muted-foreground">{m.methodology}</p></section>{groups.map(([title,rows,id])=><section key={id} aria-labelledby={id}><h2 id={id} className="mb-4 text-2xl font-semibold">{title}</h2><List rows={rows} locale={locale} m={m}/></section>)}</div>}
+import { BarChart3,CalendarRange,FileQuestion,Layers,ListChecks,LogOut,PlayCircle,ShieldCheck,TrendingUp,UserRoundCheck,type LucideIcon } from "lucide-react";
+
+import { formatCivilDay } from "@/modules/shared/lib/format/display";
+import type { Dashboard,Trend } from "@/modules/shared/lib/questionnaire-abandonment-analytics/model";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import type { Messages } from "./messages";
+
+type Locale = "fr" | "ar";
+
+const pct = (bps: number, locale: Locale) => new Intl.NumberFormat(locale === "ar" ? "ar-MA-u-nu-latn" : "fr-MA", { maximumFractionDigits: 1 }).format(bps / 100);
+
+function TrendCard({ row, locale, m }: { row: Trend; locale: Locale; m: Messages }) {
+  const rate = pct(row.abandonmentRateBps, locale);
+  const worse = row.deltaBps !== null && row.deltaBps > 0;
+  return (
+    <li>
+      <div className="ws-cards__head">
+        <h3>{locale === "ar" ? row.labelAr : row.labelFr}</h3>
+        <span className="client-status-chip" data-tone={worse ? "coral" : row.deltaBps ? "mint" : "violet"}>
+          {row.deltaBps === null ? m.firstPeriod : row.deltaBps === 0 ? m.stable : `${worse ? "+" : "−"}${pct(Math.abs(row.deltaBps), locale)} ${m.points}`}
+        </span>
+      </div>
+      <meter className="ws-meter" min={0} max={100} value={row.abandonmentRateBps / 100} aria-label={`${m.rate} : ${rate} %`}>{rate} %</meter>
+      <dl className="ws-lines">
+        <div><dt>{m.rate}</dt><dd>{rate} %</dd></div>
+        <div><dt>{m.abandonments}</dt><dd>{row.abandonmentCount} / {row.sampleCount}</dd></div>
+        <div><dt>{m.period}</dt><dd><time dateTime={row.periodStart}>{formatCivilDay(row.periodStart.slice(0, 10), locale)}</time> – <time dateTime={row.periodEnd}>{formatCivilDay(row.periodEnd.slice(0, 10), locale)}</time></dd></div>
+      </dl>
+    </li>
+  );
+}
+
+export function AnalyticsDashboard({ d, locale, m }: { d: Dashboard; locale: Locale; m: Messages }) {
+  const groups: { id: string; title: string; rows: Trend[]; Icon: LucideIcon; tone: "violet" | "peach" | "mint" }[] = [
+    { id: "questionnaires", title: m.questionnaires, rows: d.questionnaires, Icon: ListChecks, tone: "violet" },
+    { id: "sections", title: m.sections, rows: d.sections, Icon: Layers, tone: "peach" },
+    { id: "questions", title: m.questions, rows: d.questions, Icon: FileQuestion, tone: "mint" },
+  ];
+  const shown = groups.filter((group) => group.rows.length);
+  const started = d.questionnaires.reduce((sum, row) => sum + row.sampleCount, 0);
+  const left = d.questionnaires.reduce((sum, row) => sum + row.abandonmentCount, 0);
+  const highest = d.questionnaires.reduce((max, row) => Math.max(max, row.abandonmentRateBps), 0);
+  return (
+    <>
+      <WorkspaceFigures
+        title={m.title}
+        items={[
+          { id: "started", label: m.measured, value: started, note: m.latest, tone: "violet", Icon: PlayCircle },
+          { id: "left", label: m.given, value: left, note: m.latest, tone: "coral", Icon: LogOut },
+          { id: "highest", label: m.highest, value: started ? `${pct(highest, locale)} %` : "—", tone: "peach", Icon: TrendingUp },
+          { id: "periods", label: m.periods, value: d.periods, tone: "mint", Icon: CalendarRange },
+        ]}
+      />
+      {shown.length ? shown.map(({ id, title, rows, Icon, tone }) => (
+        <section key={id} className="client-card client-stack" aria-labelledby={id}>
+          <WorkspaceHeading id={id} Icon={Icon} tone={tone} title={title} />
+          <PagedList locale={locale} label={title} className="ws-cards" pageSize={8} items={rows.map((row) => <TrendCard key={`${row.questionnaireVersionId}:${row.dimensionType}:${row.sectionId}:${row.questionVersionId}`} row={row} locale={locale} m={m} />)} />
+        </section>
+      )) : <WorkspaceEmpty Icon={BarChart3} title={m.empty} detail={m.emptyDetail.replace("{n}", String(d.policy.minimumGroupSize))} />}
+      <WorkspaceDisclosure id="policy" Icon={ShieldCheck} tone="mint" title={m.policy} detail={m.methodology}>
+        <dl className="ws-lines">
+          <div><dt>{m.policyVersion}</dt><dd>{m.versionShort} {d.policy.version}</dd></div>
+          <div><dt>{m.threshold}</dt><dd>{d.policy.minimumGroupSize} {m.sessions}</dd></div>
+          <div><dt>{m.period}</dt><dd>{d.policy.aggregationPeriodDays} {m.days}</dd></div>
+          <div><dt>{m.retention}</dt><dd>{d.policy.retentionDays} {m.days}</dd></div>
+        </dl>
+        <p className="client-access-note"><strong>{m.privacyTitle}.</strong> {m.privacyText}</p>
+        <p className="client-access-note"><UserRoundCheck aria-hidden className="size-4" /> <strong>{m.humanTitle}.</strong> {m.humanText}</p>
+        {d.limited ? <p className="client-access-note">{m.limited}</p> : null}
+      </WorkspaceDisclosure>
+    </>
+  );
+}

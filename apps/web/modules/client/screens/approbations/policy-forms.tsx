@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { Button } from "@/modules/shared/ui/button";
 import { activateClientApprovalPolicy, proposeClientApprovalPolicy, type PolicyActionState } from "./policy-actions";

@@ -1,5 +1,104 @@
 "use client";
+
+import { useActionState,useState } from "react";
+import { History,Link2 } from "lucide-react";
 import { formatCivilDay } from "@/modules/shared/lib/format/display";
-import{useActionState,useState}from"react";import{Badge}from"@/modules/shared/ui/badge";import{Button}from"@/modules/shared/ui/button";import{Card,CardContent,CardHeader,CardTitle}from"@/modules/shared/ui/card";import{Input}from"@/modules/shared/ui/input";import{expiredDocuments,reusableDocuments}from"@/modules/client/data/documents/expiry";import type{DocumentVault}from"@/modules/client/data/documents/server-repository";import{documentTypeLabel,vaultTargetLabel}from"@/modules/client/data/spaces/documents-view";import{linkDocument,revokeDocument,type State}from"./actions";import{messages}from"./messages";
-const idle={status:"idle"}as State;export function DocumentVaultPanel({locale,data,keys}:{locale:"fr"|"ar";data:DocumentVault;keys:{link:string;revoke:Record<string,string>}}){const m=messages[locale],[state,action,pending]=useActionState(linkDocument,idle),[target,setTarget]=useState("");const[type,id]=target.split(":");const reusable=reusableDocuments(data.documents.filter(document=>document.status==="VERIFIED"&&document.scanStatus==="CLEAN"&&document.scanResultId)),expired=expiredDocuments(data.documents);return <div className="space-y-6"><Card><CardHeader><CardTitle>{m.link}</CardTitle></CardHeader><CardContent>{reusable.length===0?<p className="text-muted-foreground">{m.empty}</p>:<form action={action} className="grid gap-4 md:grid-cols-2"><input type="hidden" name="locale" value={locale}/><input type="hidden" name="idempotencyKey" value={keys.link}/><input type="hidden" name="targetType" value={type??""}/><input type="hidden" name="targetId" value={id??""}/><label className="grid gap-1 text-sm">{m.document}<select name="documentId" required className="min-h-11 rounded-md border bg-background px-3">{reusable.map(d=><option key={d.id} value={d.id}>{documentTypeLabel(d.type,locale)} · {m.version} {d.version} · {d.fileName}</option>)}</select></label><label className="grid gap-1 text-sm">{m.target}<select value={target} onChange={e=>setTarget(e.target.value)} required className="min-h-11 rounded-md border bg-background px-3"><option value="">—</option>{data.targets.map(t=><option key={`${t.type}:${t.id}`} value={`${t.type}:${t.id}`}>{vaultTargetLabel(t,locale)}</option>)}</select></label><label className="grid gap-1 text-sm md:col-span-2">{m.purpose}<Input name="purpose" minLength={3} maxLength={500} required/></label><Button disabled={pending||!target} className="min-h-11 md:col-span-2 md:w-fit">{pending?m.pending:m.submit}</Button>{state.status!=="idle"?<p role={state.status==="error"?"alert":"status"} className={state.status==="error"?"text-sm text-destructive":"text-sm text-primary"}>{state.status==="error"?m.error:m.success}</p>:null}</form>}</CardContent></Card>{expired.length>0?<section aria-labelledby="expired-documents" className="rounded-xl border border-amber-200 bg-amber-50 p-4"><h2 id="expired-documents" className="text-lg font-semibold">{m.expiredTitle}</h2><p className="mt-2 text-sm">{m.expiredLead}</p><ul className="mt-3 space-y-1 text-sm">{expired.map(d=><li key={d.id}>{d.fileName} · {d.expiresOn?formatCivilDay(d.expiresOn,locale):"—"}</li>)}</ul></section>:null}<section aria-labelledby="binding-history"><h2 id="binding-history" className="text-2xl font-semibold">{m.history}</h2>{data.bindings.length===0?<p className="mt-3 text-muted-foreground">{m.none}</p>:<div className="mt-4 grid gap-4 lg:grid-cols-2">{data.bindings.map(b=><BindingCard key={b.id} locale={locale} binding={b} data={data} keyValue={keys.revoke[b.id]??keys.link}/>)}</div>}</section></div>}
-function BindingCard({locale,binding,data,keyValue}:{locale:"fr"|"ar";binding:DocumentVault["bindings"][number];data:DocumentVault;keyValue:string}){const m=messages[locale],[state,action,pending]=useActionState(revokeDocument,idle),d=data.documents.find(x=>x.id===binding.documentId),t=data.targets.find(x=>x.id===binding.targetId&&x.type===binding.targetType);return <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="text-lg">{d?.fileName??(locale==="fr"?"Document":"مستند")}</CardTitle><Badge variant={binding.revokedAt?"secondary":"default"}>{binding.revokedAt?m.revoked:m.active}</Badge></div></CardHeader><CardContent className="space-y-3"><p className="text-sm">{t?vaultTargetLabel(t,locale):locale==="fr"?"Dossier de l’organisation":"ملف المؤسسة"}</p><p className="text-sm text-muted-foreground">{binding.purpose}</p>{binding.revokedAt?null:<form action={action} className="grid gap-3"><input type="hidden" name="locale" value={locale}/><input type="hidden" name="bindingId" value={binding.id}/><input type="hidden" name="idempotencyKey" value={keyValue}/><Input name="reason" placeholder={m.reason} minLength={3} maxLength={500} required/><Button variant="outline" disabled={pending} className="min-h-11">{pending?m.revoking:m.revoke}</Button>{state.status!=="idle"?<p role={state.status==="error"?"alert":"status"} className={state.status==="error"?"text-sm text-destructive":"text-sm text-primary"}>{state.status==="error"?m.error:m.success}</p>:null}</form>}</CardContent></Card>}
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { expiredDocuments,reusableDocuments } from "@/modules/client/data/documents/expiry";
+import type { DocumentVault } from "@/modules/client/data/documents/server-repository";
+import { documentTypeLabel,vaultTargetLabel } from "@/modules/client/data/spaces/documents-view";
+import { linkDocument,revokeDocument,type State } from "./actions";
+import { messages } from "./messages";
+
+type Locale = "fr" | "ar";
+const idle = { status: "idle" } as State;
+
+function Outcome({ state, locale }: { state: State; locale: Locale }) {
+  if (state.status === "idle") return null;
+  return <p role={state.status === "error" ? "alert" : "status"} className="client-access-note ws-form__wide">{state.status === "error" ? messages[locale].error : messages[locale].success}</p>;
+}
+
+export function DocumentVaultPanel({ locale, data, keys }: { locale: Locale; data: DocumentVault; keys: { link: string; revoke: Record<string, string> } }) {
+  const m = messages[locale];
+  const [state, action, pending] = useActionState(linkDocument, idle);
+  const [target, setTarget] = useState("");
+  const [type, id] = target.split(":");
+  const reusable = reusableDocuments(data.documents.filter((document) => document.status === "VERIFIED" && document.scanStatus === "CLEAN" && document.scanResultId));
+  const expired = expiredDocuments(data.documents);
+  return (
+    <div className="client-stack">
+      <section className="client-card" aria-labelledby="link-document">
+        <WorkspaceHeading id="link-document" Icon={Link2} title={m.link} detail={m.linkLead} />
+        {reusable.length === 0 ? <WorkspaceEmpty Icon={Link2} title={m.empty} /> : (
+          <form action={action} className="ws-form">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="idempotencyKey" value={keys.link} />
+            <input type="hidden" name="targetType" value={type ?? ""} />
+            <input type="hidden" name="targetId" value={id ?? ""} />
+            <label className="ws-field">
+              {m.document}
+              <select name="documentId" required>
+                {reusable.map((document) => <option key={document.id} value={document.id}>{documentTypeLabel(document.type, locale)} · {m.version} {document.version} · {document.fileName}</option>)}
+              </select>
+            </label>
+            <label className="ws-field">
+              {m.target}
+              <select value={target} onChange={(event) => setTarget(event.target.value)} required>
+                <option value="">{m.choose}</option>
+                {data.targets.map((item) => <option key={`${item.type}:${item.id}`} value={`${item.type}:${item.id}`}>{vaultTargetLabel(item, locale)}</option>)}
+              </select>
+            </label>
+            <label className="ws-field ws-form__wide">
+              {m.purpose}
+              <input name="purpose" minLength={3} maxLength={500} required />
+            </label>
+            <div className="ws-actions ws-form__wide"><button className="client-cta" disabled={pending || !target}>{pending ? m.pending : m.submit}</button></div>
+            <Outcome state={state} locale={locale} />
+          </form>
+        )}
+        {expired.length > 0 ? (
+          <aside aria-labelledby="expired-documents" className="client-access-note">
+            <h3 id="expired-documents">{m.expiredTitle}</h3>
+            <p>{m.expiredLead}</p>
+            <ul className="ws-lines ws-lines--list">{expired.map((document) => <li key={document.id}><span>{document.fileName}</span><span>{document.expiresOn ? formatCivilDay(document.expiresOn, locale) : "—"}</span></li>)}</ul>
+          </aside>
+        ) : null}
+      </section>
+      <section className="client-card" aria-labelledby="binding-history">
+        <WorkspaceHeading id="binding-history" Icon={History} tone="peach" title={m.history} detail={m.historyLead} />
+        {data.bindings.length === 0 ? <WorkspaceEmpty Icon={History} title={m.none} /> : (
+          <div className="ws-cards">
+            {data.bindings.map((binding) => <BindingCard key={binding.id} locale={locale} binding={binding} data={data} keyValue={keys.revoke[binding.id] ?? keys.link} />)}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function BindingCard({ locale, binding, data, keyValue }: { locale: Locale; binding: DocumentVault["bindings"][number]; data: DocumentVault; keyValue: string }) {
+  const m = messages[locale];
+  const [state, action, pending] = useActionState(revokeDocument, idle);
+  const document = data.documents.find((item) => item.id === binding.documentId);
+  const target = data.targets.find((item) => item.id === binding.targetId && item.type === binding.targetType);
+  return (
+    <article>
+      <div className="ws-cards__head">
+        <h3>{document?.fileName ?? (locale === "fr" ? "Document" : "مستند")}</h3>
+        <span className="client-status-chip" data-tone={binding.revokedAt ? "peach" : "mint"}>{binding.revokedAt ? m.revoked : m.active}</span>
+      </div>
+      <p><strong>{target ? vaultTargetLabel(target, locale) : locale === "fr" ? "Dossier de l’organisation" : "ملف المؤسسة"}</strong></p>
+      <p>{binding.purpose}</p>
+      {binding.revokedAt ? null : (
+        <form action={action} className="client-stack">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="bindingId" value={binding.id} />
+          <input type="hidden" name="idempotencyKey" value={keyValue} />
+          <label className="ws-field">{m.reason}<input name="reason" minLength={3} maxLength={500} required /></label>
+          <div className="ws-actions"><button className="client-ghost-link" disabled={pending}>{pending ? m.revoking : m.revoke}</button></div>
+          <Outcome state={state} locale={locale} />
+        </form>
+      )}
+    </article>
+  );
+}

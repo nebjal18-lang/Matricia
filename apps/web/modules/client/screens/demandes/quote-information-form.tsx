@@ -1,19 +1,20 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState,useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/modules/shared/ui/button";
 import { Input } from "@/modules/shared/ui/input";
 import { Textarea } from "@/modules/shared/ui/textarea";
-import { moroccoRegionLabel, moroccoRegions } from "@/modules/shared/lib/geo/morocco-regions";
+import { moroccoRegionLabel,moroccoRegions } from "@/modules/shared/lib/geo/morocco-regions";
+import { answerOptionLabel } from "@/modules/shared/lib/i18n/answer-options";
 import type { ClientRfqMessages } from "./messages";
-import type { QuoteInformation, QuoteQuestion } from "./quote-information";
-import { completeRequestInformationAction, type CompleteInformationState } from "./quote-information-actions";
+import type { QuoteInformation,QuoteQuestion } from "./quote-information";
+import { completeRequestInformationAction,type CompleteInformationState } from "./quote-information-actions";
 
 const idle: CompleteInformationState = { status: "idle" };
 const control = "min-h-11 w-full rounded-md border bg-background px-3";
 
-function AnswerField({ question, messages, value, onChange }: { question: QuoteQuestion; messages: ClientRfqMessages; value:string; onChange:(value:string)=>void }) {
+function AnswerField({ question, messages, value, onChange, locale }: { locale: "fr" | "ar"; question: QuoteQuestion; messages: ClientRfqMessages; value:string; onChange:(value:string)=>void }) {
   const id = `answer-${question.dataKey}`;
   const name = `answer:${question.dataKey}`;
   const describedBy = question.help ? `${id}-help` : undefined;
@@ -31,7 +32,7 @@ function AnswerField({ question, messages, value, onChange }: { question: QuoteQ
       return (
         <select id={id} name={name} className={control} value={value} onChange={event=>onChange(event.target.value)} required={question.required} aria-describedby={describedBy}>
           <option value="" disabled>—</option>
-          {question.options.map((option) => <option key={option} value={option}>{option}</option>)}
+          {question.options.map((option) => <option key={option} value={option}>{answerOptionLabel(option, locale)}</option>)}
         </select>
       );
     }
@@ -42,7 +43,7 @@ function AnswerField({ question, messages, value, onChange }: { question: QuoteQ
           {question.options.map((option) => (
             <label key={option} className="flex min-h-11 items-center gap-2">
               <input type="checkbox" name={name} value={option} checked={selected.has(option)} onChange={event=>{const next=new Set(selected);if(event.target.checked)next.add(option);else next.delete(option);onChange([...next].join(", "));}} className="size-4" />
-              {option}
+              {answerOptionLabel(option, locale)}
             </label>
           ))}
         </span>
@@ -108,14 +109,14 @@ export function QuoteInformationForm({ locale, information, messages, idempotenc
               </select>
             </div>
           ) : null}
-          {missing.map((question) => <AnswerField key={question.dataKey} question={question} messages={messages} value={answers[question.dataKey]??""} onChange={value=>setAnswers(previous=>({...previous,[question.dataKey]:value}))} />)}
+          {missing.map((question) => <AnswerField locale={locale} key={question.dataKey} question={question} messages={messages} value={answers[question.dataKey]??""} onChange={value=>setAnswers(previous=>({...previous,[question.dataKey]:value}))} />)}
         </fieldset>
       ) : null}
       {optional.length ? (
-        <details>
+        <details className="ws-more">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">{messages.completeOptional}</summary>
           <div className="mt-3 grid gap-4">
-            {optional.map((question) => <AnswerField key={question.dataKey} question={question} messages={messages} value={answers[question.dataKey]??""} onChange={value=>setAnswers(previous=>({...previous,[question.dataKey]:value}))} />)}
+            {optional.map((question) => <AnswerField locale={locale} key={question.dataKey} question={question} messages={messages} value={answers[question.dataKey]??""} onChange={value=>setAnswers(previous=>({...previous,[question.dataKey]:value}))} />)}
           </div>
         </details>
       ) : null}

@@ -1,13 +1,12 @@
-import { PagedTable } from "@/modules/shared/ui/paged-rows";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { loadAdminNetworkInvitationsSupervision } from "@/modules/admin/screens/network-invitations/load";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { NetworkInvitationsScreen } from "@/modules/admin/screens/network-invitations/screen";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { AdminReadError } from "@/modules/admin/ui/admin-read-error";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { mfaRequiredMessage } from "@/modules/shared/lib/account-security/platform-access";
 
 export default async function AdminNetworkInvitationsPage({
@@ -47,33 +46,9 @@ export default async function AdminNetworkInvitationsPage({
           ]}
         />
       }
-      title={fr ? "Supervision des invitations réseau" : "إشراف دعوات الشبكة"}
-      lead={
-        fr
-          ? "Étapes 3–4 — lecture seule. Le franchisé invite ; l’admin surveille l’état puis confirme les dossiers à l’étape 5."
-          : "الخطوتان 3–4 — قراءة فقط. يدعو صاحب الامتياز؛ وتشرف الإدارة ثم تؤكد الملفات في الخطوة 5."
-      }
-      kicker={fr ? "Suite du parcours" : "جسر الشبكة"}
+      title={fr ? "Invitations réseau" : "دعوات الشبكة"}
+      lead={fr ? "Les clients et les sous-traitants que les franchisés ont invités, et où chacun en est." : "العملاء والمقاولون الذين دعاهم أصحاب الامتياز، ومرحلة كل واحد منهم."}
     >
-      <section className="admin-panel mb-4 space-y-3" data-tone="mint">
-        <p className="text-sm">
-          {fr
-            ? "Cette page ne remplace pas l’invitation franchise. Prochaine action : ouvrir conformité ou qualification quand un inscrit a déposé ses pièces."
-            : "هذه الصفحة لا تحل محل دعوة الامتياز. الخطوة التالية: فتح الامتثال أو التأهيل عندما يودع المسجّل وثائقه."}
-        </p>
-        <p className="client-actions">
-          <Link href={`/${locale}/administration/entreprises${q}`} className="admin-soft-cta">
-            {fr ? "Organisations inscrites" : "المؤسسات المسجّلة"}
-          </Link>
-          <Link href={`/${locale}/administration/conformite-clients${q}`} className="admin-soft-cta">
-            {fr ? "Étape 5 — conformité" : "الخطوة 5 — الامتثال"}
-          </Link>
-          <Link href={`/${locale}/administration/qualification${q}`} className="admin-soft-cta">
-            {fr ? "Étape 5 — qualification" : "الخطوة 5 — التأهيل"}
-          </Link>
-        </p>
-      </section>
-
       {loaded.status === "error" ? (
         loaded.reason === "MFA_REQUIRED" ? (
           <Alert variant="destructive">
@@ -85,38 +60,8 @@ export default async function AdminNetworkInvitationsPage({
         ) : (
           <AdminReadError locale={locale} reason={loaded.reason === "FORBIDDEN" ? "FORBIDDEN" : "UNAVAILABLE"} retryHref={`/${locale}/administration/invitations-reseau${q}`} />
         )
-      ) : loaded.rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {fr
-            ? "Aucune invitation réseau visible pour le moment. Le franchisé crée les invitations depuis son espace."
-            : "لا دعوات شبكة ظاهرة حالياً. ينشئها صاحب الامتياز من مساحته."}
-        </p>
       ) : (
-        <section className="client-card"><PagedTable locale={locale} label={fr ? "Invitations réseau" : "دعوات الشبكة"} className="client-space-table" head={<thead>
-              <tr>
-                <th>{fr ? "Franchise" : "الامتياز"}</th>
-                <th>{fr ? "Type" : "النوع"}</th>
-                <th>{fr ? "Contact" : "جهة الاتصال"}</th>
-                <th>{fr ? "État" : "الحالة"}</th>
-                <th>{fr ? "Organisation liée" : "المؤسسة المرتبطة"}</th>
-              </tr>
-            </thead>} rows={loaded.rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.operatorLabel}</td>
-                  <td>{row.prospectType === "CLIENT" ? (fr ? "Client" : "عميل") : fr ? "Prestataire" : "مقدّم خدمة"}</td>
-                  <td dir="ltr">{row.contactEmailMasked}</td>
-                  <td>{row.statusLabel}</td>
-                  <td>
-                    {row.referralOrganizationId ? (
-                      <Link className="client-text-link" href={`/${locale}/administration/entreprises/${row.referralOrganizationId}${q}`}>
-                        {fr ? "Voir l’organisation" : "عرض المؤسسة"}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))} /></section>
+        <NetworkInvitationsScreen locale={locale} query={q} rows={loaded.rows} />
       )}
     </AdminAppShell>
   );

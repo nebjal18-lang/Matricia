@@ -54,7 +54,7 @@ test("FR records a contradictory per-criterion delivery decision", async ({ brow
       });
       await deliveryForm.getByLabel("Note de preuve").fill("Preuve déterministe MAT-FUNC-025");
       await deliveryForm.getByRole("button", { name: "Soumettre le livrable" }).click();
-      await expect(deliveryForm.getByRole("status")).toContainText("Opération enregistrée et auditée");
+      await expect(deliveryForm.getByRole("status")).toContainText("C’est enregistré.");
     }
   } finally {
     await provider.context.close();

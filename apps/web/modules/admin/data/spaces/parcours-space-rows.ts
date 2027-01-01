@@ -1,31 +1,34 @@
+import { accord } from "@/modules/shared/lib/format/accord";
 import { shortReference } from "@/modules/shared/lib/format/display";
 import { isTestAccount } from "@/modules/shared/lib/test-accounts";
 import { formatAdminDateTime } from "@/modules/admin/data/command-center/view-model";
 import type { AdminSupervisionDashboard } from "@/modules/admin/data/supervision/types";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { knownCodeLabel } from "./code-labels";
 import { actorOrganizationLabel } from "./actor-presentation";
 import {
-  buildParcoursAriadneChain,
-  buildParcoursFilmIndex,
-  formatCompleteness,
-  formatExclusionReasons,
-  formatScoreBasisPoints,
-  resolveParcoursFilmIds,
-  type ParcoursChainLink,
-  type ParcoursFilmIndex,
+buildParcoursAriadneChain,
+buildParcoursFilmIndex,
+formatCompleteness,
+formatExclusionReasons,
+formatScoreBasisPoints,
+resolveParcoursFilmIds,
+type ParcoursChainLink,
+type ParcoursFilmIds,
+type ParcoursFilmIndex,
 } from "./parcours-ariadne";
 import {
-  isOperationalFixtureName,
-  presentChannel,
-  presentDateOnly,
-  presentDateTime,
-  presentMinor,
-  presentObligation,
-  presentOrgName,
-  presentPersonPair,
+isOperationalFixtureName,
+presentChannel,
+presentDateOnly,
+presentDateTime,
+presentMinor,
+presentObligation,
+presentOrgName,
+presentPersonPair,
 } from "./present-space-row";
-import { spaceHref, statusTone, type SpaceTone } from "./screen-catalog";
-import { formatDiagnosticProgress, localizeDiagnosticRating, localizeStatus } from "./view-model";
+import { spaceHref,statusTone,type SpaceTone } from "./screen-catalog";
+import { formatDiagnosticProgress,localizeDiagnosticRating,localizeStatus } from "./view-model";
 import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 
 export type ParcoursSpaceRow = {
@@ -49,14 +52,45 @@ function localizeTechnicalCode(value: string, locale: Locale): string {
   const known: Record<string, [string, string]> = {
     REGISTRATION: ["Immatriculation", "التسجيل"],
     INSURANCE: ["Assurance", "تأمين"],
+    CONFORME: ["Conforme", "مطابق"],
+    A_VERIFIER: ["À vérifier", "قيد التحقق"],
     CAPACITY: ["Capacité", "القدرة"],
+    CLEAN: ["Fichier sain", "ملف سليم"],
+    ORG_MEMBERS: ["Membres de l’entreprise", "أعضاء المؤسسة"],
     IDENTITY: ["Identité", "الهوية"],
     "quote.submitted": ["Devis soumis", "عرض مُقدَّم"],
     "mission.milestone.submitted": ["Jalon soumis", "معلم مُقدَّم"],
   };
   const hit = known[key];
   if (hit) return locale === "ar" ? hit[1] : hit[0];
+  const shared = knownCodeLabel(key, locale);
+  if (shared) return shared;
+  if (/^[A-Z0-9]+(?:_[A-Z0-9]+)*$/u.test(key)) return providerDocumentLabel(key, locale);
   return key.replaceAll(".", " · ").replaceAll("_", " ");
+}
+
+/** What a linked record is called: its own title, never « demande liée ». */
+function requestTitles(dash: AdminSupervisionDashboard, locale: Locale): Map<string, string> {
+  return new Map(dash.requests.map((item) => {
+    const title = locale === "ar" ? item.title_ar?.trim() || item.title_fr?.trim() : item.title_fr?.trim() || item.title_ar?.trim();
+    const domain = locale === "ar" ? item.domain_label_ar?.trim() || item.domain_label_fr?.trim() : item.domain_label_fr?.trim() || item.domain_label_ar?.trim();
+    const day = presentDateOnly(item.created_at, locale);
+    return [item.id, title || domain || (locale === "ar" ? `طلب بتاريخ ${day}` : `Demande du ${day}`)] as const;
+  }));
+}
+
+function contractLabels(dash: AdminSupervisionDashboard, locale: Locale): Map<string, string> {
+  return new Map((dash.contracts ?? []).map((item) => [item.id, `v${item.current_version} · ${localizeStatus(item.status, locale)}`] as const));
+}
+
+function missionTitles(dash: AdminSupervisionDashboard, locale: Locale): Map<string, string> {
+  return new Map(dash.missions.map((item) => [item.id, presentPersonPair(item.client_name, item.provider_name, locale)] as const));
+}
+
+type Linked = { chain?: AdminSupervisionDashboard["requests"][number]["chain"] };
+/** The linked dossiers the database gave with the row; nothing when it did not. */
+function linkedIds({ chain }: Linked): Partial<ParcoursFilmIds> {
+  return chain ? { requestId: chain.request_id, matchingId: chain.matching_id, quoteId: chain.quote_id, contractId: chain.contract_id, missionId: chain.mission_id } : {};
 }
 
 function withChain(
@@ -103,7 +137,8 @@ export function mapDiagnosticsRows(
       ? null
       : Number(item.questionnaire_version);
     const versionLabel = versionValue != null && Number.isFinite(versionValue) ? `v${versionValue}` : "—";
-    const request = dash.requests.find((entry) => entry.organization_id === item.organization_id);
+    // The demonstration film follows one request per company; a real company may have several, so none is guessed.
+    const request = demoFilm ? dash.requests.find((entry) => entry.organization_id === item.organization_id) : undefined;
     return withChain(locale, query, index, { requestId: request?.id }, {
       id: item.id,
       href: spaceHref(locale, "diagnostics", query, item.id),
@@ -138,9 +173,9 @@ export function mapDemandesRows(
       : (item.domain_label_fr?.trim() || item.domain_label_ar?.trim() || "—");
     const source = item.source_code
       ? localizeTechnicalCode(item.source_code, locale)
-      : (locale === "ar" ? "طلب عروض" : "Consultation RFQ");
+      : "—";
     const completeness = formatCompleteness(item.completeness_percent ?? null, locale);
-    return withChain(locale, query, index, { requestId: item.id }, {
+    return withChain(locale, query, index, { requestId: item.id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "demandes", query, item.id),
       title: needTitle,
@@ -182,7 +217,7 @@ export function mapMatchingRows(
     return dash.requests.map((item) => {
       const orgName = presentOrgName(item.organization_name, locale);
       const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
-      return withChain(locale, query, index, { requestId: item.id }, {
+      return withChain(locale, query, index, { requestId: item.id, ...linkedIds(item) }, {
         id: item.id,
         href: spaceHref(locale, "matching", query, item.id),
         title: orgName,
@@ -220,7 +255,7 @@ export function mapMatchingRows(
     const domain = locale === "ar"
       ? (request?.domain_label_ar?.trim() || request?.domain_label_fr?.trim() || "—")
       : (request?.domain_label_fr?.trim() || request?.domain_label_ar?.trim() || "—");
-    return withChain(locale, query, index, { requestId: item.request_id, matchingId: item.id }, {
+    return withChain(locale, query, index, { requestId: item.request_id, matchingId: item.id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "matching", query, item.id),
       title: orgName,
@@ -259,7 +294,9 @@ export function mapDevisRows(
   demoFilm = false,
 ): ParcoursSpaceRow[] {
   const index = buildParcoursFilmIndex(dash);
+  const requests = requestTitles(dash, locale);
   return dash.quotes.map((item) => {
+    const requestTitle = requests.get(item.request_id) ?? "—";
     const provider = presentOrgName(item.provider_name, locale);
     const client = presentOrgName(item.client_name, locale);
     const fixture = isOperationalFixtureName(dash.testAccounts, item.provider_name, item.client_name);
@@ -270,13 +307,13 @@ export function mapDevisRows(
       : (item.status === "SELECTED" || item.status === "VALIDATED"
         ? (locale === "ar" ? "مطابق" : "Conforme")
         : (locale === "ar" ? "قيد التحقق" : "À vérifier"));
-    return withChain(locale, query, index, { requestId: item.request_id, quoteId: item.id }, {
+    return withChain(locale, query, index, { requestId: item.request_id, quoteId: item.id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "devis", query, item.id),
       title: `${client} · ${provider}`,
       cells: [
         `${client} · ${provider}`,
-        locale === "ar" ? "طلب مرتبط" : "Demande liée",
+        requestTitle,
         provider,
         item.version_number?.toString() ?? "—",
         lineCount,
@@ -293,7 +330,7 @@ export function mapDevisRows(
       fixture,
       demoFilm,
       treat: !fixture && /REVIEW|PENDING|RECEIVED|SUBMITTED/i.test(item.status),
-      extras: { requestId: item.request_id, rfqId: item.rfq_id },
+      extras: { requestId: item.request_id, rfqId: item.rfq_id, requestTitle, clientName: client, currency, totalMinor: item.total_minor == null ? "" : String(item.total_minor) },
     });
   });
 }
@@ -309,7 +346,7 @@ export function mapContratsRows(
     const title = presentPersonPair(item.client_name, item.provider_name, locale);
     const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
     const envelope = item.signature_count > 0
-      ? (locale === "ar" ? `${item.signature_count} توقيع` : `${item.signature_count} signature(s)`)
+      ? (locale === "ar" ? `${item.signature_count} توقيع` : accord(`${item.signature_count} signature(s)`))
       : /READY_FOR_SIGNATURE|PENDING_SIGNATURE|SIGNATURE/i.test(item.status)
         ? (locale === "ar" ? "مظروف بانتظار التوقيع" : "Enveloppe à signer")
         : (locale === "ar" ? "لا توقيع بعد" : "Aucune signature");
@@ -320,13 +357,13 @@ export function mapContratsRows(
         ? (locale === "ar" ? "بانتظار التفعيل" : "En attente d’activation")
         : "—";
     const awaitingSignature = /READY_FOR_SIGNATURE|PENDING_SIGNATURE|SIGNATURE/i.test(item.status) || item.signature_count === 0 && /DRAFT|PENDING/i.test(item.status);
-    return withChain(locale, query, index, { contractId: item.id, missionId: item.mission_id }, {
+    return withChain(locale, query, index, { contractId: item.id, missionId: item.mission_id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "contrats", query, item.id),
       title,
       cells: [
         title,
-        item.mission_id ? (locale === "ar" ? "مهمة مرتبطة" : "Mission liée") : (locale === "ar" ? "بدون مهمة" : "Sans mission"),
+        item.mission_id ? (locale === "ar" ? "مهمة مفتوحة" : "Mission ouverte") : (locale === "ar" ? "بدون مهمة" : "Sans mission"),
         presentOrgName(item.client_name, locale),
         presentOrgName(item.provider_name, locale),
         String(item.current_version),
@@ -370,7 +407,7 @@ export function mapAvenantsRows(
     const activation = applied
       ? (locale === "ar" ? "مفعّل" : "Activé")
       : (locale === "ar" ? "بانتظار التفعيل" : "En attente d’activation");
-    return withChain(locale, query, index, { contractId: item.contract_id }, {
+    return withChain(locale, query, index, { contractId: item.contract_id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "avenants", query, item.id),
       title,
@@ -396,6 +433,14 @@ export function mapAvenantsRows(
   });
 }
 
+/** Accepted milestones out of the total; no percentage when the read does not carry every milestone. */
+function missionProgress(total: number, milestones: readonly { status: string }[], locale: Locale): { label: string; percent: string } {
+  if (total === 0) return { label: locale === "ar" ? "لا مراحل بعد" : "Aucun jalon", percent: "" };
+  if (milestones.length < total) return { label: locale === "ar" ? `${total} مراحل` : `${total} ${total > 1 ? "jalons" : "jalon"}`, percent: "" };
+  const done = milestones.filter((item) => /^(ACCEPTED|COMPLETED|PAID)$/i.test(item.status)).length;
+  return { label: locale === "ar" ? `${done} من ${total}` : `${done} sur ${total}`, percent: String(Math.round((done * 100) / total)) };
+}
+
 export function mapMissionsRows(
   locale: Locale,
   query: string,
@@ -403,6 +448,7 @@ export function mapMissionsRows(
   demoFilm = false,
 ): ParcoursSpaceRow[] {
   const index = buildParcoursFilmIndex(dash);
+  const contracts = contractLabels(dash, locale);
   return dash.missions.map((item) => {
     const title = presentPersonPair(item.client_name, item.provider_name, locale);
     const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
@@ -414,21 +460,22 @@ export function mapMissionsRows(
       : item.milestone_count > 0
         ? (locale === "ar" ? `التالي ضمن ${item.milestone_count}` : `Prochain parmi ${item.milestone_count}`)
         : "—";
+    const progress = missionProgress(item.milestone_count, relatedMilestones, locale);
     const risk = /BLOCKED|SUSPEND|DISPUTE/i.test(item.status)
       ? (locale === "ar" ? "مخاطر مفتوحة" : "Risque ouvert")
       : relatedMilestones.some((milestone) => milestone.status === "REJECTED" || milestone.status === "OVERDUE")
         ? (locale === "ar" ? "تأخير / رفض" : "Retard / rejet")
         : (locale === "ar" ? "تحت السيطرة" : "Sous contrôle");
-    return withChain(locale, query, index, { contractId: item.contract_id, missionId: item.id }, {
+    return withChain(locale, query, index, { contractId: item.contract_id, missionId: item.id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "missions", query, item.id),
       title,
       cells: [
         title,
-        locale === "ar" ? "عقد مرتبط" : "Contrat lié",
+        contracts.get(item.contract_id) ?? "—",
         presentOrgName(item.client_name, locale),
         presentOrgName(item.provider_name, locale),
-        `${item.milestone_count}`,
+        progress.label,
         nextLabel,
         String(item.deliverable_count),
         risk,
@@ -439,7 +486,7 @@ export function mapMissionsRows(
       organizationId: item.client_organization_id,
       fixture,
       demoFilm,
-      extras: { contractId: item.contract_id, providerId: item.provider_organization_id },
+      extras: { contractId: item.contract_id, providerId: item.provider_organization_id, progressPercent: progress.percent },
       treat: !fixture && /BLOCKED|PENDING|START|CLOSUR|SUSPEND/i.test(item.status),
     });
   });
@@ -452,6 +499,7 @@ export function mapJalonsRows(
   demoFilm = false,
 ): ParcoursSpaceRow[] {
   const index = buildParcoursFilmIndex(dash);
+  const missions = missionTitles(dash, locale);
   return (dash.milestones ?? []).map((item) => {
     const title = locale === "ar" ? item.title_ar : item.title_fr;
     const fixture = isOperationalFixtureName(dash.testAccounts, item.owner_name, title);
@@ -465,14 +513,14 @@ export function mapJalonsRows(
     const proofState = item.proof_count > 0
       ? (locale === "ar" ? `دليل: ${item.proof_count}` : `Preuve: ${item.proof_count}`)
       : (locale === "ar" ? "لا دليل بعد" : "Aucune preuve");
-    return withChain(locale, query, index, { missionId: item.mission_id }, {
+    return withChain(locale, query, index, { missionId: item.mission_id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "jalons", query, item.id),
       title,
       cells: [
-        locale === "ar" ? "مهمة مرتبطة" : "Mission liée",
+        missions.get(item.mission_id) ?? "—",
         title,
-        item.deliverable_count > 0 ? (locale === "ar" ? `${item.deliverable_count} تسليم` : `${item.deliverable_count} livrable(s)`) : "—",
+        item.deliverable_count > 0 ? (locale === "ar" ? `${item.deliverable_count} تسليم` : accord(`${item.deliverable_count} livrable(s)`)) : "—",
         presentOrgName(item.owner_name, locale),
         presentDateTime(item.due_at, locale),
         proofState,
@@ -505,26 +553,26 @@ export function mapDocumentsRows(
     const orgName = presentOrgName(item.organization_name, locale);
     const fixture = isOperationalFixtureName(dash.testAccounts, item.organization_name);
     const kind = localizeTechnicalCode(item.kind, locale);
+    const name = providerDocumentLabel(item.code, locale);
     const folder = item.folder_label
       ? localizeTechnicalCode(item.folder_label, locale)
-      : (locale === "ar" ? "خزينة المنظمة" : "Coffre organisation");
+      : "—";
     const sensitivity = item.sensitivity_label
       ? localizeTechnicalCode(item.sensitivity_label, locale)
-      : (locale === "ar" ? "محدود" : "Restreint");
+      : "—";
     const scan = item.scan_status
       ? localizeTechnicalCode(item.scan_status, locale)
-      : /VERIFIED|CLEAN/i.test(item.status)
-        ? (locale === "ar" ? "سليم" : "Propre")
-        : (locale === "ar" ? "بانتظار المسح" : "Scan en attente");
+      : "—";
     const access = item.access_label
       ? localizeTechnicalCode(item.access_label, locale)
-      : (locale === "ar" ? "أعضاء المنظمة" : "Membres org");
-    const request = dash.requests.find((entry) => entry.organization_id === item.organization_id);
+      : "—";
+    // The demonstration film follows one request per company; a real company may have several, so none is guessed.
+    const request = demoFilm ? dash.requests.find((entry) => entry.organization_id === item.organization_id) : undefined;
     return withChain(locale, query, index, { requestId: request?.id }, {
       id: item.id,
       href: spaceHref(locale, "documents", query, item.id),
-      title: `${kind} · ${providerDocumentLabel(item.code, locale)}`,
-      cells: [item.code, orgName, kind, folder, sensitivity, `v${item.version}`, scan, access, presentDateOnly(item.expires_on, locale), item.status],
+      title: kind === name ? name : `${kind} · ${name}`,
+      cells: [name, orgName, kind, folder, sensitivity, `v${item.version}`, scan, access, presentDateOnly(item.expires_on, locale), localizeStatus(item.status, locale)],
       status: item.status,
       tone: statusTone(item.status),
       organizationId: item.organization_id,
@@ -554,7 +602,7 @@ export function mapMessagerieRows(
   const index = buildParcoursFilmIndex(dash);
   const messages = mode === "notifications" ? [] : (dash.messages ?? []).map((item) => {
     const fixture = isOperationalFixtureName(dash.testAccounts, item.client_name, item.provider_name);
-    return withChain(locale, query, index, { requestId: item.service_request_id }, {
+    return withChain(locale, query, index, { requestId: item.service_request_id, ...linkedIds(item) }, {
       id: item.id,
       href: spaceHref(locale, "messagerie", query, item.id),
       title: item.subject,
@@ -625,6 +673,7 @@ export function mapLitigesExceptionRows(
   demoFilm = false,
 ): ParcoursSpaceRow[] {
   const index = buildParcoursFilmIndex(dash);
+  const missions = missionTitles(dash, locale);
   return (dash.exceptions ?? []).map((item) => {
     const title = locale === "ar" ? item.title_ar : item.title_fr;
     const missionId = item.resource_type.includes("mission") ? item.resource_id : null;
@@ -634,12 +683,12 @@ export function mapLitigesExceptionRows(
       title,
       cells: [
         title,
-        missionId ? (locale === "ar" ? "مهمة مرتبطة" : "Mission liée") : "—",
+        missionId ? (missions.get(missionId) ?? "—") : "—",
         item.organization_id ? presentOrgName(dash.work_enrichment?.[item.id]?.organization_name ?? "—", locale) : "—",
         title,
         "—",
         "—",
-        localizeStatus(item.priority, locale),
+        "—",
         "—",
         item.status,
       ],
@@ -666,7 +715,9 @@ export function mapLitigesGovernanceRows(
     reassignment?: { status?: string | null } | null;
   }>,
   demoFilm = false,
+  dash?: AdminSupervisionDashboard | null,
 ): ParcoursSpaceRow[] {
+  const missions = dash ? missionTitles(dash, locale) : new Map<string, string>();
   return rows.map((item) => {
     const obligation = presentObligation(item.obligationKey, locale);
     return {
@@ -675,7 +726,7 @@ export function mapLitigesGovernanceRows(
       title: obligation,
       cells: [
         obligation,
-        locale === "ar" ? "مهمة مرتبطة" : "Mission liée",
+        missions.get(item.missionId) ?? "—",
         "—",
         obligation,
         item.latestDecision ? String(item.latestDecision.evidenceCount) : "—",

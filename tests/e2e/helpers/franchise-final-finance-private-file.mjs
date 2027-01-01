@@ -7,7 +7,7 @@ import { chromium, expect } from '@playwright/test';
 
 const locale = process.argv.find(value => value.startsWith('--locale='))?.slice(9) ?? 'fr';
 if (!['fr', 'ar'].includes(locale)) throw Error('SUPPORTED_FINANCE_LOCALE_REQUIRED');
-const labels = locale === 'ar' ? { title: 'مطابقة التكاليف ووثائق إثباتها', empty: 'لا يوجد ملف يطابق هذا البحث في هذه الصفحة.', target: 'الملف المعني', file: 'وثيقة الإثبات', upload: 'إيداع وثيقة الإثبات', propose: 'إرسال الطلب إلى مسؤول مالي آخر' } : { title: 'Rapprochement des coûts et justificatifs', empty: 'Aucun dossier ne correspond à cette recherche sur cette page.', target: 'Dossier concerné', file: 'Pièce justificative', upload: 'Déposer le justificatif', propose: 'Soumettre à un autre responsable Finance' };
+const labels = locale === 'ar' ? { title: 'رسوم يجب إثباتها', empty: 'لا يوجد ملف يطابق هذا البحث في هذه الصفحة.', target: 'الملف المعني', file: 'وثيقة الإثبات', upload: 'إيداع وثيقة الإثبات', propose: 'إرسال الطلب إلى مسؤول مالي آخر' } : { title: 'Frais à justifier', empty: 'Aucun dossier ne correspond à cette recherche sur cette page.', target: 'Dossier concerné', file: 'Pièce justificative', upload: 'Déposer le justificatif', propose: 'Soumettre à un autre responsable Finance' };
 const state = await fixtureState(), pin = await sourceCandidate();
 if (JSON.stringify(state.candidate.migrations) !== JSON.stringify(pin.migrations)) throw Error('REVIEWED_EXACT_DATABASE_SCHEMA_REQUIRED');
 const out = resolve(`docs/franchise-completion/evidence/browser/finance-private-file-${pin.commit.slice(0, 7)}-${locale}`);

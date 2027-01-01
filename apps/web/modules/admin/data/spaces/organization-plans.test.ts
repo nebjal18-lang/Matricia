@@ -27,8 +27,8 @@ describe("loadOrganizationPlanCodes", () => {
     const ids = Array.from({ length: 250 }, (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`);
     const plans = await loadOrganizationPlanCodes(ids);
     expect(calls.map((chunk) => chunk.length)).toEqual([100, 100, 50]);
-    expect(plans.size).toBe(250);
-    expect(plans.get(ids[0]!)).toBe("GOLD");
+    expect(plans?.size).toBe(250);
+    expect(plans?.get(ids[0]!)).toBe("GOLD");
   });
 
   it("names the current plan version, so the database can follow the link", async () => {

@@ -1,5 +1,5 @@
 ﻿import { isDemoAccountEmail } from "@/modules/shared/lib/demo-account";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";

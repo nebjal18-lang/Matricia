@@ -1,6 +1,6 @@
-import{mapAdminOrgRows,filterAdminOrgRows}from"@/modules/admin/data/spaces/view-model";
+import { mapAdminOrgRows,filterAdminOrgRows } from "@/modules/admin/data/spaces/view-model";
 import { csvCell } from "@/modules/shared/lib/csv/export";
-import { loadMyPlatformAccess, hasPlatformRole } from "@/modules/shared/lib/account-security/platform-access";
+import { loadMyPlatformAccess,hasPlatformRole } from "@/modules/shared/lib/account-security/platform-access";
 import { loadAdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
@@ -12,7 +12,7 @@ export async function GET(request: Request, context: { params: Promise<{ locale:
   const access = await loadMyPlatformAccess();
   if (access.status === "error") return new Response(null, { status: access.reason === "UNAUTHENTICATED" ? 401 : 403 });
   if (!access.requirementSatisfied || !hasPlatformRole(access.roles, exportRoles)) return new Response(null, { status: 403 });
-  const result = await loadAdminSupervisionDashboard(500,true);
+  const result = await loadAdminSupervisionDashboard({ consistent: true });
   if (result.status !== "success") return new Response(null, { status: result.reason === "FORBIDDEN" ? 403 : 503 });
   const header = ["id", "display_name", "legal_name", "status", "created_at", "member_count", "open_requests", "open_disputes"];
   const params=new URL(request.url).searchParams;

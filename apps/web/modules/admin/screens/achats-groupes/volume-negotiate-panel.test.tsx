@@ -1,5 +1,6 @@
+import { businessReference } from "@/modules/shared/lib/format/business-reference";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { AdminVolumeDashboard } from "@/modules/admin/data/volume/model";
 import { VolumeNegotiatePanel } from "./volume-negotiate-panel";
 
@@ -48,7 +49,7 @@ describe("VolumeNegotiatePanel", () => {
         keys={{ negotiate: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", activate: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }}
       />,
     );
-    expect(html).toContain("VOL_IT_2026");
+    expect(html).toContain(businessReference("VOL_IT_2026"));
     expect(html).toContain("Activer le contrat et ouvrir le stock");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b|\bPOOL_ACTIVE\b/);
   });

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";

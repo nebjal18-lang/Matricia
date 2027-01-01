@@ -1,3 +1,4 @@
+import { formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 /** Paiement direct client → sous-traitant : Matricia ne détient jamais le capital, elle ne fait que tracer la déclaration. */
@@ -22,10 +23,7 @@ export function minorToDecimal(minor: string): string {
 }
 
 export function formatMinor(minor: string, currency: string, locale: Locale): string {
-  const sign = minor.startsWith("-") ? "-" : "";
-  const digits = minor.replace(/^-/u, "").padStart(3, "0");
-  const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/gu, "\u202f");
-  return `${sign}${whole}${locale === "ar" ? "٫" : ","}${digits.slice(-2)} ${currency}`;
+  return formatMinorAmount(minor, currency, locale);
 }
 
 export type DirectPaymentRow = {
@@ -81,6 +79,8 @@ const fr = {
   fees: "Frais à retirer, une ligne par frais : CATÉGORIE;montant;référence (laisser vide s’il n’y en a pas)",
   allocate: "Répartir la commission",
   allocateNone: "Aucun paiement confirmé en attente de répartition.",
+  allocateIt: "Mission IT : la commission nette revient à la franchise IT et à Jalil-NEOXA selon la règle active, après la prime d’apport éventuelle. Rien pour Mme Asma ni pour un autre franchisé.",
+  allocateItMissing: "Mission IT : aucune franchise IT n’est en activité. La répartition sera possible dès qu’une franchise IT sera activée.",
   client: "Client",
   provider: "Sous-traitant",
   receiptTitle: "Commissions à encaisser",
@@ -111,6 +111,7 @@ const fr = {
     DIRECT_PAYMENT_ALREADY_DECIDED: "Ce paiement a déjà été décidé.",
     DIRECT_PAYMENT_DECISION_DENIED: "Action réservée au propriétaire ou à la comptabilité du sous-traitant.",
     INVALID_MISSION_COMMISSION_ALLOCATION: "Répartition impossible : paiement non confirmé ou prix supérieur au montant payé.",
+    INVALID_MISSION_COMMISSION_FRANCHISE: "Répartition refusée : la franchise liée ne correspond pas à cette mission. Une mission IT n’accepte que la franchise IT.",
     MISSION_COMMISSION_ALREADY_ALLOCATED: "La commission de ce paiement est déjà répartie.",
     MISSION_COMMISSION_NO_RULE_AT_PAYMENT: "Aucune règle de commission n’était active à la date du paiement.",
     MISSION_COMMISSION_ALLOCATION_DENIED: "Action réservée à la finance, avec authentification renforcée.",
@@ -144,6 +145,8 @@ const ar: typeof fr = {
   fees: "الرسوم المقتطعة، سطر لكل رسم: الفئة;المبلغ;المرجع (اتركوه فارغاً إن لم توجد)",
   allocate: "توزيع العمولة",
   allocateNone: "لا توجد دفعة مؤكدة في انتظار التوزيع.",
+  allocateIt: "مهمة تكنولوجيا المعلومات: يعود صافي العمولة إلى امتياز تكنولوجيا المعلومات وإلى جليل-NEOXA حسب القاعدة السارية، بعد مكافأة الجلب إن وُجدت. لا شيء للسيدة أسماء ولا لصاحب امتياز آخر.",
+  allocateItMissing: "مهمة تكنولوجيا المعلومات: لا يوجد امتياز تكنولوجيا معلومات نشط. يصبح التوزيع ممكناً عند تفعيل أحدها.",
   client: "العميل",
   provider: "المقاول من الباطن",
   receiptTitle: "عمولات في انتظار التحصيل",
@@ -174,6 +177,7 @@ const ar: typeof fr = {
     DIRECT_PAYMENT_ALREADY_DECIDED: "سبق اتخاذ قرار بشأن هذه الدفعة.",
     DIRECT_PAYMENT_DECISION_DENIED: "الإجراء مخصص لمالك المقاول من الباطن أو محاسبته.",
     INVALID_MISSION_COMMISSION_ALLOCATION: "التوزيع غير ممكن: دفعة غير مؤكدة أو سعر يفوق المبلغ المدفوع.",
+    INVALID_MISSION_COMMISSION_FRANCHISE: "رُفض التوزيع: الامتياز المرتبط لا يطابق هذه المهمة. مهمة تكنولوجيا المعلومات لا تقبل إلا امتياز تكنولوجيا المعلومات.",
     MISSION_COMMISSION_ALREADY_ALLOCATED: "سبق توزيع عمولة هذه الدفعة.",
     MISSION_COMMISSION_NO_RULE_AT_PAYMENT: "لم تكن هناك قاعدة عمولة سارية يوم الدفع.",
     MISSION_COMMISSION_ALLOCATION_DENIED: "الإجراء مخصص للمالية مع مصادقة معززة.",

@@ -2,9 +2,11 @@ import {randomUUID} from "node:crypto";
 import {getSupabaseServerClient} from "@/modules/shared/lib/supabase/server";
 import {CanonicalOrganizationIdentityPanel} from "@/modules/admin/screens/organization-identity/panel";
 import {organizationIdentityContextSchema} from "@/modules/admin/screens/organization-identity/model";
+import { IdCard } from "lucide-react";
+import { WorkspaceEmpty } from "@/modules/shared/ui/workspace-figures";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { loadAdminOrganizationFiche } from "@/modules/admin/data/supervision/repository";
@@ -53,26 +55,30 @@ export default async function AdminEnterpriseEditPage({
     >
       {result.status === "error" || !org ? (
         <div className="client-page">
-          <Alert variant="destructive">
-            <AlertTitle>{result.status === "error" && result.reason === "FORBIDDEN" ? (locale === "ar" ? "رفض الوصول" : "Accès refusé") : (locale === "ar" ? "تعذر التحميل" : "Chargement indisponible")}</AlertTitle>
-            <AlertDescription>{result.status === "error" ? result.reason : "UNAVAILABLE"}</AlertDescription>
-          </Alert>
+          <WorkspaceFailure locale={locale} reason={result.status === "error" && result.reason === "FORBIDDEN" ? "FORBIDDEN" : "UNAVAILABLE"} returnPath={`/${locale}/administration/entreprises/${organizationId}/modifier${space.selectedQuery}`} />
         </div>
       ) : (
-        <div className="client-page">
-          {identityContext.success&&!identityResponse?.error?<CanonicalOrganizationIdentityPanel locale={locale}data={identityContext.data}requestKey={randomUUID()}/>:<p>{locale === "ar" ? "مراجعة الهوية القانونية غير متاحة بهذه الصلاحيات؛ يلزم مسؤول مركزي ومصادقة ثنائية." : "Révision juridique indisponible avec ces habilitations : un responsable central avec MFA est requis."}</p>}
+        <div className="client-page client-stack">
           <EditOrganizationForm idempotencyKey={randomUUID()}
             locale={locale}
             query={space.selectedQuery}
             organizationId={org.id}
             displayName={org.display_name}
             legalName={org.legal_name}
-            status={org.status}
-            country={org.country_code}
+            status={org.status}
             details={org.administration_details}
             rowVersion={org.row_version}
             updatedAt={org.updated_at}
           />
+          {identityContext.success && !identityResponse?.error ? (
+            <CanonicalOrganizationIdentityPanel locale={locale} data={identityContext.data} requestKey={randomUUID()} />
+          ) : (
+            <WorkspaceEmpty
+              Icon={IdCard}
+              title={locale === "ar" ? "الهوية القانونية: للقراءة فقط" : "Identité juridique : lecture seule"}
+              detail={locale === "ar" ? "يعدّلها مسؤول مركزي بعد التحقق المزدوج." : "Seul un administrateur central peut la modifier, après la double vérification."}
+            />
+          )}
         </div>
       )}
     </AdminAppShell>

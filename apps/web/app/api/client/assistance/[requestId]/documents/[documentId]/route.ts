@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { documentFailure } from "@/modules/shared/lib/document-failure";
 import { getSupabaseAdminClient } from "@/modules/shared/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 
@@ -23,28 +24,24 @@ const authorization = z.object({
   size_bytes: z.union([z.number().int().positive().max(maxBytes), z.string().regex(/^\d{1,12}$/u)]).transform((value) => Number(value)),
 }).strict();
 
-function json(code: string, status: number) {
-  return Response.json({ code }, { status, headers: noStore });
-}
-
 function contentDisposition(fileName: string) {
   const ascii = fileName.replace(/[^\x20-\x7E]/gu, "_").replace(/["\\]/gu, "_");
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ requestId: string; documentId: string }> },
 ) {
   const params = await context.params;
   const requestId = uuid.safeParse(params.requestId);
-  if (!requestId.success) return json("CLIENT_DOCUMENT_INVALID", 400);
+  if (!requestId.success) return documentFailure(request, "CLIENT_DOCUMENT_INVALID", 400);
   const documentId = uuid.safeParse(params.documentId);
-  if (!documentId.success) return json("CLIENT_DOCUMENT_INVALID", 400);
+  if (!documentId.success) return documentFailure(request, "CLIENT_DOCUMENT_INVALID", 400);
 
   const userClient = await getSupabaseServerClient();
   const { data: auth } = await userClient.auth.getUser();
-  if (!auth.user) return json("UNAUTHENTICATED", 401);
+  if (!auth.user) return documentFailure(request, "UNAUTHENTICATED", 401);
 
   const authorized = await userClient.rpc("authorize_client_assistance_document", {
     p_request_id: requestId.data,
@@ -52,20 +49,20 @@ export async function GET(
   });
   if (authorized.error) {
     const denied = authorized.error.code === "42501" || /UNAUTHENTICATED|CLIENT_DOCUMENT_DENIED/u.test(authorized.error.message);
-    return json(denied ? "CLIENT_DOCUMENT_DENIED" : "CLIENT_DOCUMENT_UNAVAILABLE", denied ? 403 : 503);
+    return documentFailure(request, denied ? "CLIENT_DOCUMENT_DENIED" : "CLIENT_DOCUMENT_UNAVAILABLE", denied ? 403 : 503);
   }
 
   const grant = authorization.safeParse(authorized.data);
   if (!grant.success || grant.data.document_id !== documentId.data || grant.data.size_bytes > maxBytes) {
-    return json("CLIENT_DOCUMENT_DENIED", 403);
+    return documentFailure(request, "CLIENT_DOCUMENT_DENIED", 403);
   }
 
   const downloaded = await getSupabaseAdminClient().storage.from(grant.data.bucket).download(grant.data.object_path);
-  if (downloaded.error || !downloaded.data) return json("CLIENT_DOCUMENT_UNAVAILABLE", 503);
+  if (downloaded.error || !downloaded.data) return documentFailure(request, "CLIENT_DOCUMENT_UNAVAILABLE", 503);
 
   const bytes = Buffer.from(await downloaded.data.arrayBuffer());
   if (bytes.byteLength < 1 || bytes.byteLength > maxBytes || bytes.byteLength !== grant.data.size_bytes) {
-    return json("CLIENT_DOCUMENT_UNAVAILABLE", 503);
+    return documentFailure(request, "CLIENT_DOCUMENT_UNAVAILABLE", 503);
   }
 
   return new Response(bytes, {

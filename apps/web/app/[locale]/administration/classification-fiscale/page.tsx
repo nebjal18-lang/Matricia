@@ -7,11 +7,22 @@ import { ServiceTaxConsole } from "@/modules/admin/screens/service-tax/service-t
 export default async function ServiceTaxMappingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const context = await sensitivePageContext({ locale, path: "classification-fiscale", active: "finance", roles: ["SUPER_ADMIN", "MATRICIA_ADMIN", "FINANCE_MANAGER"], title: locale === "ar" ? "التصنيف الضريبي للخدمات" : "Classification fiscale des services", lead: locale === "ar" ? "ربط خدمة منشورة بفئة ضريبية معتمدة بقرار مستقل ومؤرخ، دون تغيير الطلبات أو العروض السابقة." : "Associer un service publié à une catégorie fiscale validée par une décision indépendante et datée, en conservant les demandes et devis antérieurs." });
+  const context = await sensitivePageContext({
+    locale,
+    path: "classification-fiscale",
+    active: "finance",
+    roles: ["SUPER_ADMIN", "MATRICIA_ADMIN", "FINANCE_MANAGER"],
+    title: locale === "ar" ? "تصنيف الخدمات ضريبياً" : "Classer les services",
+    lead:
+      locale === "ar"
+        ? "لكل خدمة فئة ضريبية تحدد نسبة الضريبة في العروض والفواتير."
+        : "Chaque service a une catégorie fiscale : elle donne le taux de TVA des devis et des factures.",
+  });
   if (context.status === "blocked") return context.view;
-  return context.wrap(<div className="client-page">
+  return context.wrap(
+    <div className="client-page">
       <ServiceTaxLibraryBatch locale={locale} />
       <ServiceTaxConsole locale={locale} />
-    </div>
+    </div>,
   );
 }

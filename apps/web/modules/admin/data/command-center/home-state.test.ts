@@ -35,8 +35,8 @@ describe("buildNetworkReadiness", () => {
   it("affiche les compteurs serveur, au-delà de la page de supervision", () => {
     const items = buildNetworkReadiness({ active_franchises: 1, clients: 120, providers: 64, verified_clients: 80, verified_providers: 51 }, "fr", "");
     expect(items.map((item) => [item.id, item.done])).toEqual([["franchise", true], ["signups", true], ["actors", true]]);
-    expect(items[1]?.detail).toBe("120 client(s), 64 sous-traitant(s).");
-    expect(items[2]?.detail).toBe("80 client(s) vérifié(s), 51 sous-traitant(s) vérifié(s).");
+    expect(items[1]?.detail).toBe("120 clients, 64 sous-traitants.");
+    expect(items[2]?.detail).toBe("80 clients vérifiés, 51 sous-traitants vérifiés.");
   });
 
   it("rejette une réponse serveur incomplète ou négative", () => {
@@ -70,7 +70,7 @@ describe("buildLaunchReadiness", () => {
     expect(readiness.done).toBe(2);
     const missing = readiness.items.filter((item) => !item.done);
     expect(missing.map((item) => item.id)).toEqual(["catalog-ar", "legal", "box"]);
-    expect(missing[0]?.detail).toBe("3 nom(s) arabe(s) à reprendre.");
+    expect(missing[0]?.detail).toBe("3 noms arabes à reprendre.");
     expect(missing[1]?.href).toBe("/fr/administration/preparation?organizationId=x#legal");
   });
 });

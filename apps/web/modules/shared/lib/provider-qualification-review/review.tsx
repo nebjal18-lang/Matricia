@@ -1,6 +1,6 @@
 "use client";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/modules/shared/ui/button";
 import { loadQualificationQuestionnaireReview } from "./actions";

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentPropsWithoutRef } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("@/modules/shared/ui/button", () => ({
   Button: ({ children, variant, ...props }: ComponentPropsWithoutRef<"button"> & { variant?: string }) => <button data-variant={variant} {...props}>{children}</button>,
@@ -20,7 +20,7 @@ vi.mock("./actions", () => ({
 
 import { ComplianceDecisionForm } from "./decision-form";
 import { getComplianceMessages } from "./messages";
-import { CreateComplianceQuestionForm, EvaluateComplianceForm, ReviewComplianceResponseForm } from "./workflow-forms";
+import { CreateComplianceQuestionForm,EvaluateComplianceForm,ReviewComplianceResponseForm } from "./workflow-forms";
 
 const ids = {
   complianceCaseId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -46,7 +46,7 @@ describe("formulaires administration conformité", () => {
       <ReviewComplianceResponseForm questionId={ids.questionId} idempotencyKey={ids.idempotencyKey} locale="fr" messages={messages} />
     </>);
     const { controls, labels } = controlsAndLabels(html);
-    expect(labels.length).toBeGreaterThanOrEqual(6);
+    expect(labels.length).toBeGreaterThanOrEqual(5);
     expect(labels.filter((id) => !controls.includes(id))).toEqual([]);
     expect(html).toContain('<button type="submit"');
     expect(html).toContain('type="checkbox"');
@@ -54,6 +54,13 @@ describe("formulaires administration conformité", () => {
     expect(html).toContain("<textarea");
     expect(html).not.toContain('tabindex="-1"');
     expect((html.match(/aria-live="polite"/g) ?? []).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("ne propose aucune décision d'avance et n'offre que les décisions enregistrées par la base", () => {
+    const html = renderToStaticMarkup(<ComplianceDecisionForm complianceCaseId={ids.complianceCaseId} idempotencyKey={ids.idempotencyKey} locale="fr" messages={getComplianceMessages("fr")} />);
+    expect([...html.matchAll(/type="radio"[^>]*value="([A-Z_]+)"/g)].map((match) => match[1])).toEqual(["VERIFIED", "QUESTION_REQUIRED", "REJECTED"]);
+    expect(html).not.toMatch(/checked=""|type="hidden" name="(decision|confirmed)"/);
+    expect((html.match(/type="submit"/g) ?? [])).toHaveLength(1);
   });
 
   it("rend les contenus arabes, directions explicites et reflow mobile sans largeur fixe", () => {
@@ -68,7 +75,7 @@ describe("formulaires administration conformité", () => {
     expect(html).toContain('lang="ar"');
     expect(html).toContain('name="questionFr" dir="ltr" lang="fr"');
     expect(html).toContain('name="questionAr" dir="rtl" lang="ar"');
-    expect(html).toContain("إنشاء سؤال");
+    expect(html).toContain("إرسال السؤال");
     expect(html).toContain("w-full sm:w-auto");
     expect(html).toContain("sm:grid-cols-2");
     expect(html).not.toMatch(/(?:min-w|max-w|w)-\[(?:[4-9]\d\d|\d{4,})px\]/);

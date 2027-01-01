@@ -30,8 +30,7 @@ for(const locale of ['fr','ar'] as const){
    await deliveryPage.reload();await expect(deliveryPage.getByText(chain.deliveryLabel,{exact:true}).first()).toBeVisible();
    // Provider mission page: overview, frozen checklist reference and 360 px layout.
    await deliveryPage.setViewportSize({width:360,height:800});
-   await expect(deliveryPage.locator('#mission-title')).toBeVisible();
-   await expect(deliveryPage.locator('.provider-mission-next')).toBeVisible();
+      await expect(deliveryPage.locator('.ws-figures')).toBeVisible();
    const reference=deliveryPage.locator('details').filter({hasText:locale==='ar'?'مرجع التحقق من النموذج':'Référence de contrôle du modèle'}).last();
    await reference.locator('summary').click();
    await expect(reference).toContainText(/[a-f0-9]{12}/u);

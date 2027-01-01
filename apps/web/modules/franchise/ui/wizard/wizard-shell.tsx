@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { evaluateWizard, WIZARDS, type WizardKind, type WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
-import { closeWizardDraft, saveWizardDraft, type WizardActionState } from "@/modules/franchise/screens/wizard/actions";
+import { PenLine } from "lucide-react";
+import { useActionState,useEffect,useId,useRef,useState,type ReactNode } from "react";
+import { evaluateWizard,WIZARDS,type WizardKind,type WizardPayload } from "@/modules/franchise/data/wizard/wizard-engine";
+import { closeWizardDraft,saveWizardDraft,type WizardActionState } from "@/modules/franchise/screens/wizard/actions";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 export type WizardShellProps = {
@@ -92,8 +93,13 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
         <p className="sr-only" aria-live="polite">{t(`Étape ${evaluation.current + 1} sur ${evaluation.steps.length} : ${current.title}`, `الخطوة ${evaluation.current + 1} من ${evaluation.steps.length}: ${current.title}`)}</p>
       </header>
 
-      <h2 id={`${baseId}-title`} ref={headingRef} tabIndex={-1}>{current.title}</h2>
-      <p className="franchise-wizard-help">{current.help}</p>
+      <div className="ws-heading">
+        <span className="ws-icon" data-tone="violet" aria-hidden><PenLine className="size-5" /></span>
+        <div className="ws-heading__text">
+          <h2 id={`${baseId}-title`} ref={headingRef} tabIndex={-1}>{current.title}</h2>
+          <p className="franchise-wizard-help">{current.help}</p>
+        </div>
+      </div>
 
       {isReview ? (
         <div className="franchise-wizard-review">
@@ -153,7 +159,7 @@ export function WizardShell({ locale, franchiseId, kind, draft, renderStep, subm
           })}
           {renderStep ? renderStep(current.key, payload, update) : null}
           {current.missing.length > 0 ? (
-            <ul className="franchise-dash-missing" aria-label={t("Manque encore", "ما زال ينقص")}>{current.missing.map((item) => <li key={item}>{item}</li>)}</ul>
+            <p className="franchise-dash-note">{t("Reste à remplir :", "بقي ملء:")} {current.missing.join(ar ? "، " : ", ")}</p>
           ) : null}
         </div>
       )}

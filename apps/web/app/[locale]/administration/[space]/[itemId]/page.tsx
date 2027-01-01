@@ -5,8 +5,8 @@ export default async function AdminSpaceItemPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; space: string; itemId: string }>;
-  searchParams: Promise<{ organizationId?: string; q?: string }>;
+  searchParams: Promise<{ organizationId?: string; q?: string; demo?: string }>;
 }) {
   const [{ locale, space, itemId }, query] = await Promise.all([params, searchParams]);
-  return renderAdminSpacePage({ locale, space, itemId, organizationId: query.organizationId, q: query.q });
+  return renderAdminSpacePage({ locale, space, itemId, organizationId: query.organizationId, q: query.q, demo: query.demo });
 }

@@ -67,7 +67,7 @@ for (const locale of ["fr", "ar"] as const) {
       await page.reload();
       await revealForms(page);
       const calendarEntry = page.locator("li").filter({ has: page.getByText(`${locale === "ar" ? "موعد" : "Calendrier"} ${code}`, { exact: true }) });
-      await expect(calendarEntry).toContainText(new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date("2024-11-01T09:00:00Z")));
+      await expect(calendarEntry).toContainText(locale === "ar" ? "1 نونبر 2024، 10:00" : new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" }).format(new Date("2024-11-01T09:00:00Z")));
       const center = page.locator("form").filter({ has: page.locator('[name="centerCode"]') });
       await fill(center, { centerCode: code, nameFr: `Centre ${code}`, nameAr: `مركز ${code}`, changeReason: `E2E ${run} ${suffix}` });
       await center.getByRole("button").click();
@@ -142,7 +142,7 @@ for (const locale of ["fr", "ar"] as const) {
       await fill(form, { localSendTime: "09:15", timeZone: "Africa/Casablanca", changeReason: `E2E ${run} ${suffix}` });
       await form.locator('[name="notificationLocale"]').selectOption(`${locale}-MA`);
       await form.locator('[name="enabled"]').uncheck();
-      await form.getByRole("button", { name: locale === "ar" ? "حفظ الإصدار" : "Enregistrer la version", exact: true }).click();
+      await form.getByRole("button", { name: locale === "ar" ? /حفظ/u : /Enregistrer/u }).click();
       await expect(form.getByRole("status")).toContainText(locale === "ar" ? "تم حفظ إعداد جديد" : "configuration");
       await page.reload();
       await expect(form.locator('[name="frequency"]')).toHaveValue("WEEKDAYS");

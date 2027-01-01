@@ -1,18 +1,18 @@
 import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { actorCopy } from "@/modules/admin/data/spaces/actors-copy";
-import { canApplyAdminDemo, demoComplianceCases } from "@/modules/admin/data/spaces/demo-overlay";
+import { canApplyAdminDemo,demoComplianceCases } from "@/modules/admin/data/spaces/demo-overlay";
 import { listClientComplianceReviews } from "@/modules/admin/screens/conformite-clients/actions";
-import { ComplianceBoard } from "@/modules/admin/screens/spaces/actor-boards";
+import { ComplianceBoard } from "@/modules/admin/screens/spaces/compliance-boards";
 import { getComplianceMessages } from "@/modules/admin/screens/conformite-clients/messages";
-import { AdminAppShell, AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
+import { AdminAppShell,AdminCrumb } from "@/modules/admin/ui/admin-app-shell";
 import { AdminStep5Gate } from "@/modules/admin/ui/admin-step5-gate";
 import { AdminDemoToggle } from "@/modules/admin/ui/admin-demo-toggle";
-import { ADMIN_DEMO_REVEAL_VALUE } from "@/modules/admin/data/spaces/demo-visibility";
+import { ADMIN_DEMO_REVEAL_VALUE,adminDemoToggleQuery } from "@/modules/admin/data/spaces/demo-visibility";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 
 export default async function ClientComplianceAdministrationPage({
@@ -58,14 +58,10 @@ export default async function ClientComplianceAdministrationPage({
       alternateHref={`/${alternate}/administration/conformite-clients${space.selectedQuery ? `${space.selectedQuery}&` : "?"}filter=${filter}&page=${page}`}
       crumb={<AdminCrumb locale={locale} query={space.selectedQuery} items={[{ href: `/${locale}/administration/entreprises${space.selectedQuery}`, label: locale === "ar" ? "الفاعلون" : "Acteurs" }, { label: a.complianceTitle }]} />}
       title={messages.title}
-      lead={
-        locale === "fr"
-          ? "Cette page est l’étape 5 du parcours : confirmer l’identité et les justificatifs des clients. Décidez : Vérifié, complément demandé ou refus. Sans confirmation, le client ne peut pas démarrer de diagnostic ni de demande."
-          : "هذه الصفحة هي الخطوة 5 من المسار: تأكيد هوية العملاء ومستنداتهم. قرّروا: موثّق أو طلب استكمال أو رفض. دون تأكيد لا يمكن للعميل بدء تشخيص أو طلب."
-      }
+      lead={locale === "ar" ? "اقرؤوا وثائق العميل ثم قرروا هل يمكنه أن يبدأ." : "Lisez les documents d’un client, puis décidez s’il peut commencer."}
     >
       <AdminStep5Gate locale={locale} query={space.selectedQuery} current="conformite" />
-      <AdminDemoToggle locale={locale} basePath={`/${locale}/administration/conformite-clients`} query={space.selectedQuery} revealed={showDemo} />
+      {canApplyAdminDemo() ? <AdminDemoToggle locale={locale} href={`/${locale}/administration/conformite-clients${adminDemoToggleQuery(space.selectedQuery, !showDemo)}`} revealed={showDemo} /> : null}
       {result.status === "error" && result.reason === "MFA_REQUIRED" ? (
           <div className="client-page">
             <Alert>

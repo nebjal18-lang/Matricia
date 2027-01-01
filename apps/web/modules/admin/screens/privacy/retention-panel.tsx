@@ -1,20 +1,56 @@
 "use client";
-import { ShortReference } from "@/modules/shared/ui/short-reference";
-import{useActionState,useState}from"react";
-import{z}from"zod";
-import type{Locale}from"@/modules/shared/lib/i18n/locale";
-import type{AdminActionState}from"@/modules/admin/screens/command-center/actions";
-import{requestBoundedRetention}from"./retention-actions";
-import {retentionOptionSchema,type RetentionConsole} from "./retention-model";
-import { cellText, localizeStatus } from "@/modules/admin/data/spaces/view-model";
+
+import { useActionState,useState } from "react";
+import { FileCheck2 } from "lucide-react";
+import type { z } from "zod";
+import { cellText } from "@/modules/admin/data/spaces/view-model";
+import type { AdminActionState } from "@/modules/admin/screens/command-center/actions";
+import { ProductionReference } from "@/modules/admin/screens/spaces/production-reference";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
-export function RetentionExecutionPanel({locale,data,keys}:{locale:Locale;data:RetentionConsole;keys:[string,string]}){
- const[state,action,pending]=useActionState(requestBoundedRetention,{status:"idle"}as AdminActionState);const[policyId,setPolicy]=useState(data.policies[0]?.id??"");const selected=data.policies.find((p)=>p.id===policyId);const ar=locale==="ar";
- /** The database names a person « name · role · STATUS »: the status is read as a word. */
-const options=(rows:z.infer<typeof retentionOptionSchema>[],locale:Locale)=>rows.map((row)=><option key={`${row.id}:${row.organizationId}`}value={row.id}>{row.label.split(" · ").map((part)=>cellText(part,locale)).join(" · ")}</option>);
- const footer=<><label>{ar?"التعليل الموثق":"Motif documenté"}<textarea name="reason"required minLength={10}maxLength={2000}/></label><label>{ar?"مرجع ترخيص الإنتاج عند الاقتضاء":"Référence d’autorisation de production si applicable"}<input name="productionAuthorizationReference"/></label><button disabled={pending}>{ar?"طلب موافقتين مستقلتين":"Demander deux approbations indépendantes"}</button></>;
- return <section className="client-stack"><h2>{ar?"تنفيذ احتفاظ محدد ومثبت":"Exécution de rétention bornée et prouvée"}</h2><p>{ar?"النطاق المتاح: اسم العرض لملف غير نشط أو نص مساعدة مغلقة. الهوية والمال والعقود والتدقيق والوثائق المشتركة محفوظة. لا تُغلق طلبات محو البيانات تلقائياً.":"Périmètre disponible : nom d’affichage d’un profil inactif ou texte d’assistance close. Identité, finance, contrats, audit et documents partagés sont conservés. Le DSR n’est jamais déclaré satisfait automatiquement."}</p><p role={state.status==="error"?"alert":"status"}aria-live="polite">{state.status==="success"?(ar?"تم تسجيل طلب الموافقة. لم يتم التنفيذ بعد.":"Demande d’approbation enregistrée. L’exécution reste en attente."):state.status==="error"?(ar?"تعذر تسجيل الطلب. تحققوا من المراجع والصلاحيات.":"Demande refusée. Vérifiez les références et les habilitations."):""}</p>
- <form action={action}className="client-card client-stack"><input type="hidden"name="locale"value={locale}/><input type="hidden"name="intent"value="policy"/><input type="hidden"name="idempotencyKey"value={keys[0]}/><input type="hidden"name="policyHash"value={selected?.policyHash??""}/><h3>{ar?"1. اعتماد نطاق سياسة نشطة":"1. Approuver le périmètre d’une politique active"}</h3><label>{ar?"السياسة":"Politique"}<select name="policyId"value={policyId}onChange={(event)=>setPolicy(event.target.value)}required>{options(data.policies,locale)}</select></label><label>{ar?"مرجع الموافقة القانونية الفعلية":"Référence réelle de l’approbation juridique"}<input name="legalApprovalReference"required minLength={8}maxLength={500}/></label>{footer}</form>
- <form action={action}className="client-card client-stack"><input type="hidden"name="locale"value={locale}/><input type="hidden"name="intent"value="execute"/><input type="hidden"name="idempotencyKey"value={keys[1]}/><h3>{ar?"2. اعتماد تنفيذ محدد":"2. Approuver une exécution précise"}</h3><label>{ar?"طلب الاحتفاظ المعلق":"Demande de rétention en attente"}<select name="actionId"required>{options(data.actions,locale)}</select></label><label>{ar?"السياسة المعتمدة":"Politique approuvée"}<select name="policyApprovalId"required>{options(data.approvals,locale)}</select></label><label>{ar?"طلب محو تحقق من هويته وقيد الدراسة":"DSR d’effacement vérifié et en revue"}<select name="dsrId"required>{options(data.dsrs,locale)}</select></label><label>{ar?"الشخص المعني":"Personne concernée"}<select name="subjectUserId"required>{options(data.subjects,locale)}</select></label><p>{ar?"يجب أن يطابق مرجع الشخص في طلب الحقوق معرف حسابه. يرفض الخادم أي تطابق غير مؤكد أو تجميد قانوني أو مدة لم تنقضِ.":"La référence interne du sujet dans le DSR doit correspondre à son identifiant de compte. Le serveur refuse toute discordance, gel juridique ou durée non échue."}</p>{footer}</form>
- <article className="client-card"><h3>{ar?"أدلة التنفيذ المحدد":"Preuves d’exécution bornée"}</h3>{!data.jobs.length?<p>{ar?"لا تنفيذ مسجل.":"Aucune exécution enregistrée."}</p>:data.jobs.map((job)=><div key={job.id}><p>{job.scope} · {localizeStatus(job.status, locale)} · {job.affectedRows}</p><time dateTime={job.completedAt}>{formatDateTimeCasablanca(job.completedAt, locale)}</time><p className="break-all"dir="ltr"><ShortReference value={job.resultHash}/></p></div>)}</article></section>;
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { requestBoundedRetention } from "./retention-actions";
+import type { RetentionConsole,retentionOptionSchema } from "./retention-model";
+
+export function RetentionExecutionPanel({ locale, data, keys }: { locale: Locale; data: RetentionConsole; keys: [string, string] }) {
+  const [state, action, pending] = useActionState(requestBoundedRetention, { status: "idle" } as AdminActionState), [policyId, setPolicy] = useState("");
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr), selected = data.policies.find((item) => item.id === policyId);
+  /** The database names a person « name · role · STATUS »: the status is read as a word. */
+  const options = (rows: z.infer<typeof retentionOptionSchema>[]) => <><option value="" disabled>{rows.length ? t("Choisir", "اختاروا") : t("Aucun choix possible", "لا يوجد خيار")}</option>{rows.map((row) => <option key={`${row.id}:${row.organizationId}`} value={row.id}>{row.label.split(" · ").map((part) => cellText(part, locale)).join(" · ")}</option>)}</>;
+  const choice = (name: string, label: string, rows: z.infer<typeof retentionOptionSchema>[]) => <WorkspaceField id={`retention-${name}`} label={label}><select id={`retention-${name}`} name={name} required defaultValue="">{options(rows)}</select></WorkspaceField>;
+  const footer = (id: string, ready: boolean) => <>
+    <WorkspaceField wide id={id} label={t("Motif", "السبب")}><textarea id={id} name="reason" required minLength={10} maxLength={2000} rows={2} /></WorkspaceField>
+    <ProductionReference locale={locale} />
+    <div className="ws-form__foot"><button type="submit" className="admin-primary-cta" disabled={pending || !ready}>{pending ? t("Envoi…", "جارٍ الإرسال…") : t("Demander les deux approbations", "طلب الموافقتين")}</button></div>
+  </>;
+  const canExecute = data.actions.length > 0 && data.approvals.length > 0 && data.dsrs.length > 0 && data.subjects.length > 0;
+  return (
+    <WorkspaceDisclosure id="suppression" Icon={FileCheck2} title={t("Exécuter une suppression approuvée", "تنفيذ حذف معتمد")} detail={t("Deux personnes approuvent. Les factures, contrats et signatures sont toujours gardés.", "يوافق شخصان. تُحفظ دائماً الفواتير والعقود والتوقيعات.")}>
+      {state.status === "idle" ? null : <p role={state.status === "error" ? "alert" : "status"} className="client-access-note">{state.status === "success" ? t("Approbations demandées. Rien n’est encore supprimé.", "تم طلب الموافقتين. لم يُحذف شيء بعد.") : t("La demande n’a pas été enregistrée. Vérifiez vos choix, puis réessayez.", "لم يُسجل الطلب. تحققوا من الاختيارات ثم حاولوا مجدداً.")}</p>}
+      <h3 className="font-semibold">{t("1. Faire approuver une règle de conservation", "1. اعتماد قاعدة حفظ")}</h3>
+      {data.policies.length ? (
+        <form action={action} className="ws-form">
+          <input type="hidden" name="locale" value={locale} /><input type="hidden" name="intent" value="policy" /><input type="hidden" name="idempotencyKey" value={keys[0]} /><input type="hidden" name="policyHash" value={selected?.policyHash ?? ""} />
+          <WorkspaceField id="retention-policy" label={t("Règle", "القاعدة")}><select id="retention-policy" name="policyId" value={policyId} onChange={(event) => setPolicy(event.target.value)} required>{options(data.policies)}</select></WorkspaceField>
+          <WorkspaceField id="retention-legal" label={t("Avis juridique (référence)", "الرأي القانوني (المرجع)")}><input id="retention-legal" name="legalApprovalReference" type="text" required minLength={8} maxLength={500} /></WorkspaceField>
+          {footer("retention-policy-reason", true)}
+        </form>
+      ) : <p>{t("Aucune règle active à approuver.", "لا توجد قاعدة مفعلة للاعتماد.")}</p>}
+      <h3 className="font-semibold">{t("2. Lancer la suppression pour une personne", "2. إطلاق الحذف لشخص")}</h3>
+      {canExecute ? (
+        <form action={action} className="ws-form">
+          <input type="hidden" name="locale" value={locale} /><input type="hidden" name="intent" value="execute" /><input type="hidden" name="idempotencyKey" value={keys[1]} />
+          {choice("actionId", t("Suppression demandée", "الحذف المطلوب"), data.actions)}{choice("policyApprovalId", t("Règle approuvée", "القاعدة المعتمدة"), data.approvals)}{choice("dsrId", t("Demande de la personne", "طلب الشخص"), data.dsrs)}{choice("subjectUserId", t("Personne", "الشخص"), data.subjects)}
+          {footer("retention-execute-reason", true)}
+        </form>
+      ) : (
+        <><p>{t("Il manque encore :", "ما زال ينقص:")}</p><ul className="ws-steps">
+          {data.actions.length ? null : <li>{t("une suppression demandée", "طلب حذف")}</li>}{data.approvals.length ? null : <li>{t("une règle de conservation approuvée", "قاعدة حفظ معتمدة")}</li>}{data.dsrs.length ? null : <li>{t("une demande d’effacement en cours d’examen", "طلب حذف قيد الدراسة")}</li>}{data.subjects.length ? null : <li>{t("un compte inactif concerné", "حساب غير نشط معني")}</li>}
+        </ul></>
+      )}
+      <h3 className="font-semibold">{t("Suppressions faites", "عمليات الحذف المنجزة")}</h3>
+      {data.jobs.length ? <ul className="ws-cards">{data.jobs.map((job) => <li key={job.id}><div className="ws-cards__head"><h3>{cellText(job.scope, locale)}</h3><span className="client-status-chip" data-tone="mint">{cellText(job.status, locale)}</span></div><dl className="ws-lines"><div><dt>{t("Lignes supprimées", "أسطر محذوفة")}</dt><dd>{job.affectedRows}</dd></div><div><dt>{t("Le", "في")}</dt><dd><time dateTime={job.completedAt}>{formatDateTimeCasablanca(job.completedAt, locale)}</time></dd></div></dl></li>)}</ul> : <p>{t("Aucune pour l’instant.", "لا توجد حالياً.")}</p>}
+    </WorkspaceDisclosure>
+  );
 }

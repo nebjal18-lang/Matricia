@@ -9,7 +9,10 @@ it("does not invent UNKNOWN plan codes and applies real subscription codes",()=>
   expect(rows[0]?.plan).toBe("Offre non affichée");
   const enriched=applyOrganizationPlanCodes(rows,new Map([[org.id,"GOLD"]]),"fr");
   expect(enriched[0]?.planCode).toBe("GOLD");
-  expect(enriched[0]?.plan).toBe("Or");
+  expect(enriched[0]?.plan).toBe("Gold");
+  expect(applyOrganizationPlanCodes(rows,null,"fr")[0]?.plan).toBe("Offre non affichée");
+  expect(applyOrganizationPlanCodes([{...rows[0]!,typeCodes:["CLIENT"]}],new Map(),"fr")[0]?.plan).toBe("Aucune offre");
+  expect(applyOrganizationPlanCodes([{...rows[0]!,typeCodes:["PROVIDER"]}],new Map(),"fr")[0]?.plan).toBe("—");
   expect(filterAdminOrgRows(enriched,{plan:"GOLD"})).toHaveLength(1);
   expect(filterAdminOrgRows(enriched,{plan:"UNKNOWN"})).toHaveLength(0);
 });

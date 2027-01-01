@@ -21,7 +21,6 @@ function prepareFourEyes(form: FormData, resourceType: string) {
   const intent = value(form, "intent") || "CHANGE_CONFIGURATION";
   const summary = {
     intent,
-    draft:intent==="SAVE_DRAFT",
     invitedEmail: value(form, "invitedEmail"),
     organizationId: value(form, "organizationId"),
     roleCode: value(form, "roleCode") || value(form, "roleCodes"),
@@ -62,7 +61,7 @@ export async function requestActorMutation(previous: AdminActionState, form: For
 
 export async function submitActorInvitation(previous: ActorInviteState, form: FormData): Promise<ActorInviteState> {
   const canInviteDirectly = value(form, "canInvite") === "yes";
-  if (canInviteDirectly && !value(form, "roleCode").startsWith("FRANCHISE_") && value(form, "intent") !== "INVITE_DRAFT") {
+  if (canInviteDirectly && !value(form, "roleCode").startsWith("FRANCHISE_")) {
     if (!form.get("roleCodes") && value(form, "roleCode")) form.set("roleCodes", value(form, "roleCode"));
     if (!value(form, "expiryDays")) form.set("expiryDays", "7");
     const input=z.object({organizationId:z.string().uuid(),invitedEmail:z.string().trim().toLowerCase().email(),role:z.string().regex(/^(CLIENT_(OWNER|ADMIN|BUYER|ACCOUNTING|MEMBER|VIEWER)|PROVIDER_(OWNER|MANAGER|SALES|TECHNICIAN|ACCOUNTING|VIEWER))$/),key:z.string().min(8).max(200),expiresAt:z.string().datetime()}).safeParse({organizationId:value(form,"organizationId"),invitedEmail:value(form,"invitedEmail"),role:value(form,"roleCode"),key:value(form,"idempotencyKey"),expiresAt:value(form,"invitationExpiresAt")});

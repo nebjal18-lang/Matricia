@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ClientFicheBoard, ClientsBoard, ComplianceBoard, ComplianceDecisionBoard, UserFicheBoard } from "./actor-boards";
+import { describe,expect,it } from "vitest";
+import { ClientsBoard } from "./clients-board";
+import { ComplianceBoard,ComplianceDecisionBoard } from "./compliance-boards";
+import { OrganizationFicheBoard } from "./organization-fiche";
+import { UserFicheBoard } from "./user-fiche";
 
 const orgId = "11111111-1111-4111-8111-111111111111";
 const caseId = "77777777-7777-4777-8777-777777777777";
@@ -64,35 +67,34 @@ const complianceCase = {
 describe("admin actor boards", () => {
   it("compose clients, conformité et fiches sans exemple illustratif", () => {
     const html = [
-      renderToStaticMarkup(<ClientsBoard locale="fr" query="" organizations={[organization]} cases={[]} diagnostics={[]} />),
-      renderToStaticMarkup(<ClientFicheBoard locale="fr" query="" fiche={fiche} />),
+      renderToStaticMarkup(<ClientsBoard locale="fr" query="" organizations={[organization]} cases={[]} />),
+      renderToStaticMarkup(<OrganizationFicheBoard locale="fr" query="" fiche={fiche} />),
       renderToStaticMarkup(<ComplianceBoard locale="fr" query="" cases={[complianceCase]} />),
       renderToStaticMarkup(<ComplianceDecisionBoard locale="fr" query="" item={complianceCase} form={<p>Formulaire réel</p>} />),
     ].join("\n");
     expect(html).toContain("Studio Atlas");
-    expect(html).toContain("Parcours client");
-    expect(html).toContain("Décision de conformité client");
-    expect(html).toContain("/fr/administration/clients/" + orgId);
+    expect(html).toContain("Tous les clients");
+    expect(html).toContain("À faire sur ce dossier");
+    expect(html).toContain("Votre décision");
+    expect(html).toContain("/fr/administration/entreprises/" + orgId);
     expect(html).toContain("/fr/administration/conformite-clients/" + caseId);
     expect(html).toContain(`/fr/administration/conformite-clients/${caseId}/identite`);
     expect(html).toContain(`href="/fr/administration/conformite-clients/${caseId}"`);
     expect(html).toContain("/fr/administration/entreprises/" + orgId + "/modifier");
     expect(html).not.toContain("admin-chart-grid");
     expect(html).not.toMatch(/exemple illustratif/i);
-    const ficheHtml = renderToStaticMarkup(<ClientFicheBoard locale="fr" query="" fiche={fiche as never} />);
+    const ficheHtml = renderToStaticMarkup(<OrganizationFicheBoard locale="fr" query="" fiche={fiche as never} />);
     expect(ficheHtml).toContain(`href="/fr/administration/conformite-clients/${caseId}"`);
-    expect(ficheHtml).toContain("Voir la conformité");
+    expect(ficheHtml).toContain("Vérifier l’entreprise");
     expect(ficheHtml).not.toMatch(/href="\/fr\/administration\/conformite-clients(?:\?[^"]*)?"/);
   });
 
-  it("opens treat-rail compliance cases on their dossier, not the queue index", () => {
+  it("sends the next step of a client to its own file", () => {
     const html = renderToStaticMarkup(
-      <ClientsBoard locale="fr" query="" organizations={[organization]} cases={[complianceCase]} diagnostics={[]} />,
+      <ClientsBoard locale="fr" query="" organizations={[organization]} cases={[complianceCase]} />,
     );
     expect(html).toContain(`href="/fr/administration/conformite-clients/${caseId}"`);
-    const treat = html.match(/Clients nécessitant une action[\s\S]*?<\/aside>/)?.[0] ?? "";
-    expect(treat).toContain(`href="/fr/administration/conformite-clients/${caseId}"`);
-    expect(treat).not.toMatch(/href="\/fr\/administration\/conformite-clients"/);
+    expect(html).toContain("Décider de son dossier");
   });
 
   it("lists expected pieces instead of a false « not visible » message when none are deposited", () => {
@@ -103,10 +105,25 @@ describe("admin actor boards", () => {
       evidence: [],
     };
     const html = renderToStaticMarkup(<ComplianceBoard locale="fr" query="" cases={[pending]} />);
-    expect(html).toContain("Immatriculation · Pouvoir · Fiscal");
-    expect(html).toContain("Gérer les documents");
+    expect(html).toContain("Il manque : Document d’immatriculation · Pouvoir du représentant · Document fiscal");
+    expect(html).toContain("Attendre les documents du client");
     expect(html).not.toContain("Aucun justificatif visible");
     expect(html).not.toContain("Aucune pièce déposée");
+  });
+
+  it("shows the client's words next to the form that answers them, and no decision before the file is sent", () => {
+    const answered = {
+      ...complianceCase,
+      status: "RESPONSE_RECEIVED" as const,
+      anomalies: [{ id: "a1", code: "ICE_MISSING", severity: "CRITICAL" as const, blocking: true, status: "OPEN" as const, messageFr: "Le numéro ICE manque.", messageAr: "المعرف ناقص." }],
+      questions: [{ id: "q1", anomalyId: "a1", textFr: "Quel est votre ICE ?", textAr: "ما هو معرفكم؟", expectedDocumentType: null, dueAt: "2026-09-25T10:00:00.000Z", status: "ANSWERED" as const, latestResponse: { version: 1, text: "Le voici en pièce jointe.", submittedAt: "2026-09-19T10:00:00.000Z" } }],
+    };
+    const html = renderToStaticMarkup(<ComplianceDecisionBoard locale="fr" query="" item={answered} form={<p>Décider</p>} questionForms={{ a1: <p>Demander</p> }} responseForms={{ q1: <p>Accepter</p> }} />);
+    for (const text of ["Le numéro ICE manque.", "Ce point empêche la validation.", "Demander", "Quel est votre ICE ?", "Le voici en pièce jointe.", "Accepter", "Décider"]) expect(html).toContain(text);
+    expect(html).not.toContain("ICE_MISSING");
+    const early = renderToStaticMarkup(<ComplianceDecisionBoard locale="fr" query="" item={{ ...complianceCase, status: "DOCUMENTS_REQUIRED" as const, evidence: [] }} form={<p>Décider</p>} />);
+    expect(early).toContain("La décision n’est pas encore possible");
+    expect(early).not.toContain("Décider</p>");
   });
 
   it("hides phase-lab compliance fixtures by default and relabels them when shown", () => {
@@ -120,7 +137,7 @@ describe("admin actor boards", () => {
     const marked = { ids: [], names: [fixture.organizationName] };
     const hidden = renderToStaticMarkup(<ComplianceBoard locale="fr" query="" cases={[fixture, operational]} testAccounts={marked} />);
     expect(hidden).toContain("Atlas Conseil");
-    expect(hidden).toContain("1 élément(s) de test / démo masqué(s).");
+    expect(hidden).toContain("1 ligne de compte de test masquée.");
     expect(hidden).toContain("fixtures=1");
     expect(hidden).not.toContain("Client test A");
     expect(hidden).not.toContain("P05 A");
@@ -130,7 +147,7 @@ describe("admin actor boards", () => {
     expect(shown).not.toContain("P05 E2E");
   });
 
-  it("renders an ORG-002 user fiche with person initial, scopes and in-page sections", () => {
+  it("shows a person with their rights in plain words and how to cut their access", () => {
     const userId = "55555555-5555-4555-8555-555555555555";
     const html = renderToStaticMarkup(
       <UserFicheBoard
@@ -166,14 +183,11 @@ describe("admin actor boards", () => {
     expect(html).toContain("hatim.ahmitech@matricia.test");
     expect(html).toContain("Ahmitech Franchise IT");
     expect(html).toContain("Propriétaire franchise");
-    expect(html).toContain("IT:HATIM_AHMITECH");
-    expect(html).toContain("Requis — non activée");
-    expect(html).toContain("#perimetres");
-    expect(html).toContain('aria-hidden="true">H</span>');
-    expect(html).toContain("Ouvrir les invitations");
-    const tabs = html.match(/<nav class="client-tabs"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(tabs).toContain("#securite-compte");
-    expect(tabs).not.toContain("/fr/invitations");
+    expect(html).toContain("Hatim Ahmitech (IT)");
+    expect(html).not.toContain("IT:HATIM_AHMITECH");
+    expect(html).toContain("Obligatoire, pas activée");
+    expect(html).toContain('id="securite-compte"');
+    expect(html).toContain("Fermer ses connexions");
     expect(html).not.toMatch(/Identité\s*:/);
   });
 
@@ -208,8 +222,8 @@ describe("admin actor boards", () => {
         rows={[row(orgId, "Org A", "66666666-6666-4666-8666-666666666661"), row(orgB, "Org B", "66666666-6666-4666-8666-666666666662")]}
       />,
     );
-    expect(withoutOrg).toContain("Choisissez une organisation avant de suspendre");
-    expect(withoutOrg).not.toContain("Suspendre le compte");
+    expect(withoutOrg).toContain("Choisissez d’abord l’entreprise concernée.");
+    expect(withoutOrg).not.toContain("Suspendre son accès");
     const withOrg = renderToStaticMarkup(
       <UserFicheBoard
         locale="fr"
@@ -219,7 +233,7 @@ describe("admin actor boards", () => {
         rows={[row(orgId, "Org A", "66666666-6666-4666-8666-666666666661"), row(orgB, "Org B", "66666666-6666-4666-8666-666666666662")]}
       />,
     );
-    expect(withOrg).toContain("Suspendre le compte");
+    expect(withOrg).toContain("Suspendre son accès");
     expect(withOrg).toContain(`value="${orgB}"`);
   });
 });

@@ -1,11 +1,12 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import { readMissionSignedScopeStates } from "@/modules/shared/lib/contracts-missions/signed-scope-states";
-import {obligationRetirementRow,milestoneRetirementRow,retirementColumns,milestoneRetirementColumns,projectRetirement} from "@/modules/shared/lib/contracts-missions/operational-scope";
-import { readAllPages, readRelatedPages } from "@/modules/shared/lib/data/read-pages";
+import { obligationRetirementRow,milestoneRetirementRow,retirementColumns,milestoneRetirementColumns,projectRetirement } from "@/modules/shared/lib/contracts-missions/operational-scope";
+import { readAllPages,readRelatedPages } from "@/modules/shared/lib/data/read-pages";
 import { selectProviderMembership } from "@/modules/provider/data/spaces/organization-context";
 import { z } from "zod";
-import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-import { providerMissionRows as row, type ProviderMissionDashboard } from "./model";
+import { getServerAuthUser,getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { missionNameFromSnapshot } from "./names";
+import { providerMissionRows as row,type ProviderMissionDashboard } from "./model";
 
 export type ProviderMissionsResult = { status: "success"; dashboard: ProviderMissionDashboard } | { status: "error"; reason: "UNAUTHENTICATED" | "NO_PROVIDER_ORGANIZATION" | "CONTEXT_REQUIRED" | "FORBIDDEN" | "QUERY_FAILED" | "INVALID_RESPONSE" };
 
@@ -88,8 +89,8 @@ export async function loadProviderMissions(locale: "fr" | "ar", requestedOrganiz
   if (!proofs.success) return { status: "error", reason: "INVALID_RESPONSE" };
   return { status: "success", dashboard: { ...pagination,canManageAssignments,canOperate,counts,countsReadState,organizationId, organizationName: membership.data.organizations.display_name,technicianOptions:options.data.map(option=>({userId:option.user_id,displayName:option.display_name})), missions: displayed.map((mission) => {
     const contract = contracts.data.find((item) => item.id === mission.contract_id); const contractVersion = contractVersions.data.find((item) => item.contract_id === mission.contract_id && item.id === mission.contract_version_id);
-    const requestTitle=contractVersion?.request_snapshot?.description,serviceId=contractVersion?.request_snapshot?.service_version_id;
-    const title=typeof requestTitle==="string"&&requestTitle.trim()?requestTitle.trim():typeof serviceId==="string"?serviceById.get(serviceId):undefined;
+    const snapshot=contractVersion?.request_snapshot;
+    const title=missionNameFromSnapshot(snapshot,serviceById)??undefined;
     return { signedScopePending:scopeStates.states.get(mission.id)!,scopeReconciliationRequired:mission.scope_reconciliation_required,title,id: mission.id,canOperate:canManageAssignments||Boolean(membership.data.organization_member_roles?.some(role=>role.role_code==="PROVIDER_TECHNICIAN"&&role.revoked_at===null)&&assignments.data.some(a=>a.mission_id===mission.id&&a.user_id===auth.user!.id)),assignments:assignments.data.filter(a=>a.mission_id===mission.id).map(a=>({userId:a.user_id,assignedAt:a.assigned_at})), contractId: mission.contract_id, status: mission.status, startedAt: mission.started_at, completedAt: mission.completed_at, contract: contract && contractVersion ? { currentVersion: contractVersion.version, priceMinor: contractVersion.price_minor, currency: contractVersion.currency, contentHash: contractVersion.content_hash } : null,
       milestones: milestones.data.filter((item) => item.mission_id === mission.id).map((item) => ({ retired:retiredMilestones.data.some(retired=>retired.milestone_id===item.id),id: item.id, key: item.milestone_key, title: locale === "ar" ? item.title_ar : item.title_fr, status: item.status, dueAtLabel:item.due_at?casablancaDateFormat(locale==="ar"?"ar-MA":"fr-MA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.due_at)):null,dueAt: item.due_at, rowVersion: item.row_version,decisions:decisions.data.filter(d=>d.milestone_id===item.id).map(d=>({decision:d.decision,reason:d.reason,decidedAt:d.decided_at})),corrections:corrections.data.filter(c=>c.milestone_id===item.id).map(c=>({reason:c.reason,submittedAt:c.submitted_at})) })),
       checklistItems:checklists.data.filter(item=>item.mission_id===mission.id).map(item=>{const snapshot=checklistSnapshots.data.find(value=>value.id===item.checklist_snapshot_id);const missionVersionIds=versions.data.filter(version=>deliverables.data.some(deliverable=>deliverable.mission_id===mission.id&&deliverable.id===version.deliverable_id)).map(version=>version.id);return{retired:Boolean(item.milestone_id&&retiredMilestones.data.some(retired=>retired.milestone_id===item.milestone_id)),id:item.id,key:item.item_key,label:locale==="ar"?item.label_ar:item.label_fr,instructions:locale==="ar"?item.instructions_ar:item.instructions_fr,proofRequired:item.proof_required,allowedProofTypes:item.allowed_proof_types,status:item.status,templateVersion:snapshot?.template_version??null,templateHash:snapshot?.template_content_hash??null,proofOptions:proofs.data.filter(proof=>missionVersionIds.includes(proof.delivery_version_id)&&proof.scan_status==="CLEAN"&&(item.allowed_proof_types.length===0||item.allowed_proof_types.includes(proof.proof_type))).map(proof=>({id:proof.id,type:proof.proof_type}))}}),

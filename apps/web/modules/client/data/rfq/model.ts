@@ -1,3 +1,4 @@
+import { formatMinorAmount } from "@/modules/shared/lib/format/display";
 import { z } from "zod";
 
 export const uuidSchema = z.string().uuid();
@@ -14,15 +15,7 @@ export function moneyToMinor(value: string): string | null {
 }
 
 export function formatMinorExact(value: string, currency: string, locale: "fr" | "ar"): string {
-  const localeTag = locale === "ar" ? "ar-MA" : "fr-MA";
-  const formatter = new Intl.NumberFormat(localeTag, { style: "currency", currency });
-  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-  const scale = BigInt(10) ** BigInt(digits);
-  const amount = BigInt(value);
-  const whole = amount / scale;
-  const fraction = (amount % scale).toString().padStart(digits, "0");
-  const integer = new Intl.NumberFormat(localeTag, { maximumFractionDigits: 0 }).format(whole);
-  return formatter.formatToParts(0).map((part) => part.type === "integer" ? integer : part.type === "fraction" ? fraction : part.value).join("");
+  return formatMinorAmount(value, currency, locale);
 }
 
 export type ClientOrganization = { id: string; name: string };

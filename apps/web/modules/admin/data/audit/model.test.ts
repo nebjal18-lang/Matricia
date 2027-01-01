@@ -12,7 +12,7 @@ describe("parseAuditQuery", () => {
 describe("libellés lisibles", () => {
   it("rend actions, ressources et auteurs lisibles", () => {
     expect(auditActionLabel("client.compliance.DECIDED", "fr")).toBe("Client · conformité · décidé");
-    expect(auditActionLabel("quote.comparison.created", "ar")).toBe("عرض السعر · المقارنة · تم الإنشاء");
+    expect(auditActionLabel("quote.comparison.created", "ar")).toBe("قُورنت عروض الأسعار");
     expect(auditResourceLabel("provider_invoice", "fr")).toBe("Sous-traitant · facture");
     // Un mot pas encore traduit reste écrit au lieu de disparaître.
     expect(auditActionLabel("client.zzz.created", "fr")).toBe("Client · zzz · créé");

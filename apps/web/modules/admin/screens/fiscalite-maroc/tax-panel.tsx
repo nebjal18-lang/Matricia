@@ -1,21 +1,19 @@
 "use client";
 
-import { statusTone } from "@/modules/admin/data/spaces/screen-catalog";
-import { useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertDescription } from "@/modules/shared/ui/alert";
-import { Badge } from "@/modules/shared/ui/badge";
-import { PagedList } from "@/modules/shared/ui/paged-rows";
-import Link from "next/link";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
-import { Label } from "@/modules/shared/ui/label";
-import { formatMinorAmount } from "@/modules/shared/lib/format/display";
+import { CalendarClock,Calculator,FilePlus2,History,Hourglass,Percent } from "lucide-react";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import { ChooseDecisionOption } from "@/modules/shared/ui/choose-decision-option";
+import { useActionState,useId,useState,type FormEvent,type ReactNode } from "react";
+import { Alert,AlertDescription } from "@/modules/shared/ui/alert";
+import { PagedList,PagedTable } from "@/modules/shared/ui/paged-rows";
+import Link from "@/modules/shared/ui/intent-link";
+import { formatCivilDay,formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { MoroccoTaxDashboard } from "@/modules/shared/lib/morocco-tax/model";
-import { decideTaxRule, proposeTaxRule, simulateTax, type TaxActionState } from "./actions";
+import { decideTaxRule,proposeTaxRule,simulateTax,type TaxActionState } from "./actions";
 import type { MoroccoTaxMessages } from "./messages";
 
 const initial: TaxActionState = { status: "idle" };
-const control = "h-10 w-full rounded-md border bg-background px-3";
 const commandId = () => crypto.randomUUID();
 
 function label(values: Record<string, string>, code: string, unknown: string) {
@@ -51,7 +49,7 @@ function madToMinor(raw: string): string | null {
   return String(sign * minor);
 }
 function formatDate(value: string, locale: "fr" | "ar") {
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-MA" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+  return formatCivilDay(value, locale);
 }
 function categoryName(dashboard: MoroccoTaxDashboard, code: string, locale: "fr" | "ar") {
   const category = dashboard.categories.find((value) => value.code === code);
@@ -71,10 +69,9 @@ function Feedback({ state, m }: { state: TaxActionState; m: MoroccoTaxMessages }
 }
 function Field({ id, label: text, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{text}</Label>
+    <WorkspaceField id={id} label={text}>
       {children}
-    </div>
+    </WorkspaceField>
   );
 }
 function TaxContextFields({ context }: { context: MoroccoTaxDashboard["context"] }) {
@@ -89,7 +86,7 @@ function PercentField({ id, label: text, defaultBps, name = "rateBasisPoints" }:
   const [bps, setBps] = useState(defaultBps);
   return (
     <Field id={id} label={text}>
-      <Input
+      <input
         id={id}
         inputMode="decimal"
         defaultValue={percentInputDefault(defaultBps)}
@@ -112,134 +109,170 @@ function PercentField({ id, label: text, defaultBps, name = "rateBasisPoints" }:
   );
 }
 
-export function TaxPanel({ dashboard, locale, m, keys }: { dashboard: MoroccoTaxDashboard; locale: "fr" | "ar"; m: MoroccoTaxMessages; keys: Record<string, string> }) {
-  const prefix = useId();
+type Rule = MoroccoTaxDashboard["rules"][number];
+
+/** A validated rate is not always today's rate: it applies between its two dates, both included. */
+export function ratePhase(rule: Pick<Rule, "status" | "effectiveFrom" | "effectiveTo">, today: string): "NOW" | "LATER" | "OVER" {
+  if (rule.status !== "ACTIVE" || (rule.effectiveTo !== null && rule.effectiveTo < today)) return "OVER";
+  return rule.effectiveFrom > today ? "LATER" : "NOW";
+}
+
+export function TaxPanel({ dashboard, locale, m, keys, today }: { dashboard: MoroccoTaxDashboard; locale: "fr" | "ar"; m: MoroccoTaxMessages; keys: Record<string, string>; /** Day in Morocco, yyyy-mm-dd. */ today: string }) {
   const [changeFor, setChangeFor] = useState<string | null>(null);
-  const drafts = dashboard.rules.filter((rule) => rule.status === "DRAFT");
-  const active = dashboard.rules.filter((rule) => rule.status === "ACTIVE");
-  const retired = dashboard.rules.filter((rule) => rule.status === "RETIRED");
-  // Si la base n’a plus d’ACTIVE (ex. démo retirée), on montre quand même le dernier taux connu pour pouvoir le changer.
-  const activeCategories = new Set(active.map((rule) => rule.categoryCode));
-  const fallbackRetired = retired.filter((rule) => !activeCategories.has(rule.categoryCode));
-  const listed = [...active, ...(active.length === 0 ? retired : fallbackRetired)];
-  const archived = active.length === 0 ? [] : retired.filter((rule) => activeCategories.has(rule.categoryCode));
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const drafts = dashboard.rules.filter((rule) => rule.status === "DRAFT"), decided = dashboard.rules.filter((rule) => rule.status !== "DRAFT");
+  const current = decided.filter((rule) => ratePhase(rule, today) === "NOW"), later = decided.filter((rule) => ratePhase(rule, today) === "LATER").sort((x, y) => x.effectiveFrom.localeCompare(y.effectiveFrom)), over = decided.filter((rule) => ratePhase(rule, today) === "OVER").sort((x, y) => y.effectiveFrom.localeCompare(x.effectiveFrom));
+  const covered = new Set(current.map((rule) => rule.categoryCode));
+  // A category without a rate today still shows the last known one, so it can be proposed again.
+  const missing = [...new Set(over.map((rule) => rule.categoryCode))].filter((code) => !covered.has(code)).map((code) => over.find((rule) => rule.categoryCode === code)!);
+  const span = (rule: Rule) => `${m.period} ${formatDate(rule.effectiveFrom, locale)}${rule.effectiveTo ? ` ${t("jusqu’au", "إلى غاية")} ${formatDate(rule.effectiveTo, locale)}` : ""}`;
+  const card = (rule: Rule, live: boolean) => (
+    <li key={rule.id}>
+      <div className="ws-cards__head">
+        <h3>{categoryName(dashboard, rule.categoryCode, locale)}</h3>
+        <span className="client-status-chip" data-tone={live ? "mint" : "coral"}>
+          {live ? t("En vigueur", "سارية") : t("Aucun taux aujourd’hui", "لا نسبة اليوم")}
+        </span>
+      </div>
+      <p className="ws-cards__price">
+        <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
+      </p>
+      <dl className="ws-lines">
+        <div>
+          <dt>{m.type}</dt>
+          <dd>{label(m.codes.types, rule.ruleType, m.codes.unknown)}</dd>
+        </div>
+        <div>
+          <dt>{live ? t("Dates", "التواريخ") : t("Dernier taux connu", "آخر نسبة معروفة")}</dt>
+          <dd>{span(rule)}</dd>
+        </div>
+        <div>
+          <dt>{m.validation}</dt>
+          <dd>{label(m.codes.validations, rule.validationStatus, m.codes.unknown)}</dd>
+        </div>
+      </dl>
+      {RULES_WITH_CONDITIONS.includes(rule.categoryCode) ? (
+        <Link className="admin-soft-cta justify-self-start" href={`/${locale}/administration/statuts-tva`}>
+          {m.change}
+        </Link>
+      ) : (
+        <button type="button" className="admin-soft-cta justify-self-start" aria-expanded={changeFor === rule.id} onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
+          {changeFor === rule.id ? m.cancelChange : m.change}
+        </button>
+      )}
+      {changeFor === rule.id ? <ChangeForm rule={rule} dashboard={dashboard} locale={locale} m={m} onDone={() => setChangeFor(null)} /> : null}
+      {live ? (
+        <details className="ws-more">
+          <summary>{m.retire}</summary>
+          <DecisionForm rule={rule} dashboard={dashboard} locale={locale} m={m} commandKey={keys[rule.id] ?? commandId()} mode="retire" />
+        </details>
+      ) : null}
+    </li>
+  );
+  const table = (rules: Rule[], name: string) => (
+    <PagedTable
+      locale={locale}
+      label={name}
+      head={
+        <thead>
+          <tr>
+            <th>{m.category}</th>
+            <th>{m.type}</th>
+            <th>{m.rate}</th>
+            <th>{t("Dates", "التواريخ")}</th>
+          </tr>
+        </thead>
+      }
+      rows={rules.map((rule) => (
+        <tr key={rule.id}>
+          <td>{categoryName(dashboard, rule.categoryCode, locale)}</td>
+          <td>{label(m.codes.types, rule.ruleType, m.codes.unknown)}</td>
+          <td>
+            <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
+          </td>
+          <td>{span(rule)}</td>
+        </tr>
+      ))}
+    />
+  );
 
   return (
-    <div className="space-y-8">
-      <p className="text-sm text-muted-foreground">{m.demoNote}</p>
-
-      <section className="space-y-3" aria-labelledby={`${prefix}-active`}>
-        <h2 id={`${prefix}-active`} className="text-xl font-semibold">
-          {m.rules}
-        </h2>
-        {listed.length === 0 ? (
-          <p className="text-muted-foreground">{m.noRules}</p>
-        ) : (
-          <PagedList className="space-y-3" pageSize={10} locale={locale} label={m.rules} items={
-            listed.map((rule) => (
-              <li key={rule.id} className="rounded-lg border p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium">
-                      {categoryName(dashboard, rule.categoryCode, locale)} · {label(m.codes.types, rule.ruleType, m.codes.unknown)}
-                    </p>
-                    <p className="mt-1 text-2xl font-semibold tabular-nums">
-                      <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      <span className="client-status-chip" data-tone={statusTone(rule.status)}>{label(m.codes.statuses, rule.status, m.codes.unknown)}</span>
-                      {" · "}
-                      {m.period} {formatDate(rule.effectiveFrom, locale)}
-                      {rule.effectiveTo ? ` → ${formatDate(rule.effectiveTo, locale)}` : ""} · {m.version}
-                      {rule.version} · {label(m.codes.validations, rule.validationStatus, m.codes.unknown)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {RULES_WITH_CONDITIONS.includes(rule.categoryCode) ? (
-                      <Link className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium" href={`/${locale}/administration/statuts-tva`}>
-                        {m.change}
-                      </Link>
-                    ) : (
-                      <Button type="button" variant="outline" onClick={() => setChangeFor(changeFor === rule.id ? null : rule.id)}>
-                        {changeFor === rule.id ? m.cancelChange : m.change}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {changeFor === rule.id ? (
-                  <ChangeForm rule={rule} dashboard={dashboard} locale={locale} m={m} onDone={() => setChangeFor(null)} />
-                ) : null}
-                {rule.status === "ACTIVE" ? (
-                  <details className="mt-3">
-                    <summary className="cursor-pointer text-sm text-muted-foreground">{m.retire}</summary>
-                    <DecisionForm rule={rule} dashboard={dashboard} locale={locale} m={m} commandKey={keys[rule.id] ?? commandId()} mode="retire" />
-                  </details>
-                ) : null}
-              </li>
-            ))} />
-        )}
-      </section>
-
-      <details className="client-card p-4">
-        <summary className="min-h-11 cursor-pointer font-semibold">{m.drafts}</summary>
-      <section className="mt-4 space-y-3" aria-labelledby={`${prefix}-drafts`}>
-        <h2 id={`${prefix}-drafts`} className="sr-only">
-          {m.drafts}
-        </h2>
-        {drafts.length === 0 ? (
-          <p className="text-muted-foreground">{m.noDrafts}</p>
-        ) : (
-          <PagedList className="space-y-3" pageSize={10} locale={locale} label={m.drafts} items={
-            drafts.map((rule) => (
-              <li key={rule.id} className="rounded-lg border border-dashed p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium">
-                      {categoryName(dashboard, rule.categoryCode, locale)} · {label(m.codes.types, rule.ruleType, m.codes.unknown)}
-                    </p>
-                    <p className="text-xl font-semibold tabular-nums">
-                      <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
-                    </p>
-                    <p className="text-sm">
-                      <bdi>{rule.legalReference}</bdi>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {m.from} {formatDate(rule.effectiveFrom, locale)} · <Badge variant="secondary">{label(m.codes.statuses, rule.status, m.codes.unknown)}</Badge>
-                    </p>
-                  </div>
-                </div>
-                <DecisionForm rule={rule} dashboard={dashboard} locale={locale} m={m} commandKey={keys[rule.id] ?? commandId()} mode="draft" />
-              </li>
-            ))} />
-        )}
-      </section>
-      </details>
-
-      <details className="rounded-lg border p-4">
-        <summary className="cursor-pointer font-medium">{m.newRule}</summary>
-        <p className="mt-2 text-sm text-muted-foreground">{m.newRuleHint}</p>
-        <NewRuleForm dashboard={dashboard} locale={locale} m={m} commandKey={keys.proposal ?? commandId()} />
-      </details>
-
-      <details className="rounded-lg border p-4">
-        <summary className="cursor-pointer font-medium">{m.simulation}</summary>
-        <p className="mt-2 text-sm text-muted-foreground">{m.simulationHint}</p>
-        <SimulationForm dashboard={dashboard} locale={locale} m={m} />
-      </details>
-
-      {archived.length > 0 ? (
-        <details className="rounded-lg border p-4">
-          <summary className="cursor-pointer font-medium">
-            {m.retired} ({archived.length})
-          </summary>
-          <PagedList className="mt-3 space-y-2 text-sm text-muted-foreground" locale={locale} label={m.retired} items={
-            archived.map((rule) => (
+    <div className="client-stack">
+      <WorkspaceFigures
+        title={t("Chiffres clés", "الأرقام الأساسية")}
+        items={[
+          { id: "current", label: m.rules, value: current.length, tone: "mint", Icon: Percent },
+          { id: "later", label: t("Taux à venir", "نسب قادمة"), value: later.length, tone: "violet", Icon: CalendarClock },
+          { id: "drafts", label: m.drafts, value: drafts.length, tone: "peach", Icon: Hourglass },
+        ]}
+      />
+      {drafts.length ? (
+        <section className="client-card" aria-labelledby="tax-drafts">
+          <WorkspaceHeading id="tax-drafts" Icon={Hourglass} tone="peach" title={m.drafts} detail={m.activationRule} />
+          <PagedList
+            className="ws-cards"
+            pageSize={6}
+            locale={locale}
+            label={m.drafts}
+            items={drafts.map((rule) => (
               <li key={rule.id}>
-                {categoryName(dashboard, rule.categoryCode, locale)} · {label(m.codes.types, rule.ruleType, m.codes.unknown)} · <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi> · {formatDate(rule.effectiveFrom, locale)}
-                {rule.effectiveTo ? ` → ${formatDate(rule.effectiveTo, locale)}` : ""}
+                <div className="ws-cards__head">
+                  <h3>{categoryName(dashboard, rule.categoryCode, locale)}</h3>
+                  <span className="client-status-chip" data-tone="peach">
+                    {label(m.codes.statuses, rule.status, m.codes.unknown)}
+                  </span>
+                </div>
+                <p className="ws-cards__price">
+                  <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
+                </p>
+                <dl className="ws-lines">
+                  <div>
+                    <dt>{m.type}</dt>
+                    <dd>{label(m.codes.types, rule.ruleType, m.codes.unknown)}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.from}</dt>
+                    <dd>{formatDate(rule.effectiveFrom, locale)}</dd>
+                  </div>
+                  <div>
+                    <dt>{m.legal}</dt>
+                    <dd>
+                      <bdi>{rule.legalReference}</bdi>
+                    </dd>
+                  </div>
+                </dl>
+                <details className="ws-more">
+                  <summary>{t("Décider", "اتخاذ القرار")}</summary>
+                  <DecisionForm rule={rule} dashboard={dashboard} locale={locale} m={m} commandKey={keys[rule.id] ?? commandId()} mode="draft" />
+                </details>
               </li>
-            ))} />
-        </details>
+            ))}
+          />
+        </section>
+      ) : null}
+      <section className="client-card" aria-labelledby="tax-current">
+        <WorkspaceHeading id="tax-current" Icon={Percent} tone="mint" title={m.rules} detail={t(`Au ${formatDate(today, locale)}. Un taux « Démo » sert aux essais : il ne va jamais sur une vraie facture.`, `بتاريخ ${formatDate(today, locale)}. النسبة « التجريبية » للاختبار فقط ولا تستعمل في فاتورة حقيقية.`)}>
+          <Link className="admin-soft-cta" href={`/${locale}/administration/classification-fiscale`}>
+            {t("Classer les services", "تصنيف الخدمات")}
+          </Link>
+        </WorkspaceHeading>
+        {current.length + missing.length === 0 ? <WorkspaceEmpty Icon={Percent} title={m.noRules} detail={t("Sans taux validé, aucune facture ne peut être émise. Ajoutez une règle ci-dessous.", "دون نسبة معتمدة لا يمكن إصدار أي فاتورة. أضيفوا قاعدة أدناه.")} /> : <PagedList className="ws-cards" pageSize={9} locale={locale} label={m.rules} items={[...current.map((rule) => card(rule, true)), ...missing.map((rule) => card(rule, false))]} />}
+      </section>
+      {later.length ? (
+        <WorkspaceDisclosure Icon={CalendarClock} title={t("Taux à venir", "نسب قادمة")} detail={t(`${later.length} taux validé(s), pas encore appliqué(s). Le prochain : ${formatDate(later[0]!.effectiveFrom, locale)}.`, `${later.length} نسبة معتمدة لم تطبق بعد. القادمة: ${formatDate(later[0]!.effectiveFrom, locale)}.`)}>
+          {table(later, t("Taux à venir", "نسب قادمة"))}
+        </WorkspaceDisclosure>
+      ) : null}
+      <WorkspaceDisclosure Icon={Calculator} tone="mint" title={m.simulation} detail={m.simulationHint}>
+        <SimulationForm dashboard={dashboard} locale={locale} m={m} />
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure Icon={FilePlus2} tone="peach" title={m.newRule} detail={m.newRuleHint}>
+        <NewRuleForm dashboard={dashboard} locale={locale} m={m} commandKey={keys.proposal ?? commandId()} />
+      </WorkspaceDisclosure>
+      {over.length ? (
+        <WorkspaceDisclosure Icon={History} title={m.retired} detail={t(`${over.length} taux terminé(s) ou retiré(s).`, `عدد النسب المنتهية أو المسحوبة: ${over.length}.`)}>
+          {table(over, m.retired)}
+        </WorkspaceDisclosure>
       ) : null}
     </div>
   );
@@ -266,34 +299,34 @@ function ChangeForm({
     return result;
   }, initial);
   return (
-    <form action={action} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <TaxContextFields context={dashboard.context} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="categoryCode" value={rule.categoryCode} />
       <input type="hidden" name="ruleType" value={rule.ruleType} />
       <input type="hidden" name="priority" value="100" />
-      <p className="sm:col-span-2 text-sm text-muted-foreground">
+      <p className="ws-form__wide">
         {m.currentRate}: <bdi>{formatPercent(rule.rateBasisPoints, locale)}</bdi>
       </p>
       <PercentField id={`${prefix}-rate`} label={m.newRate} defaultBps={rule.rateBasisPoints} />
       <Field id={`${prefix}-from`} label={m.from}>
-        <Input id={`${prefix}-from`} name="effectiveFrom" type="date" required />
+        <input id={`${prefix}-from`} name="effectiveFrom" type="date" required />
       </Field>
-      <div className="sm:col-span-2">
+      <div className="ws-form__wide">
         <Field id={`${prefix}-legal`} label={m.legal}>
-          <Input id={`${prefix}-legal`} name="legalReference" minLength={10} defaultValue={rule.legalReference} required />
+          <input id={`${prefix}-legal`} name="legalReference" minLength={10} defaultValue={rule.legalReference} required />
         </Field>
       </div>
-      <div className="sm:col-span-2">
+      <div className="ws-form__wide">
         <Field id={`${prefix}-reason`} label={m.reason}>
-          <Input id={`${prefix}-reason`} name="changeReason" minLength={10} required />
+          <input id={`${prefix}-reason`} name="changeReason" minLength={10} required />
         </Field>
       </div>
-      <Button disabled={pending} className="sm:col-span-2">
+      <button type="submit" disabled={pending} className="admin-primary-cta justify-self-start">
         {pending ? m.pending : m.proposeChange}
-      </Button>
-      <div className="sm:col-span-2">
+      </button>
+      <div className="ws-form__wide">
         <Feedback state={state} m={m} />
       </div>
     </form>
@@ -318,7 +351,7 @@ function DecisionForm({
   const prefix = useId();
   const [state, action, pending] = useActionState(decideTaxRule, initial);
   return (
-    <form action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <TaxContextFields context={dashboard.context} />
       <input type="hidden" name="taxRuleVersionId" value={rule.id} />
@@ -328,34 +361,44 @@ function DecisionForm({
         <input type="hidden" name="decision" value="RETIRE" />
       ) : (
         <Field id={`${prefix}-decision`} label={m.decision}>
-          <select id={`${prefix}-decision`} name="decision" className={control}>
+          <select id={`${prefix}-decision`} name="decision" required defaultValue="">
+            <ChooseDecisionOption locale={locale} />
             <option value="APPROVE">{m.approve}</option>
             <option value="REJECT">{m.reject}</option>
           </select>
         </Field>
       )}
       <Field id={`${prefix}-validation`} label={m.validation}>
-        <select id={`${prefix}-validation`} name="professionalValidationStatus" className={control} required aria-describedby={mode === "draft" ? `${prefix}-activation` : undefined} defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : ""}>
-          <option value="" disabled>{m.chooseValidation}</option>
+        <select
+          id={`${prefix}-validation`}
+          name="professionalValidationStatus"
+         
+          required
+          aria-describedby={mode === "draft" ? `${prefix}-activation` : undefined}
+          defaultValue={rule.validationStatus === "VALIDATED" ? "VALIDATED" : ""}
+        >
+          <option value="" disabled>
+            {m.chooseValidation}
+          </option>
           <option value="DEMO">{m.codes.validations.DEMO}</option>
           <option value="VALIDATED">{m.codes.validations.VALIDATED}</option>
         </select>
       </Field>
       {mode === "draft" && (
-        <p id={`${prefix}-activation`} className="text-sm text-muted-foreground sm:col-span-2">
+        <p id={`${prefix}-activation`} className="ws-form__wide">
           {m.activationRule}
         </p>
       )}
       <Field id={`${prefix}-reference`} label={m.validationReference}>
-        <Input id={`${prefix}-reference`} name="validationReference" minLength={3} defaultValue="REVUE-ADMIN" required />
+        <input id={`${prefix}-reference`} name="validationReference" minLength={3} required />
       </Field>
       <Field id={`${prefix}-reason`} label={m.reason}>
-        <Input id={`${prefix}-reason`} name="reason" minLength={10} required />
+        <input id={`${prefix}-reason`} name="reason" minLength={10} required />
       </Field>
-      <Button disabled={pending} className="sm:col-span-2">
+      <button type="submit" disabled={pending} className="admin-primary-cta justify-self-start">
         {pending ? m.pending : mode === "retire" ? m.retire : m.execute}
-      </Button>
-      <div className="sm:col-span-2">
+      </button>
+      <div className="ws-form__wide">
         <Feedback state={state} m={m} />
       </div>
     </form>
@@ -368,21 +411,23 @@ function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoT
   const prefix = useId();
   const [state, action, pending] = useActionState(proposeTaxRule, initial);
   return (
-    <form action={action} className="mt-4 grid gap-3 sm:grid-cols-2">
+    <form action={action} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <TaxContextFields context={dashboard.context} />
       <input type="hidden" name="idempotencyKey" value={commandKey} />
       <Field id={`${prefix}-category`} label={m.category}>
-        <select id={`${prefix}-category`} name="categoryCode" className={control} required>
-          {dashboard.categories.filter((value) => !RULES_WITH_CONDITIONS.includes(value.code)).map((value) => (
-            <option key={value.code} value={value.code}>
-              {locale === "ar" ? value.nameAr : value.nameFr}
-            </option>
-          ))}
+        <select id={`${prefix}-category`} name="categoryCode" required>
+          {dashboard.categories
+            .filter((value) => !RULES_WITH_CONDITIONS.includes(value.code))
+            .map((value) => (
+              <option key={value.code} value={value.code}>
+                {locale === "ar" ? value.nameAr : value.nameFr}
+              </option>
+            ))}
         </select>
       </Field>
       <Field id={`${prefix}-type`} label={m.type}>
-        <select id={`${prefix}-type`} name="ruleType" className={control}>
+        <select id={`${prefix}-type`} name="ruleType">
           {Object.entries(m.codes.types).map(([value, text]) => (
             <option key={value} value={value}>
               {text}
@@ -392,28 +437,28 @@ function NewRuleForm({ dashboard, locale, m, commandKey }: { dashboard: MoroccoT
       </Field>
       <PercentField id={`${prefix}-rate`} label={m.newRate} defaultBps={2000} />
       <Field id={`${prefix}-priority`} label={m.priority}>
-        <Input id={`${prefix}-priority`} name="priority" type="number" min="1" max="10000" defaultValue="100" required />
+        <input id={`${prefix}-priority`} name="priority" type="number" min="1" max="10000" defaultValue="100" required />
       </Field>
       <Field id={`${prefix}-from`} label={m.from}>
-        <Input id={`${prefix}-from`} name="effectiveFrom" type="date" required />
+        <input id={`${prefix}-from`} name="effectiveFrom" type="date" required />
       </Field>
       <Field id={`${prefix}-to`} label={m.to}>
-        <Input id={`${prefix}-to`} name="effectiveTo" type="date" />
+        <input id={`${prefix}-to`} name="effectiveTo" type="date" />
       </Field>
-      <div className="sm:col-span-2">
+      <div className="ws-form__wide">
         <Field id={`${prefix}-legal`} label={m.legal}>
-          <Input id={`${prefix}-legal`} name="legalReference" minLength={10} required />
+          <input id={`${prefix}-legal`} name="legalReference" minLength={10} required />
         </Field>
       </div>
-      <div className="sm:col-span-2">
+      <div className="ws-form__wide">
         <Field id={`${prefix}-reason`} label={m.reason}>
-          <Input id={`${prefix}-reason`} name="changeReason" minLength={10} required />
+          <input id={`${prefix}-reason`} name="changeReason" minLength={10} required />
         </Field>
       </div>
-      <Button disabled={pending} className="sm:col-span-2">
+      <button type="submit" disabled={pending} className="admin-primary-cta justify-self-start">
         {pending ? m.pending : m.propose}
-      </Button>
-      <div className="sm:col-span-2">
+      </button>
+      <div className="ws-form__wide">
         <Feedback state={state} m={m} />
       </div>
     </form>
@@ -437,11 +482,11 @@ function SimulationForm({ dashboard, locale, m }: { dashboard: MoroccoTaxDashboa
     (form.elements.namedItem("netMinor") as HTMLInputElement).value = minor;
   }
   return (
-    <form action={action} onSubmit={onSubmit} className="mt-4 grid gap-3 sm:grid-cols-2">
+    <form action={action} onSubmit={onSubmit} className="ws-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="netMinor" value="0" />
       <Field id={`${prefix}-category`} label={m.category}>
-        <select id={`${prefix}-category`} name="categoryCode" className={control} required>
+        <select id={`${prefix}-category`} name="categoryCode" required>
           {dashboard.categories.map((value) => (
             <option key={value.code} value={value.code}>
               {locale === "ar" ? value.nameAr : value.nameFr}
@@ -450,41 +495,53 @@ function SimulationForm({ dashboard, locale, m }: { dashboard: MoroccoTaxDashboa
         </select>
       </Field>
       <Field id={`${prefix}-date`} label={m.date}>
-        <Input id={`${prefix}-date`} name="effectiveOn" type="date" required />
+        <input id={`${prefix}-date`} name="effectiveOn" type="date" required />
       </Field>
       <Field id={`${prefix}-net`} label={m.netMad}>
-        <Input id={`${prefix}-net`} name="netMad" inputMode="decimal" required />
+        <input id={`${prefix}-net`} name="netMad" inputMode="decimal" required />
       </Field>
       <Field id={`${prefix}-source`} label={m.sourceRule}>
-        <Input id={`${prefix}-source`} name="sourceRuleVersionId" dir="ltr" />
+        <input id={`${prefix}-source`} name="sourceRuleVersionId" dir="ltr" />
       </Field>
-      <Button disabled={pending} className="sm:col-span-2">
+      <button type="submit" disabled={pending} className="admin-primary-cta justify-self-start">
         {pending ? m.pending : m.simulate}
-      </Button>
-      <div className="sm:col-span-2">
+      </button>
+      <div className="ws-form__wide">
         <Feedback state={state} m={m} />
         {state.status === "success" && state.simulation ? (
-          <dl className="mt-4 grid grid-cols-2 gap-2 rounded-lg border p-4 text-sm">
-            <dt>{m.category}</dt>
-            <dd>{categoryName(dashboard, state.simulation.categoryCode, locale)}</dd>
-            <dt>{m.type}</dt>
-            <dd>{label(m.codes.types, state.simulation.ruleType, m.codes.unknown)}</dd>
-            <dt>{m.rate}</dt>
-            <dd>
+          <dl className="ws-lines">
+            <div>
+              <dt>{m.category}</dt>
+              <dd>{categoryName(dashboard, state.simulation.categoryCode, locale)}</dd>
+            </div>
+            <div>
+              <dt>{m.type}</dt>
+              <dd>{label(m.codes.types, state.simulation.ruleType, m.codes.unknown)}</dd>
+            </div>
+            <div>
+              <dt>{m.rate}</dt>
+              <dd>
               <bdi>{formatPercent(state.simulation.rateBasisPoints, locale)}</bdi>
             </dd>
-            <dt>{m.netMad}</dt>
-            <dd>
+            </div>
+            <div>
+              <dt>{m.netMad}</dt>
+              <dd>
               <bdi>{formatMinorAmount(state.simulation.netMinor, "MAD", locale)}</bdi>
             </dd>
-            <dt>{m.taxAmount}</dt>
-            <dd>
+            </div>
+            <div>
+              <dt>{m.taxAmount}</dt>
+              <dd>
               <bdi>{formatMinorAmount(state.simulation.taxMinor, "MAD", locale)}</bdi>
             </dd>
-            <dt>{m.grossAmount}</dt>
-            <dd>
+            </div>
+            <div>
+              <dt>{m.grossAmount}</dt>
+              <dd>
               <bdi>{formatMinorAmount(state.simulation.grossMinor, "MAD", locale)}</bdi>
             </dd>
+            </div>
           </dl>
         ) : null}
       </div>

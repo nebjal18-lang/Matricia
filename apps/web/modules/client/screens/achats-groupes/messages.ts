@@ -4,7 +4,7 @@ export type VolumeMessages = Record<string, string>;
 
 const fr: VolumeMessages = {
   title: "Achats groupés",
-  description: "Réservez, engagez et consommez des unités mutualisées, avec une traçabilité exacte par groupe d’achat.",
+  description: "Achetez à plusieurs entreprises pour obtenir un meilleur prix, et suivez ce qu’il vous reste.",
   back: "Tableau de bord",
   language: "العربية",
   totals: "Totaux calculés",

@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/modules/shared/lib/supabase/server", () => ({ getSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser }, from: mocks.from, rpc: mocks.rpc }) }));
 vi.mock("server-only", () => ({}));
 
-import { loadAllocationCandidates, loadCommissionReceivables, loadMissionPayments, loadProviderPayments } from "./direct-payment-data";
+import { loadAllocationCandidates,loadCommissionReceivables,loadMissionPayments,loadProviderPayments } from "./direct-payment-data";
 
 const table = (result: { data: unknown; error: unknown }) => {
   const chain: Record<string, unknown> = {};
@@ -49,9 +49,9 @@ describe("direct payment reading", () => {
   });
 
   it("proposes the price without VAT given by the database, not the amount paid", async () => {
-    mocks.rpc.mockResolvedValue({ data: [{ payment_id: "p1", mission_id: "m1", client_name: "Client", provider_name: "Atelier", contractual_amount_minor: "120000", declared_paid_minor: "120000", currency: "MAD", paid_at: record.paid_at, payment_method: "CASH", provider_reference: "R", suggested_franchise_id: null, suggested_franchise_name: null, suggested_price_ex_tax_minor: "100000" }], error: null });
+    mocks.rpc.mockResolvedValue({ data: [{ payment_id: "p1", mission_id: "m1", client_name: "Client", provider_name: "Atelier", contractual_amount_minor: "120000", declared_paid_minor: "120000", currency: "MAD", paid_at: record.paid_at, payment_method: "CASH", provider_reference: "R", suggested_franchise_id: null, suggested_franchise_name: null, suggested_price_ex_tax_minor: "100000", mission_library_code: "IT" }], error: null });
     const [candidate] = await loadAllocationCandidates();
-    expect(candidate).toMatchObject({ paidMinor: "120000", suggestedPriceMinor: "100000" });
+    expect(candidate).toMatchObject({ paidMinor: "120000", suggestedPriceMinor: "100000", itMission: true });
   });
 
   it("distinguishes an empty list of commissions to receive from a failed reading", async () => {

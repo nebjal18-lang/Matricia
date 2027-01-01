@@ -1,8 +1,10 @@
-import Link from "next/link";
+import { Megaphone,Palette,ShieldCheck } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import type { MarketingDashboard } from "@/modules/shared/lib/marketing-autopilot/model";
 import type { MarketingBrandDefaults } from "@/modules/shared/lib/marketing-autopilot/brand-defaults-model";
-import { BrandAdministration, CampaignForm, CampaignList, ConsentForm } from "@/modules/admin/screens/marketing-autopilot/marketing-panel";
+import { BrandAdministration,CampaignForm,CampaignList,ConsentForm } from "@/modules/admin/screens/marketing-autopilot/marketing-panel";
 import type { MarketingMessages } from "@/modules/admin/screens/marketing-autopilot/messages";
 
 export type ProviderMarketingStep = 1 | 2 | 3;
@@ -23,21 +25,15 @@ const copy = {
     step: (n: number) => `Étape ${n} sur 3`,
     next: "Étape suivante",
     previous: "Étape précédente",
-    campaigns: "Mes campagnes",
     newCampaign: "Créer une campagne",
   },
   ar: {
     nav: "مراحل حملتكم الأولى",
     steps: ["علامتي", "موافقاتي", "حملتي الأولى"] as const,
-    leads: [
-      "لونكم ونبرتكم والرابط الذي توجه إليه منشوراتكم.",
-      "موافقتكم على النشر في شبكاتكم باسم مؤسستكم.",
-      "موضوع حملتكم وجمهورها ووتيرتها.",
-    ] as const,
+    leads: ["لونكم ونبرتكم والرابط الذي توجه إليه منشوراتكم.", "موافقتكم على النشر في شبكاتكم باسم مؤسستكم.", "موضوع حملتكم وجمهورها ووتيرتها."] as const,
     step: (n: number) => `المرحلة ${n} من 3`,
     next: "المرحلة التالية",
     previous: "المرحلة السابقة",
-    campaigns: "حملاتي",
     newCampaign: "إنشاء حملة",
   },
 } as const;
@@ -70,10 +66,9 @@ export function ProviderMarketingWizard({
   return (
     <div className="client-stack">
       {dashboard.campaigns.length > 0 ? (
-        <section className="client-card" aria-labelledby="provider-campaigns-title">
-          <h2 id="provider-campaigns-title">{c.campaigns}</h2>
+        <div className="client-card">
           <CampaignList dashboard={dashboard} locale={locale} m={m} />
-        </section>
+        </div>
       ) : null}
       <section id="assistant" className="client-card provider-wizard" aria-labelledby="provider-wizard-title">
         <nav aria-label={c.nav}>
@@ -91,17 +86,28 @@ export function ProviderMarketingWizard({
             })}
           </ol>
         </nav>
-        <header>
-          <p className="client-space-label">{c.step(step)}</p>
-          <h2 id="provider-wizard-title">{c.steps[step - 1]}</h2>
-          <p>{c.leads[step - 1]}</p>
-        </header>
+        <WorkspaceHeading
+          id="provider-wizard-title"
+          Icon={step === 1 ? Palette : step === 2 ? ShieldCheck : Megaphone}
+          title={`${c.step(step)} : ${c.steps[step - 1]}`}
+          detail={c.leads[step - 1]}
+        />
         {step === 1 ? <BrandAdministration dashboard={dashboard} locale={locale} m={m} keys={keys} workspace defaults={brandDefaults} /> : null}
         {step === 2 ? <ConsentForm dashboard={dashboard} locale={locale} m={m} keyValue={keys.consent ?? ""} /> : null}
         {step === 3 ? <CampaignForm dashboard={dashboard} locale={locale} m={m} keyValue={keys.campaign ?? ""} /> : null}
         <div className="provider-wizard-nav">
-          {step > 1 ? <Link href={href((step - 1) as ProviderMarketingStep)} className="client-ghost-link">{c.previous}</Link> : <span />}
-          {step < 3 ? <Link href={href((step + 1) as ProviderMarketingStep)} className="client-cta">{c.next}</Link> : null}
+          {step > 1 ? (
+            <Link href={href((step - 1) as ProviderMarketingStep)} className="admin-soft-cta">
+              {c.previous}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {step < 3 ? (
+            <Link href={href((step + 1) as ProviderMarketingStep)} className="admin-primary-cta">
+              {c.next}
+            </Link>
+          ) : null}
         </div>
       </section>
     </div>

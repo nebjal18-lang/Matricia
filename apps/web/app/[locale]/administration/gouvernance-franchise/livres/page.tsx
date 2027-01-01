@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
@@ -13,7 +13,6 @@ export default async function FranchiseBooksPage({ params, searchParams }: { par
   const m = bookOpeningMessages(locale);
   const q = query.franchiseId ? `?${new URLSearchParams({ franchiseId: query.franchiseId }).toString()}` : "";
   return <AdminModulePage locale={locale} active="finance" path="gouvernance-franchise/livres" querySuffix={query.franchiseId ? new URLSearchParams({ franchiseId: query.franchiseId }).toString() : undefined} title={m.title} lead={m.intro}>
-    <AdminStep2Gate locale={locale} query={q} current="gouvernance" />
-    <div className="client-page space-y-5"><Link className="inline-flex min-h-11 items-center underline" href={`/${locale}/administration/gouvernance${q}`}>{m.back}</Link><FranchiseBookOpeningPanel locale={locale} franchiseId={query.franchiseId}/></div>
+    <div className="client-page"><FranchiseBookOpeningPanel locale={locale} franchiseId={query.franchiseId}/><AdminStep2Gate locale={locale} query={q} current="gouvernance" /><Link className="client-ghost-link justify-self-start" href={`/${locale}/administration/gouvernance${q}`}>{m.back}</Link></div>
   </AdminModulePage>;
 }

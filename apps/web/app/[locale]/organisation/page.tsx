@@ -1,10 +1,11 @@
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { notFound, redirect } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { Pencil,Building2 } from "lucide-react";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { Button } from "@/modules/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/modules/shared/ui/card";
@@ -112,10 +113,9 @@ export default async function OrganizationPage({ params, searchParams }: { param
           </nav>
           {roles?.status === "error" ? <WorkspaceFailure locale={locale} reason={roles.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : "QUERY_FAILED"} returnPath={selfHref} supportReference="ORGANIZATION_ROLES" /> : null}
           <CompanyBoard locale={locale} query={space.selectedQuery} organizationName={space.organizationName} file={file} profileHref={profileHref} members={members} userEmail={space.userEmail} languageHrefs={languageHrefs}>
-          <details id="creer-autre" className="client-ops">
-            <summary>{c.createAnotherBusiness}</summary>
+          <WorkspaceDisclosure className="client-ops" id="creer-autre" Icon={Building2} tone="peach" title={c.createAnotherBusiness} detail={locale === "ar" ? "شركة أخرى، بملفاتها الخاصة." : "Une autre société, avec ses propres dossiers."}>
             <OrganizationForm locale={locale} idempotencyKey={randomUUID()} defaultRole={defaultRole} returnTo={returnTo} />
-          </details>
+          </WorkspaceDisclosure>
           </CompanyBoard>
         </>
       ) : (

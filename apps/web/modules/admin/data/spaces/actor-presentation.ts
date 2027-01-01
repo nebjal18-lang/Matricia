@@ -1,15 +1,15 @@
-import { isTestAccount, type TestAccounts } from "@/modules/shared/lib/test-accounts";
+import { isTestAccount,type TestAccounts } from "@/modules/shared/lib/test-accounts";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
-  fixturesHiddenLabel,
-  isDirectoryFixture,
-  organizationDisplayLabel,
-  personAvatarInitial,
-  personContactLine,
-  personDisplayLabel,
-  scopeLabelsLine,
+fixturesHiddenLabel,
+isDirectoryFixture,
+organizationDisplayLabel,
+personAvatarInitial,
+personContactLine,
+personDisplayLabel,
+scopeLabelsLine,
 } from "@/modules/shared/lib/directory-presentation";
-import type { ActorAccountSummary, ActorUserRow } from "./actor-user-model";
+import type { ActorAccountSummary,ActorUserRow } from "./actor-user-model";
 
 const ROLE_LABELS = {
   fr: {
@@ -19,20 +19,20 @@ const ROLE_LABELS = {
     CLIENT_ACCOUNTING: "Comptabilité client",
     CLIENT_MEMBER: "Membre client",
     CLIENT_VIEWER: "Lecteur client",
-    PROVIDER_OWNER: "Propriétaire prestataire",
-    PROVIDER_MANAGER: "Manager prestataire",
-    PROVIDER_SALES: "Commercial prestataire",
+    PROVIDER_OWNER: "Propriétaire sous-traitant",
+    PROVIDER_MANAGER: "Manager sous-traitant",
+    PROVIDER_SALES: "Commercial sous-traitant",
     PROVIDER_TECHNICIAN: "Technicien",
-    PROVIDER_ACCOUNTING: "Comptabilité prestataire",
-    PROVIDER_VIEWER: "Lecteur prestataire",
+    PROVIDER_ACCOUNTING: "Comptabilité sous-traitant",
+    PROVIDER_VIEWER: "Lecteur sous-traitant",
     FRANCHISE_OWNER: "Propriétaire franchise",
     FRANCHISE_MANAGER: "Manager franchise",
     FRANCHISE_OPERATOR: "Opérateur franchise",
     FRANCHISE_EXPERT: "Expert franchise",
-    FRANCHISE_PROVIDER_MANAGER: "Réseau prestataires",
+    FRANCHISE_PROVIDER_MANAGER: "Réseau de sous-traitants",
     FRANCHISE_ACCOUNTING: "Comptabilité franchise",
     FRANCHISE_VIEWER: "Lecteur franchise",
-    PROVIDER_ADMIN: "Admin prestataire",
+    PROVIDER_ADMIN: "Admin sous-traitant",
     SUPER_ADMIN: "Super admin",
     MATRICIA_ADMIN: "Admin Matricia",
     FINANCE_MANAGER: "Finance",

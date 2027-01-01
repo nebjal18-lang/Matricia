@@ -1,12 +1,12 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { ArrowLeft, ArrowRight, Target } from "lucide-react";
+import { ListChecks,Target } from "lucide-react";
 import { resolveClientSpace } from "@/modules/client/data/spaces/context";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";
 import { ClientAppShell } from "@/modules/client/ui/client-app-shell";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
-import "@/modules/client/screens/diagnostics/diagnostic-connected.css";
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
 export default async function PriorityToNeedPage({
   params,
@@ -21,79 +21,67 @@ export default async function PriorityToNeedPage({
   if (space.status === "unauthenticated") redirect(connexionHref(locale, { next: `/${locale}/client/diagnostics/besoin` }));
   const c = spaceCopy(locale);
   const needHref = `/${locale}/besoin?source=diagnostic&priority=${encodeURIComponent(query.priority ?? "")}${space.selectedOrganizationId ? `&organizationId=${space.selectedOrganizationId}` : ""}`;
-  const backHref = query.runId
-    ? `/${locale}/client/diagnostics/${query.runId}${space.selectedQuery}`
-    : `/${locale}/client/diagnostics${space.selectedQuery}`;
-  const t = locale === "fr"
-    ? {
-        crumb: "Mes diagnostics > Transformer une priorité en besoin",
-        title: "Transformer une priorité en besoin",
-        lead: "Transformez un constat de votre diagnostic en un besoin concret pour trouver les bons partenaires.",
-        quote: "Des diagnostics au service d’un Maroc qui entreprend.",
-        context: "Contexte de votre priorité",
-        contextBody: query.priority?.trim() || "Priorité issue de votre diagnostic versionné",
-        define: "Définissez votre objectif",
-        defineLead: "Précisez ce que vous souhaitez atteindre. Aucun prestataire n’est contacté sans votre confirmation.",
-        understood: "Voici ce que Matricia a compris",
-        understoodLead: "Vérifiez les informations avant de préparer la demande.",
-        continue: "Continuer vers la description du besoin",
-        back: "Revenir au diagnostic",
-        notice: "Aucune consultation de prestataire ne sera envoyée avant votre confirmation finale.",
-      }
-    : {
-        crumb: "تشخيصاتي > تحويل أولوية إلى احتياج",
-        title: "تحويل أولوية إلى احتياج",
-        lead: "حوّلوا ملاحظة من تشخيصكم إلى احتياج ملموس لإيجاد الشركاء المناسبين.",
-        quote: "تشخيصات في خدمة مغرب يبادر.",
-        context: "سياق أولويتكم",
-        contextBody: query.priority?.trim() || "أولوية من تشخيصكم ذي الإصدار",
-        define: "حددوا هدفكم",
-        defineLead: "وضحوا ما تريدون بلوغه. لا يُتصل بأي مقدم خدمة دون تأكيدكم.",
-        understood: "هذا ما فهمته ماتريسيا",
-        understoodLead: "تحققوا من المعلومات قبل إعداد الطلب.",
-        continue: "المتابعة إلى وصف الاحتياج",
-        back: "العودة إلى التشخيص",
-        notice: "لن تُرسل أي استشارة لمقدم خدمة قبل تأكيدكم النهائي.",
-      };
+  const backHref = query.runId ? `/${locale}/client/diagnostics/${query.runId}${space.selectedQuery}` : `/${locale}/client/diagnostics${space.selectedQuery}`;
+  const priority = query.priority?.trim().slice(0, 240) ?? "";
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
 
   return (
-    <ClientAppShell locale={locale} selectedQuery={space.selectedQuery} selectedOrganizationId={space.selectedOrganizationId} userEmail={space.userEmail} organizationName={space.organizationName} organizations={space.organizations} active="needs" kicker={c.kicker}>
-      <main className="client-page">
-        <div className="diag-conn">
-          <header className="diag-conn-hero">
-            <div>
-              <p className="diag-conn-crumb">{t.crumb}</p>
-              <h1>{t.title}</h1>
-              <p>{t.lead}</p>
-            </div>
-            <p className="diag-conn-quote">« {t.quote} »</p>
-          </header>
-
-          <div className="diag-conn-grid4" style={{ gridTemplateColumns: "minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1fr)" }}>
-            <section className="diag-conn-card">
-              <h2><Target size={18} color="#c2410c" aria-hidden />{t.context}</h2>
-              <p style={{ marginTop: 12 }}>{t.contextBody}</p>
-              <span className="diag-conn-badge" data-tone="coral" style={{ marginTop: 10 }}>{locale === "fr" ? "Priorité élevée" : "أولوية مرتفعة"}</span>
-              <Link href={backHref} className="diag-conn-btn-outline" style={{ marginTop: 16, justifyContent: "center" }}><ArrowLeft className="rtl-mirror" size={15} aria-hidden />{t.back}</Link>
-            </section>
-            <section className="diag-conn-card">
-              <h2>{t.define}</h2>
-              <p style={{ marginTop: 8, color: "var(--diag-muted)" }}>{t.defineLead}</p>
-              <div className="diag-conn-callout" data-tone="mint" style={{ marginTop: 14 }}>{t.notice}</div>
-              <Link href={needHref} className="diag-conn-btn-grad" style={{ marginTop: 16, justifyContent: "center" }}>
-                {t.continue}<ArrowRight className="rtl-mirror" size={16} aria-hidden />
+    <ClientAppShell
+      locale={locale}
+      selectedQuery={space.selectedQuery}
+      selectedOrganizationId={space.selectedOrganizationId}
+      userEmail={space.userEmail}
+      organizationName={space.organizationName}
+      organizations={space.organizations}
+      active="needs"
+      kicker={c.kicker}
+      title={t("Transformer une priorité en besoin", "تحويل أولوية إلى احتياج")}
+      lead={t("Partez d’un point de votre bilan pour trouver le bon prestataire.", "انطلقوا من نقطة في تشخيصكم لإيجاد المقدم المناسب.")}
+    >
+      <main className="client-page client-stack">
+        <Link href={backHref} className="client-text-link">
+          {t("Revenir au bilan", "العودة إلى التشخيص")}
+        </Link>
+        {priority ? (
+          <section className="client-card client-stack" aria-labelledby="priority-title">
+            <WorkspaceHeading
+              id="priority-title"
+              Icon={Target}
+              tone="coral"
+              title={priority}
+              detail={t("Le point de votre bilan à traiter.", "النقطة التي ستعالجونها من تشخيصكم.")}
+            >
+              <Link href={needHref} className="admin-primary-cta">
+                {t("Décrire ce besoin", "وصف هذا الاحتياج")}
               </Link>
-            </section>
-            <section className="diag-conn-card">
-              <h2>{t.understood}</h2>
-              <p style={{ marginTop: 8, color: "var(--diag-muted)" }}>{t.understoodLead}</p>
-              <dl className="diag-conn-list" style={{ marginTop: 12 }}>
-                <div><dt style={{ color: "#5e6a93", fontSize: "0.75rem" }}>{locale === "fr" ? "Priorité" : "الأولوية"}</dt><dd>{t.contextBody}</dd></div>
-                <div><dt style={{ color: "#5e6a93", fontSize: "0.75rem" }}>{locale === "fr" ? "Organisation" : "المؤسسة"}</dt><dd>{space.organizationName ?? "—"}</dd></div>
-              </dl>
-            </section>
-          </div>
-        </div>
+            </WorkspaceHeading>
+          </section>
+        ) : (
+          <WorkspaceEmpty
+            Icon={Target}
+            title={t("Choisissez d’abord une priorité", "اختاروا أولاً أولوية")}
+            detail={t(
+              "Ouvrez votre bilan et choisissez le point à traiter. Vous pouvez aussi décrire votre besoin directement.",
+              "افتحوا تشخيصكم واختاروا النقطة المطلوبة، أو صفوا حاجتكم مباشرة.",
+            )}
+          >
+            <Link href={backHref} className="admin-primary-cta">
+              {t("Voir mes priorités", "عرض أولوياتي")}
+            </Link>
+            <Link href={needHref} className="admin-soft-cta">
+              {t("Décrire mon besoin", "وصف احتياجي")}
+            </Link>
+          </WorkspaceEmpty>
+        )}
+        <section className="client-card client-stack" aria-labelledby="priority-next">
+          <WorkspaceHeading id="priority-next" Icon={ListChecks} title={t("Ce qui se passe ensuite", "ما يحدث بعد ذلك")} />
+          <ol className="ws-steps">
+            <li>{t("Vous décrivez ce que vous voulez obtenir.", "تصفون ما تريدون الحصول عليه.")}</li>
+            <li>{t("Vous relisez la demande avant de l’envoyer.", "تراجعون الطلب قبل إرساله.")}</li>
+            <li>{t("Des prestataires vous répondent avec un devis.", "يجيبكم المقدمون بعرض سعر.")}</li>
+            <li>{t("Vous choisissez. Aucun prestataire n’est contacté sans votre accord.", "أنتم من يختار. لا يُتصل بأي مقدم دون موافقتكم.")}</li>
+          </ol>
+        </section>
       </main>
     </ClientAppShell>
   );

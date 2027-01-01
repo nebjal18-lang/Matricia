@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentPropsWithoutRef } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("@/modules/shared/ui/button", () => ({
   Button: ({ children, variant, ...props }: ComponentPropsWithoutRef<"button"> & { variant?: string }) => (
@@ -69,7 +69,7 @@ describe("CommandCenterPanel", () => {
         currentTime="2026-09-12T12:00:00.000Z"
       />,
     );
-    expect(html).toContain("0 résultat(s)");
+    expect(html).toContain("0 résultat");
     expect(html).not.toContain('data-work-item-id=');
     expect(html).not.toContain('data-selected="true"');
   });
@@ -78,7 +78,7 @@ describe("CommandCenterPanel", () => {
     const html = renderToStaticMarkup(
       <CommandCenterPanel dashboard={dashboard} query="?focus=critical" locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
     );
-    expect(html).toContain("1 résultat(s)");
+    expect(html).toContain("1 résultat");
     expect(html).toContain(`data-work-item-id="${id}"`);
     expect(html).toContain('data-selected="true"');
     expect(html).not.toContain('data-action-request-id=');
@@ -110,7 +110,7 @@ describe("CommandCenterPanel", () => {
 
   it("associe chaque champ à un libellé et expose des retours live", () => {
     const html = renderToStaticMarkup(
-      <CommandCenterPanel dashboard={dashboard} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
+      <CommandCenterPanel dashboard={{ ...dashboard, workItems: [{ ...dashboard.workItems[0]!, organizationId: id, assignedTo: id }] }} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />,
     );
     const controls = [...html.matchAll(/<(?:input|select|textarea)[^>]*\sid="([^"]+)"/g)].map((x) => x[1]);
     const labels = [...html.matchAll(/<label[^>]+for="([^"]+)"/g)].map((x) => x[1]);
@@ -119,12 +119,21 @@ describe("CommandCenterPanel", () => {
     expect(html).toContain("Dossier concerné");
     expect(html).not.toMatch(/UUID|JSON|SHA-256/);
     expect(html).toContain('name="workItemId"');
-    expect(html).toContain("Balayer les exceptions métier");
+    expect(html).toContain("Chercher les anomalies");
     expect(html).toContain("admin-org-layout");
     expect(html).toContain("client-space-table");
     expect(html).toContain("admin-treat-rail");
     expect(html).toContain("Approbation");
     expect(html).toContain("Exceptions");
+  });
+
+  it("propose l’accès d’assistance seulement pour un dossier pris en charge, et rien d’autre", () => {
+    const render = (workItems: typeof dashboard.workItems) => renderToStaticMarkup(<CommandCenterPanel dashboard={{ ...dashboard, workItems }} locale="fr" m={getCommandCenterMessages("fr")} keys={keys} currentTime="2026-09-12T12:00:00.000Z" />);
+    expect(render(dashboard.workItems)).not.toContain('name="supportMinutes"');
+    const taken = render([{ ...dashboard.workItems[0]!, organizationId: id, assignedTo: id } as never]);
+    expect(taken).toContain('name="supportMinutes"');
+    expect(taken).not.toContain('name="actionType"');
+    expect(taken).not.toContain('name="targetEnvironment"');
   });
 
   it("rend l’arabe RTL dans un conteneur mobile sans largeur fixe", () => {
@@ -176,7 +185,7 @@ it("surfaces SLA breach and opens claim in the contextual rail for the selected 
   expect(html).toContain("admin-triage-forms");
   expect(html).toContain("admin-row-menu");
   expect(html).toContain("Dossiers à traiter");
-  expect(html.indexOf("Dossiers à traiter")).toBeLessThan(html.indexOf("Balayer les exceptions métier"));
+  expect(html.indexOf("Dossiers à traiter")).toBeLessThan(html.indexOf("Chercher les anomalies"));
   expect(html).toContain("Consulter la fiche");
   expect(html).toContain("Traiter la demande");
   expect(html).toContain("Voir les 11 étapes métier");

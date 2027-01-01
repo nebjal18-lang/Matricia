@@ -27,6 +27,8 @@ const ANSWER_TYPES: Labels = {
   DATE: ["Date", "تاريخ"],
   MONEY: ["Montant", "مبلغ"],
   FILE: ["Document", "وثيقة"],
+  RATING_5: ["Note sur 5", "تقييم من 5"],
+  RATING_10: ["Note sur 10", "تقييم من 10"],
 };
 
 const MANDATE_ROLES: Labels = {

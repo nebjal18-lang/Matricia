@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { loadFranchiseDashboard } from "@/modules/franchise/data/governance/repository";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
 import type { AdminGovernanceResult } from "./model";
 
 const uuid = z.string().uuid();
@@ -19,14 +19,16 @@ function error(reason: "UNAUTHENTICATED" | "MFA_REQUIRED" | "FORBIDDEN" | "UNAVA
   return { status: "error", reason };
 }
 
-export async function loadAdminGovernanceDashboard(locale: "fr" | "ar"): Promise<AdminGovernanceResult> {
+/** `withDisputes = false` leaves the dispute files out: the franchise pages never show them. */
+export async function loadAdminGovernanceDashboard(locale: "fr" | "ar", withDisputes = true): Promise<AdminGovernanceResult> {
   const access = await loadMyPlatformAccess();
   if (access.status === "error") return error(access.reason === "UNAUTHENTICATED" ? "UNAUTHENTICATED" : access.reason === "INVALID_RESPONSE" ? "INVALID_RESPONSE" : "UNAVAILABLE");
   const roles = access.roles;
   const canGovern = hasPlatformRole(roles, [...governanceRoles]);
   const canFinance = hasPlatformRole(roles, [...financeRoles]);
-  const canDispute = hasPlatformRole(roles, [...disputeRoles]);
-  if (!canGovern && !canDispute) return error("FORBIDDEN");
+  const mayDispute = hasPlatformRole(roles, [...disputeRoles]);
+  const canDispute = withDisputes && mayDispute;
+  if (!canGovern && !mayDispute) return error("FORBIDDEN");
   if (!access.requirementSatisfied) return error("MFA_REQUIRED");
   const client = access.client;
 

@@ -1,12 +1,11 @@
 import { withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
 import {
-  Building2,
-  FolderKanban,
-  Home,
-  Landmark,
-  Megaphone,
-  MessageSquare,
-  Wallet,
+Building2,
+FolderKanban,
+Home,
+Landmark,
+MessageSquare,
+Wallet,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";

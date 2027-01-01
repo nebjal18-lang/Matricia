@@ -1,10 +1,15 @@
 import { formatCivilDay } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
+import { FileCheck2 } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
+import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { entryDocumentChecklist, type EntryDocumentInput, type EntryDocumentKind, type EntryDocumentState } from "@/modules/provider/data/qualification/entry-documents";
+import { entryDocumentChecklist,type EntryDocumentInput,type EntryDocumentKind,type EntryDocumentState } from "@/modules/provider/data/qualification/entry-documents";
 
 const kindCopy: Record<EntryDocumentKind, { fr: [string, string]; ar: [string, string] }> = {
-  LEGAL: { fr: ["Pièce juridique", "Statuts ou extrait du registre de commerce : prouve que l’entreprise existe."], ar: ["الوثيقة القانونية", "النظام الأساسي أو مستخرج السجل التجاري: يثبت وجود المقاولة."] },
+  LEGAL: {
+    fr: ["Pièce juridique", "Statuts ou extrait du registre de commerce : prouve que l’entreprise existe."],
+    ar: ["الوثيقة القانونية", "النظام الأساسي أو مستخرج السجل التجاري: يثبت وجود المقاولة."],
+  },
   FISCAL: { fr: ["Pièce fiscale", "Attestation fiscale avec ICE et IF : nécessaire pour facturer."], ar: ["الوثيقة الجبائية", "شهادة جبائية تتضمن ICE وIF: ضرورية للفوترة."] },
   INSURANCE: { fr: ["Assurance", "Responsabilité civile professionnelle en cours de validité."], ar: ["التأمين", "تأمين المسؤولية المدنية المهنية ساري المفعول."] },
 };
@@ -25,10 +30,7 @@ export function ProviderEntryDocuments({ locale, query, documents, today }: { lo
   const done = items.filter((item) => item.state === "valid" || item.state === "expiring").length;
   return (
     <section className="client-card provider-entry-documents" aria-labelledby="provider-entry-documents-title">
-      <header>
-        <h2 id="provider-entry-documents-title">{ar ? "الوثائق المطلوبة للقبول" : "Documents requis pour être accepté"}</h2>
-        <p>{ar ? `${done} من 3 مقبولة. بدونها لا تصلكم أي طلبات.` : `${done} sur 3 validés. Sans eux, vous ne recevez aucune demande.`}</p>
-      </header>
+      <WorkspaceHeading id="provider-entry-documents-title" Icon={FileCheck2} tone={done === 3 ? "mint" : "coral"} title={ar ? "الوثائق المطلوبة للقبول" : "Documents requis pour être accepté"} detail={ar ? `${done} من 3 مقبولة. بدونها لا تصلكم أي طلبات.` : `${done} sur 3 validés. Sans eux, vous ne recevez aucune demande.`} />
       <ul>
         {items.map((item) => {
           const [title, why] = kindCopy[item.kind][ar ? "ar" : "fr"];
@@ -39,11 +41,22 @@ export function ProviderEntryDocuments({ locale, query, documents, today }: { lo
               <span>
                 <strong>{title}</strong>
                 <small>{why}</small>
-                {item.rejectionReason ? <small role="alert">{ar ? "سبب الرفض: " : "Motif du refus : "}{item.rejectionReason}</small> : null}
+                {item.rejectionReason ? (
+                  <small role="alert">
+                    {ar ? "سبب الرفض: " : "Motif du refus : "}
+                    {item.rejectionReason}
+                  </small>
+                ) : null}
                 {item.expiresOn && item.state !== "missing" ? <small>{ar ? `ينتهي في ${formatCivilDay(item.expiresOn, "ar")}` : `Expire le ${formatCivilDay(item.expiresOn, "fr")}`}</small> : null}
               </span>
-              <span className="client-status-chip" data-tone={state.tone}>{ar ? state.ar : state.fr}</span>
-              {needsAction ? <Link href={`/${locale}/sous-traitant/qualification${query}#documents`} className="client-text-link">{ar ? "إيداع الوثيقة" : "Déposer le document"}</Link> : null}
+              <span className="client-status-chip" data-tone={state.tone}>
+                {ar ? state.ar : state.fr}
+              </span>
+              {needsAction ? (
+                <Link href={`/${locale}/sous-traitant/qualification${query}#documents`} className="client-ghost-link">
+                  {ar ? "إيداع الوثيقة" : "Déposer le document"}
+                </Link>
+              ) : null}
             </li>
           );
         })}

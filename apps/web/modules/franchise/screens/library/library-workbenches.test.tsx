@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { FranchiseQuestionnairesWorkbench, FranchiseRulesWorkbench, FranchiseServicesWorkbench } from "./library-workbenches";
+import { describe,expect,it,vi } from "vitest";
+import { FranchiseQuestionnairesWorkbench,FranchiseRulesWorkbench,FranchiseServicesWorkbench } from "./library-workbenches";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
 
 vi.mock("next/navigation",()=>({useRouter:()=>({push:vi.fn()}),usePathname:()=>"/fr/franchise/services",useSearchParams:()=>new URLSearchParams()}));
@@ -29,7 +29,7 @@ const workspace: FranchiseLibraryWorkspace = {
 const command = { idempotencyKey: "11111111-1111-4111-8111-111111111111", correlationId: "11111111-1111-4111-8111-111111111112" };
 
 describe("franchise library workbenches", () => {
-  it("compose le catalogue services en trois colonnes comme la maquette", () => {
+  it("compose le catalogue services en une liste et ouvre la fiche choisie", () => {
     const html = renderToStaticMarkup(
       <FranchiseServicesWorkbench locale="fr" query="" workspace={workspace} selectedId={workspace.services[0]!.id} createMode={false} organizationId={null} commandIdentity={command} />,
     );
@@ -37,7 +37,7 @@ describe("franchise library workbenches", () => {
     expect(html).toContain("Sauvegarde gérée");
     expect(html).toContain("Nouveau service");
 
-    expect(html).toContain("#contenu");
+    expect(html).toContain("Ouvrir la page du service");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
@@ -71,21 +71,22 @@ describe("franchise library workbenches", () => {
     );
     expect(html).toContain("Diagnostic SI");
     expect(html).not.toContain("Vous voyez uniquement votre bibliothèque mandatée");
-    expect(html).toContain("franchise-mini-pipe");
+    expect(html).toContain("Comment un questionnaire est publié");
     expect(html).toContain("Ajouter un questionnaire");
-    expect(html).toContain("Soumettre à Matricia");
+    // Sending is done on the questionnaire’s own page, not on an arbitrary first row of the list.
+    expect(html).not.toContain('name="questionnaireId"');
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
   it("branche simulation et soumission sur l’écran règles", () => {
     const html = renderToStaticMarkup(
-      <FranchiseRulesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />,
+      <FranchiseRulesWorkbench locale="fr" query="" workspace={workspace} selectedId={workspace.rules[0]!.id} createMode={false} commandIdentity={command} />,
     );
     expect(html).toContain("BACKUP_TESTED");
     expect(html).toContain("Simulation (en bac à sable)");
     expect(html).toContain("Soumettre à Matricia");
     expect(html).toContain("name=\"ruleId\"");
-    expect(html).toContain("#simulation");
+    expect(html).toMatch(/<details[^>]*id="simulation"/);
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 

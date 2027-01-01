@@ -32,7 +32,7 @@ describe("provider inbox board", () => {
   });
   it("renders send controls only with the explicit current server capability",()=>{
     const html=renderToStaticMarkup(<ProviderInboxBoard locale="fr" query="" threads={[thread]} options={[]} conversation={{thread:{...thread,can_send:true},messages:[]}}/>);
-    expect(html).toContain('data-testid="send-control"');expect(html).toContain("Message avec pièces jointes — brouillon privé");
+    expect(html).toContain('data-testid="send-control"');expect(html).toContain("Message avec pièces jointes");
   });
 
   it("keeps the real conversation readable without exposing send/upload forms when the server denies execution",()=>{

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("./actions", () => ({
   createSite: vi.fn(),
@@ -76,7 +76,7 @@ describe("PortfolioPanel", () => {
     const html = renderToStaticMarkup(<PortfolioPanel locale={locale} data={data} m={messages} keys={{ site: "a", project: "b", task: "c", contract: "d", budget: "e", center: "f", allocation: "g", event: "h" }} />);
     expect(html.match(/role="progressbar" aria-label="[^"]+"/gu)).toHaveLength(2);
     expect(html).toContain(`aria-label="${messages.progress} · ${locale === "ar" ? "امتثال" : "Conformité"}"`);
-    const facts = html.match(/<dl class="client-fact-grid">([\s\S]*?)<\/dl>/u)?.[1];
+    const facts = html.match(/<dl class="ws-lines">([\s\S]*?)<\/dl>/u)?.[1];
     expect(facts?.match(/<dt>/gu)).toHaveLength(3);
     expect(facts?.match(/<dd /gu)).toHaveLength(3);
     expect(facts).toContain(`<dt>${messages.used}</dt><dd dir="ltr">`);

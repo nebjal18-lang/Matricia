@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { readAllPages } from "@/modules/shared/lib/data/read-pages";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { loadSnapshotServiceNames,missionNameFromSnapshot } from "@/modules/provider/data/missions/names";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 
 /**
@@ -84,10 +85,10 @@ export async function loadProviderClientReceivables(organizationId: string, loca
   const parsedMissions = z.array(missionRow).safeParse(missions.data);
   const parsedReceipts = z.array(receiptRow).safeParse(receipts.data);
   if (!parsedMissions.success || !parsedReceipts.success) return { status: "error" };
+  const services = await loadSnapshotServiceNames(client, parsedMissions.data.map((mission) => mission.contract_versions.request_snapshot), locale);
   const rows = computeClientReceivables(
     parsedMissions.data.map((mission, index) => {
-      const description = mission.contract_versions.request_snapshot.description;
-      const title = typeof description === "string" && description.trim() ? description.trim() : `${locale === "ar" ? "المهمة" : "Mission"} ${index + 1}`;
+      const title = missionNameFromSnapshot(mission.contract_versions.request_snapshot, services) ?? `${locale === "ar" ? "المهمة" : "Mission"} ${index + 1}`;
       return { id: mission.id, label: `${title} · ${workflowStatusLabel(mission.status, locale)}`, status: mission.status, currency: mission.contract_versions.currency, priceMinor: mission.contract_versions.price_minor };
     }),
     parsedReceipts.data.map((receipt) => ({ missionId: receipt.mission_id, grossAmountMinor: receipt.gross_amount_minor })),

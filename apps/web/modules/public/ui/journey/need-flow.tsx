@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ArrowRight, CheckCircle2, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { answerOptionLabel } from "@/modules/shared/lib/i18n/answer-options";
+import { startTransition,useActionState,useCallback,useEffect,useMemo,useRef,useState,type Dispatch,type SetStateAction } from "react";
+import { ArrowRight,CheckCircle2,Pencil,Plus,ShieldCheck } from "lucide-react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { getPublicJourneyCopy } from "@/modules/public/data/journey/copy";
-import { canonicalizePublicNeedClassification, classificationSnapshot, formatNeedScoreBasisPoints, publicNeedRequestHref, rankPublicNeedServices, type NeedDiscovery, type PublicNeedClassification } from "@/modules/public/data/need-intent/model";
+import { canonicalizePublicNeedClassification,classificationSnapshot,formatNeedScoreBasisPoints,publicNeedRequestHref,rankPublicNeedServices,type NeedDiscovery,type PublicNeedClassification } from "@/modules/public/data/need-intent/model";
 import { getPublicProviderTaxonomy } from "@/modules/public/data/provider-intent/model";
 import { publicCatalogueTranslationNotice } from "@/modules/public/data/catalogue/localized-label";
-import { getNeedStages, needRecapStep, needStageForStep, needStageIds } from "@/modules/public/data/journey/need-stages";
+import { getNeedStages,needRecapStep,needStageForStep,needStageIds } from "@/modules/public/data/journey/need-stages";
 
 type Draft = {
   version: 3;
@@ -593,7 +594,7 @@ export function NeedComposer({
                       <select id={fieldId} value={value} onChange={(event) => setAnswer(question.dataKey, event.target.value)}>
                         <option value="">{copy.optional}</option>
                         {question.options.map((option) => (
-                          <option key={option} value={option}>{option}</option>
+                          <option key={option} value={option}>{answerOptionLabel(option, locale)}</option>
                         ))}
                       </select>
                     ) : question.answerType === "LONG_TEXT" ? (

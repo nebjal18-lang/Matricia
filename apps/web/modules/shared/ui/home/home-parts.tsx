@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight, Check, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { HashAwareLink } from "@/modules/shared/ui/hash-nav";

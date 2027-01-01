@@ -1,7 +1,7 @@
 import "server-only";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import type { AllocationCandidate } from "@/modules/shared/ui/direct-payment-forms";
-import type { CommissionReceivable, DirectPaymentRow } from "./direct-payment";
+import type { CommissionReceivable,DirectPaymentRow } from "./direct-payment";
 
 type PaymentRecord = {
   id: string; mission_id: string; client_organization_id: string; provider_organization_id: string;
@@ -71,6 +71,7 @@ export async function loadAllocationCandidates(): Promise<AllocationCandidate[]>
     currency: row.currency as string, paidAt: row.paid_at as string, method: row.payment_method as string, reference: row.provider_reference as string,
     decision: "CONFIRMED" as const, decisionReason: null, recordedByCurrentUser: false,
     suggestedFranchiseId: row.suggested_franchise_id ?? null,
+    itMission: row.mission_library_code === "IT",
     suggestedPriceMinor: row.suggested_price_ex_tax_minor ?? String(row.declared_paid_minor),
   }));
 }

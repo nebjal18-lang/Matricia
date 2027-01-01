@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import Link from "@/modules/shared/ui/intent-link";
+import { FileX2 } from "lucide-react";
+import { notFound,redirect } from "next/navigation";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { resolveProviderSpace } from "@/modules/provider/data/spaces/context";
@@ -11,7 +12,10 @@ import { loadProviderContracts } from "@/modules/provider/data/missions/contract
 import { loadProviderAmendments } from "@/modules/provider/data/missions/amendments";
 import { loadProviderMissions } from "@/modules/provider/data/missions/repository";
 import { ProviderAmendmentPanel } from "./amendment-panel";
-import { ProviderContractDossiers } from "./contract-dossier";
+import { ProviderContractDetail,ProviderContractsTable } from "./contract-dossier";
+import { buildContractCard } from "@/modules/provider/data/missions/contract-card";
+import { headline } from "@/modules/shared/lib/format/headline";
+import { WorkspaceEmpty } from "@/modules/shared/ui/workspace-figures";
 
 export async function ProviderContractsPage({ params, searchParams }: { params: Promise<{ locale: string; contractId?: string }>; searchParams: Promise<{ organizationId?: string; page?: string }> }) {
   const [p, q] = await Promise.all([params, searchParams]);
@@ -29,36 +33,52 @@ export async function ProviderContractsPage({ params, searchParams }: { params: 
     selectedOrganizationId: space.selectedOrganizationId,
     userEmail: space.userEmail,
     title: ar ? "العقود والملاحق" : "Contrats et avenants",
-    lead: ar ? "اطلع على النسخة التعاقدية وشروطها وإثباتاتها قبل التوقيع وأثناء التنفيذ." : "Consultez la version contractuelle, ses conditions et ses preuves avant signature et pendant l’exécution.",
+    lead: ar ? "ما وقعتموه مع كل عميل، وما بقي للتوقيع." : "Ce que vous avez signé avec chaque client, et ce qui reste à signer.",
     languagePath: `${path}${space.selectedQuery}`,
-    actions: <Link href={`/${locale}/signatures/preparation`} className="client-ghost-link">{ar ? "إعداد توقيعاتي" : "Préparer mes signatures"}</Link>,
+    actions: (
+      <Link href={`/${locale}/signatures/preparation`} className="client-ghost-link">
+        {ar ? "إعداد توقيعاتي" : "Préparer mes signatures"}
+      </Link>
+    ),
   };
   const contextState = providerContextReadState(space, q.organizationId);
   if (contextState) {
     return (
-      <ProviderAppShell {...shell}><main className="client-page">
-        <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
-      </main></ProviderAppShell>
+      <ProviderAppShell {...shell}>
+        <main className="client-page">
+          <ProviderReadState locale={locale} organizations={space.organizations} state={contextState} retryHref={`${path}${space.selectedQuery}`} reason={space.readError ?? undefined} />
+        </main>
+      </ProviderAppShell>
     );
   }
   const organizationId = space.selectedOrganizationId ?? undefined;
-  const [result, amendments, missions] = await Promise.all([loadProviderContracts(organizationId, p.contractId, Number(q.page ?? 1)), loadProviderAmendments(organizationId, p.contractId), loadProviderMissions(locale, organizationId)]);
-  if (result.status === "error" && result.reason === "UNAUTHENTICATED") redirect(connexionHref(locale, { next: `${path}${q.organizationId ? `?organizationId=${encodeURIComponent(q.organizationId)}` : ""}` }));
+  const [result, amendments, missions] = await Promise.all([
+    loadProviderContracts(organizationId, p.contractId, Number(q.page ?? 1)),
+    loadProviderAmendments(organizationId, p.contractId),
+    loadProviderMissions(locale, organizationId),
+  ]);
+  if (result.status === "error" && result.reason === "UNAUTHENTICATED")
+    redirect(connexionHref(locale, { next: `${path}${q.organizationId ? `?organizationId=${encodeURIComponent(q.organizationId)}` : ""}` }));
+  const missionList = missions.status === "success" ? missions.dashboard.missions : [];
+  const contract = p.contractId && result.status === "success" ? result.value.contracts[0] : undefined;
+  const opened = contract ? { ...contract, subject: buildContractCard(contract, missionList, locale).subject } : undefined;
   return (
-    <ProviderAppShell {...shell}><main className="client-page">
-      {result.status === "error" ? (
-        <section role="alert" className="rounded-xl border border-destructive p-5">
-          <h2 className="font-semibold">{["FORBIDDEN", "CONTEXT_REQUIRED"].includes(result.reason) ? (ar ? "يلزم اختيار مؤسسة مخولة" : "Organisation autorisée à sélectionner") : (ar ? "تعذر تحميل العقود" : "Chargement des contrats indisponible")}</h2>
-          <p className="my-3">{result.reason === "FORBIDDEN" ? (ar ? "هذا الملف غير متاح ضمن صلاحياتك والمؤسسة المختارة." : "Ce dossier n’est pas accessible dans vos habilitations et l’organisation sélectionnée.") : result.reason === "CONTEXT_REQUIRED" ? (ar ? "اختر المؤسسة من محدد المؤسسة للمتابعة." : "Choisissez votre organisation dans le sélecteur pour poursuivre.") : (ar ? "لم يتم تأكيد غياب العقود. أعد محاولة التحميل." : "L’absence de contrats n’est pas confirmée. Réessayez le chargement.")}</p>
-          <Link href={`${path}${space.selectedQuery}`} className="underline">{ar ? "إعادة المحاولة" : "Réessayer"}</Link>
-        </section>
-      ) : (
-        <>
-          <ProviderContractDossiers value={result.value} locale={locale} missions={missions.status === "success" ? missions.dashboard.missions : []} />
-          {!p.contractId ? <ProviderListPagination locale={locale} path={path} query={space.selectedQuery} page={result.value.page} hasMore={result.value.hasMore} /> : null}
-          {amendments.status === "success" ? <ProviderAmendmentPanel d={amendments.value} locale={locale} /> : <p role="alert">{ar ? "متابعة الملاحق غير متاحة؛ لم يتم تأكيد عدم وجودها." : "Le suivi des avenants est indisponible ; leur absence n’est pas confirmée."}</p>}
-        </>
-      )}
-    </main></ProviderAppShell>
+    <ProviderAppShell {...shell} {...(opened ? { record: true, title: headline(opened.subject ?? (ar ? "عقد" : "Contrat")).title, lead: ar ? "أطراف العقد ومبلغه وشروطه." : "Les parties, le montant et les conditions de ce contrat." } : {})}>
+      <main className="client-page client-stack">
+        {result.status === "error" ? (
+          result.reason === "FORBIDDEN" ? (
+            <WorkspaceEmpty Icon={FileX2} title={ar ? "هذا العقد غير متاح لكم" : "Ce contrat ne vous est pas ouvert"} detail={ar ? "لا يتبع هذا الملف المؤسسة المختارة، أو لا تسمح صلاحياتكم بفتحه." : "Il n’appartient pas à l’entreprise choisie, ou vos droits ne permettent pas de l’ouvrir."}>
+              <Link href={`/${locale}/sous-traitant/contrats${space.selectedQuery}`} className="client-cta">{ar ? "العودة إلى العقود" : "Retour aux contrats"}</Link>
+            </WorkspaceEmpty>
+          ) : <ProviderReadState locale={locale} organizations={space.organizations} state={result.reason === "CONTEXT_REQUIRED" ? "choose-organization" : "unavailable"} retryHref={`${path}${space.selectedQuery}`} unavailableMessage={ar ? "لم يتم تأكيد غياب العقود. أعيدوا المحاولة." : "L’absence de contrats n’est pas confirmée. Réessayez."} />
+        ) : (
+          <>
+            {opened ? <ProviderContractDetail value={result.value} contract={opened} locale={locale} missions={missionList} /> : <ProviderContractsTable value={result.value} locale={locale} missions={missionList} />}
+            {!p.contractId ? <ProviderListPagination locale={locale} path={path} query={space.selectedQuery} page={result.value.page} hasMore={result.value.hasMore} /> : null}
+            {amendments.status === "success" ? <ProviderAmendmentPanel d={amendments.value} locale={locale} /> : <p role="alert" className="client-access-note">{ar ? "متابعة الملاحق غير متاحة؛ لم يتم تأكيد عدم وجودها." : "Le suivi des avenants est indisponible ; leur absence n’est pas confirmée."}</p>}
+          </>
+        )}
+      </main>
+    </ProviderAppShell>
   );
 }

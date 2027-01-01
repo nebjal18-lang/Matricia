@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("@/modules/shared/lib/auth/select-workspace", () => ({ selectWorkspace: vi.fn() }));
 vi.mock("@/modules/public/ui/site/public-navigation-server", () => ({ PublicNavigationServer: ({ locale }: { locale: "fr" | "ar" }) => <PublicNavigation locale={locale} /> }));
@@ -105,7 +105,7 @@ describe("alignement maquettes pages publiques", () => {
     expect(franchise).toContain("journey-six-steps");
     expect(franchise).toContain("public-hero-split");
     expect(franchise).toContain("Déposer ma candidature");
-    expect(franchise).toContain("contrat versionné");
+    expect(franchise).toContain("votre contrat");
     expect(franchise).not.toContain("territoire exclusif");
     const franchiseAr = renderToStaticMarkup(await PublicFranchisePage({ params: Promise.resolve({ locale: "ar" }) }));
     expect(franchiseAr).toContain("العقد ذي الإصدار");

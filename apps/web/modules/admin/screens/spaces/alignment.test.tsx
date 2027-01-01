@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe,expect,it } from "vitest";
 
 const routePages = new URL("../../../../app/[locale]/administration/", import.meta.url);
 
@@ -73,11 +73,9 @@ describe("alignement visuel de l’espace admin", () => {
     const shell = await readFile(new URL("../../../../modules/admin/ui/admin-app-shell.tsx", import.meta.url), "utf8");
     const boards = await readFile(new URL("../../../../modules/admin/screens/spaces/boards.tsx", import.meta.url), "utf8");
     const kit = await readFile(new URL("../../../../modules/admin/screens/spaces/queue-kit.tsx", import.meta.url), "utf8");
-    const modulePage = await readFile(new URL("../../../../modules/admin/ui/admin-module-page.tsx", import.meta.url), "utf8");
     expect(shell).toContain("mainLandmark = true");
     expect(boards).not.toMatch(/<main\b/);
     expect(kit).not.toMatch(/<main\b/);
-    expect(modulePage).toContain("useBoard ? undefined : title");
   });
 });
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";

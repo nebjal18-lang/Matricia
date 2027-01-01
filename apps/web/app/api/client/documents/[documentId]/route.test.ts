@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), download: vi.fn(), from: vi.fn() }));
 vi.mock("@/modules/shared/lib/supabase/server", () => ({ getSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
@@ -27,10 +27,16 @@ describe("client document download", () => {
   });
 
   it("never reads storage when the database refuses or is unreachable", async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "x" } }).mockResolvedValueOnce({ data: null, error: { code: "57014", message: "timeout" } });
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "x" } }).mockResolvedValueOnce({ data: null, error: { code: "42501", message: "x" } }).mockResolvedValueOnce({ data: null, error: { code: "57014", message: "timeout" } });
     expect((await call()).status).toBe(403);
     expect((await call()).status).toBe(503);
     expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("lets a reviewer open the file through the audited grant only after the client rule refused", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "CLIENT_DOCUMENT_DENIED" } }).mockResolvedValueOnce({ data: grant, error: null });
+    expect((await call()).status).toBe(200);
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["authorize_client_bound_document", "authorize_admin_client_document_v1"]);
   });
 
   it.each([

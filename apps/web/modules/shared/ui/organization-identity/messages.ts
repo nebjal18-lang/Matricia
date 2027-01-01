@@ -2,8 +2,8 @@ import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
 const fr = {
   identity: "Identité de l’organisation",
-  identifiers: "Identifiants canoniques",
-  representative: "Représentant autorisé",
+  identifiers: "Numéros officiels",
+  representative: "Représentant",
   legalName: "Raison sociale",
   displayName: "Nom commercial",
   country: "Pays",
@@ -19,14 +19,14 @@ const fr = {
   titleRole: "Fonction",
   email: "Courriel",
   phone: "Téléphone",
-  power: "Pouvoir / mandat",
+  power: "Pouvoir de signer",
   empty: "—",
   identifierLabels: { ICE: "ICE", IF: "IF", RC: "RC" },
 } as const;
 
 const ar = {
   identity: "هوية المؤسسة",
-  identifiers: "المعرّفات القانونية",
+  identifiers: "الأرقام الرسمية",
   representative: "الممثل المخول",
   legalName: "الاسم القانوني",
   displayName: "الاسم التجاري",

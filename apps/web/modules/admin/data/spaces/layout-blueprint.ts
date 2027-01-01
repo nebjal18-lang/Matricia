@@ -1,5 +1,5 @@
 import type { AdminSpaceId } from "./admin-nav";
-import { spaceSpec, type SpaceTone } from "./screen-catalog";
+import { spaceSpec,type SpaceTone } from "./screen-catalog";
 import type { SpaceRow } from "./space-data";
 import { localizeStatus } from "./view-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
@@ -96,7 +96,7 @@ export function spaceDetailCards(locale: Locale, space: AdminSpaceId, row: Space
       card(t(locale, "Parties", "الأطراف"), row.cells[2] ?? row.title, t(locale, "Client et prestataire concernés.", "العميل ومقدم الخدمة المعنيان."), "violet"),
       card(t(locale, "Motif", "السبب"), row.cells[3] ?? "—", t(locale, "Réclamation ouverte.", "شكوى مفتوحة."), "peach"),
       card(t(locale, "Preuves", "الأدلة"), row.cells[4] ?? "—", t(locale, "Pièces du contradictoire.", "وثائق الحضوري."), "sky"),
-      card(t(locale, "Médiation", "الوساطة"), row.cells[6] ?? "—", t(locale, "Tentative d’accord.", "محاولة اتفاق."), "mint"),
+      card(t(locale, "Remplaçant", "البديل"), row.cells[6] ?? "—", t(locale, "Le sous-traitant qui reprend la mission.", "المقاول الذي يستأنف المهمة."), "mint"),
       card(t(locale, "Décision", "القرار"), statusOf(row.cells[7] ?? row.status, locale), t(locale, "Arbitrage et réaffectation contrôlée.", "تحكيم وإعادة تعيين مراقبة."), "violet"),
     ];
   }
@@ -158,89 +158,6 @@ export function spaceSectionCards(locale: Locale, space: AdminSpaceId, row: Spac
   }));
 }
 
-export function decisionChoices(locale: Locale, space: AdminSpaceId): Array<{ value: string; label: string; hint: string; tone: SpaceTone }> {
-  if (space === "litiges") {
-    return [
-      { value: "REJECT", label: t(locale, "Rejeter le litige", "رفض النزاع"), hint: t(locale, "Clôturer sans suite", "إغلاق دون متابعة"), tone: "peach" },
-      { value: "PARTIAL", label: t(locale, "Accueillir partiellement", "قبول جزئي"), hint: t(locale, "Décision mixte", "قرار مختلط"), tone: "violet" },
-      { value: "APPROVE", label: t(locale, "Accueillir", "قبول"), hint: t(locale, "Donner raison", "الإنصاف"), tone: "mint" },
-      { value: "INFO", label: t(locale, "Demander complément", "طلب تكميل"), hint: t(locale, "Instruction", "تحقيق"), tone: "sky" },
-      { value: "MEDIATE", label: t(locale, "Médiation", "وساطة"), hint: t(locale, "Accord amiable", "اتفاق ودي"), tone: "peach" },
-    ];
-  }
-  if (space === "missions") {
-    return [
-      { value: "START", label: t(locale, "Démarrer", "الانطلاق"), hint: t(locale, "Kickoff", "الانطلاقة"), tone: "mint" },
-      { value: "HOLD", label: t(locale, "Mettre en attente", "تعليق"), hint: t(locale, "Blocage contrôlé", "حظر مراقب"), tone: "sky" },
-      { value: "CLOSE", label: t(locale, "Clôturer", "إغلاق"), hint: t(locale, "Fin de mission", "نهاية المهمة"), tone: "violet" },
-    ];
-  }
-  if (space === "contrats" || space === "avenants") {
-    return [
-      { value: "APPROVE", label: t(locale, "Activer", "تفعيل"), hint: t(locale, "Version opposable", "نسخة ملزمة"), tone: "mint" },
-      { value: "INFO", label: t(locale, "Demander un complément", "طلب تكميل"), hint: t(locale, "Clauses à revoir", "بنود للمراجعة"), tone: "sky" },
-      { value: "REJECT", label: t(locale, "Refuser l’activation", "رفض التفعيل"), hint: t(locale, "Bloquer", "حظر"), tone: "peach" },
-    ];
-  }
-  return [
-    { value: "APPROVE", label: t(locale, "Approuver", "موافقة"), hint: t(locale, "Conforme aux exigences", "مطابق للمتطلبات"), tone: "mint" },
-    { value: "CONDITIONAL", label: t(locale, "Approuver sous conditions", "موافقة بشروط"), hint: t(locale, "Réserves à lever", "تحفظات للرفع"), tone: "violet" },
-    { value: "INFO", label: t(locale, "Demander un complément", "طلب تكميل"), hint: t(locale, "Pièces supplémentaires", "وثائق إضافية"), tone: "sky" },
-    { value: "REJECT", label: t(locale, "Refuser", "رفض"), hint: t(locale, "Non conforme", "غير مطابق"), tone: "peach" },
-  ];
-}
-
-export function decisionGuards(locale: Locale, space: AdminSpaceId): Array<{ title: string; body: string; tone: "warn" | "danger" | "ok" }> {
-  const four = {
-    title: t(locale, "Contrôle à double validation", "تحقق بتحقق مزدوج"),
-    body: t(locale, "Vous ne pouvez pas valider votre propre dossier.", "لا يمكنكم المصادقة على ملفكم."),
-    tone: "warn" as const,
-  };
-  const audit = {
-    title: t(locale, "Journal d’audit", "سجل التدقيق"),
-    body: t(locale, "Le journal d’audit et la file d’événements enregistrent l’action.", "يسجَّل الإجراء في سجل التدقيق وفي طابور الأحداث."),
-    tone: "ok" as const,
-  };
-  if (space === "qualification" || space === "gouvernance" || space === "litiges") {
-    return [
-      four,
-      { title: t(locale, "Auto-approbation non autorisée", "المصادقة الذاتية غير مسموحة"), body: t(locale, "Un second validateur indépendant est requis.", "يلزم مصادق ثانٍ مستقل."), tone: "danger" },
-      audit,
-    ];
-  }
-  return [four, audit];
-}
-
-export function wizardFields(locale: Locale, space: AdminSpaceId): Array<{ id: string; name: string; label: string; required?: boolean; multiline?: boolean; value?: string }> {
-  if (space === "demandes") {
-    return [
-      { id: "demandes-object", name: "note", label: t(locale, "Objet de la demande", "موضوع الطلب"), required: true },
-      { id: "demandes-context", name: "context", label: t(locale, "Contexte et livrables", "السياق والتسليمات"), required: true, multiline: true },
-    ];
-  }
-  if (space === "avenants") {
-    return [
-      { id: "avenant-object", name: "note", label: t(locale, "Objet de l’avenant", "موضوع الملحق"), required: true },
-      { id: "avenant-impact", name: "context", label: t(locale, "Impacts financiers et jalons", "الآثار المالية والمعالم"), required: true, multiline: true },
-    ];
-  }
-  if (space === "documents") {
-    return [
-      { id: "doc-target", name: "note", label: t(locale, "Destinataire du partage", "مستلم المشاركة"), required: true },
-      { id: "doc-reason", name: "context", label: t(locale, "Motif du partage", "سبب المشاركة"), required: true, multiline: true },
-    ];
-  }
-  if (space === "messagerie") {
-    return [
-      { id: "msg-channel", name: "note", label: t(locale, "Canal préféré", "القناة المفضلة"), required: true, value: "in-app" },
-      { id: "msg-reason", name: "context", label: t(locale, "Règle de notification", "قاعدة الإشعار"), required: true, multiline: true },
-    ];
-  }
-  return [
-    { id: `${space}-note`, name: "note", label: t(locale, "Objet", "الموضوع"), required: true },
-  ];
-}
-
 export function dataColumns(columns: string[]) {
   return columns.filter((column) => !/action|إجراء/i.test(column));
 }
@@ -253,10 +170,10 @@ export function detailNote(locale: Locale, space: AdminSpaceId) {
     return t(locale, "Aucune valeur financière n’est affichée à ce stade.", "لا تُعرض أي قيمة مالية في هذه المرحلة.");
   }
   if (space === "matching") {
-    return t(locale, "Le classement est explicable et soumis à revue humaine avant invitation.", "الترتيب قابل للتفسير ويخضع لمراجعة بشرية قبل الدعوة.");
+    return t(locale, "La plateforme classe les sous-traitants, une personne décide qui inviter.", "ترتب المنصة المقاولات ويقرر شخص من يُدعى.");
   }
   if (space === "litiges") {
-    return t(locale, "La réaffectation n’est possible qu’après décision motivée, auditée et à double validation.", "إعادة التعيين ممكنة فقط بعد قرار معلل ومُدقق وبتحقق مزدوج.");
+    return t(locale, "Un remplaçant se propose seulement si le travail est jugé non conforme.", "يُقترح بديل فقط إذا اعتُبر العمل غير مطابق.");
   }
   return t(locale, "Chaque page applique le périmètre, les permissions et la traçabilité correspondant à l’utilisateur connecté.", "تطبّق كل صفحة النطاق والصلاحيات والتتبع الخاص بالمستخدم المتصل.");
 }

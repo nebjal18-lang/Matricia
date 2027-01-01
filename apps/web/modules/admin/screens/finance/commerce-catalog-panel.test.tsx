@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import type { AdminCommerceCatalog } from "@/modules/admin/data/catalog/model";
 import { CommerceCatalogPanel } from "./commerce-catalog-panel";
 import { getCommerceMessages } from "./commerce-messages";
@@ -48,12 +48,12 @@ describe("CommerceCatalogPanel", () => {
         keys={{ pack: "a", activatePack: "b", grantPack: "c", promotion: "d", activatePromotion: "e", grantPromotion: "f", parameter: "g", activateParameter: "h" }}
       />,
     );
-    expect(html).toContain("PACK_IT");
+    expect(html).not.toContain(">PACK_IT");
+    expect(html).toContain('inputMode="decimal"');
     expect(html).toContain("Créer un pack de crédits");
     expect(html).toContain("Créer une promotion");
-    expect(html).toContain("Achats de packs vérifiés");
     expect(html).not.toContain('name="paymentReference"');
-    expect(html).toContain("DOCUMENT_EXPIRY_WARNING_DAYS");
+    expect(html).toContain("Alerte avant la fin d’un document");
     expect(html).not.toMatch(/\bTODO\b|\bFIXME\b/);
   });
 });

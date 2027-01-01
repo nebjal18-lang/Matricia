@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { hasPlatformRole, loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
-import { buildDemoFinanceDashboard, canApplyAdminDemoHubs } from "@/modules/admin/data/spaces/demo-hubs";
-import { ADMIN_DEMO_INVOICE_NUMBER_PREFIX, ADMIN_DEMO_PAYMENT_REFERENCE_PREFIX } from "@/modules/admin/data/spaces/demo-visibility";
-import { adminFinanceDashboardSchema, adminFinanceUuid, exactMinor, reconciliationSchema, type AdminFinanceDashboard, type AdminFinanceResult } from "./model";
+import { hasPlatformRole,loadMyPlatformAccess } from "@/modules/shared/lib/account-security/platform-access";
+import { buildDemoFinanceDashboard,canApplyAdminDemoHubs } from "@/modules/admin/data/spaces/demo-hubs";
+import { ADMIN_DEMO_INVOICE_NUMBER_PREFIX,ADMIN_DEMO_PAYMENT_REFERENCE_PREFIX } from "@/modules/admin/data/spaces/demo-visibility";
+import { adminFinanceDashboardSchema,adminFinanceUuid,exactMinor,reconciliationSchema,type AdminFinanceDashboard,type AdminFinanceResult } from "./model";
 
 const paymentRow = z.object({ id: adminFinanceUuid, provider_organization_id: adminFinanceUuid, currency: z.string().regex(/^[A-Z]{3}$/u), amount_minor: exactMinor }).strict();
 const allocationRow = z.object({ amount_minor: exactMinor }).strict();
@@ -49,13 +49,13 @@ function withoutDemoFinanceRows(dashboard: AdminFinanceDashboard): AdminFinanceD
   };
 }
 
-export type AdminFinanceDashboardOptions = { showDemo?: boolean };
+export type AdminFinanceDashboardOptions = { showDemo?: boolean; showTestAccounts?: boolean };
 
 export async function loadAdminFinanceDashboard(options: AdminFinanceDashboardOptions = {}): Promise<AdminFinanceResult<AdminFinanceDashboard>> {
   const showDemo = options.showDemo === true;
   const access = await authorizedClient();
   if (access.status === "error") return access;
-  const response = await access.client.rpc("list_admin_finance_dashboard", { p_limit: 100 });
+  const response = await access.client.rpc("list_admin_finance_dashboard", { p_limit: 100, p_include_test_accounts: options.showTestAccounts === true });
   if (response.error) {
     if (showDemo && canApplyAdminDemoHubs()) return demoFinanceFallback();
     return { status: "error", reason: response.error.code === "42501" ? "FORBIDDEN" : "UNAVAILABLE" };

@@ -1,14 +1,14 @@
-import{classifyAuthReadFailure}from"@/modules/shared/lib/auth/read-failure";
-import{readAllPages,readRelatedPages}from"@/modules/shared/lib/data/read-pages";
+import { classifyAuthReadFailure } from "@/modules/shared/lib/auth/read-failure";
+import { readAllPages,readRelatedPages } from "@/modules/shared/lib/data/read-pages";
 import { selectProviderMembership } from "@/modules/provider/data/spaces/organization-context";
 import { z } from "zod";
-import { getServerAuthUser, getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
-import type { BillingDashboard, ProviderCommissionReceipt } from "./model";
+import { getServerAuthUser,getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import type { BillingDashboard,ProviderCommissionReceipt } from "./model";
 
 const id = z.string().uuid();
 const money = z.string().regex(/^\d+$/);
 const membership = z.object({ organization_id: id, organizations: z.object({ display_name: z.string().min(1) }) });
-const payableSchema = z.object({ id, occurred_on: z.string(), event_type: z.string(), currency: z.string(), total_due_minor: money });
+const payableSchema = z.object({ id, mission_id: id.nullish(), occurred_on: z.string(), event_type: z.string(), currency: z.string(), total_due_minor: money });
 const statementSchema = z.object({ id, statement_number: z.string(), period_start: z.string(), period_end: z.string(), currency: z.string(), total_minor: money });
 const invoiceSchema = z.object({ id, invoice_number: z.string(), currency: z.string(), total_minor: money, paid_minor: money, outstanding_minor: money, credited_minor: money.optional(), available_credit_minor:money.optional(), payment_status: z.string(), due_on: z.string() });
 const paymentSchema = z.object({ id, payment_reference: z.string(), currency: z.string(), amount_minor: money, paid_on: z.string() });
@@ -48,7 +48,7 @@ export async function loadProviderBilling(requestedOrganizationId?: string, requ
   if (requestedInvoiceId) invoiceQuery = id.safeParse(requestedInvoiceId).success ? invoiceQuery.eq("id", requestedInvoiceId) : invoiceQuery.eq("invoice_number", requestedInvoiceId);
   else invoiceQuery = invoiceQuery.order("id",{ascending:false}).range((page-1)*50,page*50);
   const [payablesResult, statementsResult, invoicesResult, paymentsResult, accountsResult, creditsResult, plansResult, planDecisionsResult, installmentsResult] = await Promise.all([
-    readAllPages((from,to)=>client.from("provider_payable_events").select("id,occurred_on,event_type,currency,total_due_minor::text").eq("provider_organization_id", organizationId).order("occurred_on", { ascending: false }).order("id").range(from,to)),
+    readAllPages((from,to)=>client.from("provider_payable_events").select("id,mission_id,occurred_on,event_type,currency,total_due_minor::text").eq("provider_organization_id", organizationId).order("occurred_on", { ascending: false }).order("id").range(from,to)),
     readAllPages((from,to)=>client.from("provider_statements").select("id,statement_number,period_start,period_end,currency,total_minor::text").eq("provider_organization_id", organizationId).order("issued_at", { ascending: false }).order("id").range(from,to)),
     invoiceQuery,
     readAllPages((from,to)=>client.from("provider_payments").select("id,payment_reference,currency,amount_minor::text,paid_on").eq("provider_organization_id", organizationId).order("paid_on", { ascending: false }).order("id").range(from,to)),
@@ -105,7 +105,7 @@ export async function loadProviderBilling(requestedOrganizationId?: string, requ
   return { status: "success", dashboard: {counts:{invoicesOutstanding:countResult.count},
     pendingIntents:pending.data.map(x=>({id:x.id,kind:x.kind,status:x.status,reference:x.reference,amountMinor:x.amount_minor,currency:x.currency,scanStatus:x.scan_status,expired:x.expired,createdAt:x.created_at})),listPage:page,hasMoreInvoices:invoices.data.length>50,organizationId,
     organizationName: parsedMembership.data.organizations.display_name,
-    payables: payables.data.map((item) => ({ id: item.id, occurredOn: item.occurred_on, eventType: item.event_type, currency: item.currency, totalDueMinor: item.total_due_minor })),
+    payables: payables.data.map((item) => ({ id: item.id, missionId: item.mission_id ?? null, occurredOn: item.occurred_on, eventType: item.event_type, currency: item.currency, totalDueMinor: item.total_due_minor })),
     statements: statements.data.map((item) => ({ editionStatus:editionStates.get(item.id)??"LEGACY_REVIEW_REQUIRED",id: item.id, number: item.statement_number, periodStart: item.period_start, periodEnd: item.period_end, currency: item.currency, totalMinor: item.total_minor })),
     invoices: displayedInvoices.map((item) => ({ editionStatus:editionStates.get(item.id)??"LEGACY_REVIEW_REQUIRED",id: item.id, number: item.invoice_number, currency: item.currency, totalMinor: item.total_minor, availableCreditMinor:item.available_credit_minor??"0",paidMinor: item.paid_minor, outstandingMinor: item.outstanding_minor, creditedMinor: item.credited_minor ?? "0", paymentStatus: item.payment_status, dueOn: item.due_on })),
     payments: payments.data.map((item) => {

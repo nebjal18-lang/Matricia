@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState,type ReactNode } from "react";
 import { Button } from "@/modules/shared/ui/button";
 
 export type WizardLabels = {
@@ -38,9 +38,10 @@ export function WizardProgress({ labels, titles, step, onSelect }: { labels: Wiz
               type="button"
               onClick={() => onSelect(index)}
               aria-current={index === step ? "step" : undefined}
-              aria-label={title}
-              className={`h-2 w-full rounded-full ${index === step ? "bg-primary" : index < step ? "bg-primary/50" : "bg-muted"}`}
-            />
+              className={`min-h-11 w-full border-t-8 pt-1.5 text-start text-sm ${index === step ? "border-primary font-semibold" : index < step ? "border-primary/50" : "border-muted text-muted-foreground"}`}
+            >
+              <span className="max-sm:sr-only">{title}</span>
+            </button>
           </li>
         ))}
       </ol>

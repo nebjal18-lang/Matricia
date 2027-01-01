@@ -99,6 +99,13 @@ describe("formatDateCasablanca", () => {
 });
 
 describe("Morocco time after the 2026-09-20 return to GMT", () => {
+  it("names the month in Arabic, without the invisible marks that scramble a date inside a sentence", () => {
+    const instant = "2026-11-19T18:47:00Z";
+    expect(casablancaDateFormat("ar-MA", { dateStyle: "medium", timeStyle: "short" }).format(instant)).toBe("19 نونبر 2026، 18:47");
+    expect(casablancaDateFormat("ar-MA", { dateStyle: "short" }).format(new Date(instant))).toBe("19 نونبر 2026");
+    expect(casablancaDateFormat("ar-MA", { dateStyle: "medium" }).format(instant)).not.toMatch(/[\u200e\u200f/]/u);
+    expect(() => casablancaDateFormat("ar-MA", { dateStyle: "medium" }).format("pas une date")).toThrow(RangeError);
+  });
   it("formats from the bundled transitions, whatever the host timezone database says", () => {
     const format = casablancaDateFormat("en-GB", { dateStyle: "short", timeStyle: "short" });
     expect(format.format("2027-01-22T21:15:00Z")).toBe("22/01/2027, 21:15");

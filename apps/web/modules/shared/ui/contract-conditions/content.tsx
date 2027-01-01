@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ConditionsMessages } from "@/modules/shared/lib/contract-conditions/messages";
-import { sha256Hex, splitKnown, type Side } from "@/modules/shared/lib/contract-conditions/model";
-import { casablancaDateFormat, shortReference } from "@/modules/shared/lib/format/display";
+import { sha256Hex,splitKnown,type Side } from "@/modules/shared/lib/contract-conditions/model";
+import { casablancaDateFormat,shortReference } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { FileCheck } from "./fingerprint";
 
@@ -23,7 +23,7 @@ function Value({ value, m }: { value: unknown; m: ConditionsMessages }): ReactNo
 }
 
 function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
-  return <dl className="grid min-w-0 gap-3 sm:grid-cols-2">{rows.map(([label, value], index) => <div key={index} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>)}</dl>;
+  return <dl className="admin-facts">{rows.map(([label, value], index) => <div key={index} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>)}</dl>;
 }
 
 /** Mentions que l'écran ne connaît pas : visibles quand même, puisqu'elles seraient acceptées avec le reste. */
@@ -40,7 +40,7 @@ export function TermsContent({ terms, locale, m }: Context & { terms: Record<str
   const suspension = splitKnown(known.suspension_terms, ["notice_days", "conditions"]);
   const termination = splitKnown(known.termination_terms, ["notice_days", "conditions"]);
   const clause = (title: string, part: typeof suspension) => (
-    <section className="min-w-0 rounded-lg border p-3">
+    <section className="ws-panel">
       <h4 className="mb-2 font-semibold">{title}</h4>
       <Rows rows={[[m.noticeDays, days(part.known.notice_days, m)], [m.conditions, <Value key="c" value={part.known.conditions} m={m} />]]} />
       <Extra extra={part.extra} m={m} />
@@ -71,7 +71,7 @@ export function AnnexContent({ annexes, m }: Context & { annexes: Record<string,
         const { known, extra } = splitKnown(annex, ["annex_key", "version", "priority", "title_fr", "title_ar", "document_hash"]);
         const hash = sha256Hex.safeParse(known.document_hash);
         return (
-          <li key={index} className="min-w-0 rounded-lg border p-3">
+          <li key={index} className="ws-panel">
             <p className="font-semibold"><span lang="fr" dir="ltr"><bdi>{String(known.title_fr ?? "—")}</bdi></span></p>
             <p className="font-semibold" lang="ar" dir="rtl">{String(known.title_ar ?? "—")}</p>
             <p className="mt-1 text-sm text-muted-foreground">{m.annex} {String(known.priority ?? index + 1)} · v{String(known.version ?? 1)} · {m.fingerprint} <bdi className="font-mono">{hash.success ? shortReference(hash.data) : "—"}</bdi></p>

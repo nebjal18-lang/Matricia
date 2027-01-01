@@ -1,14 +1,15 @@
+import Link from "@/modules/shared/ui/intent-link";
+import { CheckCircle2,CircleAlert,Gauge,Lightbulb,ListChecks,Scale,Sparkles,Target } from "lucide-react";
+import { formatExactScore,type DiagnosticDetail } from "@/modules/shared/lib/diagnostics-opportunities/model";
+import { publishedOpportunityTitle } from "@/modules/shared/lib/diagnostics-opportunities/opportunity-title";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Download, Lightbulb, Share2, Sparkles, Target } from "lucide-react";
+import { plural } from "@/modules/shared/lib/format/plural";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { formatExactScore, type DiagnosticDetail } from "@/modules/shared/lib/diagnostics-opportunities/model";
-import { formatDimensionKey, labelSolutionLevel } from "./journey";
-import type { Messages } from "./messages";
-import {labelDiagnosticPriority,labelDiagnosticSeverity,publishedFindingText}from"./journey";
-import { OpportunityActions } from "./opportunity-actions";
+import { WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { DiagnosticSnapshot,OpportunityContext } from "./diagnostic-snapshot";
-import "./diagnostic-connected.css";
+import { formatDimensionKey,labelDiagnosticPriority,labelDiagnosticSeverity,labelSolutionLevel,publishedFindingText } from "./journey";
+import type { Messages } from "./messages";
+import { OpportunityActions } from "./opportunity-actions";
 
 type Props = {
   detail: DiagnosticDetail;
@@ -20,8 +21,10 @@ type Props = {
   listHref: string;
   anomalyId?: string;
   decisionKeys: string[];
-  scopeName?:string|null;
+  scopeName?: string | null;
 };
+
+type Finding = DiagnosticDetail["anomalies"][number];
 
 /** The exact score keeps its two decimals in the data; the screen drops them when they are zero. */
 function displayScore(score: Parameters<typeof formatExactScore>[0], locale: Locale) {
@@ -29,357 +32,307 @@ function displayScore(score: Parameters<typeof formatExactScore>[0], locale: Loc
   return locale === "fr" ? exact.replace(".", ",") : exact;
 }
 
-export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assistanceHref, evolutionHref, listHref, anomalyId, decisionKeys,scopeName }: Props) {
-  const pct = Math.max(0, Math.min(100, Number(formatExactScore(detail.score))));
+/** Severity decides the colour of the chip, the words come from the published labels. */
+function severityTone(severity: Finding["severity"]) {
+  return severity === "CRITICAL" || severity === "HIGH" ? "coral" : severity === "INFO" ? "mint" : "peach";
+}
+
+export function AnalyseDetailleeView({ detail, locale, m, solutionsHref, assistanceHref, evolutionHref, listHref, anomalyId, decisionKeys, scopeName }: Props) {
   const findings = detail.anomalies;
   const strengths = findings.filter((item) => item.severity === "INFO" || item.status === "RESOLVED");
-  const anomalies = findings.filter((item) => item.severity !== "INFO"&&item.status!=="RESOLVED");
-  const opportunities = [...detail.opportunities].sort((a,b)=>(b.priority??-1)-(a.priority??-1)||a.id.localeCompare(b.id));
-  const plan = [...detail.recommendations].sort((a,b)=>(b.priority??-1)-(a.priority??-1)||a.id.localeCompare(b.id));
+  const anomalies = findings.filter((item) => item.severity !== "INFO" && item.status !== "RESOLVED");
+  const opportunities = [...detail.opportunities].sort((a, b) => (b.priority ?? -1) - (a.priority ?? -1) || a.id.localeCompare(b.id));
+  const plan = [...detail.recommendations].sort((a, b) => (b.priority ?? -1) - (a.priority ?? -1) || a.id.localeCompare(b.id));
   const focused = anomalyId ? findings.find((item) => item.id === anomalyId) : null;
   const focusedRecs = focused ? detail.recommendations.filter((item) => item.anomalyId === focused.id) : [];
   const focusedOpp = focused ? detail.opportunities.find((item) => item.anomalyId === focused.id) : null;
-  const questionnaireHref=`/${locale}/client/questionnaires?${new URLSearchParams({session:detail.sessionId,organizationId:detail.organizationId})}`;
-  const findingHref=(id:string)=>`?${new URLSearchParams({organizationId:detail.organizationId,anomalyId:id})}`;
-  const reportHref=`/api/client/diagnostics/${detail.id}/report?${new URLSearchParams({locale,organizationId:detail.organizationId})}`;
-  const sourceLabel=detail.scoringPolicySnapshot.score_source==="FINAL_PUBLISHED_RULE_EVALUATION"?(locale==="fr"?"Règle publiée":"قاعدة منشورة"):(locale==="fr"?"Méthode conservée":"منهجية محفوظة");
-  const publishedText=(item:DiagnosticDetail["anomalies"][number])=>publishedFindingText(item,locale);
-  const opportunityTitle=(item:DiagnosticDetail["opportunities"][number])=>{const metadata=item.knownData.published_opportunity;const title=metadata&&typeof metadata==="object"&&!Array.isArray(metadata)?(metadata as Record<string,unknown>)[locale==="fr"?"title_fr":"title_ar"]:null;return typeof title==="string"&&title.trim()?title:(locale==="ar"?item.serviceNameAr:item.serviceNameFr)??`${m.priority} ${labelDiagnosticPriority(locale,item.priority)}`;};
-  const t = locale === "fr"
-    ? {
-        crumb: "Bilans > Analyse détaillée",
-        title: "Analyse détaillée",
-        lead: "Votre diagnostic complet pour identifier vos priorités et passer à l’action.",
-        quote: "Des diagnostics clairs, des décisions plus sereines.",
-        validated: "Calculé à partir des réponses soumises",
-        scope: "Périmètre",
-        date: "Date d’analyse",
-        method: "Méthodologie",
-        understand: "Comprendre le calcul",
-        mastery: detail.rating === "GOOD" ? "Bonne maîtrise" : detail.rating === "ATTENTION" ? "Maîtrise intermédiaire" : detail.rating === "IMPORTANT" ? "Points importants" : "Situation critique",
-        scoreNote: "Ce score est basé sur vos réponses confirmées et sur les règles de la méthode versionnée.",
-        dims: "Vos scores par dimension",
-        synth: "Synthèse",
-        details: "Détails",
-        answers: "Réponses",
-        methodTab: "Méthodologie",
-        history: "Historique",
-        download: "Télécharger le rapport",
-        share: "Demander une revue du bilan",
-        constats: "Informations et constats résolus",
-        constatsLead: "Les informations et résolutions effectivement conservées dans ce bilan.",
-        anomaliesTitle: "Anomalies à vérifier",
-        anomaliesLead: "Des points d’attention qui méritent une analyse approfondie.",
-        opps: "Opportunités",
-        oppsLead: "Des leviers concrets pour accélérer votre développement.",
-        planTitle: "Plan d’action recommandé",
-        planLead: "Nos recommandations, priorisées selon votre contexte.",
-        act: "Passer à l’action",
-        seeExplain: "Voir l’explication",
-        proofs: "preuves",
-        decision: "Votre décision",
-        decisionLead: "Une validation humaine reste nécessaire avant toute suite engageante.",
-        decisionWarn: "Prenez le temps de relire les informations ci-contre avant de confirmer ce constat.",
-        confirm: "Examiner les actions proposées",
-        correct: "Corriger mes réponses",
-        review: "Demander une revue humaine",
-        reco: "Notre recommandation",
-        createOpp: "Examiner les solutions",
-        seeSolutions: "Voir les solutions adaptées",
-        help: "Besoin d’accompagnement ? Échangez avec un expert Matricia.",
-        back: "Retour aux diagnostics",
-        confidenceHigh: "Confiance élevée",
-        confidenceMid: "Confiance moyenne",
-        priorityHigh: "Priorité haute",
-        priorityMid: "Priorité moyenne",
-        observed: "Ce que l’analyse a observé",
-        why: "Pourquoi cela compte",
-        how: "Comment le résultat a été calculé",
-        missing: "Informations encore nécessaires",
-      }
-    : {
-        crumb: "التشخيصات > تحليل مفصل",
-        title: "تحليل مفصل",
-        lead: "تشخيصكم الكامل لتحديد الأولويات والانتقال إلى التنفيذ.",
-        quote: "تشخيصات واضحة وقرارات أكثر اطمئناناً.",
-        validated: "محسوب من الإجابات المرسلة",
-        scope: "النطاق",
-        date: "تاريخ التحليل",
-        method: "المنهجية",
-        understand: "فهم الحساب",
-        mastery: m.ratings[detail.rating],
-        scoreNote: "هذه النتيجة مبنية على إجاباتكم المؤكدة وقواعد المنهج ذي الإصدار.",
-        dims: "نتائجكم حسب البعد",
-        synth: "ملخص",
-        details: "تفاصيل",
-        answers: "إجابات",
-        methodTab: "المنهجية",
-        history: "السجل",
-        download: "تحميل التقرير",
-        share: "طلب مراجعة التشخيص",
-        constats: "معلومات وملاحظات تمت معالجتها",
-        constatsLead: "المعلومات والمعالجات المحفوظة فعلياً في هذا التشخيص.",
-        anomaliesTitle: "اختلالات للتحقق",
-        anomaliesLead: "نقاط انتباه تستحق تحليلاً أعمق.",
-        opps: "فرص",
-        oppsLead: "روافع ملموسة لتسريع التطور.",
-        planTitle: "خطة العمل الموصى بها",
-        planLead: "توصياتنا مرتبة حسب سياقكم.",
-        act: "الانتقال إلى التنفيذ",
-        seeExplain: "عرض التفسير",
-        proofs: "أدلة",
-        decision: "قراركم",
-        decisionLead: "تبقى مصادقة بشرية لازمة قبل أي خطوة ملزمة.",
-        decisionWarn: "خذوا وقتاً لمراجعة المعلومات قبل تأكيد هذه الملاحظة.",
-        confirm: "مراجعة الإجراءات المقترحة",
-        correct: "تصحيح إجاباتي",
-        review: "طلب مراجعة بشرية",
-        reco: "توصيتنا",
-        createOpp: "مراجعة الحلول",
-        seeSolutions: "عرض الحلول المناسبة",
-        help: "تحتاجون مرافقة؟ تواصلوا مع خبير ماتريسيا.",
-        back: "العودة إلى التشخيصات",
-        confidenceHigh: "ثقة مرتفعة",
-        confidenceMid: "ثقة متوسطة",
-        priorityHigh: "أولوية عالية",
-        priorityMid: "أولوية متوسطة",
-        observed: "ما لاحظه التحليل",
-        why: "لماذا يهم ذلك",
-        how: "كيف حُسبت النتيجة",
-        missing: "معلومات ما زالت لازمة",
-      };
+  const questionnaireHref = `/${locale}/client/questionnaires?${new URLSearchParams({ session: detail.sessionId, organizationId: detail.organizationId })}`;
+  const findingHref = (id: string) => `?${new URLSearchParams({ organizationId: detail.organizationId, anomalyId: id })}`;
+  const reportHref = `/api/client/diagnostics/${detail.id}/report?${new URLSearchParams({ locale, organizationId: detail.organizationId })}`;
+  const opportunityTitle = (item: DiagnosticDetail["opportunities"][number]) => publishedOpportunityTitle(item, locale) ?? `${m.priority} ${labelDiagnosticPriority(locale, item.priority)}`;
+  // The solutions of this result are listed lower on this same page.
+  const seeSolutions = detail.opportunities.length ? `/${locale}/client/diagnostics/${detail.id}?${new URLSearchParams({ organizationId: detail.organizationId })}#diagnostic-opportunities` : solutionsHref;
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
+  const title = (item: { titleFr: string; titleAr: string }) => (locale === "ar" ? item.titleAr : item.titleFr);
+  const completedOn = casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "long" }).format(new Date(detail.completedAt));
+  const dimensions = detail.subscores.filter((item) => item.key !== "OVERALL");
 
   if (focused) {
+    const why = focused.explanation.impact ?? focused.explanation.why;
     return (
-      <div className="diag-conn">
-        <header className="diag-conn-hero">
-          <div>
-            <p className="diag-conn-crumb">{t.crumb}</p>
-            <h1>{locale === "ar" ? focused.titleAr : focused.titleFr}</h1>
-            <p>{t.decisionLead}</p>
+      <>
+        <Link href={`?${new URLSearchParams({ organizationId: detail.organizationId })}`} className="client-text-link">
+          {t("Revenir au bilan complet", "العودة إلى التشخيص الكامل")}
+        </Link>
+        <section className="client-card client-stack" aria-labelledby="finding-title">
+          <WorkspaceHeading id="finding-title" Icon={CircleAlert} tone="coral" title={title(focused)} detail={t(`Point relevé le ${completedOn}.`, `نقطة سُجلت في ${completedOn}.`)}>
+            <span className="client-status-chip" data-tone={severityTone(focused.severity)}>
+              {labelDiagnosticSeverity(locale, focused.severity)}
+              {focused.blocking ? ` · ${m.blocking}` : ""}
+            </span>
+          </WorkspaceHeading>
+          <p dir="auto">{publishedFindingText(focused, locale) || m.explanation}</p>
+          {typeof why === "string" ? (
+            <p>
+              <strong>{t("Pourquoi c’est important : ", "لماذا هذا مهم: ")}</strong>
+              <span dir="auto">{why}</span>
+            </p>
+          ) : null}
+          <div className="ws-form__foot">
+            <Link href={seeSolutions} className="admin-primary-cta">
+              {t("Voir les solutions", "عرض الحلول")}
+            </Link>
+            <Link href={questionnaireHref} className="admin-soft-cta">
+              {t("Corriger mes réponses", "تصحيح إجاباتي")}
+            </Link>
+            <Link href={assistanceHref} className="admin-soft-cta">
+              {t("Demander l’avis de Matricia", "طلب رأي Matricia")}
+            </Link>
           </div>
-          <p className="diag-conn-quote">« {t.quote} »</p>
-        </header>
-        <div className="diag-conn-split">
-          <div className="diag-conn-stack">
-            <section className="diag-conn-card">
-              <div className="diag-conn-item-foot">
-                <span className="diag-conn-badge" data-tone={focused.severity === "CRITICAL" || focused.severity === "HIGH" ? "coral" : "amber"}>
-                  {labelDiagnosticSeverity(locale,focused.severity)}{focused.blocking ? ` · ${m.blocking}` : ""}
-                </span>
-                <time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time>
+        </section>
+
+        <section className="client-card client-stack" aria-labelledby="finding-advice">
+          <WorkspaceHeading
+            id="finding-advice"
+            Icon={Lightbulb}
+            title={t("Ce que nous vous conseillons", "ما ننصحكم به")}
+            detail={focusedRecs.length ? undefined : t("Aucun conseil n’est lié à ce point.", "لا توجد نصيحة مرتبطة بهذه النقطة.")}
+          />
+          {focusedRecs.length ? (
+            <ol className="ws-steps">
+              {focusedRecs.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    <strong dir="auto">{title(item)}</strong>
+                    <small>
+                      {labelSolutionLevel(locale, item.solutionLevel)} · {m.priority} {labelDiagnosticPriority(locale, item.priority)}
+                    </small>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </section>
+
+        {focusedOpp ? (
+          <section className="client-card client-stack" aria-labelledby="finding-opportunity">
+            <WorkspaceHeading id="finding-opportunity" Icon={Sparkles} tone="mint" title={opportunityTitle(focusedOpp)} />
+            <OpportunityContext opportunity={focusedOpp} detail={detail} locale={locale} m={m} />
+            <OpportunityActions locale={locale} runId={detail.id} organizationId={detail.organizationId} o={focusedOpp} m={m} keys={decisionKeys} />
+          </section>
+        ) : null}
+
+        <section className="client-card client-stack" aria-labelledby="finding-how">
+          <WorkspaceHeading
+            id="finding-how"
+            Icon={Scale}
+            title={t("D’où vient ce point", "من أين تأتي هذه النقطة")}
+            detail={t(
+              "Vos réponses sont comparées aux règles publiées du bilan. Ce point apparaît quand une réponse s’en écarte.",
+              "تقارن إجاباتكم بالقواعد المنشورة للتشخيص. تظهر هذه النقطة عندما تختلف إجابة عنها.",
+            )}
+          />
+          <details className="ws-more">
+            <summary>{m.technicalDetails}</summary>
+            <dl className="ws-lines">
+              <div>
+                <dt>{m.policyVersion}</dt>
+                <dd>
+                  <bdi>{String(detail.scoringPolicySnapshot.version ?? "—")}</bdi>
+                </dd>
               </div>
-              <h2 style={{ marginTop: 12 }}>{locale === "ar" ? focused.titleAr : focused.titleFr}</h2>
-            </section>
-            <section className="diag-conn-card">
-              <h2><CheckCircle2 size={18} color="#1e7a5c" aria-hidden />{t.observed}</h2>
-              <p style={{ marginTop: 10, color: "var(--diag-muted)" }}>{publishedText(focused)||m.explanation}</p>
-            </section>
-            <section className="diag-conn-card">
-              <h2><Lightbulb size={18} color="#642bef" aria-hidden />{t.why}</h2>
-              <p style={{ marginTop: 10, color: "var(--diag-muted)" }}>{String(focused.explanation.impact ?? focused.explanation.why ?? m.whyOpportunity)}</p>
-            </section>
-            <section className="diag-conn-card">
-              <h2><Target size={18} color="#2a3a8c" aria-hidden />{t.how}</h2>
-              <p style={{ marginTop: 10, color: "var(--diag-muted)" }}>{m.policyVersion}: {String(detail.scoringPolicySnapshot.version ?? "—")}</p>
-              <p style={{ marginTop: 6, color: "var(--diag-muted)" }}>{m.ruleSnapshot}: {String(focused.ruleSnapshot.code ?? focused.code)}</p>
-            </section>
-            {focusedOpp ? (
-              <section className="diag-conn-card">
-                <h2>{m.opportunities}</h2>
-                <div style={{ marginTop: 12 }}>
-                  <OpportunityContext opportunity={focusedOpp} detail={detail} locale={locale} m={m} />
-                  <OpportunityActions locale={locale} runId={detail.id} organizationId={detail.organizationId} o={focusedOpp} m={m} keys={decisionKeys} />
-                </div>
-              </section>
-            ) : null}
-          </div>
-          <aside className="diag-conn-stack">
-            <section className="diag-conn-card">
-              <h2>{t.decision}</h2>
-              <p style={{ marginTop: 8, color: "var(--diag-muted)" }}>{t.decisionLead}</p>
-              <div className="diag-conn-callout" data-tone="amber" style={{ marginTop: 12 }}>
-                <AlertTriangle size={16} aria-hidden />
-                <p>{t.decisionWarn}</p>
+              <div>
+                <dt>{m.ruleSnapshot}</dt>
+                <dd>
+                  <bdi>{String(focused.ruleSnapshot.code ?? focused.code)}</bdi>
+                </dd>
               </div>
-              <div className="diag-conn-stack" style={{ marginTop: 14 }}>
-                <Link href={solutionsHref} className="diag-conn-btn"><CheckCircle2 size={16} aria-hidden />{t.confirm}</Link>
-                <Link href={questionnaireHref} className="diag-conn-btn-outline">{t.correct}</Link>
-                <Link href={assistanceHref} className="diag-conn-btn-outline">{t.review}</Link>
-              </div>
-            </section>
-            <section className="diag-conn-card">
-              <h2>{t.reco}</h2>
-              {!focusedRecs.length?<p>{locale==="fr"?"Aucune recommandation reliée à ce constat.":"لا توجد توصية مرتبطة بهذه الملاحظة."}</p>:null}
-              <ol className="diag-conn-plan" style={{ marginTop: 12 }}>
-                {focusedRecs.map((item, index) => (
-                  <li key={item.id}>
-                    <span>{index + 1}</span>
-                    <div>
-                      <strong>{locale === "ar" ? item.titleAr : item.titleFr}</strong>
-                      <small>{labelSolutionLevel(locale, item.solutionLevel)} · {m.priority} {labelDiagnosticPriority(locale,item.priority)}</small>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div className="diag-conn-stack" style={{ marginTop: 14 }}>
-                <Link href={solutionsHref} className="diag-conn-btn-grad">{t.createOpp}<ArrowRight className="rtl-mirror" size={16} aria-hidden /></Link>
-                <Link href={solutionsHref} className="diag-conn-btn-outline">{t.seeSolutions}</Link>
-              </div>
-            </section>
-          </aside>
-        </div>
-        <p className="diag-conn-footer-help"><span>{t.help}</span><Link href={listHref} className="client-text-link">{t.back}</Link></p>
-      </div>
+            </dl>
+          </details>
+        </section>
+      </>
     );
   }
 
-  return (
-    <div className="diag-conn">
-      <header className="diag-conn-hero">
-        <div>
-          <p className="diag-conn-crumb">{t.crumb}</p>
-          <h1>{t.title}</h1>
-          <p>{t.lead}</p>
-        </div>
-        <p className="diag-conn-quote">« {t.quote} »</p>
-      </header>
+  const findingList = (items: Finding[]) => (
+    <ul className="ws-lines ws-lines--list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <span>
+            <Link href={findingHref(item.id)} className="client-text-link" dir="auto">
+              {title(item)}
+            </Link>
+            <small dir="auto">{publishedFindingText(item, locale)}</small>
+          </span>
+          <span className="client-status-chip" data-tone={severityTone(item.severity)}>
+            {labelDiagnosticSeverity(locale, item.severity)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 
-      <section id="diagnostic-summary" className="diag-conn-score" style={{ ["--pct" as string]: pct }}>
-        <div className="diag-conn-donut" aria-label={`${m.score} ${formatExactScore(detail.score)}/100`}>
-          <span dir="ltr">{displayScore(detail.score, locale)}<small>/100</small></span>
-        </div>
-        <div>
-          <div className="diag-conn-item-foot">
-            <h2>{locale === "fr" ? "Diagnostic organisationnel" : "تشخيص تنظيمي"}</h2>
-            <span className="diag-conn-badge" data-tone="mint"><CheckCircle2 size={12} aria-hidden />{t.validated}</span>
-          </div>
-          <strong style={{ display: "block", marginTop: 8 }}>{t.mastery}</strong>
-          <p style={{ marginTop: 6, color: "var(--diag-muted)", fontSize: "0.9rem" }}>{t.scoreNote}</p>
-          <div className="diag-conn-meta">
-            {scopeName ? <div><small>{t.scope}</small><strong>{scopeName}</strong></div> : null}
-            <div><small>{t.date}</small><strong><time dateTime={detail.completedAt}>{casablancaDateFormat(locale === "ar" ? "ar-MA" : "fr-MA", { dateStyle: "medium" }).format(new Date(detail.completedAt))}</time></strong></div>
-            <div><small>{t.method}</small><strong>{String(detail.scoringPolicySnapshot.version ?? "—")} · <a href="#diagnostic-snapshot" style={{ color: "var(--diag-violet)", textDecoration: "underline" }}>{t.understand}</a></strong></div>
-          </div>
-        </div>
-        <div className="diag-conn-dims" role="group" aria-label={t.dims}>
-          {detail.subscores.map((item) => {
-            const value = Math.max(0, Math.min(100, Number(formatExactScore(item.score))));
-            return (
-              <div key={item.key} className="diag-conn-dim">
-                <div className="diag-conn-item-foot"><span>{item.key==="OVERALL"?(locale==="fr"?"Score global":"النتيجة الإجمالية"):formatDimensionKey(item.key)}</span><strong dir="ltr">{displayScore(item.score, locale)}</strong></div>
-                <span><i style={{ width: `${value}%` }} /></span>
-              </div>
-            );
-          })}
-        </div>
+  return (
+    <>
+      <section className="client-card client-stack" aria-labelledby="diagnostic-title">
+        <WorkspaceHeading
+          id="diagnostic-title"
+          Icon={Gauge}
+          title={scopeName ?? t("Votre bilan", "تشخيصكم")}
+          detail={t(`Fait le ${completedOn}, à partir de vos réponses.`, `أُنجز في ${completedOn} انطلاقاً من إجاباتكم.`)}
+        >
+          <a href={reportHref} className="admin-soft-cta">
+            {t("Télécharger le rapport", "تحميل التقرير")}
+          </a>
+          <Link href={seeSolutions} className="admin-primary-cta">
+            {t("Voir les solutions", "عرض الحلول")}
+          </Link>
+        </WorkspaceHeading>
+        <nav className="client-tabs" aria-label={t("Autour de ce bilan", "حول هذا التشخيص")}>
+          <Link href={questionnaireHref}>{t("Mes réponses", "إجاباتي")}</Link>
+          <Link href={evolutionHref}>{t("Mes bilans précédents", "تشخيصاتي السابقة")}</Link>
+          <Link href={assistanceHref}>{t("Demander l’avis de Matricia", "طلب رأي Matricia")}</Link>
+          <a href="#diagnostic-snapshot">{t("Comprendre le calcul", "فهم الحساب")}</a>
+        </nav>
       </section>
 
-      <div className="diag-conn-tabs">
-        <nav aria-label={t.synth}>
-          <a className="is-active" aria-current="page" href="#diagnostic-summary">{t.synth}</a>
-          <a href="#diagnostic-findings">{t.details}</a>
-          <Link href={questionnaireHref}>{t.answers}</Link>
-          <a href="#diagnostic-snapshot">{t.methodTab}</a>
-          <Link href={evolutionHref}>{t.history}</Link>
-        </nav>
-        <div className="diag-conn-actions">
-          <a href={reportHref} className="diag-conn-btn-outline"><Download size={15} aria-hidden />{t.download}</a>
-          <Link href={assistanceHref} className="diag-conn-btn"><Share2 size={15} aria-hidden />{t.share}</Link>
-        </div>
-      </div>
+      <WorkspaceFigures
+        title={t("Votre bilan en un coup d’œil", "تشخيصكم في لمحة")}
+        items={[
+          {
+            id: "score",
+            label: t("Note globale", "النتيجة الإجمالية"),
+            value: <bdi dir="ltr">{displayScore(detail.score, locale)} / 100</bdi>,
+            note: m.ratings[detail.rating],
+            tone: "violet",
+            Icon: Gauge,
+          },
+          {
+            id: "findings",
+            label: t("Points à traiter", "نقاط للمعالجة"),
+            value: String(anomalies.length),
+            tone: anomalies.length ? "coral" : "mint",
+            Icon: CircleAlert,
+            href: "#diagnostic-findings",
+          },
+          { id: "advice", label: t("Conseils", "نصائح"), value: String(plan.length), tone: "peach", Icon: Lightbulb, href: "#diagnostic-plan" },
+          {
+            id: "opportunities",
+            label: t("Solutions proposées", "حلول مقترحة"),
+            value: String(opportunities.length),
+            tone: "mint",
+            Icon: Sparkles,
+            href: "#diagnostic-opportunities",
+          },
+        ]}
+      />
 
-      <div id="diagnostic-findings" className="diag-conn-grid3">
-        <section className="diag-conn-col">
-          <header className="diag-conn-col-head" data-tone="mint">
-            <h2><Sparkles size={16} aria-hidden />{t.constats}<span className="diag-conn-count">{strengths.length}</span></h2>
-            <p>{t.constatsLead}</p>
-          </header>
-          {strengths.map((item) => (
-            <article key={item.id} className="diag-conn-item">
-              <h3>{locale === "ar" ? item.titleAr : item.titleFr}</h3>
-              <span className="diag-conn-badge" data-tone="mint">{labelDiagnosticSeverity(locale,item.severity)}</span>
-              <p>{publishedText(item)}</p>
-              <div className="diag-conn-item-foot">
-                <small>{sourceLabel}</small>
-                <Link href={findingHref(item.id)}>{t.seeExplain} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
-              </div>
-            </article>
-          ))}
-          {!strengths.length ? <article className="diag-conn-item" data-empty="true"><p>{locale==="fr"?"Aucune information ou résolution distincte n’est enregistrée dans ce bilan.":"لا توجد معلومة أو معالجة مستقلة مسجلة في هذا التشخيص."}</p></article> : null}
+      {dimensions.length ? (
+        <section className="client-card client-stack" aria-labelledby="diagnostic-dimensions">
+          <WorkspaceHeading id="diagnostic-dimensions" Icon={ListChecks} tone="mint" title={t("Votre note par sujet", "نتيجتكم حسب الموضوع")} />
+          <ul className="ws-lines ws-lines--list">
+            {dimensions.map((item) => {
+              const value = Math.max(0, Math.min(100, Number(formatExactScore(item.score))));
+              return (
+                <li key={item.key}>
+                  <span>{formatDimensionKey(item.key)}</span>
+                  <bdi dir="ltr">{displayScore(item.score, locale)} / 100</bdi>
+                  <meter className="ws-meter" min={0} max={100} value={value} aria-label={formatDimensionKey(item.key)} />
+                </li>
+              );
+            })}
+          </ul>
         </section>
+      ) : null}
 
-        <section className="diag-conn-col">
-          <header className="diag-conn-col-head" data-tone="coral">
-            <h2><AlertTriangle size={16} aria-hidden />{t.anomaliesTitle}<span className="diag-conn-count">{anomalies.length}</span></h2>
-            <p>{t.anomaliesLead}</p>
-          </header>
-          {!anomalies.length?<p>{locale==="fr"?"Aucun autre point d’attention enregistré.":"لا توجد نقطة انتباه إضافية مسجلة."}</p>:null}
-          {anomalies.map((item) => (
-            <article key={item.id} className="diag-conn-item">
-              <h3>{locale === "ar" ? item.titleAr : item.titleFr}</h3>
-              <span className="diag-conn-badge" data-tone={item.severity === "CRITICAL" || item.severity === "HIGH" ? "coral" : "amber"}>
-                {labelDiagnosticSeverity(locale,item.severity)}
-              </span>
-              <p><strong>{locale === "fr" ? "Pourquoi : " : "لماذا: "}</strong>{publishedText(item)}</p>
-              <div className="diag-conn-item-foot">
-                <small>{sourceLabel}</small>
-                <Link href={findingHref(item.id)}>{t.seeExplain} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
-              </div>
-            </article>
-          ))}
-        </section>
+      <section id="diagnostic-findings" className="client-card client-stack" aria-labelledby="diagnostic-findings-title">
+        <WorkspaceHeading
+          id="diagnostic-findings-title"
+          Icon={CircleAlert}
+          tone="coral"
+          title={t("Points à traiter", "نقاط للمعالجة")}
+          detail={
+            anomalies.length
+              ? plural(
+                  anomalies.length,
+                  locale,
+                  { one: "{n} point mérite votre attention.", other: "{n} points méritent votre attention." },
+                  { one: "نقطة واحدة تستحق انتباهكم.", two: "نقطتان تستحقان انتباهكم.", few: "{n} نقاط تستحق انتباهكم.", other: "{n} نقطة تستحق انتباهكم." },
+                )
+              : t("Aucun point à traiter dans ce bilan.", "لا توجد نقطة للمعالجة في هذا التشخيص.")
+          }
+        />
+        {anomalies.length ? findingList(anomalies) : null}
+      </section>
 
-        <section className="diag-conn-col">
-          <header className="diag-conn-col-head" data-tone="violet">
-            <h2><Target size={16} aria-hidden />{t.planTitle}</h2>
-            <p>{t.planLead}</p>
-          </header>
-          {!plan.length?<p>{locale==="fr"?"Aucune recommandation enregistrée.":"لا توجد توصية مسجلة."}</p>:null}
-          <ol className="diag-conn-plan">
-            {plan.map((item, index) => (
+      <section id="diagnostic-plan" className="client-card client-stack" aria-labelledby="diagnostic-plan-title">
+        <WorkspaceHeading
+          id="diagnostic-plan-title"
+          Icon={Target}
+          title={t("Par où commencer", "من أين تبدؤون")}
+          detail={
+            plan.length
+              ? t("Nos conseils, du plus urgent au moins urgent.", "نصائحنا من الأكثر استعجالاً إلى الأقل.")
+              : t("Aucun conseil pour ce bilan.", "لا توجد نصيحة لهذا التشخيص.")
+          }
+        />
+        {plan.length ? (
+          <ol className="ws-steps">
+            {plan.map((item) => (
               <li key={item.id}>
-                <span>{index + 1}</span>
-                <div>
-                  <strong>{locale === "ar" ? item.titleAr : item.titleFr}</strong>
-                  <small>{m.priority}: {labelDiagnosticPriority(locale,item.priority)} · {labelSolutionLevel(locale, item.solutionLevel)}</small>
-                </div>
-                <span className="diag-conn-badge" data-tone="violet">{labelDiagnosticPriority(locale,item.priority)}</span>
+                <span>
+                  <strong dir="auto">{title(item)}</strong>
+                  <small>
+                    {m.priority} {labelDiagnosticPriority(locale, item.priority)} · {labelSolutionLevel(locale, item.solutionLevel)}
+                  </small>
+                </span>
               </li>
             ))}
           </ol>
-          <Link href={solutionsHref} className="diag-conn-btn" style={{ justifyContent: "center" }}>{t.act}<ArrowRight className="rtl-mirror" size={16} aria-hidden /></Link>
-        </section>
-      </div>
+        ) : null}
+      </section>
 
-      <section className="diag-conn-card" aria-labelledby="diagnostic-opportunities">
-        <h2 id="diagnostic-opportunities">{t.opps}<span className="diag-conn-count" data-tone="amber">{opportunities.length}</span></h2>
-        <p className="diag-conn-card-lead">{opportunities.length ? t.oppsLead : locale === "fr" ? "Aucune opportunité enregistrée." : "لا توجد فرصة مسجلة."}</p>
+      <section className="client-card client-stack" aria-labelledby="diagnostic-opportunities">
+        <WorkspaceHeading
+          id="diagnostic-opportunities"
+          Icon={Sparkles}
+          tone="mint"
+          title={t("Solutions proposées", "حلول مقترحة")}
+          detail={
+            opportunities.length
+              ? t("Rien n’est commandé sans votre accord.", "لا يُطلب أي شيء دون موافقتكم.")
+              : t("Aucune solution proposée pour le moment.", "لا يوجد حل مقترح حالياً.")
+          }
+        />
         {opportunities.length ? (
-          <div className="diag-conn-opps">
+          <div className="ws-cards" data-wide="true">
             {opportunities.map((item) => (
-              <article key={item.id} className="diag-conn-item">
-                <div className="diag-conn-item-foot">
-                  <h3>{opportunityTitle(item)}</h3>
-                  <span className="diag-conn-badge" data-tone="mint">{m.statuses[item.status]}</span>
+              <article key={item.id}>
+                <div className="ws-cards__head">
+                  <h3 dir="auto">{opportunityTitle(item)}</h3>
+                  <span className="client-status-chip" data-tone="mint">
+                    {m.statuses[item.status]}
+                  </span>
                 </div>
                 <OpportunityContext opportunity={item} detail={detail} locale={locale} m={m} />
                 <OpportunityActions locale={locale} runId={detail.id} organizationId={detail.organizationId} o={item} m={m} keys={decisionKeys} />
-                <div className="diag-conn-item-foot">
-                  <small>{labelSolutionLevel(locale, item.solutionLevel)}</small>
-                  <Link href={solutionsHref}>{t.seeSolutions} <ArrowRight className="rtl-mirror" size={14} aria-hidden /></Link>
-                </div>
               </article>
             ))}
           </div>
         ) : null}
       </section>
 
-      <DiagnosticSnapshot detail={detail} locale={locale} m={m}/>
-      <p className="diag-conn-footer-help">
-        <span>{t.help}</span>
-        <Link href={listHref} className="client-text-link">{t.back}</Link>
-      </p>
-    </div>
+      {strengths.length ? (
+        <section className="client-card client-stack" aria-labelledby="diagnostic-strengths">
+          <WorkspaceHeading id="diagnostic-strengths" Icon={CheckCircle2} tone="mint" title={t("Déjà réglé ou pour information", "تمت معالجته أو للعلم")} />
+          {findingList(strengths)}
+        </section>
+      ) : null}
+
+      <DiagnosticSnapshot detail={detail} locale={locale} m={m} />
+      <Link href={listHref} className="client-text-link">
+        {t("Tous mes bilans", "كل تشخيصاتي")}
+      </Link>
+    </>
   );
 }

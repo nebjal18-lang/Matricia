@@ -1,24 +1,29 @@
+import { z } from "zod";
 import { createServerDiagnosticsRepository } from "@/modules/shared/lib/diagnostics-opportunities/server-repository";
 import { loadSubscriptionDashboard } from "@/modules/shared/lib/subscriptions/repository";
 import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
 import { createServerClientRfqRepository } from "@/modules/client/data/rfq/server-repository";
-import { toHomeComparison, toHomeHealth, toHomeProgress, toHomeSubscription, type HomeComparison, type HomeHealth, type HomeProgress, type HomeSubscription } from "./extras-model";
+import { toHomeComparison,toHomeHealth,toHomeProgress,toHomeSubscription,type HomeComparison,type HomeHealth,type HomeProgress,type HomeSubscription } from "./extras-model";
 
 export type ClientHomeExtras = { health: HomeHealth; subscription: HomeSubscription; progress: HomeProgress; comparison: HomeComparison };
 
 /** Above this many rows the curve would be cut short: it is hidden instead of drawn wrong. */
 const PROGRESS_ROW_LIMIT = 1000;
+const progressRequest = z.object({ created_at: z.string(), rfqs: z.array(z.object({ quotes: z.array(z.object({ created_at: z.string(), status: z.string() })) })) });
 
 async function loadProgress(organizationId: string, now: string): Promise<HomeProgress> {
   const client = await getSupabaseServerClient();
   const results = await Promise.all([
-    client.from("service_requests").select("created_at").eq("client_organization_id", organizationId).limit(PROGRESS_ROW_LIMIT),
-    client.from("quotes").select("created_at,rfqs!inner(service_requests!inner(client_organization_id))").eq("rfqs.service_requests.client_organization_id", organizationId).neq("status", "DRAFT").limit(PROGRESS_ROW_LIMIT),
+    // The offers are reached from the company's own requests: starting from every offer made the database check
+    // the reading right on each offer of the platform before keeping the few that matter.
+    client.from("service_requests").select("created_at,rfqs(quotes(created_at,status))").eq("client_organization_id", organizationId).limit(PROGRESS_ROW_LIMIT),
     client.from("missions").select("created_at").eq("client_organization_id", organizationId).limit(PROGRESS_ROW_LIMIT),
   ]);
   if (results.some((result) => result.error || !result.data || result.data.length >= PROGRESS_ROW_LIMIT)) return { status: "unavailable" };
-  const [requests, offers, missions] = results.map((result) => (result.data ?? []).map((row) => String(row.created_at)));
-  return toHomeProgress({ now, requests: requests ?? [], offers: offers ?? [], missions: missions ?? [] });
+  const requests = z.array(progressRequest).safeParse(results[0]?.data), missions = z.array(z.object({ created_at: z.string() })).safeParse(results[1]?.data);
+  if (!requests.success || !missions.success) return { status: "unavailable" };
+  const offers = requests.data.flatMap((request) => request.rfqs.flatMap((rfq) => rfq.quotes)).filter((quote) => quote.status !== "DRAFT");
+  return toHomeProgress({ now, requests: requests.data.map((row) => row.created_at), offers: offers.map((row) => row.created_at), missions: missions.data.map((row) => row.created_at) });
 }
 
 /** Last comparison the client ran for this request. Reading it never creates one. */

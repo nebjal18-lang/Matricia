@@ -29,6 +29,21 @@ export async function loadRfqRequestIds(client: Client, rfqIds: ReadonlyArray<st
   return new Map((rfqs.data ?? []).map((row) => [String(row.id), String(row.request_id)]));
 }
 
+/** Quote dates of the calendar → title of the request they belong to. */
+export async function loadQuoteDateTitles(client: Client, items: ReadonlyArray<{ itemId: string; sourceKind: string }>): Promise<Map<string, string>> {
+  const quoteIds = unique(items.filter((item) => item.sourceKind === "QUOTE_VALIDITY").map((item) => item.itemId));
+  const rfqIds = unique(items.filter((item) => item.sourceKind === "RFQ_DEADLINE").map((item) => item.itemId));
+  if (!quoteIds.length && !rfqIds.length) return new Map();
+  const quotes = quoteIds.length ? await readRelatedPages(quoteIds, (batch, from, to) => client.from("quote_versions").select("id,rfq_id").in("id", batch).order("id").range(from, to)) : { data: [] };
+  const rfqByItem = new Map([...(quotes.data ?? []).map((row) => [String(row.id), String(row.rfq_id)] as const), ...rfqIds.map((id) => [id, id] as const)]);
+  const requestByRfq = await loadRfqRequestIds(client, [...rfqByItem.values()]);
+  const dossiers = await loadRequestDossiers(client, [...requestByRfq.values()]);
+  return new Map([...rfqByItem].flatMap(([item, rfq]) => {
+    const title = dossiers.get(requestByRfq.get(rfq) ?? "")?.title;
+    return title ? [[item, title] as const] : [];
+  }));
+}
+
 /** Contract version → the request it was signed for, through the selected offer. */
 export async function loadContractVersionRequestIds(client: Client, contractVersionIds: ReadonlyArray<string>): Promise<Map<string, string>> {
   const ids = unique(contractVersionIds);
@@ -42,5 +57,19 @@ export async function loadContractVersionRequestIds(client: Client, contractVers
   return new Map((contracts.data ?? []).flatMap((row) => {
     const request = requestByRfq.get(rfqByQuote.get(String(row.selected_quote_version_id)) ?? "");
     return request ? [[String(row.id), request] as const] : [];
+  }));
+}
+
+/** Contract → title of the request it was signed for. */
+export async function loadContractTitles(client: Client, contractIds: ReadonlyArray<string>): Promise<Map<string, string>> {
+  const ids = unique(contractIds);
+  if (!ids.length) return new Map();
+  const versions = await readRelatedPages(ids, (batch, from, to) => client.from("contract_versions").select("id,contract_id").in("contract_id", batch).order("id").range(from, to));
+  const contractByVersion = new Map((versions.data ?? []).map((row) => [String(row.id), String(row.contract_id)]));
+  const requestByVersion = await loadContractVersionRequestIds(client, [...contractByVersion.keys()]);
+  const dossiers = await loadRequestDossiers(client, [...requestByVersion.values()]);
+  return new Map([...requestByVersion].flatMap(([version, request]) => {
+    const contract = contractByVersion.get(version), title = dossiers.get(request)?.title;
+    return contract && title ? [[contract, title] as const] : [];
   }));
 }

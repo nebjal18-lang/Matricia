@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { shortReference } from "@/modules/shared/lib/format/display";
 import { presentObligation } from "@/modules/shared/lib/disputes/obligation-label";
 import { formatMoneyInput } from "@/modules/shared/lib/money-input";
@@ -6,13 +6,13 @@ import type { DecisionContext, EconomicContext } from "./model";
 
 export function EconomicRulePanel({ context, locale }: { context: EconomicContext; locale: "fr" | "ar" }) {
   const ar = locale === "ar", rule = context.rule;
-  return <section className="rounded-lg border p-3 space-y-2" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "القاعدة الاقتصادية التعاقدية" : "Règle économique contractuelle"}>
-    <h3 className="font-semibold">{ar ? "القاعدة الاقتصادية التعاقدية" : "Règle économique contractuelle"}</h3>
-    {rule ? <><p>{ar ? "مبالغ ثابتة من النموذج المعتمد في نسخة العقد الموقعة. يعيد الخادم التحقق منها عند القرار والفوترة." : "Montants fixes issus du modèle approuvé dans la version signée du contrat. Le serveur les vérifie à nouveau lors de la décision et de la facturation."}</p><dl>
-      <div><dt>{ar ? "تعويض تعاقدي مستحق للعميل" : "Pénalité contractuelle au bénéfice du client"}</dt><dd dir="ltr">{formatMoneyInput(rule.penalty_minor, rule.currency)} {rule.currency}</dd></div>
+  return <section className="ws-panel client-stack" dir={ar ? "rtl" : "ltr"} aria-label={ar ? "ما ينص عليه العقد" : "Ce que le contrat prévoit"}>
+    <h3>{ar ? "ما ينص عليه العقد" : "Ce que le contrat prévoit"}</h3>
+    {rule ? <><p>{ar ? "مبالغ مكتوبة في العقد الموقع. تُطبق فقط عند «العمل غير مطابق»." : "Montants écrits dans le contrat signé. Ils s’appliquent seulement si le travail n’est pas conforme."}</p><dl className="ws-lines">
+      <div><dt>{ar ? "تعويض للعميل" : "Pénalité pour le client"}</dt><dd dir="ltr">{formatMoneyInput(rule.penalty_minor, rule.currency)} {rule.currency}</dd></div>
       <div><dt>{ar ? "عمولة Matricia" : "Commission Matricia"}</dt><dd dir="ltr">{formatMoneyInput(rule.commission_minor, rule.currency)} {rule.currency}</dd></div>
-    </dl><p>{ar ? "هذه معاينة للقاعدة وليست فاتورة أو تحصيلاً. يظل تحصيل حق العميل خاضعاً لتفويض معتمد." : "Cette vue de la règle ne constitue ni une facture ni un encaissement. Le recouvrement au bénéfice du client reste soumis à un mandat approuvé."}</p></> : <p role="status">{ar ? "لا توجد قاعدة اقتصادية معتمدة وموقعة قابلة للتطبيق. يمكن للمراجع المستقل إصدار قرار مهني، بما فيه عدم المطابقة، دون إنشاء عمولة أو تعويض مالي. تُسجّل المتابعة الاقتصادية كاستثناء لمعالجته." : "Aucune règle économique approuvée et signée applicable. Le décideur indépendant peut rendre une décision métier, y compris une non-conformité, sans générer de commission ni de pénalité. La suite économique reste en exception à régulariser."}</p>}
-    <p className="text-sm break-all">{ar ? "نسخة العقد" : "Version du contrat"} : <bdi dir="ltr">{shortReference(context.contract_version_id)}</bdi> · {ar ? "الالتزام" : "Obligation"} : <bdi>{presentObligation(context.obligation_key, locale)}</bdi></p>
+    </dl><p>{ar ? "لا تُصدر أي فاتورة هنا." : "Aucune facture n’est émise ici."}</p></> : <p role="status">{ar ? "لا ينص العقد على تعويض أو عمولة لهذه الحالة. يمكنكم القرار، دون أثر مالي." : "Le contrat ne prévoit ni pénalité ni commission pour ce cas. Vous pouvez décider, sans conséquence financière."}</p>}
+    <p className="client-access-note">{ar ? "نسخة العقد" : "Version du contrat"} : <bdi dir="ltr">{shortReference(context.contract_version_id)}</bdi> · {ar ? "الالتزام" : "Obligation"} : <bdi>{presentObligation(context.obligation_key, locale)}</bdi></p>
   </section>;
 }
 export function DecisionRestriction({ context, locale }: { context: DecisionContext; locale: "fr" | "ar" }) {

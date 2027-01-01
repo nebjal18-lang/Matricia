@@ -1,35 +1,65 @@
-"use client";
+import { Banknote,CalendarRange,Coins,History } from "lucide-react";
 import { formatDateCasablanca } from "@/modules/shared/lib/format/display";
-import { matriciaPaymentAccounts } from "@/modules/provider/data/billing/payment-accounts";
-import {useActionState,useId,useState}from"react";
-import Link from"next/link";
-import{Button}from"@/modules/shared/ui/button";
-import{formatMinor,type BillingDashboard}from"@/modules/provider/data/billing/model";
-import{minorToMoneyInput}from"@/modules/provider/screens/devis/money";
-import{workflowStatusLabel}from"@/modules/shared/lib/i18n/workflow-statuses";
-import{recordPayable,recordPayment,type BillingActionState}from"./actions";
-import{PagedBillingTable}from"./paged-history";
-import{PendingBillingIntents}from"./pending-intents";
-import{SchedulePlanForm}from"./schedule-plan-form";
-import type{MissionOption}from"./options";
-import type{BillingMessages}from"./messages";
-import type{Locale}from"@/modules/shared/lib/i18n/locale";
-const idle:BillingActionState={status:"idle"},control="min-h-11 w-full rounded border bg-background p-2";
-export function BillingPanel({dashboard:d,missions,locale,m,keys,preselected=null}:{dashboard:BillingDashboard;missions:MissionOption[];locale:Locale;m:BillingMessages;keys:string[];preselected?:{missionId:string;remainingMinor:string}|null}){
- const ar=locale==="ar",tr=(fr:string,arabic:string)=>ar?arabic:fr,id=useId(),[receipt,declareReceipt,receiptBusy]=useActionState(recordPayable,idle),[payment,declarePayment,paymentBusy]=useActionState(recordPayment,idle),[invoiceId,setInvoiceId]=useState(d.invoices[0]?.id??""),[missionId,setMissionId]=useState(preselected&&missions.some(v=>v.id===preselected.missionId)?preselected.missionId:missions[0]?.id??"");const invoice=d.invoices.find(i=>i.id===invoiceId),accounts=d.accounts.filter(a=>a.currency===invoice?.currency),autoAccounts=matriciaPaymentAccounts(accounts);
- const hidden=(key:string)=><><input type="hidden" name="locale" value={locale}/><input type="hidden" name="organizationId" value={d.organizationId}/><input type="hidden" name="idempotencyKey" value={key}/></>;
- const feedback=(s:BillingActionState)=><p role={s.status==="error"?"alert":"status"}>{s.status==="success"?tr("Déclaration enregistrée. Consultez son traitement et les décisions indépendantes dans le dossier. Ce formulaire ne réalise aucun paiement.","سجل التصريح. راجعوا معالجته والقرارات المستقلة في الملف. لا ينفذ هذا النموذج أي دفع."):s.status==="pending_scan"?tr("Justificatif en cours d’analyse ; aucune écriture financière.","يجري فحص المستند؛ لا توجد كتابة مالية."):s.status==="error"?(s.reason==="FAILED"?tr("Le service est temporairement indisponible. Réessayez avec la même opération ; aucun succès n’est confirmé ici.","الخدمة غير متاحة مؤقتاً. أعيدوا المحاولة بنفس العملية؛ لا يوجد تأكيد نجاح هنا."):s.reason==="FORBIDDEN"?tr("Votre rôle ne permet pas cette opération dans l’organisation sélectionnée.","دوركم لا يسمح بهذا الإجراء في المؤسسة المحددة."):s.reason==="UNAUTHENTICATED"?tr("Reconnectez-vous pour reprendre cette opération.","أعيدوا تسجيل الدخول لمتابعة العملية."):s.reason==="CONFLICT"?tr("L’état du dossier a changé. Consultez-le avant de reprendre la même opération.","تغيرت حالة الملف. راجعوه قبل متابعة نفس العملية."):tr("Vérifiez les champs et les prérequis indiqués.","تحققوا من الحقول والمتطلبات المذكورة.")):""}</p>;
- const input=(label:string,name:string,type="text")=><label className="grid gap-1">{label}<input className={control} type={type} name={name} required accept={type==="file"?"application/pdf,image/jpeg,image/png":undefined}/></label>;
- return <div className="client-stack"><PendingBillingIntents items={d.pendingIntents??[]} locale={locale}/>{d.invoices.some(i=>i.paymentStatus==="OVERDUE")?<p role="alert">{m.overdueHold}</p>:null}
- <p>{tr("Les relevés et factures ordinaires sont produits automatiquement après le pré-relevé contradictoire. Seule Finance valide les paiements et les allocations.","تصدر الكشوف والفواتير الدورية آلياً بعد مراجعة الكشف الأولي. تتحقق المالية وحدها من المدفوعات وتخصيصها.")}</p>
- <nav className="flex flex-wrap gap-4"><Link className="client-soft-link" href={`/${locale}/sous-traitant/facturation/pre-releve?organizationId=${d.organizationId}`}>{m.preReleve}</Link><Link className="client-soft-link" href={`/${locale}/sous-traitant/facturation/echeancier?organizationId=${d.organizationId}`}>{m.echeancier}</Link></nav>
- <section className="client-card space-y-3"><h2>{m.invoices}</h2>{d.invoices.map(i=><article className="rounded border p-3" key={i.id}><Link href={`/${locale}/sous-traitant/facturation/${i.id}?organizationId=${d.organizationId}`}>{i.number}</Link><p>{workflowStatusLabel(i.paymentStatus,locale)} · {formatMinor(i.outstandingMinor,i.currency,locale)} · {formatDateCasablanca(i.dueOn,locale)}</p>{i.editionStatus==="READY"?<a href={`/api/provider/billing/invoice/${i.id}?locale=${locale}`}>{tr("Télécharger la facture archivée","تنزيل الفاتورة المؤرشفة")}</a>:null}</article>)}</section>
- <details className="client-card" open={preselected?true:undefined}><summary>{tr("Déclarer un encaissement client","التصريح بتحصيل من العميل")}</summary><form id="provider-client-receipt" action={declareReceipt} className="mt-4 grid gap-3 sm:grid-cols-2">{hidden(keys[0]!)}<input type="hidden" name="eventType" value="CLIENT_RECEIPT_CONFIRMED"/><label>{m.mission}<select name="missionId" value={missionId} onChange={e=>setMissionId(e.target.value)} required className={control}><option value="">—</option>{missions.map(v=><option value={v.id} key={v.id}>{v.label}</option>)}</select></label>{input(m.date,"occurredOn","date")}<label>{m.method}<select name="paymentMethod" required className={control}>{[["BANK_TRANSFER",m.bankTransfer],["CARD",m.card],["CHECK",m.check],["CASH",m.cash],["OTHER",m.other]].map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label className="grid gap-1">{`${tr("Montant reçu dans la devise du contrat","المبلغ المستلم بعملة العقد")} (${missions.find(v=>v.id===missionId)?.currency??"—"})`}<input className={control} type="text" inputMode="decimal" name="grossAmount" required key={missionId} defaultValue={preselected&&preselected.missionId===missionId?minorToMoneyInput(preselected.remainingMinor,missions.find(v=>v.id===missionId)?.currency??"MAD"):undefined}/>{preselected&&preselected.missionId===missionId?<small>{tr("Prérempli avec le reste dû par le client ; corrigez si le paiement est partiel.","معبأ بالمبلغ المتبقي على العميل؛ صححوه إذا كان الأداء جزئيا.")}</small>:null}</label>{input(tr("Référence de la facture client / encaissement","مرجع فاتورة العميل والتحصيل"),"clientReceiptReference")}{input(m.proof,"proofFile","file")}<Button disabled={receiptBusy||missions.length===0}>{receipt.status==="pending_scan"?tr("Vérifier le justificatif","فحص المستند"):tr("Soumettre la déclaration","إرسال التصريح")}</Button>{feedback(receipt)}</form></details>
- <details className="client-card"><summary>{tr("Déclarer un paiement à Matricia","التصريح بدفع إلى Matricia")}</summary><form id="provider-payment-proof" action={declarePayment} className="mt-4 grid gap-3 sm:grid-cols-2">{hidden(keys[3]!)}<label htmlFor={`${id}-invoice`}>{m.invoice}<select id={`${id}-invoice`} name="invoiceId" value={invoiceId} onChange={e=>setInvoiceId(e.target.value)} required className={control}>{d.invoices.map(v=><option value={v.id} key={v.id}>{v.number} · {v.currency}</option>)}</select></label>{input(m.reference,"paymentReference")}{input(m.date,"paidOn","date")}<label>{m.method}<select name="paymentMethod" className={control}>{[["BANK_TRANSFER",m.bankTransfer],["CARD",m.card],["CHECK",m.check],["CASH",m.cash],["OTHER",m.other]].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>{input(`${m.amountInput} (${invoice?.currency??"—"})`,"amount")}{input(m.proof,"proofFile","file")}{autoAccounts?<><input type="hidden" name="cashAccountId" value={autoAccounts.cash}/><input type="hidden" name="receivableAccountId" value={autoAccounts.receivable}/></>:[["cashAccountId",m.accountCash],["receivableAccountId",m.accountReceivable]].map(([name,label])=><label key={name}>{label}<select required name={name} className={control}><option value="">—</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.code} · {a.currency}</option>)}</select></label>)}<Button disabled={paymentBusy||!invoice}>{payment.status==="pending_scan"?tr("Vérifier le justificatif","فحص المستند"):tr("Soumettre la déclaration","إرسال التصريح")}</Button>{feedback(payment)}</form></details>
- <section className="client-card"><SchedulePlanForm dashboard={d} locale={locale} m={m} keyValue={keys[5]!}/></section>
- <section className="client-card"><h2 className="mb-3">{m.statements}</h2><PagedBillingTable locale={locale}><thead><tr><th>{m.number}</th><th>{m.periodStart}</th><th>{m.periodEnd}</th><th>{m.amount}</th></tr></thead><tbody>{d.statements.map(s=><tr key={s.id}><td>{s.editionStatus==="READY"?<a href={`/api/provider/billing/statement/${s.id}?locale=${locale}`}>{s.number}</a>:s.number}</td><td>{formatDateCasablanca(s.periodStart,locale)}</td><td>{formatDateCasablanca(s.periodEnd,locale)}</td><td>{formatMinor(s.totalMinor,s.currency,locale)}</td></tr>)}</tbody></PagedBillingTable></section>
- <section className="client-card"><h2 className="mb-3">{m.payments}</h2><PagedBillingTable locale={locale}><thead><tr><th>{m.reference}</th><th>{m.amount}</th><th>{m.unallocated}</th></tr></thead><tbody>{d.payments.map(p=><tr key={p.id}><td>{p.reference}</td><td>{formatMinor(p.amountMinor,p.currency,locale)}</td><td>{formatMinor(p.unallocatedMinor,p.currency,locale)}</td></tr>)}</tbody></PagedBillingTable></section>
- <section className="client-card"><h2 className="mb-3">{m.allocations}</h2><PagedBillingTable locale={locale}><thead><tr><th>{m.payment}</th><th>{m.invoice}</th><th>{m.amount}</th></tr></thead><tbody>{d.allocations.map(a=><tr key={a.id}><td>{a.paymentReference}</td><td>{a.invoiceNumber}</td><td>{formatMinor(a.amountMinor,a.currency,locale)}</td></tr>)}</tbody></PagedBillingTable></section>
- <section className="client-card"><h2 className="mb-3">{m.creditNotes}</h2><PagedBillingTable locale={locale}><thead><tr><th>{m.number}</th><th>{m.invoice}</th><th>{m.amount}</th></tr></thead><tbody>{d.creditNotes.map(c=><tr key={c.id}><td>{c.editionStatus==="READY"?<a href={`/api/provider/billing/credit_note/${c.id}?locale=${locale}`}>{c.number}</a>:c.number}</td><td>{c.invoiceNumber}</td><td>{formatMinor(c.totalMinor,c.currency,locale)}</td></tr>)}</tbody></PagedBillingTable></section>
- </div>;
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { formatMinor,type BillingDashboard } from "@/modules/provider/data/billing/model";
+import { ClientReceiptForm,MatriciaPaymentForm } from "./declaration-forms";
+import { PagedBillingTable } from "./paged-history";
+import { PendingBillingIntents } from "./pending-intents";
+import { SchedulePlanForm } from "./schedule-plan-form";
+import type { MissionOption } from "./options";
+import type { BillingMessages } from "./messages";
+
+/** What the sous-traitant can declare or ask, one folded form each, and the closed operations. */
+export function BillingPanel({ dashboard: d, missions, locale, m, keys, preselected = null }: { dashboard: BillingDashboard; missions: MissionOption[]; locale: Locale; m: BillingMessages; keys: string[]; preselected?: { missionId: string; remainingMinor: string } | null }) {
+  const ar = locale === "ar", tr = (fr: string, arabic: string) => (ar ? arabic : fr);
+  const owes = d.invoices.some((invoice) => invoice.outstandingMinor !== "0");
+  const history = d.statements.length + d.payments.length + d.allocations.length + d.creditNotes.length;
+  return (
+    <div className="client-stack">
+      {d.invoices.some((invoice) => invoice.paymentStatus === "OVERDUE") ? <p role="alert" className="client-access-note">{m.overdueHold}</p> : null}
+      <PendingBillingIntents items={d.pendingIntents ?? []} locale={locale} />
+      <WorkspaceDisclosure Icon={Banknote} tone="mint" open={preselected ? true : undefined} title={tr("Déclarer un encaissement client", "التصريح بتحصيل من العميل")} detail={tr("Votre client vous a payé : le montant sert de base à la commission Matricia.", "أدى لكم العميل: المبلغ هو أساس عمولة ماتريسيا.")}>
+        <ClientReceiptForm organizationId={d.organizationId} missions={missions} locale={locale} m={m} keyValue={keys[0]!} preselected={preselected} />
+      </WorkspaceDisclosure>
+      {owes ? (
+        <>
+          <WorkspaceDisclosure Icon={Coins} tone="coral" title={tr("Déclarer mon paiement à Matricia", "التصريح بأدائي لماتريسيا")} detail={tr("Après votre virement : joignez la preuve, Finance la vérifie.", "بعد التحويل: أرفقوا الإثبات وتتحقق منه المالية.")}>
+            <MatriciaPaymentForm dashboard={d} locale={locale} m={m} keyValue={keys[3]!} />
+          </WorkspaceDisclosure>
+          <WorkspaceDisclosure Icon={CalendarRange} tone="peach" title={m.requestPlan} detail={tr("Payer une facture en plusieurs fois, si Matricia l’accepte.", "أداء فاتورة على دفعات إذا وافقت ماتريسيا.")}>
+            <SchedulePlanForm dashboard={d} locale={locale} m={m} keyValue={keys[5]!} />
+          </WorkspaceDisclosure>
+        </>
+      ) : null}
+      {history > 0 ? (
+        <WorkspaceDisclosure Icon={History} title={tr("Historique avec Matricia", "السجل مع ماتريسيا")} detail={tr("Relevés, paiements enregistrés et avoirs.", "الكشوف والمدفوعات المسجلة والإشعارات الدائنة.")}>
+          {d.statements.length ? (
+            <section className="client-stack"><h3>{m.statements}</h3>
+              <PagedBillingTable locale={locale}>
+                <thead><tr><th scope="col">{m.number}</th><th scope="col">{m.period}</th><th scope="col">{m.amount}</th></tr></thead>
+                <tbody>{d.statements.map((row) => <tr key={row.id}><td>{row.editionStatus === "READY" ? <a className="client-text-link" href={`/api/provider/billing/statement/${row.id}?locale=${locale}`}><bdi>{row.number}</bdi></a> : <bdi>{row.number}</bdi>}</td><td>{formatDateCasablanca(row.periodStart, locale)} – {formatDateCasablanca(row.periodEnd, locale)}</td><td><bdi dir="ltr">{formatMinor(row.totalMinor, row.currency, locale)}</bdi></td></tr>)}</tbody>
+              </PagedBillingTable>
+            </section>
+          ) : null}
+          {d.payments.length ? (
+            <section className="client-stack"><h3>{m.payments}</h3>
+              <PagedBillingTable locale={locale}>
+                <thead><tr><th scope="col">{m.reference}</th><th scope="col">{m.date}</th><th scope="col">{m.amount}</th><th scope="col">{m.invoice}</th></tr></thead>
+                <tbody>{d.payments.map((row) => { const used = d.allocations.filter((allocation) => allocation.paymentReference === row.reference); return <tr key={row.id}><td><bdi>{row.reference}</bdi></td><td>{formatDateCasablanca(row.paidOn, locale)}</td><td><bdi dir="ltr">{formatMinor(row.amountMinor, row.currency, locale)}</bdi></td><td>{used.length ? used.map((allocation) => <bdi key={allocation.id} className="block">{allocation.invoiceNumber}</bdi>) : tr("Pas encore affecté", "لم يخصص بعد")}</td></tr>; })}</tbody>
+              </PagedBillingTable>
+            </section>
+          ) : null}
+          {d.creditNotes.length ? (
+            <section className="client-stack"><h3>{m.creditNotes}</h3>
+              <PagedBillingTable locale={locale}>
+                <thead><tr><th scope="col">{m.number}</th><th scope="col">{m.invoice}</th><th scope="col">{m.amount}</th></tr></thead>
+                <tbody>{d.creditNotes.map((row) => <tr key={row.id}><td>{row.editionStatus === "READY" ? <a className="client-text-link" href={`/api/provider/billing/credit_note/${row.id}?locale=${locale}`}><bdi>{row.number}</bdi></a> : <bdi>{row.number}</bdi>}</td><td><bdi>{row.invoiceNumber}</bdi></td><td><bdi dir="ltr">{formatMinor(row.totalMinor, row.currency, locale)}</bdi></td></tr>)}</tbody>
+              </PagedBillingTable>
+            </section>
+          ) : null}
+        </WorkspaceDisclosure>
+      ) : null}
+    </div>
+  );
 }

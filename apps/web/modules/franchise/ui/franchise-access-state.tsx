@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useTransition } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
@@ -223,10 +223,10 @@ export function FranchiseAccessState({
                 <Link href={`/${locale}/franchise/candidature`} className="client-cta">
                   {c.apply}
                 </Link>
-                <Link href={`/${locale}/contact`} className="client-cta-soft">
+                <Link href={`/${locale}/contact`} className="client-ghost-link">
                   {c.contact}
                 </Link>
-                <Link href={`/${locale}/franchise/accueil`} className="client-cta-soft">
+                <Link href={`/${locale}/franchise/accueil`} className="client-ghost-link">
                   {c.backHome}
                 </Link>
               </div>

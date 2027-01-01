@@ -1,12 +1,14 @@
 import { z } from "zod";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { auditSentences } from "./sentences";
 import { auditWords } from "./words";
 
-export const AUDIT_PAGE_SIZE = 50;
+export const AUDIT_PAGE_SIZE = 25;
 
 export const auditEventRowSchema = z.object({
   id: z.union([z.number(), z.string()]).transform((value) => String(value)),
   organization_id: z.string().uuid().nullable(),
+  actor_user_id: z.string().uuid().nullable().optional(),
   actor_type: z.enum(["USER", "SERVICE", "SYSTEM"]),
   action: z.string(),
   resource_type: z.string(),
@@ -36,9 +38,9 @@ export function auditActorLabel(actor: AuditEventRow["actor_type"], locale: Loca
   return locale === "ar" ? actorAr[actor] : actorFr[actor];
 }
 
-/** `client.compliance.decided` → « Client · conformité · décidé », lisible sans code brut. */
+/** `client.compliance.decided` → « Dossier client accepté ou refusé » ; a code without a sentence keeps its translated words. */
 export function auditActionLabel(action: string, locale: Locale) {
-  return auditWords(action, locale);
+  return auditSentences[action]?.[locale === "ar" ? 1 : 0] ?? auditWords(action, locale);
 }
 
 export function auditResourceLabel(resourceType: string, locale: Locale) {

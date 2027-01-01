@@ -1,33 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { FranchiseLibraryHomeBoard, FranchiseLibraryOverviewBoard, FranchiseWorkQueueBoard } from "./library-boards";
+import { describe,expect,it,vi } from "vitest";
+import { FranchiseLibraryHomeBoard,FranchiseLibraryOverviewBoard,FranchiseWorkQueueBoard } from "./library-boards";
 import { validationChipLabel } from "./library-chrome";
-import { FranchiseQuestionnairesWorkbench, FranchiseRulesWorkbench, FranchiseServicesWorkbench } from "./library-workbenches";
-import {
-  FranchiseClientPreviewBranches,
-  FranchiseQuestionnaireConstructor,
-  FranchiseRuleConstructor,
-  FranchiseServiceConstructor,
-  FranchiseServiceSimulation,
-} from "./constructors";
+import { FranchiseQuestionnairesWorkbench,FranchiseRulesWorkbench,FranchiseServicesWorkbench } from "./library-workbenches";
+import { FranchiseClientPreviewBranches,FranchiseQuestionnaireConstructor,FranchiseRuleConstructor,FranchiseServiceConstructor,FranchiseServiceSimulation } from "./constructors";
 import { FranchiseValidationsWorkbench } from "./validations-workbench";
-import {
-  DocumentsBoard,
-  FollowupsBoard,
-  FranchiseFinanceBoard,
-  FranchiseRequestsBoard,
-  GovernanceBoard,
-  MessagesBoard,
-  NetworkBoard,
-  PerformanceBoard,
-  QualityBoard,
-} from "../spaces/boards";
-import { resolveFranchiseNestedView, FRANCHISE_NESTED_NAV_PATHS } from "@/modules/franchise/data/spaces/nested-views";
+import { DocumentsBoard,FollowupsBoard,FranchiseFinanceBoard,FranchiseRequestsBoard,GovernanceBoard,MessagesBoard,NetworkBoard,PerformanceBoard,QualityBoard } from "../spaces/boards";
+import { resolveFranchiseNestedView,FRANCHISE_NESTED_NAV_PATHS } from "@/modules/franchise/data/spaces/nested-views";
 import { demoFranchiseSpaces } from "@/modules/franchise/data/spaces/demo";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
 
-vi.mock("next/navigation",()=>({useRouter:()=>({push:vi.fn()}),usePathname:()=>"/fr/franchise/services",useSearchParams:()=>new URLSearchParams()}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/fr/franchise/services", useSearchParams: () => new URLSearchParams() }));
 
 const empty: FranchiseLibraryWorkspace = {
   mandate: {
@@ -53,42 +37,48 @@ const empty: FranchiseLibraryWorkspace = {
 const catalog: FranchiseLibraryWorkspace = {
   ...empty,
   counts: { drafts: 1, inReview: 1, published: 1, returns: 0 },
-  categories: [{
-    id: "cat-1",
-    title: "Infrastructure",
-    status: "PUBLISHED",
-    children: [{ id: "sub-1", title: "Sauvegarde", status: "PUBLISHED" }],
-  }],
-  services: [{
-    id: "33333333-3333-4333-8333-333333333333",
-    kind: "SERVICE",
-    title: "Sauvegarde gérée",
-    code: "IT-BACKUP",
-    status: "IN_REVIEW",
-    versionLabel: "v1",
-    href: "/fr/franchise/services",
-    category: "Infrastructure",
-    subcategory: "Sauvegarde",
-    subcategoryId: "sub-1",
-    description: "Sauvegarde managée",
-    nameFr: "Sauvegarde gérée",
-    nameAr: "نسخ احتياطي مُدار",
-  }],
-  questionnaires: [{
-    id: "44444444-4444-4444-8444-444444444444",
-    kind: "QUESTIONNAIRE",
-    title: "Diagnostic initial",
-    code: "IT-Q1",
-    status: "DRAFT",
-    versionLabel: "v1",
-    href: "/fr/franchise/questionnaires",
-    category: "Infrastructure",
-    subcategory: "Sauvegarde",
-    subcategoryId: "sub-1",
-    description: null,
-    nameFr: "Diagnostic initial",
-    nameAr: null,
-  }],
+  categories: [
+    {
+      id: "cat-1",
+      title: "Infrastructure",
+      status: "PUBLISHED",
+      children: [{ id: "sub-1", title: "Sauvegarde", status: "PUBLISHED" }],
+    },
+  ],
+  services: [
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      kind: "SERVICE",
+      title: "Sauvegarde gérée",
+      code: "IT-BACKUP",
+      status: "IN_REVIEW",
+      versionLabel: "v1",
+      href: "/fr/franchise/services",
+      category: "Infrastructure",
+      subcategory: "Sauvegarde",
+      subcategoryId: "sub-1",
+      description: "Sauvegarde managée",
+      nameFr: "Sauvegarde gérée",
+      nameAr: "نسخ احتياطي مُدار",
+    },
+  ],
+  questionnaires: [
+    {
+      id: "44444444-4444-4444-8444-444444444444",
+      kind: "QUESTIONNAIRE",
+      title: "Diagnostic initial",
+      code: "IT-Q1",
+      status: "DRAFT",
+      versionLabel: "v1",
+      href: "/fr/franchise/questionnaires",
+      category: "Infrastructure",
+      subcategory: "Sauvegarde",
+      subcategoryId: "sub-1",
+      description: null,
+      nameFr: "Diagnostic initial",
+      nameAr: null,
+    },
+  ],
   releases: [{ id: "rel-1", key: "v1.0", status: "PUBLISHED" }],
 };
 
@@ -123,39 +113,38 @@ describe("alignement maquettes franchise (00–05)", () => {
 
   it("compose la bibliothèque mandatée (05) avec arborescence et versions", () => {
     const html = renderToStaticMarkup(<FranchiseLibraryOverviewBoard locale="fr" query="" workspace={catalog} />);
-    expect(html).toContain("Arborescence de la bibliothèque");
+    expect(html).toContain("ws-figures");
+    expect(html).toContain("Gérer les catégories");
     expect(html).toContain("Version publiée");
-    expect(html).toContain("Couverture du contenu");
-    expect(html).toContain("Historique des publications");
+    expect(html).toContain("Français et arabe");
+    expect(html).toContain('href="/fr/franchise/bibliotheque/historique"');
     expect(html).toContain("Préparer une nouvelle version");
     expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
 
-  it("reproduit services, questionnaires et règles en trois colonnes", () => {
+  it("ouvre services, questionnaires et règles sur une liste, l’éditeur restant sur la fiche", () => {
     const workspace = catalog;
     const services = renderToStaticMarkup(
       <FranchiseServicesWorkbench locale="fr" query="" workspace={workspace} selectedId={workspace.services[0]!.id} createMode={false} organizationId={null} commandIdentity={command} />,
     );
-    const questionnaires = renderToStaticMarkup(
-      <FranchiseQuestionnairesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />,
-    );
-    const rules = renderToStaticMarkup(
-      <FranchiseRulesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />,
-    );
-    expect(services).toContain("franchise-workbench");
+    const questionnaires = renderToStaticMarkup(<FranchiseQuestionnairesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />);
+    const rules = renderToStaticMarkup(<FranchiseRulesWorkbench locale="fr" query="" workspace={workspace} selectedId={null} createMode={false} commandIdentity={command} />);
+    expect(services).toContain("ws-figures");
+    expect(services).toContain("client-space-table");
     expect(services).not.toContain("franchise-pagination");
     expect(services).not.toContain("franchise-scope-info");
     expect(services).toContain("Créer une catégorie");
     expect(services).toContain("Créer une sous-catégorie");
-    expect(questionnaires).toContain("franchise-mini-pipe");
+    expect(questionnaires).toContain("Comment un questionnaire est publié");
     expect(questionnaires).not.toContain("franchise-mandate-banner");
     // No rule yet: the guided assistant leads, the expert form is folded, no empty simulation nor « Soumettre ».
     expect(rules).not.toContain('id="simulation"');
     expect(rules).not.toContain("Soumettre à Matricia");
     expect(rules).toContain('href="/fr/franchise/regles/nouvelle"');
-    expect(rules).toMatch(/<details class="franchise-builder" id="nouveau"><summary>Mode expert/);
-    expect(rules).toContain("franchise-workbench");
+    expect(rules).toMatch(/<details[^>]*id="nouveau"/);
+    expect(rules).not.toMatch(/<details[^>]*id="nouveau"[^>]* open/);
+    expect(rules).toContain("Mode expert");
     expect(rules).not.toContain("franchise-mandate-banner");
     expect(validationChipLabel("IN_REVIEW", "fr")).toBe("Soumise");
   });
@@ -205,7 +194,7 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
   });
 
   it("shows the selected service in read-only simulation", () => {
-    const html = renderToStaticMarkup(<FranchiseServiceSimulation locale="fr" workspace={catalog} service={catalog.services[0]!} />);
+    const html = renderToStaticMarkup(<FranchiseServiceSimulation locale="fr" service={catalog.services[0]!} />);
     expect(html).toContain("Aperçu du service");
     expect(html).toContain("Sauvegarde gérée");
     expect(html).toContain("v1");
@@ -214,30 +203,21 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
   });
   it("compose les constructeurs service, questionnaire, règle et aperçu branches", () => {
     const html = [
-      renderToStaticMarkup(
-        <FranchiseServiceConstructor locale="fr" query="" workspace={catalog} service={catalog.services[0]!} createMode={false} commandIdentity={command} organizationId={null} />,
-      ),
-      renderToStaticMarkup(
-        <FranchiseQuestionnaireConstructor locale="fr" query="" workspace={catalog} selectedId={catalog.questionnaires[0]!.id} createMode={false} commandIdentity={command} />,
-      ),
-      renderToStaticMarkup(
-        <FranchiseClientPreviewBranches locale="fr" query="" workspace={catalog} questionnaireId={catalog.questionnaires[0]!.id} />,
-      ),
-      renderToStaticMarkup(
-        <FranchiseRuleConstructor locale="fr" query="" workspace={catalog} selectedId={null} createMode commandIdentity={command} />,
-      ),
+      renderToStaticMarkup(<FranchiseServiceConstructor locale="fr" query="" workspace={catalog} service={catalog.services[0]!} createMode={false} commandIdentity={command} organizationId={null} />),
+      renderToStaticMarkup(<FranchiseQuestionnaireConstructor locale="fr" query="" workspace={catalog} selectedId={catalog.questionnaires[0]!.id} createMode={false} commandIdentity={command} />),
+      renderToStaticMarkup(<FranchiseClientPreviewBranches locale="fr" query="" workspace={catalog} questionnaireId={catalog.questionnaires[0]!.id} />),
+      renderToStaticMarkup(<FranchiseRuleConstructor locale="fr" query="" workspace={catalog} selectedId={null} createMode commandIdentity={command} />),
     ].join("\n");
-    expect(html).toContain("franchise-stepper");
+    // No fixed « étape 1 » pretending to follow a progress nobody measures.
+    expect(html).not.toContain("franchise-stepper");
     expect(html).toContain("Sauvegarde gérée");
     expect(html).not.toContain("Créer un service");
     expect(html).toContain("Aperçu Client");
     expect(html).toContain("Livrables inclus");
-    expect(html).toContain("Composition et version du questionnaire");
+    expect(html).toContain("Rangez les questions par section");
     expect(html).toContain("Simulation du questionnaire");
-    expect(html).toContain("ne modifie aucun diagnostic réel");
-    expect(html).toContain("sur le serveur");
+    expect(html).toContain("Rien n’est enregistré");
     expect(html).toContain("Conditions et actions de la règle");
-    expect(html).toContain("Soumettre à Matricia");
     expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
   });
@@ -258,13 +238,12 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
     expect(html).toContain("Panier de consultation");
     expect(html).toContain("franchise-kanban");
     expect(html).toContain("Professionnels de votre périmètre");
-    expect(html).toContain("Ouvrir le dossier fournisseur");
+    expect(html).toContain("Ouvrir le dossier");
     expect(html).toContain("Signalements disponibles");
     expect(html).not.toContain("Revues à réaliser");
-    expect(html).toContain("franchise-dense-table");
-    expect(html).toContain("franchise-perf-kpis");
+    expect(html).toContain("ws-figures");
     expect(html).toContain("Volume de demandes");
-    expect(html).toContain("Dossiers ouverts");
+    expect(html).toContain("/fr/franchise/demandes");
     expect(html).not.toContain("Vous voyez uniquement");
     expect(html).not.toMatch(/exemple illustratif/i);
     expect(html).not.toMatch(splitPattern);
@@ -279,14 +258,15 @@ describe("alignement maquettes constructeurs et espaces (06–20)", () => {
       renderToStaticMarkup(<GovernanceBoard locale="fr" query="" mandateName="Informatique" />),
       renderToStaticMarkup(<FranchiseFinanceBoard locale="fr" query="" mandateName="Informatique" />),
     ].join("\n");
-    expect(html).toContain("franchise-pill-tabs");
+    expect(html).toContain("client-tabs");
     expect(html).toContain("Brouillons à soumettre");
-    expect(html).toContain("Revue de l’élément sélectionné");
-    expect(html).toContain("Expire bientôt");
+    expect(html).toContain("Expire le");
     expect(html).toContain("Prochains renouvellements");
-    expect(html).toContain("franchise-docs-layout");
-    expect(html).toContain("franchise-mini-calendar");
-    expect(html).toContain("Sensibilité");
+    expect(html).toContain("ws-split");
+    expect(html).toContain("Échéances et renouvellements");
+    // A column or a sentence that says the same thing on every row was removed.
+    expect(html).not.toContain("Sensibilité");
+    expect(html).not.toContain("Aucune consultation de document");
     expect(html).toContain("franchise-messages-layout");
     expect(html).toContain("Conversations");
     expect(html).toContain("/fr/franchise/documents/renouvellements");

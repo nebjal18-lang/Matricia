@@ -1,6 +1,7 @@
 // Délai de revue d'un dossier sous-traitant (plan de correction globale 4.6).
 // Calcul pur : l'instant de référence et l'échéance (calculée en jours ouvrés par la base) sont fournis par
 // l'appelant, pour un rendu identique côté serveur et côté client et des tests déterministes.
+import { accord } from "@/modules/shared/lib/format/accord";
 import { formatReviewBusinessDays, PROVIDER_REVIEW_WARNING_RATIO } from "@/modules/shared/lib/provider-review-sla";
 export { PROVIDER_REVIEW_WARNING_RATIO };
 const HOUR_MS = 3_600_000;
@@ -91,6 +92,6 @@ export function describeProviderReviewSummary(summary: ProviderReviewDelaySummar
   }
   const suffix = sla ? ` (${sla})` : "";
   return summary.overdue > 0
-    ? `${summary.underReview} dossier(s) en revue, dont ${summary.overdue} hors du délai annoncé${suffix}.`
-    : `${summary.underReview} dossier(s) en revue, aucun hors du délai annoncé${suffix}.`;
+    ? accord(`${summary.underReview} dossier(s) en revue, dont ${summary.overdue} hors du délai annoncé${suffix}.`)
+    : accord(`${summary.underReview} dossier(s) en revue, aucun hors du délai annoncé${suffix}.`);
 }

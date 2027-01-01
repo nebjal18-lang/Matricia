@@ -1,17 +1,19 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
+import { ListChecks,PiggyBank } from "lucide-react";
+import { WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { ReactNode } from "react";
-import type { CorePotBeneficiary, CorePotWorkspace } from "@/modules/admin/data/core-pot/model";
-import { formatCivilDay, formatDateTimeCasablanca, formatMinorAmount } from "@/modules/shared/lib/format/display";
+import type { CorePotBeneficiary,CorePotWorkspace } from "@/modules/admin/data/core-pot/model";
+import { formatCivilDay,formatDateTimeCasablanca,formatMinorAmount } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import {
-  addCorePotExpenseAction,
-  addCorePotReceiptsAction,
-  cancelCorePotPaymentAction,
-  closeCorePotPeriodAction,
-  confirmCorePotPaymentAction,
-  openCorePotAction,
-  prepareCorePotPaymentAction,
+addCorePotExpenseAction,
+addCorePotReceiptsAction,
+cancelCorePotPaymentAction,
+closeCorePotPeriodAction,
+confirmCorePotPaymentAction,
+openCorePotAction,
+prepareCorePotPaymentAction,
 } from "./core-pot-actions";
 import { corePotCopy } from "./core-pot-copy";
 import { CorePotProofField } from "./core-pot-proof-field";
@@ -23,7 +25,7 @@ const table = "client-table w-full [&_td]:p-2 [&_td]:align-top [&_th]:p-2 [&_th]
 
 function Card({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="client-card min-w-0 space-y-3 p-4" aria-labelledby={id}>
+    <section className="client-card min-w-0 space-y-3" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       {children}
     </section>
@@ -70,12 +72,12 @@ export function CorePotScreen({ locale, data, result, counts }: {
   </>;
   const resultText = result && result in c.results ? c.results[result as keyof typeof c.results] : null;
   const banner = resultText
-    ? <p id="resultat" role="status" data-result={result} className="rounded-xl border p-4">{resultText}{counts ? ` ${c.counts(counts.added, counts.failed)}` : ""}</p>
+    ? <p id="resultat" role="status" data-result={result} className="client-card">{resultText}{counts ? ` ${c.counts(counts.added, counts.failed)}` : ""}</p>
     : null;
 
   if (!book) {
     return (
-      <div className="min-w-0 space-y-5">
+      <div className="client-stack">
         {banner}
         {data.canWrite && data.rule ? (
           <Card id="pot-open-title" title={c.openTitle}>
@@ -97,7 +99,15 @@ export function CorePotScreen({ locale, data, result, counts }: {
               <button type="submit" className={primary}>{c.openSubmit}</button>
             </form>
           </Card>
-        ) : <p role="note" className="rounded-xl border p-4">{c.notOpened}</p>}
+        ) : (
+          <WorkspaceEmpty Icon={PiggyBank} title={c.notOpened} detail={data.rule ? c.notOpenedWho : c.notOpenedRule}>
+            <Link className="admin-primary-cta" href={`/${locale}/administration/utilisateurs?role=FINANCE_MANAGER`}>{c.notOpenedLink}</Link>
+          </WorkspaceEmpty>
+        )}
+        <section className="client-card" aria-labelledby="pot-steps">
+          <WorkspaceHeading id="pot-steps" Icon={ListChecks} tone="mint" title={c.stepsTitle} />
+          <ol className="ws-steps">{c.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+        </section>
       </div>
     );
   }
@@ -107,7 +117,7 @@ export function CorePotScreen({ locale, data, result, counts }: {
   const somethingDue = BigInt(data.balances.neoxaDueMinor) > 0n || BigInt(data.balances.asmaDueMinor) > 0n;
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="client-stack">
       {banner}
       <p>{c.heldBy} : <strong>{book.organizationName}</strong></p>
       {data.books.length > 1 ? (

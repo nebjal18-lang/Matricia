@@ -2,12 +2,16 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getPublicEnvironment } from "@/modules/shared/lib/env";
 import { withRequestCache } from "./request-cache";
+import { shareUserLookup } from "./share-user-lookup";
 import { createTimeoutFetch } from "./timeout-fetch";
+
+/** React keeps one value per page being rendered, and none inside an action or a route. */
+const renderScope = withRequestCache(() => ({}));
 
 async function createSupabaseServerClient() {
   const cookieStore = await cookies();
   const environment = getPublicEnvironment();
-  return createServerClient(environment.NEXT_PUBLIC_SUPABASE_URL, environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+  const client = createServerClient(environment.NEXT_PUBLIC_SUPABASE_URL, environment.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     global: { fetch: createTimeoutFetch() },
     cookies: {
       getAll: () => cookieStore.getAll(),
@@ -20,6 +24,8 @@ async function createSupabaseServerClient() {
       },
     },
   });
+  if (renderScope() === renderScope()) shareUserLookup(client.auth);
+  return client;
 }
 
 export const getSupabaseServerClient = withRequestCache(createSupabaseServerClient);

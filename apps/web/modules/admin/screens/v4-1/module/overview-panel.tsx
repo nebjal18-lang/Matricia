@@ -1,15 +1,66 @@
-import Link from"next/link";
-import{Card,CardContent,CardDescription,CardHeader,CardTitle}from"@/modules/shared/ui/card";
-import{adminV41Modules,type AdminV41Module,type AdminV41Overview}from"@/modules/admin/data/v41/model";
-import type{getAdminV41Messages}from"./messages";
+import Link from "@/modules/shared/ui/intent-link";
+import { CircleAlert,FolderOpen,ShieldCheck } from "lucide-react";
+import { adminV41Modules,type AdminV41Module,type AdminV41Overview } from "@/modules/admin/data/v41/model";
+import { WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
+import type { getAdminV41Messages } from "./messages";
 
-export function AdminV41OverviewPanel({overview,selected,locale,m}:{overview:AdminV41Overview;selected:AdminV41Module;locale:"fr"|"ar";m:ReturnType<typeof getAdminV41Messages>}){
- const current=overview.modules.find(item=>item.key===selected);
- if(!current)throw new Error("ADMIN_V41_MODULE_MISSING");
- const f=overview.financial_flows;
- return <div className="space-y-6">
-  <nav aria-label={m.nav} className="flex gap-2 overflow-x-auto pb-2">{adminV41Modules.map(key=><Link key={key} href={`/${locale}/administration/v4-1/${key}`} aria-current={key===selected?"page":undefined} className="min-h-11 shrink-0 rounded-md border bg-background px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{m.modules[key]}</Link>)}</nav>
-  <section aria-labelledby="selected-module"><Card><CardHeader><CardTitle id="selected-module">{m.modules[selected]}</CardTitle><CardDescription>{m.intro}</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2"><div><p className="text-sm text-muted-foreground">{m.open}</p><p className="text-3xl font-semibold tabular-nums">{current.open}</p></div><div><p className="text-sm text-muted-foreground">{m.exceptions}</p><p className="text-3xl font-semibold tabular-nums">{current.exceptions}</p></div></CardContent></Card></section>
-  <section aria-labelledby="financial-boundaries"><h2 id="financial-boundaries" className="mb-3 text-xl font-semibold">{m.flows}</h2><div className="grid gap-4 md:grid-cols-3"><Card><CardHeader><CardTitle>A</CardTitle><CardDescription>{m.flowA}</CardDescription></CardHeader><CardContent className="text-2xl font-semibold tabular-nums">{f.client_to_provider_declared}</CardContent></Card><Card><CardHeader><CardTitle>B</CardTitle><CardDescription>{m.flowB}</CardDescription></CardHeader><CardContent className="text-2xl font-semibold tabular-nums">{f.matricia_own_revenue}</CardContent></Card><Card><CardHeader><CardTitle>C</CardTitle><CardDescription>{m.flowC}</CardDescription></CardHeader><CardContent className="text-2xl font-semibold tabular-nums">{f.provider_commission_receipts}</CardContent></Card></div></section>
- </div>
+/** The screen where the matters counted for a subject are handled. */
+export const moduleHref: Record<AdminV41Module, string> = {
+  procurement: "finance",
+  supplier_ap: "finance",
+  own_payments: "facturation-clients",
+  treasury: "finance",
+  finops: "finance/rapprochements-couts",
+  margins: "finance/offres",
+  signature: "signatures",
+  privacy: "confidentialite",
+  third_parties: "confidentialite/inventaire",
+  incidents: "operations",
+  operations: "operations",
+  contracts_disputes: "litiges",
+  catalog_marketing: "catalogue/revues",
+};
+
+export function AdminV41OverviewPanel({ overview, selected, locale, m, proofs }: { overview: AdminV41Overview; selected: AdminV41Module; locale: "fr" | "ar"; m: ReturnType<typeof getAdminV41Messages>; proofs?: { approved: number; total: number } | undefined }) {
+  const rows = adminV41Modules.map((key) => {
+    const row = overview.modules.find((item) => item.key === key);
+    if (!row) throw new Error("ADMIN_V41_MODULE_MISSING");
+    return row;
+  });
+  // What must be handled comes first; the subject named by the address keeps its place but is marked.
+  const sorted = [...rows].sort((a, b) => Number(b.exceptions > 0) - Number(a.exceptions > 0) || b.exceptions - a.exceptions);
+  const blocked = rows.filter((row) => row.exceptions > 0).length;
+  return (
+    <>
+      <WorkspaceFigures
+        title={m.title}
+        items={[
+          { id: "blocked", label: m.toHandle, value: blocked, note: `${m.outOf} ${rows.length}`, tone: blocked ? "coral" : "mint", Icon: CircleAlert },
+          { id: "open", label: m.open, value: rows.reduce((sum, row) => sum + row.open, 0), tone: "violet", Icon: FolderOpen },
+          ...(proofs ? [{ id: "proofs", label: m.proofs, value: `${proofs.approved} / ${proofs.total}`, tone: "peach" as const, Icon: ShieldCheck }] : []),
+        ]}
+      />
+      <section className="client-card" aria-labelledby="internal-subjects">
+        <WorkspaceHeading id="internal-subjects" Icon={FolderOpen} title={m.subjects} detail={m.subjectsLead} />
+        <div className="ws-cards">
+          {sorted.map((row) => {
+            const words = m.modules[row.key];
+            return (
+              <article key={row.key} className="client-card" aria-current={row.key === selected ? "true" : undefined}>
+                <div className="ws-cards__head">
+                  <h3>{words.name}</h3>
+                  <span className="client-status-chip" data-tone={row.exceptions ? "coral" : "mint"}>{row.exceptions ? m.needsAction : m.fine}</span>
+                </div>
+                <dl className="ws-lines">
+                  <div><dt>{words.open}</dt><dd>{row.open}</dd></div>
+                  <div><dt>{words.exceptions}</dt><dd>{row.exceptions}</dd></div>
+                </dl>
+                <Link className="admin-soft-cta" href={`/${locale}/administration/${moduleHref[row.key]}`} aria-label={`${m.openPage} : ${words.name}`}>{m.openPage}</Link>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
 }

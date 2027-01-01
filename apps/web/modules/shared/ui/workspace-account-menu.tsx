@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import type { ReactNode } from "react";
 import { signOutOfWorkspace } from "@/modules/shared/lib/account-security/sign-out-action";

@@ -1,141 +1,59 @@
 "use client";
 
-import { Badge } from "@/modules/shared/ui/badge";
+import Link from "@/modules/shared/ui/intent-link";
+import { ArrowLeftRight,CalendarSync,Gift } from "lucide-react";
 import type { AdminBoxesDashboard } from "@/modules/admin/data/boxes/model";
 import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
 import { formatDateTimeCasablanca } from "@/modules/shared/lib/format/display";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import type { CommerceMessages } from "./commerce-messages";
+import { PagedTable } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
 import { ManualCreditGrantPanel } from "./manual-credit-panel";
 import { SubscriptionGrantPanel } from "./subscription-grant-panel";
 
-/**
- * Attributions + lecture du journal des crédits (hors atelier Offres Box).
- */
-export function CreditAttributionsPanel({
-  locale,
-  dashboard,
-  m,
-  auditOrganizationId,
-}: {
-  locale: Locale;
-  dashboard: AdminBoxesDashboard;
-  m: CommerceMessages;
-  auditOrganizationId: string | null;
-}) {
+/** Credits given to one company, and the last credits added or used. */
+export function CreditAttributionsPanel({ locale, dashboard, auditOrganizationId }: { locale: Locale; dashboard: AdminBoxesDashboard; auditOrganizationId: string | null }) {
+  const ar = locale === "ar", t = (fr: string, arabic: string) => (ar ? arabic : fr);
   const canWrite = dashboard.capabilities.can_write && Boolean(auditOrganizationId);
-  const orgWallets = auditOrganizationId
-    ? dashboard.wallets.filter((wallet) => wallet.organization_id === auditOrganizationId)
-    : [];
-  const orgOptions = [
-    ...new Map(orgWallets.map((wallet) => [wallet.organization_id, { id: wallet.organization_id, name: wallet.organization_name }])).values(),
-  ];
-  const hasActivity = dashboard.lots.length > 0 || dashboard.redemptions.length > 0;
-  const offresHref = auditOrganizationId
-    ? `/${locale}/administration/finance/offres?organizationId=${encodeURIComponent(auditOrganizationId)}`
-    : `/${locale}/administration/finance/offres`;
+  const wallets = auditOrganizationId ? dashboard.wallets.filter((wallet) => wallet.organization_id === auditOrganizationId) : [];
+  const clients = [...new Map(wallets.map((wallet) => [wallet.organization_id, { id: wallet.organization_id, name: wallet.organization_name }])).values()];
+  const owner = new Map(dashboard.wallets.map((wallet) => [wallet.organization_id, wallet.organization_name]));
+  const company = (id: string) => owner.get(id) ?? t("Entreprise", "مؤسسة");
+  const boxes = `/${locale}/administration/finance/offres${auditOrganizationId ? `?organizationId=${encodeURIComponent(auditOrganizationId)}` : ""}`;
 
   return (
-    <section id="attributions" className="admin-finance-stage scroll-mt-24 space-y-4" aria-labelledby="credit-attributions-title">
-      <div className="admin-section-head">
-        <div>
-          <h3 id="credit-attributions-title">
-            {locale === "ar" ? "منح الأرصدة والدفتر" : "Attributions de crédits et journal"}
-          </h3>
-          <p>
-            {locale === "ar"
-              ? "منح يدوي أو أرصدة دورة اشتراك عبر الدفتر غير القابل للتعديل — ليس إنشاء عرض Box."
-              : "Attribution manuelle ou crédits de cycle d’abonnement via le journal immuable — pas la création d’offre Box."}
-          </p>
-        </div>
-      </div>
-
-      {!auditOrganizationId ? (
-        <p role="status" className="admin-notice">
-          {locale === "ar"
-            ? "اختاروا مؤسسة أعلاه لفتح المنح."
-            : "Choisissez une entreprise ci-dessus pour ouvrir les attributions."}
-        </p>
+    <div className="client-stack">
+      <WorkspaceDisclosure id="attributions" Icon={Gift} tone="coral" title={t("Offrir des crédits", "إهداء أرصدة")} detail={t("Une personne demande, une autre accepte.", "شخص يطلب وآخر يوافق.")}>
+        {!canWrite ? <p className="client-access-note">{t("Choisissez l’entreprise en haut de la page.", "اختاروا المؤسسة في أعلى الصفحة.")}</p>
+          : wallets.length === 0 ? <p className="client-access-note">{t("Cette entreprise n’a pas encore de compte de crédits.", "لا حساب أرصدة لهذه المؤسسة بعد.")} <Link className="client-text-link" href={`${boxes}#compte`}>{t("L’ouvrir", "فتحه")}</Link></p>
+          : <ManualCreditGrantPanel locale={locale} wallets={wallets} />}
+      </WorkspaceDisclosure>
+      {canWrite && wallets.length ? (
+        <WorkspaceDisclosure id="cycle" Icon={CalendarSync} title={t("Crédits d’un mois d’abonnement", "أرصدة شهر اشتراك")} detail={t("À utiliser si l’ajout automatique n’a pas eu lieu.", "عند عدم حدوث الإضافة التلقائية.")}>
+          <SubscriptionGrantPanel locale={locale} organizations={clients} />
+        </WorkspaceDisclosure>
       ) : null}
-
-      {canWrite ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <ManualCreditGrantPanel locale={locale} wallets={orgWallets} />
-          <SubscriptionGrantPanel locale={locale} organizations={orgOptions} />
-        </div>
-      ) : null}
-
-      {auditOrganizationId && orgWallets.length === 0 ? (
-        <p role="status" className="admin-notice" data-tone="warn">
-          {locale === "ar"
-            ? "لا محفظة لهذه المؤسسة بعد. افتحوها من ورشة العروض ثم عودوا هنا للمنح."
-            : "Aucun compte crédits pour cette entreprise. Ouvrez-le dans l’atelier des offres puis revenez ici pour attribuer."}{" "}
-          <a href={offresHref} className="font-semibold underline-offset-4 hover:underline">
-            {locale === "ar" ? "ورشة العروض" : "Atelier des offres"}
-          </a>
-        </p>
-      ) : null}
-
-      <p className="admin-finance-metrics-inline" role="status">
-        <span>
-          {m.wallets} <strong dir="ltr">{dashboard.wallets.length}</strong>
-        </span>
-        {auditOrganizationId ? (
-          <span>
-            {locale === "ar" ? "لهذه المؤسسة" : "Pour cette entreprise"}{" "}
-            <strong dir="ltr">{orgWallets.length}</strong>
-          </span>
+      <WorkspaceDisclosure id="mouvements" Icon={ArrowLeftRight} tone="mint" title={t("Derniers mouvements", "آخر الحركات")} detail={dashboard.lots.length + dashboard.redemptions.length ? t(`${dashboard.lots.length} ajouts, ${dashboard.redemptions.length} utilisations.`, `${dashboard.lots.length} إضافات، ${dashboard.redemptions.length} استعمالات.`) : t("Aucun mouvement pour l’instant.", "لا حركات حالياً.")}>
+        {dashboard.lots.length ? (
+          <PagedTable
+            locale={locale} pageSize={10} label={t("Crédits ajoutés", "أرصدة مضافة")}
+            head={<thead><tr><th scope="col">{t("Entreprise", "المؤسسة")}</th><th scope="col">{t("Crédits ajoutés", "أرصدة مضافة")}</th><th scope="col">{t("Origine", "المصدر")}</th><th scope="col">{t("À utiliser avant le", "تُستعمل قبل")}</th></tr></thead>}
+            rows={dashboard.lots.map((item) => (
+              <tr key={item.id}><th scope="row">{company(item.organization_id)}</th><td data-label={t("Crédits ajoutés", "أرصدة مضافة")}>{item.quantity}</td><td data-label={t("Origine", "المصدر")}>{localizeStatus(item.source_type, locale)}</td><td data-label={t("À utiliser avant le", "تُستعمل قبل")}>{formatDateTimeCasablanca(item.expires_at, locale)}</td></tr>
+            ))}
+          />
         ) : null}
-      </p>
-
-      <details className="admin-finance-details" open={hasActivity}>
-        <summary>
-          {locale === "ar" ? "نشاط الدفتر (دفعات واستهلاكات)" : "Activité du journal des crédits (lots et consommations)"}
-          <span dir="ltr">
-            {dashboard.lots.length}/{dashboard.redemptions.length}
-          </span>
-        </summary>
-        <div className="admin-finance-details-body space-y-3">
-          <section className="space-y-2">
-            <h4 className="admin-finance-subhead">{m.lots}</h4>
-            {dashboard.lots.length ? (
-              <div className="admin-finance-list">
-                {dashboard.lots.map((item) => (
-                  <article key={item.id} className="admin-finance-row text-sm">
-                    <p>
-                      {localizeStatus(item.source_type, locale)} · <span dir="ltr">{item.quantity}</span>
-                    </p>
-                    <time dateTime={item.expires_at}>{formatDateTimeCasablanca(item.expires_at, locale)}</time>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="admin-finance-empty" role="status">
-                {locale === "ar" ? "لا دفعات أرصدة بعد — تظهر بعد المنح أو الشراء." : "Aucun lot encore — apparaît après attribution ou achat."}
-              </p>
-            )}
-          </section>
-          <section className="space-y-2">
-            <h4 className="admin-finance-subhead">{m.redemptions}</h4>
-            {dashboard.redemptions.length ? (
-              <div className="admin-finance-list">
-                {dashboard.redemptions.map((item) => (
-                  <article key={item.id} className="admin-finance-row text-sm">
-                    <p>
-                      {localizeStatus(item.status, locale)} · {item.reserved_credits} cr
-                    </p>
-                    <Badge variant="outline">{localizeStatus(item.status, locale)}</Badge>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="admin-finance-empty" role="status">
-                {locale === "ar" ? "لا استهلاكات بعد — تظهر عند حجز ميزة." : "Aucune consommation encore — apparaît à la réservation d’un avantage."}
-              </p>
-            )}
-          </section>
-        </div>
-      </details>
-    </section>
+        {dashboard.redemptions.length ? (
+          <PagedTable
+            locale={locale} pageSize={10} label={t("Crédits utilisés", "أرصدة مستعملة")}
+            head={<thead><tr><th scope="col">{t("Entreprise", "المؤسسة")}</th><th scope="col">{t("Crédits utilisés", "أرصدة مستعملة")}</th><th scope="col">{t("État", "الحالة")}</th><th scope="col">{t("Date", "التاريخ")}</th></tr></thead>}
+            rows={dashboard.redemptions.map((item) => (
+              <tr key={item.id}><th scope="row">{company(item.organization_id)}</th><td data-label={t("Crédits utilisés", "أرصدة مستعملة")}>{item.reserved_credits}</td><td data-label={t("État", "الحالة")}>{localizeStatus(item.status, locale)}</td><td data-label={t("Date", "التاريخ")}>{formatDateTimeCasablanca(item.created_at, locale)}</td></tr>
+            ))}
+          />
+        ) : null}
+        {dashboard.lots.length + dashboard.redemptions.length === 0 ? <p>{t("Les ajouts et les utilisations de crédits s’afficheront ici.", "ستظهر هنا إضافات الأرصدة واستعمالاتها.")}</p> : null}
+      </WorkspaceDisclosure>
+    </div>
   );
 }

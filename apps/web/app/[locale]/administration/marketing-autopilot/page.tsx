@@ -1,8 +1,8 @@
 import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
 import { randomUUID } from "node:crypto";
-import { notFound, redirect } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { Alert,AlertDescription,AlertTitle } from "@/modules/shared/ui/alert";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { loadMarketingGovernance } from "@/modules/shared/lib/marketing-autopilot/governance-repository";
 import { loadMarketingDimensionLabels } from "@/modules/shared/lib/marketing-autopilot/dimension-labels";
@@ -12,7 +12,6 @@ import { MarketingPanel } from "@/modules/admin/screens/marketing-autopilot/mark
 import { getMarketingMessages } from "@/modules/admin/screens/marketing-autopilot/messages";
 import { MarketingSectionFocus } from "@/modules/admin/screens/marketing-autopilot/section-focus";
 import { AdminModulePage } from "@/modules/admin/ui/admin-module-page";
-import { AdminOffFilmGate } from "@/modules/admin/ui/admin-off-film-gate";
 
 export default async function MarketingAutopilotPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -47,10 +46,6 @@ export default async function MarketingAutopilotPage({ params }: { params: Promi
   return (
     <AdminModulePage locale={locale} active="pilot" path="marketing-autopilot" title={m.title} lead={m.subtitle}>
       <MarketingSectionFocus locale={locale} />
-      <AdminOffFilmGate
-        locale={locale}
-        role={locale === "ar" ? "تشغيل الحملات التسويقية بموافقة وموافقة المحتوى" : "Pilotage des campagnes marketing avec consentement et validation de contenu"}
-      />
       {result.status === "error" ? (
         <Alert variant="destructive">
           <AlertTitle>{result.reason === "FORBIDDEN" ? m.accessDenied : m.loadFailed}</AlertTitle>
@@ -58,8 +53,8 @@ export default async function MarketingAutopilotPage({ params }: { params: Promi
         </Alert>
       ) : (
         <>
-          <GovernancePanel dashboard={result.dashboard} data={governance ?? { authorizations: [], securityVersions: [], killSwitches: [] }} locale={locale} keys={keys} />
           <MarketingPanel dashboard={result.dashboard} dimensionLabels={dimensionLabels} locale={locale} m={m} keys={keys} />
+          <GovernancePanel dashboard={result.dashboard} data={governance ?? { authorizations: [], securityVersions: [], killSwitches: [] }} locale={locale} keys={keys} />
         </>
       )}
     </AdminModulePage>

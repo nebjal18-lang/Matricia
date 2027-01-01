@@ -1,9 +1,9 @@
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
-import { MISSION_DONE, missionProgress } from "@/modules/provider/data/missions/progress";
+import { MISSION_DONE,missionProgress } from "@/modules/provider/data/missions/progress";
 import type { ProviderMissionDashboard } from "@/modules/provider/data/missions/model";
-import type { ProviderQuoteDashboard, ProviderQuoteInvitation } from "@/modules/provider/data/quotes/model";
+import type { ProviderQuoteDashboard,ProviderQuoteInvitation } from "@/modules/provider/data/quotes/model";
 import { quoteStatusLabel } from "@/modules/provider/screens/devis/status-labels";
-import { moroccoRegionLabel } from "@/modules/shared/lib/geo/morocco-regions";
+import { moroccoRegionName } from "@/modules/shared/lib/geo/morocco-regions";
 import { workflowStatusLabel } from "@/modules/shared/lib/i18n/workflow-statuses";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -44,7 +44,7 @@ export function consultationRowsFromInvitations(
     return {
       id: item.id,
       title: item.description,
-      scope: moroccoRegionLabel(item.regionCode, locale),
+      scope: moroccoRegionName(item.regionCode, locale),
       deadline: formatDeadline(item.deadline, locale),
       status: quoteStatusLabel(item.status, locale),
       action: ar ? "فتح الملف" : "Ouvrir le dossier",
@@ -84,7 +84,7 @@ export function quoteRowsFromInvitations(
     return [{
       id: item.quote.id,
       title: item.description,
-      scope: moroccoRegionLabel(item.regionCode, locale),
+      scope: moroccoRegionName(item.regionCode, locale),
       status: quoteStatusLabel(status, locale),
       next,
       action,

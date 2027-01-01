@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { FranchiseCatalogListBoard, FranchiseLibraryHomeBoard, FranchiseLibraryStructureBoard } from "./library-boards";
+import { describe,expect,it } from "vitest";
+import { FranchiseLibraryHomeBoard,FranchiseLibraryStructureBoard } from "./library-boards";
 import type { FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace";
 
 const workspace: FranchiseLibraryWorkspace = {
@@ -34,14 +34,6 @@ describe("franchise library boards", () => {
     expect(html).not.toMatch(/Hatim|Jalil|NEOXA|Asma/);
   });
 
-  it("liste les questionnaires préparés par le franchisé", () => {
-    const html = renderToStaticMarkup(
-      <FranchiseCatalogListBoard locale="fr" title="Questions & questionnaires" empty="Aucun" rows={workspace.questionnaires} createHref="/fr/franchise/questionnaires#nouveau" createLabel="Ajouter un questionnaire" />,
-    );
-    expect(html).toContain("Diagnostic SI");
-    expect(html).not.toContain("IT-DIAG");
-    expect(html).not.toMatch(/exemple illustratif/i);
-  });
 
   it("aligne l’accueil sur la file de travail de la maquette", () => {
     const html = renderToStaticMarkup(<FranchiseLibraryHomeBoard locale="fr" query="" workspace={workspace} />);

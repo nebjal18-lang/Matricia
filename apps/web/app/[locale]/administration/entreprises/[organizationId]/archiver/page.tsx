@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
-import { Alert, AlertDescription, AlertTitle } from "@/modules/shared/ui/alert";
+import { WorkspaceFailure } from "@/modules/shared/ui/workspace-failure";
 import { resolveAdminSpace } from "@/modules/admin/data/spaces/context";
 import { adminCopy } from "@/modules/admin/data/spaces/copy";
 import { loadAdminOrganizationFiche } from "@/modules/admin/data/supervision/repository";
@@ -52,10 +52,7 @@ export default async function AdminEnterpriseArchivePage({
     >
       {result.status === "error" || !org ? (
         <div className="client-page">
-          <Alert variant="destructive">
-            <AlertTitle>{result.status === "error" && result.reason === "FORBIDDEN" ? (locale === "ar" ? "رفض الوصول" : "Accès refusé") : (locale === "ar" ? "تعذر التحميل" : "Chargement indisponible")}</AlertTitle>
-            <AlertDescription>{result.status === "error" ? result.reason : "UNAVAILABLE"}</AlertDescription>
-          </Alert>
+          <WorkspaceFailure locale={locale} reason={result.status === "error" && result.reason === "FORBIDDEN" ? "FORBIDDEN" : "UNAVAILABLE"} returnPath={`/${locale}/administration/entreprises/${organizationId}/archiver${space.selectedQuery}`} />
         </div>
       ) : (
         <div className="client-page">

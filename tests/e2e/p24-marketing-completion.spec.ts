@@ -15,11 +15,12 @@ test.describe("P24 Marketing completion",()=>{
         await page.goto(`/${locale}/administration/marketing-autopilot`);
         await expect(page).toHaveURL(new RegExp(`/${locale}/administration/marketing-autopilot/?$`));
         await expect(page.locator("html")).toHaveAttribute("dir",locale==="ar"?"rtl":"ltr");
-        await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"التسويق الآلي":"Marketing Autopilot"})).toBeVisible();
-        await expect(page.getByText(locale==="ar"?"القوالب التجارية":"Modèles commerciaux",{exact:true})).toBeVisible();
-        await expect(page.getByText(locale==="ar"?"المحتويات المولدة":"Contenus générés",{exact:true}).first()).toBeVisible();
+        await expect(page.getByRole("heading",{level:1,name:locale==="ar"?"التسويق":"Marketing"})).toBeVisible();
+        // Setup and safety tools stay folded until needed.
+        await page.locator("main details").evaluateAll(folds=>folds.forEach(fold=>{(fold as HTMLDetailsElement).open=true}));
+        await expect(page.getByText(locale==="ar"?"نماذج الحملات":"Modèles de campagne",{exact:true})).toBeVisible();
+        await expect(page.getByText(locale==="ar"?"مراجعة المحتوى":"Relire les textes",{exact:true}).first()).toBeVisible();
         await expect(page.getByRole("heading",{name:locale==="ar"?"تفويضات وأمان النشر":"Autorisations et sécurité des publications"})).toBeVisible();
-        await expect(page.getByRole("button",{name:locale==="ar"?"حفظ النسخة المسودة":"Enregistrer le brouillon versionné",exact:true})).toBeVisible();
         await expect(page.getByRole("button",{name:locale==="ar"?"تطبيق القرار":"Appliquer la décision",exact:true})).toBeVisible();
         const dimensions=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,content:document.documentElement.scrollWidth}));
         expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);

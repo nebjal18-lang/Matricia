@@ -1,5 +1,5 @@
 ﻿import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { translateLocalPath } from "@/modules/shared/lib/auth/workspace-navigation";
 import { Bell, Search } from "lucide-react";

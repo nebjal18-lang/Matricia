@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
+import { ConnectedAppShell } from "@/modules/shared/ui/connected-app-shell";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";
@@ -18,5 +19,21 @@ export default async function SignerPreparationPage({ params }: { params: Promis
     if (error instanceof PreparationReadError && error.code === "NOT_FOUND") notFound();
 
   }
-  return <main dir={locale === "ar" ? "rtl" : "ltr"} className="mx-auto max-w-5xl space-y-6 px-4 py-8"><nav className="flex flex-wrap items-center justify-between gap-4"><Link href={`/${locale}/signatures/preparation`} className="min-h-11 py-2 underline">{locale === "ar" ? "توقيعاتي" : "Mes signatures"}</Link><Link href={`/${locale === "fr" ? "ar" : "fr"}/signatures/${envelopeId}/preparation`} hrefLang={locale === "fr" ? "ar" : "fr"} className="min-h-11 py-2 underline">{locale === "fr" ? "العربية" : "Français"}</Link></nav>{initial ? <SignerPreparationPanel initial={initial} locale={locale}/> : <WorkspaceFailure locale={locale} reason="UNAVAILABLE" returnPath={path}/>}</main>;
+  const ar = locale === "ar";
+  return (
+    <ConnectedAppShell
+      locale={locale}
+      currentPath={path}
+      title={ar ? "إعداد توقيعي" : "Préparer ma signature"}
+      lead={ar ? "راجعوا الوثيقة، أدخلوا هويتكم، ثم اختاروا مكان توقيعكم." : "Lisez le document, donnez votre identité, puis choisissez où signer."}
+      clientActive="contracts"
+      providerActive="contracts"
+      franchiseActive="governance"
+    >
+      <div className="client-page" dir={ar ? "rtl" : "ltr"}>
+        <Link href={`/${locale}/signatures/preparation`} className="client-text-link">{ar ? "توقيعاتي" : "Mes signatures"}</Link>
+        {initial ? <SignerPreparationPanel initial={initial} locale={locale} /> : <WorkspaceFailure locale={locale} reason="UNAVAILABLE" returnPath={path} />}
+      </div>
+    </ConnectedAppShell>
+  );
 }

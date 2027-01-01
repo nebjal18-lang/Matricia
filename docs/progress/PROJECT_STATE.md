@@ -1,4 +1,56 @@
-## 2026-12-30 — Toutes les pages des quatre espaces au niveau des accueils de référence (local, commité sur la branche `claude/pages-niveau-accueils`, non poussé)
+## 2026-12-30 — Audit page par page des quatre espaces et reprise complète (branche claude/commission-it-sans-asma, non publié)
+
+- Demande : noter sévèrement chaque page (administration, client, sous-traitant, franchisé), puis tout corriger, au niveau des quatre accueils.
+- Avant : administration 5,4/10 en moyenne, autres espaces 5,5/10 (114 pages). Les notes et leurs motifs sont dans deux documents locaux, à ne pas publier.
+- Un seul langage visuel : chiffres (`WorkspaceFigures`), titres (`WorkspaceHeading`), blocs repliés (`WorkspaceDisclosure`), champs (`WorkspaceField`), pages vides (`WorkspaceEmpty`), dans `apps/web/modules/shared/ui/`. Règles communes dans `workspace-standard.css`.
+- Textes : phrases courtes, sans terme technique ; « prestataire » côté client, « professionnel » côté franchise, « sous-traitant » ailleurs.
+- Défauts réels trouvés et corrigés :
+  - client : la page d’une offre n’affichait pas son prix ; un badge « Priorité élevée » ne reposait sur aucune donnée ;
+  - administration : les personnes qui décident d’un document client ne pouvaient pas l’ouvrir ;
+  - sous-traitant : première déclaration de paiement impossible faute de comptes de commission ; « Livrables à remettre » comptait des jalons déjà remis ; une certification expirée restait affichée « Vérifiée » ;
+  - franchisé : le choix du destinataire d’un message montrait des codes ; l’ouverture d’une question échouait après 7 secondes ;
+  - administration, fiches des parcours : les formulaires de décision, de correction, de suspension et de brouillon (contrats, missions, devis, jalons, avenants, diagnostics, demandes, franchises, territoires, messagerie) créaient une demande que le serveur refusait toujours après approbation (`ADMIN_INTENT_NOT_SUPPORTED`). `DecisionForm` et ses variantes sont retirés ; chaque fiche dit qui décide et mène aux vraies actions (`record-authority.ts`). Le serveur web refuse désormais ces demandes ;
+  - administration, centre de pilotage : sur sept actions proposées, seule l’ouverture d’un accès d’assistance s’exécutait ; les six autres sont retirées ;
+  - administration, litige : après une non-conformité confirmée, aucun écran ne permettait de proposer un remplaçant alors que la base le prévoit. L’écran est ajouté dans la fiche du litige ;
+  - administration, consultation : aperçu de message inventé, deux boutons identiques, un brouillon jamais relu ;
+  - administration, conformité client : validation « par un pair » fictive ; vérifier un document exigeait de coller une empreinte de 64 caractères ;
+  - finance du jour : les comptes de test poussaient les vraies lignes hors de la page.
+  - client, « Solutions adaptées » : la page restait toujours vide, car aucun code de l’application n’appelle `create_anomaly_solution_set`. Elle montre maintenant les solutions du dernier bilan terminé, avec le constat auquel chacune répond ;
+  - administration, organisations : une lecture d’offre en erreur s’affichait « Sans offre ». Elle s’affiche maintenant « Offre non affichée » ;
+  - administration, litiges : au-delà des 200 derniers dossiers, la mission n’était plus affichée et les comptes de test n’étaient plus masqués ;
+  - administration, gouvernance franchise : la colonne « Demandé le » montrait un numéro de version technique ;
+  - sous-traitant, relevé du mois : deux clients différents donnaient des lignes qui semblaient en double. Le nom du client est affiché ;
+  - titres génériques (litige, contrat, échéance de devis) remplacés par le vrai objet du dossier ;
+  - accords au singulier : une règle commune (`shared/lib/format/accord.ts`) remplace les « (s) ».
+  - tous les espaces, en arabe : les dates courtes s’affichaient mélangées dans une phrase (« 1918:47 ،/2026/11 »), car le format du système contient des marques invisibles et la date était forcée en sens latin. Le mois est maintenant écrit en lettres partout (`casablancaDateFormat`) ;
+  - montants : neuf formateurs écrits à la main donnaient quatre écritures différentes, dont « 1.700.00 MAD » en arabe. Tous passent par `formatMinorAmount` ;
+  - à 360 px, les onglets de section se recouvraient dans les trois espaces. La barre défile et s’ouvre sur l’onglet actif ;
+  - blocs repliés (contrats, missions, jalons, documents, paiements directs, avenants, paiements en ligne, constructeurs du catalogue) : ancienne présentation et codes visibles (« PROVIDER OWNER », identifiants, états techniques) ; refaits ;
+  - administration, prédiagnostic : les questions proposées par les franchises montraient le code du franchisé et du service au lieu de leur nom.
+- Lenteur à l’ouverture des pages : chaque lien visible préparait sa page à l’avance, soit 44 contrôles d’identité pour une page d’administration. Les espaces connectés utilisent maintenant `modules/shared/ui/intent-link.tsx`, qui prépare une page quand la personne vise son lien : 2 contrôles. Une règle ESLint interdit `next/link` dans ces dossiers.
+- Vitesse, mesurée sur un site construit en local : devis 4,9 s puis 1,0 s ; documents 6,0 s puis 0,5 s ; sous-traitants (administration) 4,5 s puis 0,45 s ; accueil client 2,1 s puis 0,43 s ; messagerie 2,2 s puis 0,5 s.
+- Migrations ajoutées, appliquées en local seulement : `20261230150000`, `20261230170000`, `20261230190000`, `20261230210000` à `20261230270000`. Tests SQL ajoutés : `0471` à `0474`.
+- Données locales : 1 277 entreprises aux noms d’essai générés sont marquées comptes de test ; aucune suppression.
+- Constat, sans correction : aucun code de l’application n’appelle `evaluate_abuse_signal`. Aucun dossier anti-abus ne s’ouvre donc tout seul.
+- Contrôles du 2026-12-31 (dernière passe) : types sans erreur ; ESLint sans erreur (2 avertissements anciens) ; tests web unitaires : 892 fichiers, 5 479 réussis, 1 ignoré, code 0 ; tests des paquets réussis ; sonde de chevauchement en arabe à 360 px sur 313 pages, sans défaut restant.
+- Parcours navigateur `--all-workflows` sur le code de travail : 132 tests exécutés, 132 réussis, 0 ignoré, matrice visuelle des pages communes incluse. Corrigé au passage : `p32-subscription-plan-four-eyes.spec.ts` cherchait un formulaire par un `aria-labelledby` disparu ; il passe par `details#proposer form`.
+- Nettoyage distant après le passage : échec `UNAVAILABLE` (`remoteFixturesNeutralized: false`), cause non établie. Les données de test restent dans la base locale, jamais en production. Services Supabase locaux sains.
+- `--franchise-full-cycle` : 1 test réussi.
+- Notes des pages refaites par grille automatique sur les relevés du crawl du code de travail : administration 9,9 (77 pages), client 9,8 (43), sous-traitant 9,8 (38), franchisé 9,9 (37). Cette grille mesure les défauts techniques (rendu, débordement, accessibilité, codes affichés, lenteur), pas le visuel : une note de 10 veut dire « aucun défaut mesuré », pas « revu à l’œil ». Revue visuelle à faire. Fichier local : `AUDIT_REPORT/NOTES_PAGES_2026-12-31.md`, à ne pas publier.
+- Corrections après la grille : carte shadcn du portefeuille client remplacée par les classes de la charte ; libellé de service sans code technique dans le panneau prestataires (« Service sans nom »). Lenteur : 3 à 4,6 s au crawl = compilation de dev ; à chaud, moins de 1,1 s. Pages « sans contenu structuré » : volontairement gelées (boxes, crédits, favoris, récompenses, avantages) ou vitrines. Restent : codes de services de test sans nom au catalogue (règle de la file des sous-traitants, à trancher) ; nom d’organisation de test contenant un identifiant (données de test).
+- Identité fournisseur (administration/providers/[organizationId]/identite) : blocage non reproduit (267 prestataires et 25 autres organisations, 200 en moins de 1 s). Le blocage observé venait du processus de crawl. Aucune correction applicable sans reproduction.
+- Reste : revue visuelle des pages ; cause du nettoyage distant du passage navigateur ; en production, les 14 migrations `20261229100000` à `20261230270000` avant le web, avec autorisation.
+
+## 2026-12-30 — Commission des missions IT : répartition possible depuis la finance (local, non commité)
+
+- Décision du propriétaire (30/12/2026) : sur une mission IT, commission nette pour moitié à Hatim Ahmitech et pour moitié à Jalil-NEOXA ; rien pour Mme Asma ni pour un autre franchisé. Le taux de 10 % et la prime d’apport du sous-traitant restent inchangés.
+- Le calcul suivait déjà cette règle depuis la PR 81 (`20261229100000`). Il restait un blocage : la file de répartition proposait la franchise qui avait amené le client ou le sous-traitant, et la base la refusait. Une mission IT sans invitation, ou amenée par un autre franchisé, ne pouvait pas être répartie.
+- Migration `20261230120000_mission_commission_it_suggestion_v1.sql` : la file propose une franchise IT en activité pour toute mission IT et indique le métier de la mission. Les missions hors IT et les répartitions enregistrées ne changent pas.
+- Écran « Règle de commission » (FR et AR) : bénéficiaires d’une commission IT annoncés, explication si aucune franchise IT n’est en activité, refus de franchise expliqué en mots, cas E nommé « Mission IT ».
+- Vérifié en local : test SQL `0470` (18 assertions, en échec avant la migration) ; tests SQL 0426, 0444, 0453 et 0457 (102 assertions) ; 232 tests web finance et commission ; typecheck ; lint des dossiers touchés ; parcours paiement et règle de commission ; cycle franchise complet. Suite web complète et build de production non rejouées.
+- Reste : commit ; en production, les migrations `20261229100000`, `20261229120000`, `20261230090000` et `20261230120000` puis le web, avec autorisation.
+
+## 2026-12-30 — Toutes les pages des quatre espaces au niveau des accueils de référence (fusionné, PR 83)
 
 - Demande : amener toutes les pages client, sous-traitant, franchisé et administration au niveau visuel et de finition des accueils. 297 pages relues une par une sur photo.
 - Un seul modèle de page : `apps/web/modules/shared/ui/workspace-standard.css`, chargé en dernier par les quatre espaces (titres, cartes blanches, tableaux, formulaires, boutons, pastilles, blocs repliés). Les feuilles `provider-page-standard.css` et `franchise-page-standard.css` sont supprimées, celles du client et de l’administration sont réduites à ce qui leur est propre. Bordure par défaut claire (plus de cadres noirs), page mission client en fond clair, un seul en-tête par page en administration (bannières photo retirées).

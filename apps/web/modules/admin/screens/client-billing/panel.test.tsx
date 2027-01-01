@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 vi.mock("./actions", () => ({
@@ -45,8 +45,9 @@ describe("ClientBillingPanel empty sources copy", () => {
     const html = renderToStaticMarkup(
       <ClientBillingPanel locale="fr" data={data} actorId="33333333-3333-4333-8333-333333333333" keys={{ create: "44444444-4444-4444-8444-444444444444" }} />,
     );
-    expect(html).toContain("Aucune politique fiscale approuvée ne couvre les devises/dates");
-    expect(html).not.toContain("Aucune source accessible dans ce périmètre");
+    expect(html).toContain("Aucune facture ne peut encore être émise");
+    expect(html).toContain("Voir la règle à approuver");
+    expect(html).not.toContain("Aucun paiement à facturer");
   });
 
   it("shows source-perimeter copy when an approved policy exists but sources are empty", () => {
@@ -82,7 +83,8 @@ describe("ClientBillingPanel empty sources copy", () => {
     const html = renderToStaticMarkup(
       <ClientBillingPanel locale="fr" data={data} actorId="33333333-3333-4333-8333-333333333333" keys={{ create: "44444444-4444-4444-8444-444444444444" }} />,
     );
-    expect(html).toContain("Aucune source accessible dans ce périmètre");
-    expect(html).not.toContain("Aucune politique fiscale approuvée ne couvre les devises/dates");
+    expect(html).toContain("Aucun paiement à facturer");
+    expect(html).not.toContain("Aucune facture ne peut encore être émise");
+    expect(html).toContain('name="version" value="2"');
   });
 });

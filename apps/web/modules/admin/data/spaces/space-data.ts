@@ -1,45 +1,49 @@
-import{z}from"zod";
-import{getSupabaseServerClient}from"@/modules/shared/lib/supabase/server";
+import { z } from "zod";
+import { getSupabaseServerClient } from "@/modules/shared/lib/supabase/server";
+import { readRelatedPages } from "@/modules/shared/lib/data/read-pages";
 import { providerDocumentLabel } from "@/modules/shared/lib/provider-documents/label";
 import { loadTestAccounts } from "@/modules/shared/lib/load-test-accounts";
 import type { TestAccounts } from "@/modules/shared/lib/test-accounts";
-import type{AdminHistoryPage}from"@/modules/admin/screens/history/model";
-import type{ConversationPage}from"@/modules/admin/screens/conversations/model";
+import type { AdminHistoryPage } from "@/modules/admin/screens/history/model";
+import type { ConversationPage } from "@/modules/admin/screens/conversations/model";
 import { loadAdminGovernanceDashboard } from "@/modules/admin/data/governance-disputes/repository";
 import { loadAdminProviders } from "@/modules/admin/data/providers/repository";
-import type { AdminProviderDashboard, AdminProvider, AdminProviderService, AdminProviderDocument } from "@/modules/admin/data/providers/model";
+import type { AdminProviderDashboard,AdminProvider,AdminProviderService,AdminProviderDocument } from "@/modules/admin/data/providers/model";
 import type { AdminGovernanceDashboard } from "@/modules/admin/data/governance-disputes/model";
-import { loadAdminSupervisionDashboard, type AdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
+import { loadAdminSupervisionDashboard,type AdminSupervisionDashboard } from "@/modules/admin/data/supervision/repository";
+import { SPACE_LINKED_SECTION,SPACE_LIST_SECTIONS } from "@/modules/admin/data/supervision/sections";
 import type { AdminSpaceId } from "./admin-nav";
-import { canApplyAdminDemo, buildDemoSpaceRows } from "./demo-overlay";
+import { canApplyAdminDemo,buildDemoSpaceRows } from "./demo-overlay";
 import { buildDemoBoxActorSpaceRows } from "./demo-box-actors";
-import { isAdminDemoRevealed } from "./demo-visibility";
+import { ADMIN_DEMO_REAL_VALUE,ADMIN_DEMO_REVEAL_VALUE,isAdminDemoHidden,isAdminDemoRevealed,withAdminDemoSetting,type AdminDemoSetting } from "./demo-visibility";
 import { buildDemoSpecialSpaceRows } from "./demo-special-spaces";
-import { franchiseListTitle, franchiseTerritoryLabel } from "./franchise-presentation";
-import { buildFranchisesRowsFromGovernance, presentAuthorizedFranchisesRows } from "./franchises-presentation";
+import { franchiseListTitle,franchiseTerritoryLabel } from "./franchise-presentation";
+import { buildFranchisesRowsFromGovernance,presentAuthorizedFranchisesRows } from "./franchises-presentation";
 import {
-  isOperationalFixtureName,
-  presentDateOnly,
-  presentOrgName,
+isOperationalFixtureName,
+presentDateOnly,
+presentOrgName,
 } from "./present-space-row";
 import type { ParcoursChainLink } from "./parcours-ariadne";
 import {
-  mapAvenantsRows,
-  mapContratsRows,
-  mapDemandesRows,
-  mapDevisRows,
-  mapDiagnosticsRows,
-  mapDocumentsRows,
-  mapJalonsRows,
-  mapLitigesExceptionRows,
-  mapLitigesGovernanceRows,
-  mapMatchingRows,
-  mapMessagerieRows,
-  mapMissionsRows,
+mapAvenantsRows,
+mapContratsRows,
+mapDemandesRows,
+mapDevisRows,
+mapDiagnosticsRows,
+mapDocumentsRows,
+mapJalonsRows,
+mapLitigesExceptionRows,
+mapLitigesGovernanceRows,
+mapMatchingRows,
+mapMessagerieRows,
+mapMissionsRows,
 } from "./parcours-space-rows";
-import { spaceHref, statusTone, type SpaceTone } from "./screen-catalog";
+import { spaceHref,statusTone,type SpaceTone } from "./screen-catalog";
+import { actorOrganizationLabel } from "./actor-presentation";
 import { normalizeSpecialQueueRow } from "./special-queue-normalize";
-import { buildTerritoiresRowsFromGovernance, presentAuthorizedTerritoiresRows } from "./territoires-presentation";
+import { nameRowServices } from "./service-names";
+import { buildTerritoiresRowsFromGovernance,presentAuthorizedTerritoiresRows } from "./territoires-presentation";
 import { localizeStatus } from "./view-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 
@@ -74,6 +78,33 @@ export type SpaceSnapshot = {
 
 const specialSnapshotSpaces=new Set(["providers","qualification","capacite","franchises","territoires","gouvernance","litiges"]);
 const specialRowsSchema=z.object({rows:z.array(z.object({id:z.string().uuid(),title:z.string(),status:z.string(),organizationId:z.string().uuid(),cells:z.array(z.string()),extras:z.record(z.string(),z.string())})).max(20000),snapshotAt:z.string(),complete:z.literal(true)});
+
+/** La liste affichée vient-elle du catalogue de démonstration ? */
+export function showsAdminDemoRows(space: AdminSpaceId, query: string): boolean {
+  if (!canApplyAdminDemo()) return false;
+  return specialSnapshotSpaces.has(space) ? isAdminDemoRevealed(query) : !isAdminDemoHidden(query);
+}
+
+/** Réglage à poser dans l'adresse pour passer de la démonstration aux données réelles, et retour. */
+export function oppositeAdminDemoSetting(space: AdminSpaceId, query: string): AdminDemoSetting {
+  const special = specialSnapshotSpaces.has(space);
+  if (showsAdminDemoRows(space, query)) return special ? null : ADMIN_DEMO_REAL_VALUE;
+  return special ? ADMIN_DEMO_REVEAL_VALUE : null;
+}
+
+/**
+ * Un lien peut mener à un dossier réel depuis un écran de démonstration, et
+ * inversement. Le dossier est cherché dans la liste courante, puis dans l'autre.
+ */
+export async function loadAdminSpaceRecord(locale: Locale, space: AdminSpaceId, query: string, itemId: string) {
+  const snapshot = await loadAdminSpaceSnapshot(locale, space, query);
+  const row = findSpaceRow(snapshot, itemId);
+  if (row || !canApplyAdminDemo() || (snapshot.reason && snapshot.reason !== "OK")) return { snapshot, row, query };
+  const otherQuery = withAdminDemoSetting(query, oppositeAdminDemoSetting(space, query));
+  const other = await loadAdminSpaceSnapshot(locale, space, otherQuery);
+  const otherRow = findSpaceRow(other, itemId);
+  return otherRow ? { snapshot: other, row: otherRow, query: otherQuery } : { snapshot, row: null, query };
+}
 function unavailableSnapshot(reason: SpaceSnapshot["reason"]): SpaceSnapshot {
   return { reason, rows: [], treat: [], supervision: null, providers: null, governance: null };
 }
@@ -81,9 +112,12 @@ function readReason(reason: string): NonNullable<SpaceSnapshot["detailsReason"]>
   return ["UNAUTHENTICATED", "FORBIDDEN", "MFA_REQUIRED", "INVALID_RESPONSE"].includes(reason)
     ? reason as NonNullable<SpaceSnapshot["detailsReason"]> : "UNAVAILABLE";
 }
-export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, query: string, consistent = false): Promise<SpaceSnapshot> {
+/** `list` reads only what the queue shows; `complete` also reads what a dossier or a preparation quotes. */
+export type SpaceView = "list" | "complete";
+
+export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, query: string, consistent = false, view: SpaceView = "complete"): Promise<SpaceSnapshot> {
   try {
-    if (!specialSnapshotSpaces.has(space)) return await loadBaseAdminSpaceSnapshot(locale, space, query, consistent);
+    if (!specialSnapshotSpaces.has(space)) return await loadBaseAdminSpaceSnapshot(locale, space, query, consistent, view);
     // These actor/governance queues have their own authorized projection. A
     // failure in an unrelated supervision reader must not replace their rows.
     const client = await getSupabaseServerClient();
@@ -103,11 +137,13 @@ export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId
     snapshot.treat = snapshot.rows.filter(row => row.treat);
     try {
       if (["providers", "qualification", "capacite"].includes(space)) {
-        const details = await loadAdminProviders();
-        if (details.status === "success") snapshot.providers = details.dashboard;
-        else snapshot.detailsReason = readReason(details.reason);
+        // A company's controls are read when that company is chosen under the queue. No other view shows them.
+        const selected = new URLSearchParams(query.replace(/^\?/u, "")).get("organizationId") ?? undefined;
+        const details = view === "list" && selected ? await loadAdminProviders(selected) : null;
+        if (details?.status === "success") snapshot.providers = details.dashboard;
+        else if (details) snapshot.detailsReason = readReason(details.reason);
       } else {
-        const details = await loadAdminGovernanceDashboard(locale);
+        const details = await loadAdminGovernanceDashboard(locale, space === "litiges");
         if (details.status === "success") snapshot.governance = details.value;
         else snapshot.detailsReason = readReason(details.reason);
       }
@@ -119,7 +155,10 @@ export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId
       snapshot.rows = presentAuthorizedFranchisesRows(locale, query, snapshot.rows, snapshot.governance);
       snapshot.treat = snapshot.rows.filter((row) => row.treat);
     } else if (space === "capacite" || space === "providers" || space === "qualification" || space === "gouvernance" || space === "litiges") {
+      if (space === "gouvernance") snapshot.rows = await dateGovernanceRequests(client, locale, snapshot.rows);
       snapshot.rows = snapshot.rows.map((row) => normalizeSpecialQueueRow(locale, space, query, row));
+      if (space === "providers" || space === "qualification") snapshot.rows = await nameRowServices(client, locale, snapshot.rows, 1);
+      if (space === "litiges") snapshot.rows = await nameDisputeMissions(locale, snapshot.rows, snapshot.governance, snapshot.testAccounts);
       snapshot.treat = snapshot.rows.filter((row) => row.treat ?? /PENDING|SUBMITTED|UNDER_REVIEW|IN_REVIEW|EXPIRED|REJECTED|SUSPENDED/.test(row.status));
     }
     const demoActorRows = isAdminDemoRevealed(query) ? buildDemoBoxActorSpaceRows(locale, space, query) : null;
@@ -139,15 +178,41 @@ export async function loadAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId
   } catch { return unavailableSnapshot("UNAVAILABLE"); }
 }
 
+/** The dispute read only carries the mission identifier; the supervision read knows who works for whom. */
+/** The queue sends the technical version of each request; the reader needs the day it was made. */
+async function dateGovernanceRequests(client: Awaited<ReturnType<typeof getSupabaseServerClient>>, locale: Locale, rows: SpaceRow[]): Promise<SpaceRow[]> {
+  if (!rows.length) return rows;
+  const read = await readRelatedPages(rows.map((row) => row.id), (ids, from, to) => client.from("franchise_approval_requests").select("id,requested_at").in("id", ids).order("id").range(from, to));
+  const dates = new Map((read.data ?? []).map((item) => [String(item.id), String(item.requested_at)] as const));
+  return rows.map((row) => {
+    const date = dates.get(row.id);
+    return { ...row, cells: row.cells.map((cell, index) => (index === 4 ? (date ? presentDateOnly(date, locale) : "—") : cell)) };
+  });
+}
+
+async function nameDisputeMissions(locale: Locale, rows: SpaceRow[], governance: SpaceSnapshot["governance"], testAccounts: SpaceSnapshot["testAccounts"]): Promise<SpaceRow[]> {
+  const supervision = await loadAdminSupervisionDashboard({ withDemo: false, sections: ["missions"] });
+  const missions = new Map(supervision.status === "success" ? supervision.value.missions.map((item) => [item.id, item] as const) : []);
+  const missionOf = new Map((governance?.disputes ?? []).map((item) => [item.id, item.missionId] as const));
+  return rows.map((row) => {
+    // The queue carries the mission of every dispute; the detailed files only cover the latest ones.
+    const missionId = row.extras?.missionId ?? missionOf.get(row.id);
+    const mission = missionId ? missions.get(missionId) : undefined;
+    if (!mission) return { ...row, cells: row.cells.map((cell, index) => (index === 1 ? "—" : cell)) };
+    const pair = `${actorOrganizationLabel(mission.client_name, locale)} → ${actorOrganizationLabel(mission.provider_name, locale)}`;
+    return { ...row, fixture: row.fixture || isOperationalFixtureName(testAccounts, mission.client_name, mission.provider_name), cells: row.cells.map((cell, index) => (index === 1 ? pair : cell)), extras: { ...row.extras, missionId: mission.id } };
+  });
+}
+
 function sliceId(id: string) {
   return id.slice(0, 8);
 }
 
-async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, query: string,consistent=false): Promise<SpaceSnapshot> {
+async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, query: string, consistent: boolean, view: SpaceView): Promise<SpaceSnapshot> {
   const [testAccounts, supervision, providers, governance] = await Promise.all([
     loadTestAccounts(),
-    loadAdminSupervisionDashboard(120,consistent),
-    ["providers", "qualification", "capacite", "documents"].includes(space) ? loadAdminProviders() : Promise.resolve(null),
+    loadAdminSupervisionDashboard({ consistent, withDemo: !isAdminDemoHidden(query), sections: view === "list" ? SPACE_LIST_SECTIONS[space] : undefined, linked: SPACE_LINKED_SECTION[space] }),
+    ["providers", "qualification", "capacite"].includes(space) ? loadAdminProviders() : Promise.resolve(null),
     ["franchises", "territoires", "gouvernance", "litiges"].includes(space) ? loadAdminGovernanceDashboard(locale) : Promise.resolve(null),
   ]);
 
@@ -163,7 +228,7 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
 
   if (supervision.status === "error") snapshot.reason = readReason(supervision.reason);
   if (supervision.status === "error" && (supervision.reason === "UNAVAILABLE" || supervision.reason === "INVALID_RESPONSE")) snapshot.reason = supervision.reason;
-  if (providers && providers.status === "error") { if (space === "documents") snapshot.detailsReason = readReason(providers.reason); else snapshot.reason = readReason(providers.reason); }
+  if (providers && providers.status === "error") { snapshot.reason = readReason(providers.reason); }
   if (governance && governance.status === "error") snapshot.reason = governance.reason === "MFA_REQUIRED" ? "MFA_REQUIRED" : governance.reason === "FORBIDDEN" ? "FORBIDDEN" : governance.reason === "INVALID_RESPONSE" ? "INVALID_RESPONSE" : "UNAVAILABLE";
 
   const dash = snapshot.supervision;
@@ -205,7 +270,7 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
         id: item.id,
         href: spaceHref(locale, "gouvernance", query, item.id, "decision"),
         title: requestLabel,
-        cells: [sliceId(item.id), name, requestLabel, territory, String(item.rowVersion), "—", localizeStatus(item.status, locale), item.decision ? localizeTechnicalCode(item.decision.decision, locale) : "—"],
+        cells: [sliceId(item.id), name, requestLabel, territory, presentDateOnly(item.requestedAt, locale), "—", localizeStatus(item.status, locale), item.decision ? localizeTechnicalCode(item.decision.decision, locale) : "—"],
         status: item.status,
         tone: statusTone(item.status),
         organizationId: franchise?.organizationId,
@@ -216,7 +281,7 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
     snapshot.treat = snapshot.rows.filter((row) => row.treat);
     return overlayDemo(locale, space, query, snapshot);
   }
-  const demoFilm = Boolean(dash?.read_only);
+  const demoFilm = dash?.demoCatalogue === true;
   if (space === "matching" && dash) {
     snapshot.rows = mapMatchingRows(locale, query, dash, demoFilm);
     snapshot.treat = snapshot.rows.filter((row) => row.treat);
@@ -283,13 +348,13 @@ async function loadBaseAdminSpaceSnapshot(locale: Locale, space: AdminSpaceId, q
   if (space === "messagerie") {
     return overlayDemo(locale, space, query, snapshot);
   }
-  if (space === "litiges" && canApplyAdminDemo() && dash?.exceptions?.length) {
+  if (space === "litiges" && dash?.demoCatalogue && dash.exceptions?.length) {
     snapshot.rows = mapLitigesExceptionRows(locale, query, dash, true);
     snapshot.treat = snapshot.rows.filter((row) => row.treat);
     return overlayDemo(locale, space, query, snapshot);
   }
   if (space === "litiges" && gov) {
-    snapshot.rows = mapLitigesGovernanceRows(locale, query, gov.disputes, demoFilm);
+    snapshot.rows = mapLitigesGovernanceRows(locale, query, gov.disputes, demoFilm, dash);
     snapshot.treat = snapshot.rows.filter((row) => row.treat);
     return overlayDemo(locale, space, query, snapshot);
   }
@@ -346,7 +411,7 @@ function providerRow(locale: Locale, query: string, item: AdminProvider, dashboa
   const docs = dashboard.documents.filter((row) => row.providerOrganizationId === item.organizationId);
   const quals = services.filter((row) => row.qualificationStatus && row.qualificationStatus !== "NONE");
   const approved = quals.filter((row) => row.qualificationStatus === "APPROVED" || row.eligible).length;
-  const serviceLabel = [...new Set(services.map((row) => row.serviceCode).filter(Boolean))].slice(0, 3).join(", ") || "—";
+  const serviceLabel = [...new Set(services.map((row) => row.serviceName?.[locale] ?? row.serviceCode).filter(Boolean))].slice(0, 3).join(", ") || "—";
   const qualificationLabel = quals.length
     ? `${approved}/${quals.length}`
     : (locale === "ar" ? "بلا تأهيل" : "Sans qualification");
@@ -400,7 +465,7 @@ function qualificationRow(locale: Locale, query: string, item: AdminProviderServ
     title: name,
     cells: [
       name,
-      item.serviceCode,
+      item.serviceName?.[locale] ?? item.serviceCode,
       String(docs.length),
       item.eligible ? (locale === "ar" ? "مؤهل" : "Éligible") : (locale === "ar" ? "غير مؤهل" : "Non éligible"),
       localizeStatus(item.qualificationStatus, locale),

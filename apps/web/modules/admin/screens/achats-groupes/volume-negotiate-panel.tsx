@@ -1,142 +1,175 @@
 "use client";
-import {commerceIdle}from"@/modules/admin/screens/finance/commerce-state";
-
-import { useActionState } from "react";
-import { Badge } from "@/modules/shared/ui/badge";
-import { Button } from "@/modules/shared/ui/button";
-import { Input } from "@/modules/shared/ui/input";
-import type { AdminVolumeDashboard } from "@/modules/admin/data/volume/model";
-import { formatExactUnits, formatMinorExact } from "@/modules/shared/lib/volume-procurement/model";
-import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
-import { activateFrameworkPoolAction, createFrameworkAction } from "@/modules/admin/screens/finance/commerce-actions";
+import { useActionState,useId,useState } from "react";
+import { Handshake,PackageOpen,PlusCircle,TrendingUp } from "lucide-react";
+import { businessReference } from "@/modules/shared/lib/format/business-reference";
+import { commerceIdle } from "@/modules/admin/screens/finance/commerce-state";
+import { activateFrameworkPoolAction,createFrameworkAction } from "@/modules/admin/screens/finance/commerce-actions";
 import { getCommerceMessages } from "@/modules/admin/screens/finance/commerce-messages";
+import type { AdminVolumeDashboard } from "@/modules/admin/data/volume/model";
+import { presentDateOnly } from "@/modules/admin/data/spaces/present-space-row";
+import { localizeStatus } from "@/modules/admin/data/spaces/view-model";
+import { formatExactUnits,formatMinorExact } from "@/modules/shared/lib/volume-procurement/model";
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { MoneyInput } from "@/modules/shared/ui/money-input";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure,WorkspaceEmpty,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
-const control = "min-h-11 w-full rounded-md border bg-background px-3";
+const UNITS = String.raw`(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?`;
+const paymentModels = ["PAY_PER_USE", "PREPAID", "HYBRID"] as const;
+
 function paymentModelLabel(value: string, locale: Locale) {
   if (value === "PAY_PER_USE") return locale === "ar" ? "دفع حسب الاستخدام" : "Paiement à l’usage";
   if (value === "PREPAID") return locale === "ar" ? "مسبق الدفع" : "Prépayé";
-  if (value === "HYBRID") return locale === "ar" ? "هجين" : "Hybride";
+  if (value === "HYBRID") return locale === "ar" ? "مختلط" : "Mixte";
   return localizeStatus(value, locale);
 }
 
 export function VolumeNegotiatePanel({
-  locale, dashboard, ownerOrganizationId, keys, providerOptions = [],
+  locale,
+  dashboard,
+  ownerOrganizationId,
+  keys,
+  providerOptions = [],
+  serviceNames = {},
 }: {
   locale: Locale;
   dashboard: AdminVolumeDashboard;
   ownerOrganizationId: string | null;
   providerOptions?: Array<{ id: string; name: string }>;
   keys: { negotiate: string; activate: string };
+  serviceNames?: Record<string, string>;
 }) {
-  const m = getCommerceMessages(locale);
+  const m = getCommerceMessages(locale), id = useId();
+  const t = (fr: string, ar: string) => (locale === "ar" ? ar : fr);
   const [draftState, draftAction, drafting] = useActionState(createFrameworkAction, commerceIdle);
   const [poolState, poolAction, activating] = useActionState(activateFrameworkPoolAction, commerceIdle);
-  const skus = dashboard.skus ?? [];
-  const agreements = dashboard.agreements ?? [];
-  const profitability = dashboard.profitability ?? [];
+  const skus = dashboard.skus ?? [], agreements = dashboard.agreements ?? [], profitability = dashboard.profitability ?? [];
   const activatable = agreements.filter((item) => (item.status === "DRAFT" || item.status === "ACTIVE") && !item.pool_id);
-  const canWrite = dashboard.capabilities.can_negotiate !== false && Boolean(ownerOrganizationId) && skus.length > 0;
+  const canWrite = dashboard.capabilities.can_negotiate !== false && (Boolean(ownerOrganizationId) || providerOptions.length > 0) && skus.length > 0;
+  const [skuId, setSkuId] = useState(skus[0]?.id ?? "");
+  const currency = skus.find((item) => item.id === skuId)?.currency ?? "MAD";
   const canActivate = dashboard.capabilities.can_activate_pool !== false && activatable.length > 0;
-
+  const feedback = (state: typeof draftState) =>
+    state.status === "success" ? <p role="status">{m.success} {localizeStatus(state.outcome, locale)}</p> : state.status === "error" ? <p role="alert">{m.errors[state.reason]}</p> : null;
+  const quantity = (name: string, label: string, options: { required?: boolean; value?: string; hint?: string } = {}) => (
+    <WorkspaceField id={`${id}-${name}`} label={label} hint={options.hint}>
+      <input id={`${id}-${name}`} name={name} type="text" inputMode="decimal" dir="ltr" pattern={UNITS} required={options.required ?? true} defaultValue={options.value} aria-describedby={options.hint ? `${id}-${name}-hint` : undefined} />
+    </WorkspaceField>
+  );
   return (
-    <div id="negotiate" className="mt-8 scroll-mt-24 space-y-6">
-      {!ownerOrganizationId ? (
-        <p role="status" className="admin-notice">
-          {locale === "ar"
-            ? "يلزم سياق مؤسسة (?organizationId=) لفتح نماذج التفاوض أدناه."
-            : "Un contexte entreprise (?organizationId=) est requis pour ouvrir les formulaires de négociation ci-dessous."}
-        </p>
-      ) : null}
-      {canWrite ? (
-        <form action={draftAction} className="grid gap-3 admin-panel p-4 md:grid-cols-2">
-          <h3 className="font-semibold md:col-span-2">{m.negotiate}</h3>
-          <p className="text-sm text-muted-foreground md:col-span-2">{m.negotiateHint}</p>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="idempotencyKey" value={keys.negotiate} />
-          <input type="hidden" name="ownerOrganizationId" value={ownerOrganizationId!} />
-          <label className="grid gap-1 text-sm">{m.sku}
-            <select name="skuId" required className={control}>{skus.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.unit_code}</option>)}</select>
-          </label>
-          <label className="grid gap-1 text-sm">{m.agreementCode}<Input name="agreementCode" required minLength={3} className="min-h-11" dir="ltr" /></label>
-          <label className="grid gap-1 text-sm">{m.periodStart}<Input name="validFrom" type="date" required className="min-h-11" /></label>
-          <label className="grid gap-1 text-sm">{m.periodEnd}<Input name="validTo" type="date" required className="min-h-11" /></label>
-          <label className="grid gap-1 text-sm">{m.forecast}<Input name="forecastUnits" required dir="ltr" className="min-h-11" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?" /></label>
-          <label className="grid gap-1 text-sm">{m.minCommit}<Input name="minimumCommitmentUnits" required dir="ltr" defaultValue="0" className="min-h-11" /></label>
-          <label className="grid gap-1 text-sm">{m.maxUnits}<Input name="maximumUnits" required dir="ltr" className="min-h-11" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?" /></label>
-          <label className="grid gap-1 text-sm">{m.paymentModel}
-            <select name="paymentModel" required className={control}>
-              <option value="PAY_PER_USE">{paymentModelLabel("PAY_PER_USE", locale)}</option>
-              <option value="PREPAID">{paymentModelLabel("PREPAID", locale)}</option>
-              <option value="HYBRID">{paymentModelLabel("HYBRID", locale)}</option>
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">{m.currency}<Input name="currency" required defaultValue="MAD" maxLength={3} className="min-h-11" dir="ltr" /></label>
-          <label className="grid gap-1 text-sm">{m.unitPrice}<Input name="unitPriceMinor" required inputMode="numeric" pattern="[0-9]+" className="min-h-11" dir="ltr" /></label>
-          <Button type="submit" disabled={drafting} className="min-h-11 md:col-span-2">{drafting ? m.processing : m.save}</Button>
-          {draftState.status === "success" ? <p role="status" className="text-sm text-primary md:col-span-2">{m.success} {localizeStatus(draftState.outcome, locale)}</p> : null}
-          {draftState.status === "error" ? <p role="alert" className="text-sm text-destructive md:col-span-2">{m.errors[draftState.reason]}</p> : null}
-        </form>
+    <>
+      <section id="accords" tabIndex={-1} className="client-card scroll-mt-24" aria-labelledby="volume-agreements">
+        <WorkspaceHeading id="volume-agreements" Icon={Handshake} title={t("Accords négociés", "الاتفاقات المتفاوض عليها")} detail={t("Un accord activé ouvre un stock partagé.", "يفتح الاتفاق المفعل مخزونا مشتركا.")} />
+        {agreements.length === 0 ? (
+          <WorkspaceEmpty Icon={Handshake} title={t("Aucun accord", "لا اتفاق")} detail={t("Préparez un premier accord ci-dessous.", "حضروا أول اتفاق أدناه.")} />
+        ) : (
+          <div className="client-table-wrap" role="region" aria-label={m.agreements} tabIndex={0}>
+            <table className="client-space-table">
+              <thead><tr><th scope="col">{t("Accord", "الاتفاق")}</th><th scope="col">{t("Service", "الخدمة")}</th><th scope="col">{t("Quantité prévue", "الكمية المتوقعة")}</th><th scope="col">{t("Paiement", "الدفع")}</th><th scope="col">{t("Jusqu’au", "إلى غاية")}</th><th scope="col">{t("État", "الحالة")}</th></tr></thead>
+              <tbody>
+                {agreements.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row"><bdi>{businessReference(item.agreement_code)}</bdi></th>
+                    <td><bdi>{serviceNames[item.sku_code] ?? businessReference(item.sku_code)}</bdi></td>
+                    <td>{item.forecast_units ? <bdi>{formatExactUnits(item.forecast_units, locale)}</bdi> : t("Non fixée", "غير محددة")}</td>
+                    <td>{item.payment_model ? paymentModelLabel(item.payment_model, locale) : t("Non fixé", "غير محدد")}</td>
+                    <td>{item.valid_to ? presentDateOnly(item.valid_to, locale) : t("Sans date de fin", "دون تاريخ نهاية")}</td>
+                    <td><span className="client-status-chip">{localizeStatus(item.pool_status ?? item.status, locale)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      {profitability.length ? (
+        <section className="client-card" aria-labelledby="volume-profit">
+          <WorkspaceHeading id="volume-profit" Icon={TrendingUp} tone="mint" title={t("Ce que l’achat groupé fait gagner", "ما يوفره الشراء الجماعي")} detail={t("Le coût payé, face au prix habituel des mêmes quantités.", "التكلفة المؤداة مقارنة بالسعر المعتاد لنفس الكميات.")} />
+          <div className="client-table-wrap" role="region" aria-label={m.profitability} tabIndex={0}>
+            <table className="client-space-table">
+              <thead><tr><th scope="col">{t("Accord", "الاتفاق")}</th><th scope="col">{t("Consommé", "المستهلك")}</th><th scope="col">{t("Coût payé", "التكلفة المؤداة")}</th><th scope="col">{t("Prix habituel", "السعر المعتاد")}</th></tr></thead>
+              <tbody>
+                {profitability.map((item) => (
+                  <tr key={`${item.agreement_code}-${item.sku_code}`}>
+                    <th scope="row"><bdi>{businessReference(item.agreement_code)}</bdi><small className="ws-cell-note"><bdi>{serviceNames[item.sku_code] ?? businessReference(item.sku_code)}</bdi></small></th>
+                    <td><bdi>{formatExactUnits(item.consumed_units, locale)}</bdi></td>
+                    <td><bdi>{formatMinorExact(item.consumed_cost_minor, item.currency, locale)}</bdi></td>
+                    <td><bdi>{formatMinorExact(item.reference_cost_minor, item.currency, locale)}</bdi></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : null}
       {canActivate ? (
-        <form action={poolAction} className="grid gap-3 admin-panel p-4 md:grid-cols-2">
-          <h3 className="font-semibold md:col-span-2">{m.activatePool}</h3>
-          <p className="text-sm text-muted-foreground md:col-span-2">{m.activatePoolHint}</p>
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="idempotencyKey" value={keys.activate} />
-          <label className="grid gap-1 text-sm">{m.agreements}
-            <select name="agreementId" required className={control}>
-              {activatable.map((item) => <option key={item.id} value={item.id}>{item.agreement_code} · {localizeStatus(item.status, locale)}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">{m.contracted}<Input name="contractedUnits" dir="ltr" className="min-h-11" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?" /></label>
-          <label className="grid gap-1 text-sm">{m.threshold}<Input name="lowStockThresholdUnits" required dir="ltr" defaultValue="0" className="min-h-11" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?" /></label>
-          <label className="grid gap-1 text-sm">{m.ttlHours}<Input name="reservationTtlHours" required inputMode="numeric" defaultValue="168" className="min-h-11" dir="ltr" pattern="[1-9][0-9]*" /></label>
-          <label className="grid gap-1 text-sm">{m.providerOrg}
-            <select name="providerOrganizationId" className={control} defaultValue="">
-              <option value="">{m.noProvider}</option>
-              {providerOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">{m.providerCapacity}<Input name="providerCapacityUnits" dir="ltr" className="min-h-11" pattern="(?:0|[1-9][0-9]*)(?:\.[0-9]{1,6})?" /></label>
-          <label className="grid gap-1 text-sm">{m.unitPrice}<Input name="unitPriceMinor" inputMode="numeric" pattern="[0-9]+" className="min-h-11" dir="ltr" /></label>
-          <Button type="submit" disabled={activating} className="min-h-11 md:col-span-2">{activating ? m.processing : m.activatePool}</Button>
-          {poolState.status === "success" ? <p role="status" className="text-sm text-primary md:col-span-2">{m.success} {localizeStatus(poolState.outcome, locale)}</p> : null}
-          {poolState.status === "error" ? <p role="alert" className="text-sm text-destructive md:col-span-2">{m.errors[poolState.reason]}</p> : null}
-        </form>
+        <WorkspaceDisclosure id="activer" Icon={PackageOpen} tone="mint" title={m.activatePool} detail={t(`${activatable.length} accord(s) prêt(s) à être activé(s).`, `${activatable.length} اتفاق جاهز للتفعيل.`)} open>
+          <form action={poolAction} className="ws-form">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="idempotencyKey" value={keys.activate} />
+            <WorkspaceField id={`${id}-agreement`} label={t("Accord", "الاتفاق")} wide>
+              <select id={`${id}-agreement`} name="agreementId" required>{activatable.map((item) => <option key={item.id} value={item.id}>{businessReference(item.agreement_code)} · {localizeStatus(item.status, locale)}</option>)}</select>
+            </WorkspaceField>
+            {quantity("contractedUnits", t("Quantité du stock", "كمية المخزون"), { required: false, hint: t("Vide : la quantité prévue à l’accord.", "فارغة: الكمية المتوقعة في الاتفاق.") })}
+            {quantity("lowStockThresholdUnits", t("Prévenir quand il reste", "التنبيه عندما يبقى"), { value: "0" })}
+            <WorkspaceField id={`${id}-ttl`} label={t("Durée d’une réservation (heures)", "مدة الحجز (ساعات)")}>
+              <input id={`${id}-ttl`} name="reservationTtlHours" type="number" min={1} step={1} required defaultValue="168" />
+            </WorkspaceField>
+            <WorkspaceField id={`${id}-provider`} label={t("Sous-traitant engagé (facultatif)", "المقاول الملتزم (اختياري)")}>
+              <select id={`${id}-provider`} name="providerOrganizationId" defaultValue="">
+                <option value="">{t("Aucun pour l’instant", "لا أحد حاليا")}</option>
+                {providerOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </WorkspaceField>
+            {quantity("providerCapacityUnits", t("Quantité qu’il assure", "الكمية التي يضمنها"), { required: false })}
+            <WorkspaceField id={`${id}-pool-price`} label={t("Son prix par unité", "سعره للوحدة")}>
+              <MoneyInput id={`${id}-pool-price`} name="unitPriceMinor" locale={locale} required={false} />
+            </WorkspaceField>
+            <div className="ws-form__foot">
+              <button type="submit" className="client-cta" disabled={activating}>{activating ? m.processing : m.activatePool}</button>
+              {feedback(poolState)}
+            </div>
+          </form>
+        </WorkspaceDisclosure>
       ) : null}
-      <section aria-labelledby="volume-agreements">
-        <h2 id="volume-agreements" className="mb-3 text-xl font-semibold">{m.agreements}</h2>
-        {agreements.length === 0 ? <p>{m.empty}</p> : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {agreements.map((item) => (
-              <article key={item.id} className="admin-panel p-4">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <h3 className="font-semibold">{item.agreement_code}</h3>
-                  <Badge>{localizeStatus(item.pool_status ?? item.status, locale)}</Badge>
-                </div>
-                <p className="mt-2 text-sm"><span dir="ltr">{item.sku_code}</span> · {item.payment_model ? paymentModelLabel(item.payment_model, locale) : "—"} · {item.currency ?? "—"}</p>
-                {item.forecast_units ? <p className="text-sm" dir="ltr">{formatExactUnits(item.forecast_units, locale)}</p> : null}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      <section aria-labelledby="volume-profit">
-        <h2 id="volume-profit" className="mb-3 text-xl font-semibold">{m.profitability}</h2>
-        {profitability.length === 0 ? <p>{m.empty}</p> : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {profitability.map((item) => (
-              <article key={`${item.agreement_code}-${item.sku_code}`} className="admin-panel p-4 text-sm">
-                <h3 className="font-semibold">{item.agreement_code} · {item.sku_code}</h3>
-                <p>{m.consumedCost}: <span dir="ltr">{formatMinorExact(item.consumed_cost_minor, item.currency, locale)}</span></p>
-                <p>{m.referenceCost}: <span dir="ltr">{formatMinorExact(item.reference_cost_minor, item.currency, locale)}</span></p>
-                <p dir="ltr">{formatExactUnits(item.consumed_units, locale)}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+      {canWrite ? (
+        <WorkspaceDisclosure id="negotiate" Icon={PlusCircle} title={t("Préparer un accord", "تحضير اتفاق")} detail={t("Un brouillon : rien n’est engagé avant l’activation.", "مسودة: لا التزام قبل التفعيل.")} open={agreements.length === 0}>
+          <form action={draftAction} className="ws-form">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="idempotencyKey" value={keys.negotiate} />
+            {ownerOrganizationId ? <input type="hidden" name="ownerOrganizationId" value={ownerOrganizationId} /> : (
+              <WorkspaceField id={`${id}-owner`} label={t("Entreprise qui porte l’accord", "المؤسسة صاحبة الاتفاق")} wide>
+                <select id={`${id}-owner`} name="ownerOrganizationId" required defaultValue="">
+                  <option value="" disabled>{t("Choisir une entreprise", "اختاروا مؤسسة")}</option>
+                  {providerOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </WorkspaceField>
+            )}
+            <WorkspaceField id={`${id}-sku`} label={t("Service acheté", "الخدمة المشتراة")}>
+              <select id={`${id}-sku`} name="skuId" required value={skuId} onChange={(event) => setSkuId(event.target.value)}>{skus.map((item) => <option key={item.id} value={item.id}>{serviceNames[item.code] ?? businessReference(item.code)}</option>)}</select>
+            </WorkspaceField>
+            <WorkspaceField id={`${id}-code`} label={t("Référence de l’accord", "مرجع الاتفاق")} hint={t("Exemple : PHOTO-2027", "مثال: PHOTO-2027")}>
+              <input id={`${id}-code`} name="agreementCode" type="text" dir="ltr" required minLength={3} aria-describedby={`${id}-code-hint`} />
+            </WorkspaceField>
+            <WorkspaceField id={`${id}-from`} label={t("Du", "من")}><input id={`${id}-from`} name="validFrom" type="date" required /></WorkspaceField>
+            <WorkspaceField id={`${id}-to`} label={t("Au", "إلى")}><input id={`${id}-to`} name="validTo" type="date" required /></WorkspaceField>
+            {quantity("forecastUnits", t("Quantité prévue", "الكمية المتوقعة"))}
+            {quantity("minimumCommitmentUnits", t("Quantité minimum à acheter", "أدنى كمية للشراء"), { value: "0" })}
+            {quantity("maximumUnits", t("Quantité maximum", "أقصى كمية"))}
+            <WorkspaceField id={`${id}-model`} label={t("Mode de paiement", "طريقة الدفع")}>
+              <select id={`${id}-model`} name="paymentModel" required>{paymentModels.map((model) => <option key={model} value={model}>{paymentModelLabel(model, locale)}</option>)}</select>
+            </WorkspaceField>
+            <WorkspaceField id={`${id}-price`} label={t("Prix par unité", "السعر للوحدة")}>
+              <MoneyInput key={currency} id={`${id}-price`} name="unitPriceMinor" locale={locale} currency={currency} />
+            </WorkspaceField>
+            <input type="hidden" name="currency" value={currency} />
+            <div className="ws-form__foot">
+              <button type="submit" className="client-cta" disabled={drafting}>{drafting ? m.processing : t("Enregistrer le brouillon", "حفظ المسودة")}</button>
+              {feedback(draftState)}
+            </div>
+          </form>
+        </WorkspaceDisclosure>
+      ) : null}
+    </>
   );
 }

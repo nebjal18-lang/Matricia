@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
 import { translateLocalPath, withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";

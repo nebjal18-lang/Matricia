@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { ArrowRight, Briefcase, ChevronRight, ClipboardCheck, FileText, Flag, Gauge, Headset, Layers, RefreshCw, Target, TrendingUp, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { spaceCopy } from "@/modules/client/data/spaces/copy";

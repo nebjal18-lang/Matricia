@@ -13,7 +13,7 @@ const copy = {
       ["Évaluation", "Matricia examine votre organisation, vos documents et l’adéquation de votre profil."],
       ["Domaine et territoire", "Le catalogue métier envisagé et le territoire sont étudiés par Matricia."],
       ["Validation", "Les éléments du projet sont soumis aux validations centrales requises."],
-      ["Mandat et contrat", "Le périmètre, les obligations et les conditions sont définis dans le mandat et le contrat versionnés."],
+      ["Mandat et contrat", "Le périmètre, les obligations et les conditions sont définis dans votre mandat et votre contrat."],
       ["Pilotage", "Après activation, vous maintenez les contenus, animez le réseau et suivez la qualité de votre périmètre."],
     ],
   },

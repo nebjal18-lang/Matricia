@@ -37,6 +37,10 @@ export function contractNextStep(contract: Pick<Contract, "status" | "signatureC
       return fr ? "Prochaine étape : relire puis valider le contrat." : "الخطوة التالية: مراجعة العقد ثم المصادقة عليه.";
     case "PENDING_SIGNATURE":
       return fr ? `Prochaine étape : signer (${contract.signatureCount}/2 signatures).` : `الخطوة التالية: التوقيع (${contract.signatureCount}/2 توقيعات).`;
+    case "COMPLETED":
+      return fr ? "Contrat terminé." : "انتهى العقد.";
+    case "TERMINATED":
+      return fr ? "Contrat arrêté : plus rien à faire." : "أُوقف العقد: لا إجراء مطلوب.";
     default:
       return hasMission
         ? (fr ? "Prochaine étape : suivre la mission." : "الخطوة التالية: متابعة المهمة.")

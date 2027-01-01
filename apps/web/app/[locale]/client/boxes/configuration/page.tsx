@@ -1,7 +1,7 @@
 import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { casablancaDateFormat } from "@/modules/shared/lib/format/display";
 import {randomUUID} from "node:crypto";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {notFound,redirect} from "next/navigation";
 import {z} from "zod";
 import {resolveClientSpace} from "@/modules/client/data/spaces/context";

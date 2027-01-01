@@ -35,7 +35,7 @@ const verified = provider("00000000-0000-4000-8000-000000000004", "Cabinet Souss
 describe("délai de revue des dossiers sous-traitants (plan 4.6)", () => {
   it("FR : indicateur par dossier, synthèse et dossiers en retard en tête", () => {
     const html = render({ ...base, providers: [fresh, late, soon] }, "fr");
-    expect(html).toContain("3 dossier(s) en revue, dont 1 hors du délai annoncé (2 jours ouvrés).");
+    expect(html).toContain("3 dossiers en revue, dont 1 hors du délai annoncé (2 jours ouvrés).");
     expect(html).toContain("Délai dépassé");
     expect(html).toContain("En revue depuis 60 h, soit 12 h de retard sur le délai annoncé (2 jours ouvrés).");
     expect(html).toContain("Échéance proche");

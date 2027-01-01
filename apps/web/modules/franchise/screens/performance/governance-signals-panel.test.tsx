@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import { governanceSignalFixture } from "@/modules/franchise/data/governance-signals/fixture";
 import { FranchiseGovernanceSignalsPanel } from "./governance-signals-panel";
 import { GovernanceInspector } from "./governance-inspector";
@@ -11,7 +11,7 @@ describe("descriptive governance facts FR/AR", () => {
   });
   it.each(["fr", "ar"] as const)("requires an explicit purpose before any private inspection in %s", locale => {
     const html = renderToStaticMarkup(<GovernanceInspector locale={locale} requestId={governanceSignalFixture().snapshot.id}/>);
-    expect(html).toContain('name="purpose"'); expect(html).toContain(locale === "fr" ? "Aucune preuve privée n’a été lue" : "لم تُقرأ أي أدلة خاصة"); expect(html).not.toContain("PRIVATE-CONFLICT-REASON");
+    expect(html).toContain('name="purpose"'); expect(html).toContain(locale === "fr" ? "Chaque lecture demande une raison et reste enregistrée" : "كل قراءة تحتاج إلى سبب وتبقى مسجلة"); expect(html).not.toContain("PRIVATE-CONFLICT-REASON");
   });
   it("does not turn the missing report into empty measured counters", () => {
     const html = renderToStaticMarkup(<FranchiseGovernanceSignalsPanel locale="fr" result={{ status: "NOT_AVAILABLE", franchiseId: governanceSignalFixture().franchiseId }} returnPath="/fr/franchise/performance"/>);

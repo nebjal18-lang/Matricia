@@ -1,7 +1,7 @@
 import {loadQuoteRevisionsInProgress} from "@/modules/client/data/rfq/publication-state";
 import {QuoteRevisionNotice} from "@/modules/client/screens/demandes/quote-revision-notice";
 import {SelectedQuoteContract}from"@/modules/client/screens/missions/selected-quote-contract";
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { connexionHref } from "@/modules/shared/lib/auth/connexion-href";

@@ -1,16 +1,17 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
-import { Button } from "@/modules/shared/ui/button";
-import { Label } from "@/modules/shared/ui/label";
-import { Textarea } from "@/modules/shared/ui/textarea";
+import { useActionState,useId,useState } from "react";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { decideClientCompliance, type ComplianceDecision, type ComplianceDecisionState } from "./actions";
+import { decideClientCompliance,type ComplianceDecision,type ComplianceDecisionState } from "./actions";
 import type { ComplianceMessages } from "./messages";
 
 const initialState: ComplianceDecisionState = { status: "idle" };
 const decisions = ["VERIFIED", "QUESTION_REQUIRED", "REJECTED"] as const;
 
+/**
+ * The three decisions the database knows, none chosen in advance. There is no draft and no private note:
+ * nothing in the schema keeps them, and a button that says otherwise would record a decision.
+ */
 export function ComplianceDecisionForm({
   complianceCaseId,
   idempotencyKey,
@@ -23,7 +24,7 @@ export function ComplianceDecisionForm({
   messages: ComplianceMessages;
 }) {
   const [state, action, pending] = useActionState(decideClientCompliance, initialState);
-  const [decision, setDecision] = useState<ComplianceDecision>("VERIFIED");
+  const [decision, setDecision] = useState<ComplianceDecision | null>(null);
   const statusId = useId();
   const reasonHintId = useId();
   const reasonRequired = decision === "QUESTION_REQUIRED" || decision === "REJECTED";
@@ -36,28 +37,26 @@ export function ComplianceDecisionForm({
     : null;
 
   if (state.status === "success") {
-    return <p role="status" tabIndex={-1} className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm outline-none">{messages.successes[state.decision]}</p>;
+    return <p role="status" className="admin-banner" data-tone="ok">{messages.successes[state.decision]}</p>;
   }
   return (
-    <form action={action} className="space-y-4" aria-describedby={statusId} noValidate>
+    <form action={action} className="ws-form" aria-describedby={statusId}>
       <input type="hidden" name="complianceCaseId" value={complianceCaseId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="locale" value={locale} />
-      <div className="space-y-2">
-        <Label htmlFor={"decision-" + complianceCaseId}>{messages.decision}</Label>
-        <select
-          id={"decision-" + complianceCaseId}
-          name="decision"
-          value={decision}
-          onChange={(event) => setDecision(event.target.value as ComplianceDecision)}
-          className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {decisions.map((value) => <option key={value} value={value}>{messages.decisions[value]}</option>)}
-        </select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={"reason-" + complianceCaseId}>{messages.reason}</Label>
-        <Textarea
+      <fieldset className="ws-form__wide">
+        <legend>{messages.decision} *</legend>
+        <div className="ws-check-grid">
+          {decisions.map((value) => (
+            <label key={value} className="ws-check">
+              <input type="radio" name="decision" value={value} required checked={decision === value} onChange={() => setDecision(value)} /><span>{messages.decisions[value]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="ws-field ws-form__wide">
+        <label htmlFor={"reason-" + complianceCaseId}>{messages.reason}{reasonRequired ? " *" : ""}</label>
+        <textarea
           id={"reason-" + complianceCaseId}
           name="reasonPublic"
           minLength={reasonRequired ? 3 : undefined}
@@ -66,14 +65,16 @@ export function ComplianceDecisionForm({
           rows={4}
           aria-describedby={reasonHintId}
         />
-        <p id={reasonHintId} className="text-xs leading-5 text-muted-foreground">{messages.reasonHint}</p>
+        <small id={reasonHintId}>{messages.reasonHint}</small>
       </div>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border bg-muted/40 p-3 text-sm leading-5">
-        <input type="checkbox" name="confirmed" value="yes" required className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <label className="ws-check ws-form__wide">
+        <input type="checkbox" name="confirmed" value="yes" required />
         <span>{messages.confirm}</span>
       </label>
-      <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>{pending ? messages.submitting : messages.submit}</Button>
-      <p id={statusId} role={error ? "alert" : "status"} aria-live="polite" className={error ? "min-h-5 text-sm text-destructive" : "min-h-5 text-sm text-primary"}>{error ?? ""}</p>
+      <div className="ws-form__foot">
+        <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? messages.submitting : messages.submit}</button>
+      </div>
+      <p id={statusId} role={error ? "alert" : "status"} aria-live="polite" className="ws-form__status">{error ?? ""}</p>
     </form>
   );
 }

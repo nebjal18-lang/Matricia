@@ -35,11 +35,11 @@ for (const locale of ["fr", "ar"] as const) {
       expect(suggestionId, "A new persisted proposal must be available for human review").toBeDefined();
       const decision = page.locator("form").filter({ has: page.locator(`input[name="suggestionId"][value="${suggestionId}"]`) });
       const article = page.locator("article").filter({ has: decision });
-      await expect(article).toContainText(locale === "fr" ? "humaine" : "بشري");
+      await expect(article).toContainText(locale === "fr" ? "Vous décidez toujours" : "القرار لكم دائما");
       await decision.locator('[name="rationale"]').fill(`E2E ${run} ${suffix}`);
       await decision.locator(`button[value="${locale === "fr" ? "REJECTED" : "ACCEPTED"}"]`).click();
       await expect(decision).toHaveCount(0);
-      await expect(page.getByText(locale === "fr" ? "Décision enregistrée sans action métier automatique." : "تم تسجيل القرار دون إجراء مهني تلقائي.", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText(locale === "fr" ? "C’est enregistré." : "تم الحفظ.", { exact: true }).first()).toBeVisible();
       await page.reload();
       await openAnalysis(page, details, analysis);
       await expect(page.locator(`input[name="suggestionId"][value="${suggestionId}"]`)).toHaveCount(0);

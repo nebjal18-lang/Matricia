@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { AlertTriangle, BookOpen, Boxes, CircleAlert, CircleCheck, ClipboardCheck, Clock, FileText, Flag, FolderOpen, Landmark, Scale, ShieldAlert, type LucideIcon } from "lucide-react";
 import { adminHomeCopy } from "@/modules/admin/data/command-center/home-copy";
 import { countLabel, type AdminHomeWork } from "@/modules/admin/data/command-center/home-overview";

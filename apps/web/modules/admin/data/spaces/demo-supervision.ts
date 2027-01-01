@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
-import { demoRegionalIds, demoRegionalUuid } from "@/app/[locale]/connexion/demo-regional-ensure";
+import { demoRegionalIds,demoRegionalUuid } from "@/app/[locale]/connexion/demo-regional-ensure";
 import {
-  listAllDemoRegionalActors,
-  listDemoRegionalActors,
-  listDemoRegionalTerritories,
-  type DemoRegionalActor,
+listAllDemoRegionalActors,
+listDemoRegionalActors,
+listDemoRegionalTerritories,
+type DemoRegionalActor,
 } from "@/app/[locale]/connexion/demo-regional-directory";
 import { isDemoClientHomeEnabled } from "@/modules/client/data/home/demo-scenario";
 import type {
-  AdminOrganizationFiche,
-  AdminSupervisionDashboard,
+AdminOrganizationFiche,
+AdminSupervisionDashboard,
 } from "@/modules/admin/data/supervision/types";
 import { buildDemoFilmCollections } from "./demo-film";
 
@@ -118,6 +118,7 @@ export function buildDemoSupervisionDashboard(): AdminSupervisionDashboard {
   return {
     as_of: new Date().toISOString(),
     read_only: true,
+    demoCatalogue: true,
     organizations,
     ...film,
   };

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import {providerSearchQuery} from "@/modules/provider/data/spaces/list-rows";
 export function ProviderQuotePagination({locale,path,query,pagination}:{locale:"fr"|"ar";path:"devis"|"consultations";query:string;pagination?:{page:number;pageSize:number;total:number}|undefined}) {
  if(!pagination)return null;

@@ -1,32 +1,43 @@
-import{CatalogServerPagination}from"./server-pagination";
-import Link from "next/link";
+import { CatalogServerPagination } from "./server-pagination";
+import Link from "@/modules/shared/ui/intent-link";
 import { franchiseAnswerTypeLabel } from "@/modules/franchise/data/labels/codes";
-import { Beaker, ClipboardList, Eye, GitBranch, ListOrdered, Lock, Plus, RotateCcw, Send, ShieldAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { Beaker,ClipboardList,GitBranch,Layers,PencilLine,Plus,RotateCcw,Send,type LucideIcon } from "lucide-react";
+import { PagedList } from "@/modules/shared/ui/paged-rows";
+import { WorkspaceDisclosure,WorkspaceFigures,WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import { getFranchiseBuilderMessages } from "@/modules/franchise/data/library/builder-messages";
 import { QuestionBuilder } from "@/modules/shared/catalogue-builders/question-builder";
 import { QuestionnaireBuilder } from "@/modules/shared/catalogue-builders/questionnaire-builder";
 import { RuleBuilder } from "@/modules/shared/catalogue-builders/rule-builder";
 import { libraryCopy } from "@/modules/franchise/data/library/copy";
-import type { FranchiseCatalogRow, FranchiseLibraryWorkspace, FranchiseQuestionRow } from "@/modules/franchise/data/library/workspace-model";
+import type { FranchiseCatalogRow,FranchiseLibraryWorkspace } from "@/modules/franchise/data/library/workspace-model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { StatusChip, kindLabel, nextAction } from "./library-boards";
-import { FranchiseServiceDraftForm, FranchiseServiceCommandForms } from "./service-builder";
+import { StatusChip,nextAction } from "./library-boards";
+import { FranchiseServiceDraftForm,FranchiseServiceCommandForms } from "./service-builder";
 import { FranchiseQuestionnaireSandbox } from "./sandbox-form";
-import { FranchiseArchiveServiceForm, FranchiseCatalogSubmitForm, FranchiseCloneQuestionnaireForm, FranchiseDuplicateServiceForm, FranchisePublishReleaseForm } from "./catalog-commands";
+import { FranchiseArchiveServiceForm,FranchiseCatalogSubmitForm,FranchiseCloneQuestionnaireForm,FranchiseDuplicateServiceForm,FranchisePublishReleaseForm } from "./catalog-commands";
 import { Suspense } from "react";
 import { ServicesCatalogPanel } from "./services-catalog-panel";
 
-function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="franchise-toolbar">{children}</div>;
-}
-
-function ToolLink({ href, label, tone = "ghost", icon }: { href: string; label: string; tone?: "primary" | "ghost" | "mint" | "peach"; icon?: ReactNode }) {
-  return <Link href={href} className={`franchise-tool franchise-tool-${tone}`}>{icon}{label}</Link>;
+/** Where the library stands, on every library page: the same four figures, each opening its queue. */
+function LibraryFigures({ locale, query, workspace, total, label, Icon }: { locale: Locale; query: string; workspace: FranchiseLibraryWorkspace; total: number; label: string; Icon: LucideIcon }) {
+  const ar = locale === "ar";
+  const queue = `/${locale}/franchise/validations`;
+  const { drafts, inReview, returns } = workspace.counts;
+  return (
+    <WorkspaceFigures
+      title={label}
+      items={[
+        { id: "total", label, value: <bdi>{total}</bdi>, tone: "violet", Icon },
+        { id: "returns", label: ar ? "للتصحيح" : "À corriger", value: <bdi>{returns}</bdi>, note: ar ? "كل المكتبة" : "Toute la bibliothèque", tone: returns ? "coral" : "mint", Icon: RotateCcw, href: `${queue}${query}` },
+        { id: "drafts", label: ar ? "مسودات" : "Brouillons", value: <bdi>{drafts}</bdi>, note: ar ? "كل المكتبة" : "Toute la bibliothèque", tone: "peach", Icon: PencilLine, href: `${queue}${query}` },
+        { id: "review", label: ar ? "لدى ماتريسيا" : "Chez Matricia", value: <bdi>{inReview}</bdi>, note: ar ? "في انتظار القرار" : "En attente de décision", tone: "mint", Icon: Send, href: `${queue}${query}` },
+      ]}
+    />
+  );
 }
 
 function completeness(item: FranchiseCatalogRow) {
-  return Math.round(([item.nameFr, item.nameAr, item.description].filter(value => Boolean(value?.trim())).length / 3) * 100);
+  return Math.round(([item.nameFr, item.nameAr, item.description].filter((value) => Boolean(value?.trim())).length / 3) * 100);
 }
 
 function answerTypeLabel(type: string | null, locale: Locale) {
@@ -51,107 +62,107 @@ export function FranchiseServicesWorkbench({
   organizationId: string | null;
 }) {
   const c = libraryCopy(locale);
-  const selected = workspace.services.find((item) => item.id === selectedId) ?? (createMode ? null : workspace.services[0] ?? null);
+  const selected = createMode ? null : (workspace.services.find((item) => item.id === selectedId) ?? null);
   return (
     <main className="client-page">
-
-      <Toolbar>
-        <ToolLink href={`/${locale}/franchise/services/nouveau${query}`} label={c.newService} tone="primary" icon={<Plus className="size-4" aria-hidden />} />
-        <ToolLink href={selected ? `/${locale}/franchise/services/${selected.id}/simulation${query}` : `/${locale}/franchise/services${query}`} label={c.simulate} tone="mint" />
-        <ToolLink href={selected ? `/${locale}/franchise/services/${selected.id}/validation${query}` : `/${locale}/franchise/validations${query}`} label={c.submitValidation} />
-      </Toolbar>
-      <section className="franchise-workbench franchise-workbench-services">
-        <Suspense fallback={<p role="status">{locale === "ar" ? "جارٍ تحميل الكتالوج…" : "Chargement du catalogue…"}</p>}>
-          <ServicesCatalogPanel serverPage={workspace.serverPage} locale={locale} workspaceName={workspace.mandate.libraryName} categories={workspace.categories} services={workspace.services} selectedId={selected?.id ?? null} libraryId={workspace.mandate.libraryId} franchiseId={workspace.mandate.franchiseId} organizationId={organizationId} commandIdentity={commandIdentity} />
-        </Suspense>
-        <aside className="client-card franchise-service-drawer">
-          {createMode || !selected ? (
-            <>
-              <header><h2>{c.newService}</h2></header>
-              <FranchiseServiceDraftForm locale={locale} workspace={workspace} commandIdentity={commandIdentity} organizationId={organizationId} />
-            </>
-          ) : (
-            <ServiceProperties locale={locale} workspace={workspace} service={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
-          )}
-        </aside>
-      </section>
+      <LibraryFigures locale={locale} query={query} workspace={workspace} total={workspace.serverPage?.groups.SERVICE.total ?? workspace.services.length} label={c.servicesTitle} Icon={Layers} />
+      {createMode ? (
+        <section className="client-card" aria-labelledby="new-service">
+          <WorkspaceHeading id="new-service" Icon={Plus} tone="coral" title={c.newService} />
+          <FranchiseServiceDraftForm locale={locale} workspace={workspace} commandIdentity={commandIdentity} organizationId={organizationId} />
+        </section>
+      ) : selected ? (
+        <section className="client-card" aria-labelledby="selected-service">
+          <ServiceProperties locale={locale} workspace={workspace} service={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
+        </section>
+      ) : null}
+      <Suspense fallback={<p role="status">{locale === "ar" ? "جارٍ تحميل الكتالوج…" : "Chargement du catalogue…"}</p>}>
+        <ServicesCatalogPanel
+          serverPage={workspace.serverPage}
+          createHref={`/${locale}/franchise/services/nouveau${query}`}
+          locale={locale}
+          workspaceName={workspace.mandate.libraryName}
+          categories={workspace.categories}
+          services={workspace.services}
+          selectedId={selected?.id ?? null}
+          libraryId={workspace.mandate.libraryId}
+          franchiseId={workspace.mandate.franchiseId}
+          organizationId={organizationId}
+          commandIdentity={commandIdentity}
+        />
+      </Suspense>
     </main>
   );
 }
 
-function ServiceProperties({ locale, workspace, service, commandIdentity, organizationId }: { locale: Locale; workspace: FranchiseLibraryWorkspace; service: FranchiseCatalogRow; commandIdentity: { idempotencyKey: string; correlationId: string }; organizationId: string | null }) {
+function ServiceProperties({
+  locale,
+  workspace,
+  service,
+  commandIdentity,
+  organizationId,
+}: {
+  locale: Locale;
+  workspace: FranchiseLibraryWorkspace;
+  service: FranchiseCatalogRow;
+  commandIdentity: { idempotencyKey: string; correlationId: string };
+  organizationId: string | null;
+}) {
   const c = libraryCopy(locale);
+  const ar = locale === "ar";
   const score = completeness(service);
-  const contentChecks = [service.nameFr, service.nameAr, service.description].map(value => Boolean(value?.trim()));
-  const latestReview = service.reviewEvents?.[0];
-  const reviewComment = latestReview?.comment?.trim() || c.noMatriciaReturn;
+  const contentChecks = [service.nameFr, service.nameAr, service.description].map((value) => Boolean(value?.trim()));
+  const reviewComment = service.reviewEvents?.[0]?.comment?.trim() || c.noMatriciaReturn;
   return (
     <>
-      <header className="client-priority-head">
-        <h2>{service.title}</h2>
+      <WorkspaceHeading id="selected-service" Icon={Layers} title={service.title} detail={[service.category, service.subcategory].filter(Boolean).join(" · ") || workspace.mandate.libraryName}>
         <StatusChip status={service.status} locale={locale} />
-      </header>
-      <nav className="franchise-inspector-tabs" aria-label={c.properties}>
-        <a href="#contenu" data-active="true">{c.inspectorContent}</a>
-        <a href="#conditions">{c.inspectorConditions}</a>
-        <a href="#documents">{c.inspectorDocuments}</a>
-        <a href="#historique">{c.inspectorHistory}</a>
-      </nav>
-      <section id="contenu">
-        <p className="client-access-note">{workspace.mandate.libraryName}</p>
-        <h3>{c.generalInfo}</h3>
-        <dl className="franchise-props">
-          <div><dt>{c.labelFr}</dt><dd>{service.nameFr ?? service.title}</dd></div>
-          <div><dt>{c.labelAr}</dt><dd dir="rtl" lang="ar">{service.nameAr ?? "—"}</dd></div>
-          <div><dt>{c.linked}</dt><dd>{service.category ?? "—"} / {service.subcategory ?? "—"}</dd></div>
-          <div><dt>{c.version}</dt><dd>{service.versionLabel ?? "—"}</dd></div>
-        </dl>
-        {service.description ? <p>{service.description}</p> : null}
-        <div className="franchise-split">
-          <article>
-            <h3>{locale === "ar" ? "اكتمال الحقول الوصفية" : "Champs descriptifs renseignés"}</h3>
-            <span className="franchise-complete" aria-hidden><span style={{ width: `${score}%` }} /></span>
-            <p><bdi dir="ltr">{score}%</bdi></p>
-          </article>
-          <article>
-            <h3>{c.matriciaReturn}</h3>
-            <p dir="auto">{reviewComment}</p>
-          </article>
+      </WorkspaceHeading>
+      {service.description ? <p>{service.description}</p> : null}
+      <dl className="ws-lines">
+        <div>
+          <dt>{c.matriciaReturn}</dt>
+          <dd dir="auto">{reviewComment}</dd>
         </div>
-      </section>
-      <section id="conditions">
-        <h3>{c.inspectorConditions}</h3>
-        <p>{c.conditionalVisibility}</p>
-      </section>
-      <section id="documents">
-        <h3>{c.inspectorDocuments}</h3>
-        <p>{locale === "ar" ? "تتوفر الوثائق المصرح بها في الخزنة ضمن سياقها المهني." : "Les pièces autorisées sont consultables dans le coffre, selon leur contexte métier."}</p><Link href={`/${locale}/franchise/documents?organizationId=${workspace.mandate.operatorOrganizationId ?? organizationId ?? ""}&franchiseId=${workspace.mandate.franchiseId}`} className="franchise-tool">{locale === "ar" ? "فتح خزنة الوثائق" : "Ouvrir le coffre documentaire"}</Link>
-      </section>
-      <section id="historique">
-        <h3>{c.inspectorHistory}</h3>
-        <p>{service.versionLabel ?? "v1"} · {kindLabel(service.kind, locale)}</p>
-      </section>
+        <div>
+          <dt>{ar ? "اكتمال الحقول الوصفية" : "Champs descriptifs renseignés"}</dt>
+          <dd>
+            <bdi dir="ltr">{score} %</bdi>
+          </dd>
+        </div>
+      </dl>
       <ul className="franchise-draft-checklist">
-        {c.draftChecklist.slice(0, 3).map((item, index) => {
-          const done = contentChecks[index] === true;
-          return <li key={item} data-done={done ? "true" : undefined}>{item}</li>;
-        })}
+        {c.draftChecklist.slice(0, 3).map((item, index) => (
+          <li key={item} data-done={contentChecks[index] === true ? "true" : undefined}>
+            {item}
+          </li>
+        ))}
       </ul>
-      <p className="franchise-matricia-note" role="note">{c.matriciaReturn}: {reviewComment}</p>
+      <div className="ws-actions">
+        <Link href={service.href} className="client-cta">
+          {ar ? "فتح صفحة الخدمة" : "Ouvrir la page du service"}
+        </Link>
+        <Link
+          href={`/${locale}/franchise/documents?organizationId=${workspace.mandate.operatorOrganizationId ?? organizationId ?? ""}&franchiseId=${workspace.mandate.franchiseId}`}
+          className="client-ghost-link"
+        >
+          {ar ? "فتح خزنة الوثائق" : "Ouvrir le coffre documentaire"}
+        </Link>
+      </div>
       {service.command ? (
         <>
-          <FranchiseServiceCommandForms locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
-          <FranchiseDuplicateServiceForm locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
-          <FranchiseArchiveServiceForm locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
+          <details className="ws-more">
+            <summary>{ar ? "تعديل الخدمة" : "Modifier le service"}</summary>
+            <FranchiseServiceCommandForms locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
+          </details>
+          <details className="ws-more">
+            <summary>{ar ? "نسخ أو أرشفة" : "Dupliquer ou archiver"}</summary>
+            <FranchiseDuplicateServiceForm locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
+            <FranchiseArchiveServiceForm locale={locale} workspace={workspace} service={service} commandIdentity={commandIdentity} organizationId={organizationId} />
+          </details>
         </>
       ) : null}
-      {service.status === "APPROVED" ? (
-        <FranchisePublishReleaseForm locale={locale} workspace={workspace} commandIdentity={commandIdentity} organizationId={organizationId} />
-      ) : null}
-      <div className="franchise-security-inline" role="note">
-        <p><Lock className="size-4" aria-hidden /> {c.securityReminders}</p>
-        <ul>{c.securityBullets.map((item) => <li key={item}>{item}</li>)}</ul>
-      </div>
+      {service.status === "APPROVED" ? <FranchisePublishReleaseForm locale={locale} workspace={workspace} commandIdentity={commandIdentity} organizationId={organizationId} /> : null}
     </>
   );
 }
@@ -176,145 +187,126 @@ export function FranchiseQuestionnairesWorkbench({
   organizationId?: string | null;
 }) {
   const c = libraryCopy(locale);
-  const listed=workspace.questionnaires;
-  const selected = listed.find((item) => item.id === selectedId) ?? workspace.questionnaires.find((item) => item.id === selectedId) ?? listed[0] ?? workspace.questionnaires[0] ?? null;
-  const questions = workspace.questions.filter((item) => !selected || item.questionnaireId === selected.id || item.questionnaireId === null);
-  const selectedQuestion: FranchiseQuestionRow | null = questions[0] ?? null;
+  const ar = locale === "ar";
+  const listed = workspace.questionnaires;
+  const selected = createMode ? null : (listed.find((item) => item.id === selectedId) ?? null);
+  const questions = selected ? workspace.questions.filter((item) => item.questionnaireId === selected.id) : [];
   const firstService = workspace.services[0] ?? null;
   const messages = getFranchiseBuilderMessages(locale);
+  const base = `/${locale}/franchise/questionnaires`;
   return (
     <main className="client-page">
-
-      <Toolbar>
-        <ToolLink href={`/${locale}/franchise/questionnaires/nouveau${query}`} label={c.createQuestionnaire} tone="primary" icon={<Plus className="size-4" aria-hidden />} />
-        <ToolLink href={selected ? selected.href : `/${locale}/franchise/questionnaires/nouveau${query}`} label={c.reorder} tone="peach" icon={<ListOrdered className="size-4" aria-hidden />} />
-        <ToolLink href={selected ? `/${locale}/franchise/questionnaires/${selected.id}/apercu${query}` : `/${locale}/franchise/questionnaires${query}`} label={c.previewClient} icon={<Eye className="size-4" aria-hidden />} />
-        <ToolLink href={selected ? `/${locale}/franchise/questionnaires/${selected.id}/simulation${query}` : `/${locale}/franchise/regles${query}#simulation`} label={c.testBranches} icon={<GitBranch className="size-4" aria-hidden />} />
-        <ToolLink href={`/${locale}/franchise/validations${query}`} label={c.submitValidation} tone="mint" icon={<Send className="size-4" aria-hidden />} />
-      </Toolbar>
-      <section className="franchise-workbench">
-        <article className="client-card">
-          <header><h2>{c.questionnairesTitle}</h2></header>
-          <form className="franchise-search" method="get" action={`/${locale}/franchise/questionnaires`} role="search">
-            {query.includes("organizationId=") ? <input type="hidden" name="organizationId" value={new URLSearchParams(query.startsWith("?") ? query.slice(1) : query).get("organizationId") ?? ""} /> : null}
-            <label className="sr-only" htmlFor="franchise-q-search">{c.searchQuestionnaire}</label>
-            <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId}/><input id="franchise-q-search" name="q" defaultValue={search} placeholder={c.searchQuestionnaire} />
-          </form>
-          {listed.length === 0 ? <p>{c.emptyQuestionnaires}</p> : (
-            <ul className="client-feed">
-              {listed.map((item) => (
-                <li key={item.id} data-selected={selected?.id === item.id ? "true" : undefined}>
-                  <span className="franchise-kpi-icon" data-tone="violet"><ClipboardList className="size-4" aria-hidden /></span>
-                  <span><strong>{item.title}</strong></span>
-                  <StatusChip status={item.status} locale={locale} />
-                  <Link href={item.href} className="client-soft-link" aria-label={item.title}>›</Link>
-                </li>
-              ))}
-            </ul>
-          )}<CatalogServerPagination page={workspace.serverPage} locale={locale} query={query}/>
-        </article>
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{selected ? selected.title : c.questionnairesTitle}</h2>
-            {selected ? <StatusChip status={selected.status} locale={locale} /> : null}
-          </header>
-          <ol className="franchise-mini-pipe">
-            {c.questionnaireCycle.map(([title, text], index) => (
-              <li key={title} data-active={index === 0 ? "true" : undefined}>
-                <em>{index + 1}</em>
-                <strong>{title}</strong>
-                <small>{text}</small>
-              </li>
-            ))}
-          </ol>
-          {questions.length === 0 ? <p>{c.emptyQuestions}</p> : (
-            <ol className="franchise-question-list">
-              {questions.map((item, index) => (
+      <LibraryFigures locale={locale} query={query} workspace={workspace} total={workspace.serverPage?.groups.QUESTIONNAIRE.total ?? listed.length} label={c.questionnairesTitle} Icon={ClipboardList} />
+      {selected ? (
+        <section className="client-card" aria-labelledby="selected-questionnaire">
+          <WorkspaceHeading id="selected-questionnaire" Icon={ClipboardList} title={selected.title} detail={ar ? `${questions.length} أسئلة` : `${questions.length} question${questions.length > 1 ? "s" : ""}`}>
+            <StatusChip status={selected.status} locale={locale} />
+          </WorkspaceHeading>
+          {questions.length === 0 ? (
+            <p className="client-access-note">{c.emptyQuestions}</p>
+          ) : (
+            <ol className="ws-steps">
+              {questions.map((item) => (
                 <li key={item.id}>
-                  <span className="client-num">{index + 1}</span>
-                  <span>
-                    <strong>{item.label}</strong>
-                    <small>{answerTypeLabel(item.answerType, locale)}</small>
-                  </span>
-                  <em className="franchise-kind-chip">{answerTypeLabel(item.answerType, locale)}</em>
+                  <strong>{item.label}</strong> <small>{answerTypeLabel(item.answerType, locale)}</small>
                 </li>
               ))}
             </ol>
           )}
-          {firstService ? (
-            <details className="franchise-builder" id="question">
-              <summary className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.addQuestion}</summary>
-              <QuestionBuilder
-                locale={locale}
-                library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
-                service={{ id: firstService.id, code: firstService.code }}
-                messages={messages}
-                commandIdentity={commandIdentity}
-              />
-            </details>
-          ) : <p className="client-access-note">{c.emptyServices}</p>}
-          <p className="franchise-warning" role="note"><ShieldAlert className="size-4" aria-hidden /> {c.versionWarning}</p>
-          <section id="simulation">
-            <h3>{c.sandbox}</h3>
-            <FranchiseQuestionnaireSandbox locale={locale} workspace={workspace} organizationId={organizationId} selectedQuestionnaireId={selected?.id ?? null} />
-          </section>
-        </article>
-        <aside className="client-card">
-          <header className="client-priority-head">
-            <h2>{createMode || !selectedQuestion ? c.createQuestionnaire : c.questionProperties}</h2>
-          </header>
-          {selectedQuestion && !createMode ? (
-            <form className="franchise-props-form">
-              <label className="franchise-field">{c.questionType}
-                <input readOnly value={answerTypeLabel(selectedQuestion.answerType, locale)} />
-              </label>
-              <label className="franchise-field">{c.technicalKey}
-                <input readOnly dir="ltr" value={selectedQuestion.key} />
-              </label>
-              <div className="franchise-split">
-                <label className="franchise-field">{c.labelFr}
-                  <input readOnly value={selectedQuestion.labelFr ?? (locale === "fr" ? selectedQuestion.label : "")} />
-                </label>
-                <label className="franchise-field">{c.labelAr}
-                  <input readOnly dir="rtl" lang="ar" value={selectedQuestion.labelAr ?? (locale === "ar" ? selectedQuestion.label : "")} />
-                </label>
-              </div>
-              <label className="franchise-field">{c.helpFr}
-                <textarea readOnly rows={2} value={selectedQuestion.helpFr ?? (locale === "fr" ? selectedQuestion.help : "")} />
-              </label>
-              <label className="franchise-field">{c.helpAr}
-                <textarea readOnly rows={2} dir="rtl" lang="ar" value={selectedQuestion.helpAr ?? (locale === "ar" ? selectedQuestion.help : "")} />
-              </label>
-              <p className="client-access-note">{c.requiredAnswer}: {selectedQuestion.required ? (locale === "ar" ? "نعم" : "Oui") : (locale === "ar" ? "لا" : "Non")}</p>
-              {firstService ? (
-                <label className="franchise-field">{c.associateService}
-                  <input readOnly value={firstService.title} />
-                </label>
-              ) : null}
-            </form>
-          ) : null}
-          <details className="franchise-builder" id="nouveau" open={createMode || workspace.questionnaires.length === 0}>
-            <summary>{c.createQuestionnaire}</summary>
-            <QuestionnaireBuilder
-              locale={locale}
-              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName, currentReleaseId: workspace.mandate.currentReleaseId }}
-              messages={messages}
-              commandIdentity={commandIdentity}
-            />
+          <FranchiseCatalogSubmitForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
+          <details className="ws-more">
+            <summary>{ar ? "نسخ الاستبيان" : "Dupliquer ce questionnaire"}</summary>
+            <FranchiseCloneQuestionnaireForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
           </details>
-          {selected && !createMode ? (
-            <>
-              <dl className="franchise-props">
-                <div><dt>{c.version}</dt><dd>{selected.versionLabel ?? "—"}</dd></div>
-                <div><dt>{c.state}</dt><dd><StatusChip status={selected.status} locale={locale} /></dd></div>
-              </dl>
-              <FranchiseCatalogSubmitForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
-              <FranchiseCloneQuestionnaireForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
-            </>
-          ) : null}
-        </aside>
+        </section>
+      ) : null}
+      <section className="client-card" aria-labelledby="library-questionnaires">
+        <WorkspaceHeading id="library-questionnaires" Icon={ClipboardList} title={c.questionnairesTitle} detail={ar ? "افتحوا الاستبيان لترتيب أسئلته، أو جرّبوه كما يراه العميل." : "Ouvrez un questionnaire pour ordonner ses questions, ou testez-le comme un client."}>
+          <Link href={`/${locale}/franchise/questions${query}`} className="client-ghost-link">
+            {ar ? "بنك الأسئلة" : "Banque de questions"}
+          </Link>
+          <Link href={`${base}/nouveau${query}`} className="client-cta">
+            {c.createQuestionnaire}
+          </Link>
+        </WorkspaceHeading>
+        <LibrarySearch locale={locale} query={query} action={base} search={search} placeholder={c.searchQuestionnaire} franchiseId={workspace.mandate.franchiseId} />
+        {listed.length === 0 ? (
+          <p className="client-access-note">{search ? (ar ? "لا توجد نتيجة لهذا البحث." : "Aucun résultat pour cette recherche.") : c.emptyQuestionnaires}</p>
+        ) : (
+          <PagedList
+            locale={locale}
+              pageSize={25}
+            label={c.questionnairesTitle}
+            className="client-feed"
+            items={listed.map((item) => (
+              <li key={item.id}>
+                <span>
+                  <strong>
+                    <Link href={item.href}>{item.title}</Link>
+                  </strong>
+                </span>
+                <span className="ws-actions">
+                  <StatusChip status={item.status} locale={locale} />
+                  <Link href={`${base}/${item.id}/simulation${query}`} className="client-text-link" aria-label={`${ar ? "تجربة" : "Tester"} — ${item.title}`}>
+                    {ar ? "تجربة" : "Tester"}
+                  </Link>
+                  <Link href={item.href} className="client-ghost-link" aria-label={`${ar ? "فتح" : "Ouvrir"} — ${item.title}`}>
+                    {ar ? "فتح" : "Ouvrir"}
+                  </Link>
+                </span>
+              </li>
+            ))}
+          />
+        )}
+        <CatalogServerPagination page={workspace.serverPage} locale={locale} query={query} />
       </section>
+      {createMode ? (
+        <section className="client-card" id="nouveau" aria-labelledby="new-questionnaire">
+          <WorkspaceHeading id="new-questionnaire" Icon={Plus} tone="coral" title={c.createQuestionnaire} />
+          <QuestionnaireBuilder
+            locale={locale}
+            library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName, currentReleaseId: workspace.mandate.currentReleaseId }}
+            messages={messages}
+            commandIdentity={commandIdentity}
+          />
+        </section>
+      ) : null}
+      {firstService ? (
+        <WorkspaceDisclosure id="question" Icon={Plus} tone="coral" title={c.addQuestion} detail={ar ? "تُحفظ في بنك الأسئلة ثم تضاف إلى الاستبيان." : "Elle est gardée dans la banque de questions, puis ajoutée à un questionnaire."}>
+          <QuestionBuilder
+            locale={locale}
+            library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
+            service={{ id: firstService.id, code: firstService.code }}
+            messages={messages}
+            commandIdentity={commandIdentity}
+          />
+        </WorkspaceDisclosure>
+      ) : null}
+      <WorkspaceDisclosure id="questionnaire-cycle" Icon={GitBranch} tone="mint" title={ar ? "كيف ينشر الاستبيان" : "Comment un questionnaire est publié"} detail={c.versionWarning}>
+        <ol className="ws-steps">
+          {c.questionnaireCycle.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}</strong> <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+      </WorkspaceDisclosure>
     </main>
+  );
+}
+
+/** Search of a library list; the chosen mandate stays selected. */
+function LibrarySearch({ locale, query, action, search, placeholder, franchiseId }: { locale: Locale; query: string; action: string; search: string; placeholder: string; franchiseId: string }) {
+  const organizationId = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query).get("organizationId");
+  return (
+    <form className="ws-search" method="get" action={action} role="search">
+      {organizationId ? <input type="hidden" name="organizationId" value={organizationId} /> : null}
+      <input type="hidden" name="franchiseId" value={franchiseId} />
+      <input type="search" name="q" defaultValue={search} placeholder={placeholder} aria-label={placeholder} />
+      <button type="submit" className="client-ghost-link">
+        {locale === "ar" ? "بحث" : "Rechercher"}
+      </button>
+    </form>
   );
 }
 
@@ -338,87 +330,80 @@ export function FranchiseRulesWorkbench({
   organizationId?: string | null;
 }) {
   const c = libraryCopy(locale);
-  const listed=workspace.rules;
-  const selected = listed.find((item) => item.id === selectedId) ?? workspace.rules.find((item) => item.id === selectedId) ?? listed[0] ?? workspace.rules[0] ?? null;
+  const ar = locale === "ar";
+  const listed = workspace.rules;
+  const selected = createMode ? null : (listed.find((item) => item.id === selectedId) ?? null);
   const messages = getFranchiseBuilderMessages(locale);
-  const firstService = workspace.services[0];
+  const base = `/${locale}/franchise/regles`;
   return (
     <main className="client-page">
-
-      <section className="franchise-workbench">
-        <article className="client-card">
-          <header className="client-priority-head"><h2>{c.libraryRules}</h2><Link href={`/${locale}/franchise/regles/nouvelle${query}`} className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.newRule}</Link></header>
-          <form className="franchise-search" method="get" action={`/${locale}/franchise/regles`} role="search">
-            {query.includes("organizationId=") ? <input type="hidden" name="organizationId" value={new URLSearchParams(query.startsWith("?") ? query.slice(1) : query).get("organizationId") ?? ""} /> : null}
-            {selected ? <input type="hidden" name="ruleId" value={selected.id} /> : null}
-            <label className="sr-only" htmlFor="franchise-rule-search">{c.searchRule}</label>
-            <input type="hidden" name="franchiseId" value={workspace.mandate.franchiseId}/><input id="franchise-rule-search" name="q" defaultValue={search} placeholder={c.searchRule} />
-          </form>
-          {listed.length === 0 ? <p>{c.emptyRules}</p> : (
-            <ul className="client-feed">
-              {listed.map((item) => (
-                <li key={item.id} data-selected={selected?.id === item.id ? "true" : undefined}>
-                  <span className="franchise-kpi-icon" data-tone="violet"><GitBranch className="size-4" aria-hidden /></span>
-                  <span><strong dir="ltr">{item.title}</strong><small>{item.versionLabel ?? ""}</small></span>
+      <LibraryFigures locale={locale} query={query} workspace={workspace} total={workspace.serverPage?.groups.RULE.total ?? listed.length} label={c.libraryRules} Icon={GitBranch} />
+      {selected ? (
+        <section className="client-card" aria-labelledby="selected-rule">
+          <WorkspaceHeading id="selected-rule" Icon={GitBranch} title={selected.title}>
+            <StatusChip status={selected.status} locale={locale} />
+          </WorkspaceHeading>
+          <FranchiseCatalogSubmitForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
+        </section>
+      ) : null}
+      <section className="client-card" aria-labelledby="library-rules">
+        <WorkspaceHeading id="library-rules" Icon={GitBranch} title={c.libraryRules} detail={c.ruleGuidedLead}>
+          <Link href={`${base}/nouvelle${query}`} className="client-cta">
+            {c.newRule}
+          </Link>
+        </WorkspaceHeading>
+        {listed.length > 5 || search ? <LibrarySearch locale={locale} query={query} action={base} search={search} placeholder={c.searchRule} franchiseId={workspace.mandate.franchiseId} /> : null}
+        {listed.length === 0 ? (
+          <p className="client-access-note">{search ? (ar ? "لا توجد نتيجة لهذا البحث." : "Aucun résultat pour cette recherche.") : c.emptyRules}</p>
+        ) : (
+          <PagedList
+            locale={locale}
+              pageSize={25}
+            label={c.libraryRules}
+            className="client-feed"
+            items={listed.map((item) => (
+              <li key={item.id}>
+                <span>
+                  <strong>
+                    <Link href={item.href}>{item.title}</Link>
+                  </strong>
+                  <small>{nextAction(item.status, locale)}</small>
+                </span>
+                <span className="ws-actions">
                   <StatusChip status={item.status} locale={locale} />
-                  <Link href={item.href} className="client-soft-link">{nextAction(item.status, locale)}</Link>
-                </li>
-              ))}
-            </ul>
-          )}<CatalogServerPagination page={workspace.serverPage} locale={locale} query={query}/>
-          <p className="client-access-note">{c.goodPractices}</p>
-        </article>
-        <article className="client-card">
-          <header className="client-priority-head">
-            <h2>{createMode || !selected ? c.newRule : selected.title}</h2>
-            {selected && !createMode ? <StatusChip status={selected.status} locale={locale} /> : null}
-          </header>
-          {/* The guided « Si … alors … » assistant is the way in; the full contract form stays folded for experts. */}
-          {createMode || !selected ? (
-            <div className="franchise-rule-guided">
-              <p>{c.ruleGuidedLead}</p>
-              <Link href={`/${locale}/franchise/regles/nouvelle${query}`} className="franchise-tool franchise-tool-primary"><Plus className="size-4" aria-hidden /> {c.createRule}</Link>
-            </div>
-          ) : null}
-          <details className="franchise-builder" id="nouveau">
-            <summary>{c.ruleExpertMode}</summary>
-            <RuleBuilder
-              locale={locale}
-              library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }}
-              messages={messages}
-              commandIdentity={commandIdentity}
-            />
-          </details>
-          {selected ? (
-            <>
-              <p className="franchise-effect" role="note">{c.effectPreview} {firstService ? firstService.title : selected.title}</p>
-              <FranchiseCatalogSubmitForm locale={locale} workspace={workspace} item={selected} commandIdentity={commandIdentity} organizationId={organizationId} />
-            </>
-          ) : null}
-        </article>
-        <aside className="franchise-home-rail">
-          {listed.length > 0 ? <article className="client-card" id="simulation">
-            <header className="client-priority-head">
-              <h2><Beaker className="size-4" aria-hidden /> {c.sandbox}</h2>
-              <Link href={`/${locale}/franchise/regles${query}#simulation`} className="client-soft-link"><RotateCcw className="size-4" aria-hidden /> {c.resetSimulation}</Link>
-            </header>
-            <p>{c.sandboxHelp}</p>
-            <FranchiseQuestionnaireSandbox locale={locale} workspace={workspace} organizationId={organizationId} selectedQuestionnaireId={workspace.questionnaires[0]?.id ?? null} />
-          </article> : null}
-          <article className="client-card">
-            <header><h2>{c.validationProcess}</h2></header>
-            <ol className="franchise-process">
-              {c.validationSteps.map(([title, text], index) => (
-                <li key={title}><span className="client-num">{index + 1}</span><span><strong>{title}</strong><small>{text}</small></span></li>
-              ))}
-            </ol>
-            <ul className="franchise-guarantees">
-              {c.validationGuarantees.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-            <p className="franchise-warning" role="note"><Send className="size-4" aria-hidden /> {c.conflictsNote}</p>
-          </article>
-        </aside>
+                  <Link href={item.href} className="client-ghost-link" aria-label={`${ar ? "فتح" : "Ouvrir"} — ${item.title}`}>
+                    {ar ? "فتح" : "Ouvrir"}
+                  </Link>
+                </span>
+              </li>
+            ))}
+          />
+        )}
+        <CatalogServerPagination page={workspace.serverPage} locale={locale} query={query} />
+        <p className="client-access-note">{c.goodPractices}</p>
       </section>
+      {workspace.questionnaires.length > 0 && listed.length > 0 ? (
+        <WorkspaceDisclosure id="simulation" Icon={Beaker} tone="peach" title={c.sandbox} detail={c.sandboxHelp}>
+          <FranchiseQuestionnaireSandbox locale={locale} workspace={workspace} organizationId={organizationId} selectedQuestionnaireId={workspace.questionnaires[0]?.id ?? null} />
+        </WorkspaceDisclosure>
+      ) : null}
+      <WorkspaceDisclosure id="rule-process" Icon={Send} tone="mint" title={c.validationProcess} detail={c.conflictsNote}>
+        <ol className="ws-steps">
+          {c.validationSteps.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}</strong> <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+        <ul className="franchise-can">
+          {c.validationGuarantees.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </WorkspaceDisclosure>
+      <WorkspaceDisclosure id="nouveau" Icon={Plus} title={c.ruleExpertMode} detail={ar ? "لمن يعرف صيغة القواعد. المساعد المرشد أعلاه يكفي في أغلب الحالات." : "Pour qui connaît la syntaxe des règles. L’assistant guidé suffit dans la plupart des cas."}>
+        <RuleBuilder locale={locale} library={{ id: workspace.mandate.libraryId, code: workspace.mandate.libraryName }} messages={messages} commandIdentity={commandIdentity} />
+      </WorkspaceDisclosure>
     </main>
   );
 }

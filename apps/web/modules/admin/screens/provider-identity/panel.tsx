@@ -1,20 +1,16 @@
 "use client";
 
-import { adminStatusLabel } from "@/modules/admin/data/spaces/technical-labels";
-import Link from "next/link";
+import { BadgeCheck, FileText, UserRoundCheck } from "lucide-react";
+import Link from "@/modules/shared/ui/intent-link";
 import { useActionState, useId } from "react";
-
+import { adminStatusLabel } from "@/modules/admin/data/spaces/technical-labels";
 import { revalidateProviderIdentity } from "@/modules/admin/screens/provider-identity/actions";
-import {
-  getProviderIdentityMessages,
-  type ProviderIdentityMessages,
-} from "@/modules/admin/screens/provider-identity/messages";
-import type {
-  ProviderIdentityReview,
-  ProviderIdentityReviewState,
-} from "@/modules/admin/screens/provider-identity/model";
-import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
+import { getProviderIdentityMessages, type ProviderIdentityMessages } from "@/modules/admin/screens/provider-identity/messages";
+import type { ProviderIdentityReview, ProviderIdentityReviewState } from "@/modules/admin/screens/provider-identity/model";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { OrganizationIdentityBlock } from "@/modules/shared/ui/organization-identity";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceEmpty, WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 
 type Props = {
   data: ProviderIdentityReview;
@@ -23,72 +19,24 @@ type Props = {
   messages?: ProviderIdentityMessages;
 };
 
-export function ProviderIdentityReviewPanel({
-  data,
-  locale,
-  requestKey,
-  messages: messagesProp,
-}: Props) {
+export function ProviderIdentityReviewPanel({ data, locale, requestKey, messages: messagesProp }: Props) {
   const formId = useId();
-  const messages = messagesProp ?? getProviderIdentityMessages(locale);
-  const [state, action, pending] = useActionState(
-    revalidateProviderIdentity,
-    { status: "idle" } as ProviderIdentityReviewState,
-  );
+  const m = messagesProp ?? getProviderIdentityMessages(locale);
+  const [state, action, pending] = useActionState(revalidateProviderIdentity, { status: "idle" } as ProviderIdentityReviewState);
   const profile = data.canonical_organization_profile?.profile;
   const legal = data.canonical_client_legal_profile;
   const ready = Boolean(data.document_version_ids && data.company_decision_id);
-  const backHref = `/${locale}/administration/providers`;
-
-  const errorMessage =
-    state.status === "error"
-      ? state.reason === "STALE"
-        ? messages.errors.STALE
-        : state.reason === "DOCUMENTS_REQUIRED"
-          ? messages.errors.DOCUMENTS_REQUIRED
-          : state.reason === "VALIDATION"
-            ? messages.errors.VALIDATION
-            : state.reason === "FORBIDDEN"
-              ? messages.errors.FORBIDDEN
-              : messages.errors.FAILED
-      : null;
-
-  const address =
-    profile?.registered_address ??
-    (legal?.registered_address as
-      | { line1?: string; city?: string; postal_code?: string; country_code?: string }
-      | null
-      | undefined);
+  const address = profile?.registered_address ?? (legal?.registered_address as { line1?: string; city?: string; postal_code?: string; country_code?: string } | null | undefined);
 
   return (
-    <div className="admin-identity-review">
-      <header className="client-card admin-identity-review-hero mat-hero" data-tone="mint">
-        <p className="admin-eyebrow">{messages.title}</p>
-        <h2>{data.identity_snapshot.legal_name}</h2>
-        <p>{messages.lead}</p>
-        <div className="mat-status-row">
-          <span
-            className="admin-status"
-            data-tone={data.currently_verified ? "ok" : "warn"}
-          >
-            {data.currently_verified ? messages.verified : messages.revalidation}
-          </span>
-          <span className="admin-status" data-tone="sky">
-            {adminStatusLabel(data.organization_status, locale)}
-          </span>
-          {data.canonical_organization_profile ? (
-            <span className="admin-status" data-tone="violet">
-              v{data.canonical_organization_profile.version}
-            </span>
-          ) : null}
-        </div>
-        <details className="admin-inline-note">
-          <summary>{messages.fingerprint}</summary>
-          <p dir="ltr" className="break-all">
-            {data.identity_hash}
-          </p>
-        </details>
-      </header>
+    <div className="client-page">
+      <section className="client-card client-stack" aria-labelledby={`${formId}-who`}>
+        <WorkspaceHeading id={`${formId}-who`} Icon={UserRoundCheck} tone="mint" title={data.identity_snapshot.legal_name} detail={profile ? m.declarations : undefined}>
+          <span className="client-status-chip" data-tone={data.currently_verified ? "mint" : "peach"}>{data.currently_verified ? m.verified : m.revalidation}</span>
+          <span className="client-status-chip" data-tone="sky">{adminStatusLabel(data.organization_status, locale)}</span>
+          <Link className="admin-soft-cta" href={`/${locale}/administration/providers/${data.organization_id}`}>{m.record}</Link>
+        </WorkspaceHeading>
+      </section>
 
       <OrganizationIdentityBlock
         locale={locale}
@@ -108,104 +56,52 @@ export function ProviderIdentityReviewPanel({
         }}
       />
 
-      {profile ? (
-        <p className="admin-banner" data-tone="sky" role="note">
-          {messages.declarations}
-        </p>
-      ) : null}
+      <section className="client-card client-stack" aria-labelledby={`${formId}-docs`}>
+        <WorkspaceHeading id={`${formId}-docs`} Icon={FileText} tone="peach" title={m.documents} detail={data.document_version_ids ? m.documentsHint : undefined} />
+        {data.document_version_ids ? (
+          <ul className="ws-lines ws-lines--list">
+            {data.document_version_ids.map((id, index) => (
+              <li key={id}>
+                <strong>{m.documentNames[index] ?? m.documents}</strong>
+                <a className="admin-soft-cta" href={`/api/provider/documents/${id}`} target="_blank" rel="noopener noreferrer" aria-label={`${m.openDocument} : ${m.documentNames[index] ?? m.documents}`}>{m.openDocument}</a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <WorkspaceEmpty Icon={FileText} title={m.missingDocs} detail={m.missingDocsHint}>
+            <Link className="admin-primary-cta" href={`/${locale}/administration/capacite`}>{m.checkDocuments}</Link>
+          </WorkspaceEmpty>
+        )}
+      </section>
 
-      <section className="admin-fiche-grid">
-        <article className="client-card" data-tone="sky">
-          <header>
-            <h2 id={`${formId}-docs`}>{messages.documents}</h2>
-          </header>
-          {data.document_version_ids ? (
-            <ul className="admin-req-list">
-              {data.document_version_ids.map((id) => (
-                <li key={id}>
-                  <span>
-                    <strong>{messages.openDocument}</strong>
-                    <small dir="ltr">{id}</small>
-                  </span>
-                  <a
-                    className="admin-text-link"
-                    href={`/api/provider/documents/${id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {messages.openDocument}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="admin-banner" data-tone="warn" role="alert">
-              {messages.missingDocs}
-            </p>
-          )}
-        </article>
-
-        <article className="client-card" data-tone="peach">
-          <header>
-            <h2 id={`${formId}-review`}>{messages.title}</h2>
-          </header>
-          <form action={action} className="admin-form-grid" noValidate>
+      {ready ? (
+        <section className="client-card client-stack" aria-labelledby={`${formId}-review`}>
+          <WorkspaceHeading id={`${formId}-review`} Icon={BadgeCheck} title={m.decision} />
+          <form action={action} className="ws-form">
             <input type="hidden" name="organizationId" value={data.organization_id} />
-            <input
-              type="hidden"
-              name="organizationVersion"
-              value={String(data.organization_row_version)}
-            />
-            <input
-              type="hidden"
-              name="profileVersion"
-              value={String(data.profile_row_version)}
-            />
+            <input type="hidden" name="organizationVersion" value={String(data.organization_row_version)} />
+            <input type="hidden" name="profileVersion" value={String(data.profile_row_version)} />
             <input type="hidden" name="identityHash" value={data.identity_hash} />
             <input type="hidden" name="decisionId" value={data.company_decision_id ?? ""} />
             <input type="hidden" name="idempotencyKey" value={requestKey} />
             <input type="hidden" name="locale" value={locale} />
-
-            <label className="admin-check" data-span>
-              <input type="checkbox" name="confirmed" value="yes" required disabled={pending || !ready} />
-              <span>{messages.confirm}</span>
+            <label className="ws-check ws-form__wide">
+              <input type="checkbox" name="confirmed" value="yes" required />
+              <span>{m.confirm}</span>
             </label>
-
-            <div className="admin-field" data-span>
-              <label htmlFor={`${formId}-reason`}>{messages.reason}</label>
-              <textarea
-                id={`${formId}-reason`}
-                name="reason"
-                rows={4}
-                minLength={10}
-                maxLength={2000}
-                required
-                disabled={pending || !ready}
-              />
+            <WorkspaceField id={`${formId}-reason`} label={m.reason} hint={m.reasonHint} wide>
+              <textarea id={`${formId}-reason`} name="reason" rows={4} minLength={10} maxLength={2000} required aria-describedby={`${formId}-reason-hint`} />
+            </WorkspaceField>
+            <div className="ws-form__foot">
+              <button type="submit" className="admin-primary-cta" disabled={pending}>{pending ? m.submitting : m.submit}</button>
+              <Link className="client-ghost-link" href={`/${locale}/administration/providers`}>{m.backProviders}</Link>
             </div>
-
-            <div className="admin-form-foot" data-span>
-              <button type="submit" className="admin-primary-cta" disabled={pending || !ready}>
-                {pending ? messages.submitting : messages.submit}
-              </button>
-              <Link className="admin-soft-cta" href={backHref}>
-                {messages.backProviders}
-              </Link>
-            </div>
-
-            {errorMessage ? (
-              <p className="admin-error" role="alert" data-span>
-                {errorMessage}
-              </p>
-            ) : null}
-            {state.status === "success" ? (
-              <p className="admin-banner" data-tone="ok" role="status" data-span>
-                {messages.success}
-              </p>
-            ) : null}
+            {state.status === "idle" ? null : (
+              <p className="ws-form__status" role={state.status === "error" ? "alert" : "status"}>{state.status === "error" ? m.errors[state.reason] : m.success}</p>
+            )}
           </form>
-        </article>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
-import { adminActorLinks, adminParcoursLinks } from "./admin-nav";
+import { adminActorLinks,adminParcoursLinks } from "./admin-nav";
 
 export type AdminDirectoryTone = "violet" | "peach" | "mint" | "amber" | "sky" | "plum";
 
@@ -20,116 +20,104 @@ function t(locale: Locale, fr: string, ar: string) {
   return locale === "ar" ? ar : fr;
 }
 
-function link(href: string, label: string, summary: string): AdminDirectoryLink {
-  return { href, label, summary };
-}
+/** One line per page: address, name shown on the page (FR, AR), and what it is for (FR, AR). */
+type Entry = readonly [path: string, fr: string, ar: string, aboutFr: string, aboutAr: string];
+
+const GROUPS: readonly { id: AdminDirectoryGroup["id"]; fr: string; ar: string; tone: AdminDirectoryTone; entries: readonly Entry[] }[] = [
+  {
+    id: "catalog", fr: "Services et questionnaires", ar: "الخدمات والاستبيانات", tone: "mint",
+    entries: [
+      ["catalogue", "Catalogue des services", "دليل الخدمات", "Choisir un métier, puis modifier ses services et ses questions.", "اختيار مهنة ثم تعديل خدماتها وأسئلتها."],
+      ["catalogue/prediagnostic", "Prédiagnostic", "التقييم الأولي", "Les premières questions posées à un visiteur.", "الأسئلة الأولى المطروحة على الزائر."],
+      ["catalogue/validation", "Tester les règles", "اختبار القواعد", "Essayer un questionnaire sans rien enregistrer.", "تجربة استبيان دون تسجيل أي شيء."],
+      ["catalogue/questionnaires/revues", "Questionnaires à relire", "استبيانات للمراجعة", "Relire et approuver un questionnaire avant son ouverture.", "مراجعة الاستبيان واعتماده قبل فتحه."],
+      ["catalogue/revues", "Changements à relire", "تغييرات للمراجعة", "Relire un changement du catalogue avant sa mise en ligne.", "مراجعة تغيير في الدليل قبل نشره."],
+      ["catalogue/publications", "Versions du catalogue", "إصدارات الدليل", "Mettre en ligne une version ou revenir à la précédente.", "نشر إصدار أو الرجوع إلى السابق."],
+      ["catalogue/calendrier", "Dates des versions du catalogue", "تواريخ إصدارات الدليل", "Quand chaque version commence et se termine.", "متى يبدأ كل إصدار وينتهي."],
+      ["clonage", "Copier un contenu", "نسخ محتوى", "Repartir d’un questionnaire, d’un contrat ou d’une liste existante.", "الانطلاق من استبيان أو عقد أو قائمة موجودة."],
+      ["questionnaires/analytique", "Abandons des questionnaires", "التخلي عن الاستبيانات", "Où les clients s’arrêtent avant la fin.", "أين يتوقف العملاء قبل النهاية."],
+    ],
+  },
+  {
+    id: "finance", fr: "Finance et abonnements", ar: "المالية والاشتراكات", tone: "amber",
+    entries: [
+      ["finance", "Finance", "المالية", "Les paiements du jour à enregistrer et à rapprocher.", "مدفوعات اليوم للتسجيل والمطابقة."],
+      ["facturation-clients", "Factures clients", "فواتير العملاء", "Préparer, émettre et retrouver une facture.", "إعداد فاتورة وإصدارها والعثور عليها."],
+      ["finance/avoirs", "Avoirs", "الإشعارات الدائنة", "Corriger une facture déjà émise.", "تصحيح فاتورة صدرت."],
+      ["finance/prestataires", "Paiements des sous-traitants", "مدفوعات المقاولين من الباطن", "Ce que chaque sous-traitant a reçu et doit.", "ما تسلمه كل مقاول وما عليه."],
+      ["approbations-finance", "Approbations", "الموافقات المالية", "Les opérations d’argent qui attendent une deuxième personne.", "العمليات المالية التي تنتظر شخصاً ثانياً."],
+      ["finance/rapprochements-couts", "Frais à justifier", "رسوم يجب إثباتها", "Joindre la preuve d’un frais avant de le retirer.", "إرفاق إثبات الرسم قبل خصمه."],
+      ["finance/regle-commission", "Règle de commission", "قاعدة العمولة", "Le taux de commission et son partage.", "نسبة العمولة وتقسيمها."],
+      ["finance/caisse-partenaires", "Caisse 50/50", "الصندوق المشترك 50/50", "Ce que les deux partenaires se partagent.", "ما يتقاسمه الشريكان."],
+      ["politiques-contrats", "Clauses et commissions des contrats", "نصوص العقود والعمولات", "Les textes placés dans les nouveaux contrats.", "النصوص المدرجة في العقود الجديدة."],
+      ["fiscalite-maroc", "Fiscalité Maroc", "الضرائب بالمغرب", "Les taux de TVA et leur date d’application.", "نسب الضريبة على القيمة المضافة وتاريخ تطبيقها."],
+      ["classification-fiscale", "Classer les services", "تصنيف الخدمات ضريبياً", "Choisir la TVA de chaque service.", "اختيار ضريبة كل خدمة."],
+      ["statuts-tva", "Statuts TVA des sous-traitants", "الوضعية الضريبية للمقاولين", "Vérifier qui facture la TVA et qui ne la facture pas.", "التحقق ممن يفوتر الضريبة ومن لا يفوترها."],
+      ["finance/abonnements", "Offres d’abonnement", "عروض الاشتراك", "Le contenu et le prix de chaque abonnement.", "محتوى كل اشتراك وسعره."],
+      ["finance/offres", "Boxes", "الصناديق", "Des services vendus ensemble.", "خدمات تُباع معاً."],
+      ["finance/credits", "Crédits", "الأرصدة", "Les packs de crédits et leur journal.", "حزم الأرصدة وسجلها."],
+      ["avantages/regles", "Règles d’accès aux avantages", "قواعد الوصول إلى المزايا", "Qui a droit à quel avantage, et combien de fois.", "من يحق له أي ميزة وكم مرة."],
+      ["avantages/livraisons", "Avantages en cours", "تنفيذ المزايا", "Les avantages à livrer aux abonnés.", "المزايا الواجب تسليمها للمشتركين."],
+      ["avantages/remboursements", "Remboursements d’avantages", "استرجاع أرصدة المزايا", "Rendre les crédits d’un avantage non livré.", "إرجاع أرصدة ميزة لم تُسلَّم."],
+      ["achats-groupes", "Achats groupés", "المشتريات المجمعة", "Réunir plusieurs clients pour obtenir un meilleur prix.", "جمع عدة عملاء للحصول على سعر أفضل."],
+    ],
+  },
+  {
+    id: "growth", fr: "Marketing et récompenses", ar: "التسويق والمكافآت", tone: "sky",
+    entries: [
+      ["marketing-autopilot", "Marketing", "التسويق", "Les campagnes, leurs dates et leurs résultats.", "الحملات وتواريخها ونتائجها."],
+      ["incitations", "Badges et parrainage", "الشارات والدعوات", "Les badges et les crédits offerts pour une invitation.", "الشارات والأرصدة المهداة مقابل دعوة."],
+      ["finance/recompenses", "Crédits de parrainage", "أرصدة الدعوات", "Les crédits à accorder après une invitation réussie.", "الأرصدة الممنوحة بعد دعوة ناجحة."],
+      ["relances-franchise", "Relances des franchises", "تذكيرات الامتيازات", "Les rappels envoyés par les franchisés.", "التذكيرات التي يرسلها أصحاب الامتياز."],
+    ],
+  },
+  {
+    id: "ops", fr: "Réglages et sécurité", ar: "الإعدادات والأمان", tone: "plum",
+    entries: [
+      ["command-center", "Centre de pilotage", "مركز القيادة", "Ce qui attend une décision aujourd’hui.", "ما ينتظر قراراً اليوم."],
+      ["preparation", "Préparation de la plateforme", "تجهيز المنصة", "Ce qui reste à faire avant l’ouverture.", "ما تبقى قبل الافتتاح."],
+      ["configuration", "Configuration de votre plateforme", "إعداد منصتكم", "Les services reliés à la plateforme.", "الخدمات المرتبطة بالمنصة."],
+      ["operations", "Opérations", "العمليات", "Les envois bloqués à relancer et l’état des services.", "الإرسالات المتوقفة وحالة الخدمات."],
+      ["signatures", "Règles de signature", "قواعد التوقيع", "Comment un contrat doit être signé.", "كيفية توقيع العقد."],
+      ["notifications/modeles", "Textes des notifications", "نصوص الإشعارات", "Modifier les messages envoyés, en français et en arabe.", "تعديل الرسائل المرسلة بالفرنسية والعربية."],
+      ["confidentialite/inventaire", "Inventaire des données", "جرد البيانات", "Où sont gardées les données de chaque personne.", "أين تُحفظ بيانات كل شخص."],
+      ["confidentialite/remise", "Remise des réponses", "تسليم الردود", "Remettre à une personne la copie de ses données.", "تسليم الشخص نسخة من بياناته."],
+      ["confidentialite/restrictions", "Usages limités", "الاستعمالات المقيدة", "Arrêter l’usage de certaines données d’une personne.", "وقف استعمال بعض بيانات شخص."],
+      ["confidentialite/effacement", "Effacements", "عمليات الحذف", "Effacer ce que la loi permet d’effacer.", "حذف ما يسمح القانون بحذفه."],
+      ["anti-abus", "Contrôle des abus", "مراقبة إساءة الاستخدام", "Examiner une activité anormale.", "فحص نشاط غير عادي."],
+      ["audit", "Journal d’audit", "سجل التدقيق", "Qui a fait quoi, et quand.", "من فعل ماذا ومتى."],
+      ["operations#privacy-file-scans", "Contrôle antivirus des fichiers", "فحص الملفات من الفيروسات", "Les fichiers déposés qui attendent leur contrôle.", "الملفات المودعة التي تنتظر الفحص."],
+    ],
+  },
+];
 
 export function adminDirectoryGroups(locale: Locale, q: string): AdminDirectoryGroup[] {
   const p = `/${locale}`;
-  const fr = locale === "fr";
+  const link = ([path, fr, ar, aboutFr, aboutAr]: Entry): AdminDirectoryLink => {
+    const [page, anchor] = path.split("#");
+    return { href: `${p}/administration/${page}${q}${anchor ? `#${anchor}` : ""}`, label: t(locale, fr, ar), summary: t(locale, aboutFr, aboutAr) };
+  };
+  const plain = ({ href, label, summary }: AdminDirectoryLink): AdminDirectoryLink => ({ href, label, summary });
   return [
     {
       id: "actors",
-      title: fr ? "Acteurs & accès" : "الفاعلون والوصول",
+      title: t(locale, "Entreprises et accès", "المؤسسات والوصول"),
       tone: "violet",
       links: [
-        ...adminActorLinks(locale, q).map(({ href, label, summary }) => ({ href, label, summary })),
-        link(
-          `${p}/administration/fusion-organisations${q}`,
-          fr ? "Archiver un passeport organisation inutilisé" : "أرشفة جواز مؤسسة غير مستخدم",
-          t(locale, "Archiver un passeport sans transfert d’historique ni de droits — pas une fusion de données.", "أرشفة جواز دون نقل تاريخ أو حقوق — وليست دمج بيانات."),
-        ),
+        ...adminActorLinks(locale, q).map(plain),
+        link(["fusion-organisations", "Entreprises en double", "مؤسسات مكررة", "Archiver une fiche créée deux fois.", "أرشفة بطاقة أُنشئت مرتين."]),
       ],
     },
-    {
-      id: "parcours",
-      title: fr ? "Parcours & dossiers" : "المسارات والملفات",
-      tone: "peach",
-      links: adminParcoursLinks(locale, q).map(({ href, label, summary }) => ({ href, label, summary })),
-    },
-    {
-      id: "catalog",
-      title: fr ? "Catalogue & moteurs" : "الدليل والمحركات",
-      tone: "mint",
+    { id: "parcours", title: t(locale, "Parcours et dossiers", "المسارات والملفات"), tone: "peach", links: adminParcoursLinks(locale, q).map(plain) },
+    ...GROUPS.map((group) => ({
+      id: group.id,
+      title: t(locale, group.fr, group.ar),
+      tone: group.tone,
       links: [
-        link(`${p}/administration/catalogue${q}#domaines`, fr ? "Domaines, catégories & services" : "المجالات والفئات والخدمات", t(locale, "Choisir bibliothèque et service, puis structurer domaines → services.", "اختيار المكتبة والخدمة ثم هيكلة المجالات → الخدمات.")),
-        // Sans libraryId+serviceId le Builder Questions/Questionnaires reste fermé : atterrir sur le contexte.
-        link(`${p}/administration/catalogue${q}#domaines`, fr ? "Questions" : "الأسئلة", t(locale, "Ouvre le contexte de travail : sélectionnez bibliothèque et service avant le constructeur Questions.", "يفتح سياق العمل: اختاروا المكتبة والخدمة قبل منشئ الأسئلة.")),
-        link(`${p}/administration/catalogue${q}#domaines`, fr ? "Questionnaires" : "الاستبيانات", t(locale, "Ouvre le contexte de travail : sélectionnez bibliothèque et service avant le constructeur Questionnaires.", "يفتح سياق العمل: اختاروا المكتبة والخدمة قبل منشئ الاستبيانات.")),
-        link(`${p}/administration/catalogue/validation${q}#regles`, fr ? "Règles conditionnelles" : "قواعد شرطية", t(locale, "Éditer la logique conditionnelle et de scoring.", "تحرير المنطق الشرطي واحتساب الدرجات.")),
-        link(`${p}/administration/catalogue/validation${q}#simulation`, fr ? "Simulations sans effet réel" : "محاكاة بلا أثر فعلي", t(locale, "Simuler questionnaires et règles sans effet production.", "محاكاة الاستبيانات والقواعد دون أثر إنتاجي.")),
-        link(`${p}/administration/catalogue/publications${q}`, fr ? "Publications & versions" : "المنشورات والنسخ", t(locale, "Publier et historiser les versions catalogue.", "نشر ونسخ سجل الدليل.")),
-        link(`${p}/administration/clonage${q}`, fr ? "Clonage & provenance" : "الاستنساخ والمصدر", t(locale, "Cloner des artefacts en conservant la provenance.", "استنساخ العناصر مع حفظ المصدر.")),
-        link(`${p}/administration/catalogue/revues${q}`, fr ? "Revue éditoriale centrale" : "المراجعة التحريرية المركزية", t(locale, "Approuver le contenu catalogue avant publication.", "اعتماد محتوى الدليل قبل النشر.")),
-        link(`${p}/administration/catalogue/questionnaires/revues${q}`, fr ? "Revue centrale des questionnaires" : "المراجعة المركزية للاستبيانات", t(locale, "Revue indépendante des questionnaires avant activation.", "مراجعة مستقلة للاستبيانات قبل التفعيل.")),
-        link(`${p}/administration/catalogue/validation${q}#revue`, fr ? "Suggestions IA & revue humaine" : "اقتراحات الذكاء ومراجعة بشرية", t(locale, "Contrôler les suggestions IA par revue humaine.", "ضبط اقتراحات الذكاء بمراجعة بشرية.")),
-        link(`${p}/administration/fiscalite-maroc${q}`, fr ? "Fiscalité Maroc" : "الضرائب المغربية", t(locale, "Administrer le moteur fiscal marocain versionné.", "إدارة محرك الضريبة المغربية بإصدارات.")),
-        link(`${p}/administration/questionnaires/analytique${q}`, fr ? "Abandons des questionnaires" : "التخلي عن الاستبيانات", t(locale, "Tendances d’abandon anonymisées par version, section et question.", "اتجاهات التخلي المجهولة حسب الإصدار والقسم والسؤال.")),
+        ...group.entries.map(link),
+        ...(group.id === "ops" ? [{ href: `${p}/securite/sessions${q}${q.includes("?") ? "&" : "?"}workspace=administration`, label: t(locale, "Sessions", "الجلسات"), summary: t(locale, "Les appareils connectés à votre compte.", "الأجهزة المتصلة بحسابكم.") }] : []),
       ],
-    },
-    {
-      id: "finance",
-      title: fr ? "Finance & monétisation" : "المالية والتسييل",
-      tone: "amber",
-      links: [
-        link(`${p}/administration/finance/offres${q}`, fr ? "Offres Box, plans & abonnements" : "عروض Box والخطط والاشتراكات", t(locale, "Créer une offre multi-services et la lier à un plan.", "إنشاء عرض متعدد الخدمات وربطه بخطة.")),
-        link(`${p}/administration/finance/abonnements${q}`, fr ? "Prix des abonnements" : "أسعار الاشتراكات", t(locale, "Fixer les prix Premium, Gold et Platinum avec double validation.", "تحديد أسعار بريميوم وذهبي وبلاتينيوم مع مصادقة مزدوجة.")),
-        link(`${p}/administration/finance/credits${q}`, fr ? "Packs crédits & journal" : "حزم الأرصدة والدفتر", t(locale, "Packs, promotions, attributions et journal immuable.", "حزم وعروض ومنح ودفتر غير قابل للتعديل.")),
-        link(`${p}/administration/avantages/livraisons${q}`, fr ? "Exécution et preuves des avantages" : "تنفيذ المزايا وأدلتها", t(locale, "Suivre livraisons d’avantages et preuves associées.", "متابعة تسليم المزايا وأدلتها.")),
-        link(`${p}/administration/avantages/regles${q}`, fr ? "Admission, quotas et capacités des avantages" : "أهلية المزايا وحصصها وقدراتها", t(locale, "Définir éligibilité, quotas et capacités des avantages.", "تحديد أهلية المزايا وحصصها وقدراتها.")),
-        link(`${p}/administration/politiques-contrats${q}`, fr ? "Clauses contractuelles & commissions" : "بنود العقود والعمولات", t(locale, "Versionner clauses et barèmes de commission.", "إصدار البنود وجداول العمولات.")),
-        link(`${p}/administration/classification-fiscale${q}`, fr ? "Classification fiscale des services" : "التصنيف الضريبي للخدمات", t(locale, "Classer fiscalement chaque service du catalogue.", "تصنيف كل خدمة ضريبياً في الدليل.")),
-        link(`${p}/administration/facturation-clients${q}`, fr ? "Factures Client & registre fiscal" : "فواتير العملاء والسجل الضريبي", t(locale, "Émettre et contrôler factures Client et TVA.", "إصدار ومراقبة فواتير العملاء والضريبة.")),
-        link(`${p}/administration/finance${q}`, fr ? "Paiements & factures" : "المدفوعات والفواتير", t(locale, "Superviser paiements, captures et facturation.", "الإشراف على المدفوعات والفوترة.")),
-        link(`${p}/administration/finance/prestataires${q}#allocation`, fr ? "Allocation & factures prestataires" : "توزيع وفواتير مقدمي الخدمات", t(locale, "Allouer un paiement puis consulter le registre de factures du prestataire.", "توزيع دفعة ثم عرض سجل فواتير مقدم الخدمة.")),
-        link(`${p}/administration/approbations-finance${q}#rapprochements`, fr ? "Rapprochements & commissions" : "المطابقات والعمولات", t(locale, "Rapprocher flux financiers et commissions dues.", "مطابقة التدفقات المالية والعمولات.")),
-        link(`${p}/administration/approbations-finance${q}#commissions`, fr ? "Commissions" : "العمولات", t(locale, "Calculer et approuver les commissions versionnées.", "احتساب واعتماد العمولات ذات الإصدارات.")),
-        link(`${p}/administration/finance/rapprochements-couts${q}`, fr ? "Rapprochements de coûts" : "مطابقات التكاليف", t(locale, "Rapprocher charges et preuves de coûts.", "مطابقة التكاليف وأدلتها.")),
-        link(`${p}/administration/achats-groupes${q}`, fr ? "Achats groupés" : "مشتريات مجمّعة", t(locale, "Piloter pools d’achat et allocations fournisseurs.", "قيادة مجمعات الشراء وتوزيع الموردين.")),
-        link(`${p}/administration/incitations${q}`, fr ? "Récompenses, badges et parrainage" : "المكافآت والشارات والإحالة", t(locale, "Configurer programmes d’incitation, badges et parrainage.", "إعداد برامج الحوافز والشارات والإحالة.")),
-        link(`${p}/administration/approbations-finance${q}`, fr ? "Approbations finance" : "مصادقات المالية", t(locale, "Double validation des opérations financières sensibles.", "التحقق المزدوج للعمليات المالية الحساسة.")),
-      ],
-    },
-    {
-      id: "growth",
-      title: fr ? "Pilotage & croissance" : "القيادة والنمو",
-      tone: "sky",
-      links: [
-        link(`${p}/administration/command-center${q}#command-work-items`, fr ? "Centre de pilotage" : "مركز القيادة", t(locale, "Prioriser les délais de traitement et les actions humaines du jour.", "ترتيب مواعيد المعالجة والإجراءات البشرية لليوم.")),
-        link(`${p}/administration/marketing-autopilot${q}#gouvernance`, fr ? "Marketing Autopilot" : "التسويق الآلي", t(locale, "Orchestrer campagnes avec consentement et gouvernance.", "تنسيق الحملات بالموافقة والحوكمة.")),
-        link(`${p}/administration/marketing-autopilot${q}#calendrier`, fr ? "Calendrier éditorial" : "التقويم التحريري", t(locale, "Planifier et valider le calendrier de contenus.", "تخطيط واعتماد تقويم المحتوى.")),
-        link(`${p}/administration/marketing-autopilot${q}#connexions`, fr ? "Connexions sociales" : "الارتباطات الاجتماعية", t(locale, "Gérer les connexions aux canaux sociaux.", "إدارة ارتباطات القنوات الاجتماعية.")),
-        link(`${p}/administration/catalogue/publications${q}`, fr ? "Publications & validation" : "المنشورات والمصادقة", t(locale, "Valider publications marketing et catalogue.", "اعتماد منشورات التسويق والدليل.")),
-        link(`${p}/administration/marketing-autopilot${q}#attribution`, fr ? "Attribution CTA" : "إسناد الدعوة", t(locale, "Attribuer performances aux CTA et campagnes.", "إسناد الأداء إلى الدعوات والحملات.")),
-        link(`${p}/administration/questionnaires/analytique${q}`, fr ? "Analytics & rapports" : "تحليلات وتقارير", t(locale, "Lire analytics anonymisées et rapports agrégés.", "قراءة التحليلات المجهولة والتقارير المجمّعة.")),
-        link(`${p}/administration/incitations${q}`, fr ? "Incitations & récompenses" : "الحوافز والمكافآت", t(locale, "Configurer programmes d’incitation et récompenses.", "إعداد برامج الحوافز والمكافآت.")),
-      ],
-    },
-    {
-      id: "ops",
-      title: fr ? "Opérations, sécurité & configuration" : "التشغيل والأمن والإعداد",
-      tone: "plum",
-      links: [
-        link(`${p}/administration/configuration${q}`, fr ? "Configuration initiale & connexions" : "الإعداد الأولي والاتصالات", t(locale, "Configurer connexions plateforme et paramètres de base.", "إعداد ارتباطات المنصة والمعاملات الأساسية.")),
-        link(`${p}/administration/preparation${q}`, fr ? "Préparation de la livraison" : "إعداد التسليم", t(locale, "Préparer checklists et livraisons contrôlées.", "تحضير قوائم التحقق والتسليمات المضبوطة.")),
-        link(`${p}/administration/operations${q}#operations-summary`, fr ? "Opérations & files de traitement" : "التشغيل وطوابير المعالجة", t(locale, "Surveiller files opérationnelles et traitements.", "مراقبة طوابير التشغيل والمعالجات.")),
-        link(`${p}/administration/operations${q}#outbox`, fr ? "File d’événements & traitements" : "صندوق الأحداث والمعالجات", t(locale, "Contrôler la file d’événements et les traitements automatiques.", "مراقبة صندوق الأحداث والمعالجات الآلية.")),
-        link(`${p}/administration/operations${q}#webhooks`, fr ? "Webhooks & intégrations" : "الويب هوك والتكاملات", t(locale, "Superviser webhooks et intégrations externes.", "الإشراف على الويب هوك والتكاملات الخارجية.")),
-        link(`${p}/administration/signatures${q}`, fr ? "Signatures et politiques" : "التوقيعات والسياسات", t(locale, "Administrer politiques et enveloppes de signature.", "إدارة سياسات وأغلفة التوقيع.")),
-        link(`${p}/administration/notifications/modeles${q}`, fr ? "Modèles de notifications FR/AR" : "قوالب الإشعارات بالفرنسية والعربية", t(locale, "Éditer et approuver modèles FR/AR avant envoi.", "تحرير واعتماد قوالب FR/AR قبل الإرسال.")),
-        link(`${p}/administration/confidentialite${q}`, fr ? "Protection des données & rétention" : "حماية البيانات والاحتفاظ", t(locale, "Appliquer rétention et protection des données.", "تطبيق الاحتفاظ وحماية البيانات.")),
-        link(`${p}/administration/confidentialite/inventaire${q}`, fr ? "Inventaire personnel et réponse exhaustive" : "جرد البيانات الشخصية والاستجابة الشاملة", t(locale, "Inventorier données perso et préparer les réponses aux demandes de droits.", "جرد البيانات الشخصية وإعداد ردود الطلبات.")),
-        link(`${p}/administration/confidentialite/restrictions${q}`, fr ? "Restrictions de traitement effectives" : "قيود المعالجة الفعلية", t(locale, "Activer et suivre les restrictions de traitement.", "تفعيل ومتابعة قيود المعالجة.")),
-        link(`${p}/administration/confidentialite/remise${q}`, fr ? "Périmètre des demandes de droits & remise privée" : "نطاق طلبات الحقوق والتسليم الخاص", t(locale, "Délimiter et remettre les exports privés des demandes de droits.", "تحديد وتسليم صادرات طلبات الحقوق الخاصة.")),
-        link(`${p}/administration/anti-abus${q}`, fr ? "Anti-abus" : "مكافحة الإساءة", t(locale, "Détecter et traiter les abus plateforme.", "اكتشاف ومعالجة إساءات المنصة.")),
-        link(`${p}/administration/operations${q}#latest-audit-events`, fr ? "Audit & traçabilité" : "التدقيق والتتبع", t(locale, "Lire le journal d’audit des actions sensibles.", "قراءة سجل تدقيق الإجراءات الحساسة.")),
-        link(`${p}/securite/sessions${q}${q.includes("?") ? "&" : "?"}workspace=administration`, fr ? "Sessions & sécurité" : "الجلسات والأمن", t(locale, "Contrôler sessions actives et sécurité compte.", "مراقبة الجلسات النشطة وأمن الحساب.")),
-        link(`${p}/administration/anti-abus${q}#rls`, fr ? "Isolation des données & contrôle des accès" : "عزل البيانات والتحكم في الوصول", t(locale, "Vérifier l’isolation entre organisations et les contrôles d’accès.", "التحقق من العزل بين المؤسسات وضوابط الوصول.")),
-        link(`${p}/administration/operations${q}#privacy-file-scans`, fr ? "Stockage & antivirus" : "التخزين ومضاد الفيروسات", t(locale, "Surveiller stockage fichiers et scans antivirus.", "مراقبة تخزين الملفات وفحوصات مضاد الفيروسات.")),
-        link(`${p}/administration/operations${q}#sante`, fr ? "Santé des services" : "صحة الخدمات", t(locale, "Contrôler la santé des services critiques.", "مراقبة صحة الخدمات الحرجة.")),
-        link(`${p}/administration/operations${q}#archives`, fr ? "Archives & restauration" : "الأرشيف والاستعادة", t(locale, "Archiver et restaurer sous politique de conservation.", "الأرشفة والاستعادة وفق سياسة الاحتفاظ.")),
-      ],
-    },
+    })),
   ];
 }
 
@@ -154,8 +142,8 @@ export function orgTypeFilterCodes(roleCodes: readonly string[] = []): string[] 
 export function inferOrgType(name: string, locale: Locale, roleCodes: readonly string[] = []) {
   void name;
   const labels: Record<string, string> = locale === "ar"
-    ? { CLIENT: "عميل", PROVIDER: "مقدّم خدمات", FRANCHISE: "امتياز", INTERNAL: "داخلي", NONE: "غير محدد" }
-    : { CLIENT: "Client", PROVIDER: "Prestataire", FRANCHISE: "Franchisé", INTERNAL: "Interne", NONE: "Non renseigné" };
+    ? { CLIENT: "عميل", PROVIDER: "مقاول من الباطن", FRANCHISE: "امتياز", INTERNAL: "داخلي", NONE: "غير محدد" }
+    : { CLIENT: "Client", PROVIDER: "Sous-traitant", FRANCHISE: "Franchisé", INTERNAL: "Interne", NONE: "Non renseigné" };
   const roles = normalizeOrgTypeCodes(roleCodes);
   return roles.length ? roles.map((code) => labels[code]!).join(" · ") : labels.NONE!;
 }

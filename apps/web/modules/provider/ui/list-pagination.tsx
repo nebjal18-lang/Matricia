@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 export function ProviderListPagination({locale,path,query,page,hasMore}:{locale:Locale;path:string;query:string;page:number;hasMore:boolean}){
  // A single page needs no pager: an isolated "Page 1" only adds noise.

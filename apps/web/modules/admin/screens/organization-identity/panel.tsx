@@ -1,16 +1,98 @@
 "use client";
-import{useActionState}from"react";
-import type{Locale}from"@/modules/shared/lib/i18n/locale";
-import{requestCanonicalIdentityRevision}from"./actions";
-import type{AdminActionState}from"@/modules/admin/screens/command-center/actions";
-import type{OrganizationIdentityContext}from"./model";
-export function CanonicalOrganizationIdentityPanel({locale,data,requestKey}:{locale:Locale;data:OrganizationIdentityContext;requestKey:string}){
- const[state,action,pending]=useActionState(requestCanonicalIdentityRevision,{status:"idle"}as AdminActionState),ar=locale==="ar",t=(fr:string,arabic:string)=>ar?arabic:fr;
- const snapshot=data.snapshot,profile=snapshot.client_case?.legal_profile,address=profile?.registered_address;
- return <details className="client-card"><summary>{t("Réviser l’identité juridique et fiscale canonique","مراجعة الهوية القانونية والضريبية المعتمدة")}</summary><p>{t("Toute modification est proposée à deux approbateurs distincts. Son exécution crée une nouvelle version du profil existant, remet les identifiants en attente et suspend les nouvelles opérations jusqu’à revérification. Les essais, factures et contrats historiques sont conservés.","يُعرض أي تعديل على مسؤولَي اعتماد مستقلين. ينشئ التنفيذ نسخة جديدة من الملف الموجود ويعيد المعرّفات إلى الانتظار ويوقف العمليات الجديدة حتى إعادة التحقق. تُحفظ الفترات التجريبية والفواتير والعقود التاريخية.")}</p>
- <p>{snapshot.client_case?.status??snapshot.organization.status}{snapshot.client_case?.profile_version?` · v${snapshot.client_case.profile_version}`:""}</p><form action={action}className="admin-form-grid"><input type="hidden"name="locale"value={locale}/><input type="hidden"name="organizationId"value={snapshot.organization.id}/><input type="hidden"name="identityHash"value={data.identity_hash}/><input type="hidden"name="rowVersion"value={snapshot.organization.row_version}/><input type="hidden"name="idempotencyKey"value={requestKey}/>
- <label>{t("Raison sociale juridique","الاسم القانوني")}<input name="legalName"required minLength={2}maxLength={240}defaultValue={snapshot.organization.legal_name}/></label><label>{t("Pays juridique ISO","رمز البلد القانوني")}<input name="country"required pattern="[A-Za-z]{2}"defaultValue={snapshot.organization.country_code}/></label>
- <label>ICE<input name="ice"required pattern="[0-9]{15}"defaultValue={snapshot.identifiers.ICE??""}inputMode="numeric"/></label><label>IF<input name="ifNumber"required pattern="[0-9]{6,20}"defaultValue={snapshot.identifiers.IF??""}inputMode="numeric"/></label><label>RC<input name="rcNumber"required minLength={profile?3:2}maxLength={profile?32:80}defaultValue={snapshot.identifiers.RC??""}/></label>
- {profile?<><label>{t("Forme juridique du profil Client","الشكل القانوني لملف العميل")}<input name="verifiedLegalForm"required minLength={2}maxLength={120}defaultValue={profile.legal_form??""}/></label><label>{t("Adresse juridique enregistrée","العنوان القانوني المسجل")}<input name="registeredAddress"required minLength={3}maxLength={300}defaultValue={String(address?.line1??"")}/></label><label>{t("Complément d’adresse","تكملة العنوان")}<input name="registeredAddressLine2"maxLength={300}defaultValue={String(address?.line2??"")}/></label><label>{t("Ville enregistrée","المدينة المسجلة")}<input name="registeredCity"required minLength={2}maxLength={120}defaultValue={profile.registered_city??""}/></label><label>{t("Code postal enregistré","الرمز البريدي المسجل")}<input name="registeredPostalCode"maxLength={30}defaultValue={String(address?.postal_code??"")}/></label></>:<p>{t("Aucun profil juridique Client n’existe encore. Ses champs complémentaires seront fournis par le parcours d’onboarding ; l’adresse contractuelle Prestataire reste confirmée lors de la publication du devis.","لا يوجد ملف قانوني للعميل بعد. تُقدم حقوله الإضافية خلال التسجيل؛ ويؤكد عنوان مقدم الخدمة التعاقدي عند نشر العرض.")}</p>}
- <label>{t("Motif et référence du changement","سبب التغيير ومرجعه")}<textarea name="reason"required minLength={10}maxLength={2000}/></label><label>{t("Autorisation de production si applicable","تصريح الإنتاج عند الاقتضاء")}<input name="productionAuthorizationReference"maxLength={500}/></label><label><input type="checkbox"name="identityConfirmed"required/>{t("Je propose cette identité exacte pour revue indépendante et nouvelle vérification.","أقترح هذه الهوية الدقيقة للمراجعة المستقلة وإعادة التحقق.")}</label><button disabled={pending}>{t("Proposer la révision juridique","اقتراح المراجعة القانونية")}</button></form><p role={state.status==="error"?"alert":"status"}aria-live="polite">{state.status==="success"?t("Révision demandée, approbations et exécution en attente.","طُلبت المراجعة؛ الموافقات والتنفيذ قيد الانتظار."):state.status==="error"?t("Demande refusée. Vérifiez la MFA, la version courante, les champs et vos droits.","رُفض الطلب. تحققوا من المصادقة والنسخة الحالية والحقول والصلاحيات."):""}</p></details>;
+import { useActionState } from "react";
+import { IdCard } from "lucide-react";
+import type { AdminActionState } from "@/modules/admin/screens/command-center/actions";
+import { ProductionReference } from "@/modules/admin/screens/spaces/production-reference";
+import { errorReasonLabel } from "@/modules/shared/lib/format/readable";
+import type { Locale } from "@/modules/shared/lib/i18n/locale";
+import { WorkspaceField } from "@/modules/shared/ui/workspace-field";
+import { WorkspaceDisclosure } from "@/modules/shared/ui/workspace-figures";
+import { requestCanonicalIdentityRevision } from "./actions";
+import type { OrganizationIdentityContext } from "./model";
+
+/** Legal and tax identity: changed apart from the contact details, because it sends the company back to verification. */
+export function CanonicalOrganizationIdentityPanel({ locale, data, requestKey }: { locale: Locale; data: OrganizationIdentityContext; requestKey: string }) {
+  const [state, action, pending] = useActionState(requestCanonicalIdentityRevision, { status: "idle" } as AdminActionState);
+  const t = (fr: string, arabic: string) => (locale === "ar" ? arabic : fr);
+  const { snapshot } = data;
+  const profile = snapshot.client_case?.legal_profile, address = profile?.registered_address;
+  return (
+    <WorkspaceDisclosure
+      Icon={IdCard}
+      tone="peach"
+      open={state.status !== "idle" || undefined}
+      title={t("Modifier l’identité juridique", "تعديل الهوية القانونية")}
+      detail={t("Raison sociale, ICE, IF, RC et adresse légale. L’entreprise repasse en vérification.", "الاسم القانوني وICE وIF وRC والعنوان القانوني. تعود المؤسسة إلى مرحلة التحقق.")}
+    >
+      <form action={action} className="ws-form">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="organizationId" value={snapshot.organization.id} />
+        <input type="hidden" name="identityHash" value={data.identity_hash} />
+        <input type="hidden" name="rowVersion" value={snapshot.organization.row_version} />
+        <input type="hidden" name="idempotencyKey" value={requestKey} />
+        <p className="client-access-note ws-form__wide">
+          {t(
+            "Deux autres personnes de l’administration valident. L’entreprise ne peut plus lancer de nouvelle opération jusqu’à la fin de la vérification. Ses contrats et factures passés ne changent pas.",
+            "يصادق شخصان آخران من الإدارة. لا تستطيع المؤسسة إطلاق عمليات جديدة حتى انتهاء التحقق. ولا تتغير عقودها وفواتيرها السابقة.",
+          )}
+        </p>
+        <WorkspaceField id="identity-legal-name" label={t("Raison sociale", "الاسم القانوني")}>
+          <input id="identity-legal-name" name="legalName" required minLength={2} maxLength={240} defaultValue={snapshot.organization.legal_name} />
+        </WorkspaceField>
+        <WorkspaceField id="identity-country" label={t("Pays", "البلد")} hint={t("Deux lettres : MA pour le Maroc.", "حرفان: MA للمغرب.")}>
+          <input id="identity-country" name="country" required pattern="[A-Za-z]{2}" maxLength={2} defaultValue={snapshot.organization.country_code} aria-describedby="identity-country-hint" dir="ltr" />
+        </WorkspaceField>
+        <WorkspaceField id="identity-ice" label="ICE" hint={t("15 chiffres.", "15 رقماً.")}>
+          <input id="identity-ice" name="ice" required pattern="[0-9]{15}" inputMode="numeric" defaultValue={snapshot.identifiers.ICE ?? ""} aria-describedby="identity-ice-hint" dir="ltr" />
+        </WorkspaceField>
+        <WorkspaceField id="identity-if" label={t("Identifiant fiscal (IF)", "المعرّف الضريبي (IF)")}>
+          <input id="identity-if" name="ifNumber" required pattern="[0-9]{6,20}" inputMode="numeric" defaultValue={snapshot.identifiers.IF ?? ""} dir="ltr" />
+        </WorkspaceField>
+        <WorkspaceField id="identity-rc" label={t("Registre du commerce (RC)", "السجل التجاري (RC)")}>
+          <input id="identity-rc" name="rcNumber" required minLength={profile ? 3 : 2} maxLength={profile ? 32 : 80} defaultValue={snapshot.identifiers.RC ?? ""} dir="ltr" />
+        </WorkspaceField>
+        {profile ? (
+          <>
+            <WorkspaceField id="identity-form" label={t("Forme juridique", "الشكل القانوني")}>
+              <input id="identity-form" name="verifiedLegalForm" required minLength={2} maxLength={120} defaultValue={profile.legal_form ?? ""} />
+            </WorkspaceField>
+            <WorkspaceField id="identity-address" label={t("Adresse légale", "العنوان القانوني")} wide>
+              <input id="identity-address" name="registeredAddress" required minLength={3} maxLength={300} defaultValue={String(address?.line1 ?? "")} />
+            </WorkspaceField>
+            <WorkspaceField id="identity-address-2" label={t("Complément d’adresse", "تكملة العنوان")} wide>
+              <input id="identity-address-2" name="registeredAddressLine2" maxLength={300} defaultValue={String(address?.line2 ?? "")} />
+            </WorkspaceField>
+            <WorkspaceField id="identity-city" label={t("Ville", "المدينة")}>
+              <input id="identity-city" name="registeredCity" required minLength={2} maxLength={120} defaultValue={profile.registered_city ?? ""} />
+            </WorkspaceField>
+            <WorkspaceField id="identity-zip" label={t("Code postal", "الرمز البريدي")}>
+              <input id="identity-zip" name="registeredPostalCode" maxLength={30} defaultValue={String(address?.postal_code ?? "")} dir="ltr" />
+            </WorkspaceField>
+          </>
+        ) : (
+          <p className="client-access-note ws-form__wide">
+            {t("L’adresse légale et la forme juridique seront saisies par l’entreprise elle-même, dans son dossier.", "تُدخل المؤسسة بنفسها العنوان القانوني والشكل القانوني في ملفها.")}
+          </p>
+        )}
+        <WorkspaceField id="identity-reason" label={t("Motif du changement", "سبب التغيير")} hint={t("10 caractères minimum. Citez le justificatif reçu.", "10 أحرف على الأقل. اذكروا الوثيقة المستلمة.")} wide>
+          <textarea id="identity-reason" name="reason" required minLength={10} maxLength={2000} aria-describedby="identity-reason-hint" />
+        </WorkspaceField>
+        <ProductionReference locale={locale} />
+        <label className="ws-check ws-form__wide">
+          <input type="checkbox" name="identityConfirmed" required />
+          <span>{t("J’ai relu cette identité et je demande sa vérification.", "راجعت هذه الهوية وأطلب التحقق منها.")}</span>
+        </label>
+        <div className="ws-form__foot">
+          <button type="submit" className="admin-primary-cta" disabled={pending}>
+            {pending ? t("Envoi…", "جار الإرسال…") : t("Envoyer pour validation", "إرسال للمصادقة")}
+          </button>
+        </div>
+        {state.status === "success" ? (
+          <p role="status" className="ws-form__status">{t("Demande envoyée. Elle attend deux validations.", "أُرسل الطلب. ينتظر مصادقتين.")}</p>
+        ) : state.status === "error" ? (
+          <p role="alert" className="ws-form__status">{errorReasonLabel(state.reason, locale)}</p>
+        ) : null}
+      </form>
+    </WorkspaceDisclosure>
+  );
 }

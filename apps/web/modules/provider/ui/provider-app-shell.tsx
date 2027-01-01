@@ -1,19 +1,19 @@
-import Link from "next/link";
+import Link from "@/modules/shared/ui/intent-link";
 import { MatriciaMark } from "@/modules/shared/ui/matricia-mark";
 import { safeReturnPath } from "@/modules/shared/lib/auth/return-path";
-import { queryWithWorkspace, translateLocalPath, withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
-import { Bell, Search } from "lucide-react";
-import { HashAwareLink, WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
-import { Suspense, type ReactNode } from "react";
+import { queryWithWorkspace,translateLocalPath,withDashboardWorkspaceHint } from "@/modules/shared/lib/auth/workspace-navigation";
+import { Bell,Search } from "lucide-react";
+import { HashAwareLink,WorkspaceHashScroll } from "@/modules/shared/ui/hash-nav";
+import { Suspense,type ReactNode } from "react";
 import { ProviderLanguageLinks } from "./provider-language-links";
 import { ProviderOrganizationSelector } from "./provider-organization-selector";
 import { providerCopy } from "@/modules/provider/data/spaces/copy";
 import type { Locale } from "@/modules/shared/lib/i18n/locale";
 import { WorkspaceAccountMenu } from "@/modules/shared/ui/workspace-account-menu";
 import { WorkspaceMobileNav } from "@/modules/shared/ui/workspace-mobile-nav";
-import { buildProviderGrowthNav, buildProviderNav, buildProviderSectionTabs, isProviderGrowthPage, providerSectionOf, type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
+import { buildProviderGrowthNav,buildProviderNav,buildProviderSectionTabs,isProviderGrowthPage,providerSectionOf,type ProviderNavKey } from "@/modules/provider/ui/provider-nav";
 import { ProviderSectionTabs } from "./provider-section-tabs";
-import { providerSectionObjective, type ProviderObjectiveStatus } from "@/modules/provider/data/home/page-objective";
+import { providerSectionObjective,type ProviderObjectiveStatus } from "@/modules/provider/data/home/page-objective";
 import { ProviderObjectiveStatusBar } from "@/modules/provider/screens/home/page-objective";
 import "@/modules/client/ui/client-experience.css";
 import "./provider-experience.css";
@@ -58,6 +58,7 @@ export function ProviderAppShell({
   actions,
   objectiveStatus,
   ownHeader = false,
+  record = false,
   children,
 }: {
   locale: Locale;
@@ -75,6 +76,8 @@ export function ProviderAppShell({
   objectiveStatus?: ProviderObjectiveStatus | null;
   /** The page writes its own title, status and restriction: the home greets the company by name. */
   ownHeader?: boolean;
+  /** Page of a single record: its header names it, the section situation stays on the lists. */
+  record?: boolean;
   children: ReactNode;
 }): ReactNode {
   const c = providerCopy(locale);
@@ -90,12 +93,10 @@ export function ProviderAppShell({
   const growth = buildProviderGrowthNav(locale, selectedQuery);
   const activeSection = providerSectionOf[active];
   const section = buildProviderSectionTabs(locale, selectedQuery, active);
-  // Every page states its menu, its objective, then where the provider stands (refonte V2, phase 1).
-  const menuLabel = isGrowth ? growth.label : nav.find((item) => item.key === activeSection)?.label ?? title;
-  // With a tab row the highlighted tab already names the page: no second, differently-worded title.
-  // A menu root page is named by its menu only; a sub-page without tabs adds its own name.
-  const pageLabel = section.tabs.length < 2 && active !== activeSection && title && title !== menuLabel ? title : null;
-  const objective = isGrowth ? lead : activeSection ? providerSectionObjective(activeSection, locale) : lead;
+  // Same header as the client space: the menu entry above, the name of the page, one line of explanation.
+  const menuLabel = isGrowth ? growth.label : (nav.find((item) => item.key === activeSection)?.label ?? title);
+  const pageTitle = title ?? menuLabel;
+  const objective = lead ?? (activeSection && !isGrowth ? providerSectionObjective(activeSection, locale) : null);
 
   return (
     <div dir={locale === "ar" ? "rtl" : "ltr"} className="client-workspace provider-workspace">
@@ -193,11 +194,12 @@ export function ProviderAppShell({
             label={c.space}
           />
         </div>
-        {menuLabel && !ownHeader ? (
+        {pageTitle && !ownHeader ? (
           <header className="client-mast provider-mast">
             <div>
-              <h1>{menuLabel}{pageLabel ? <span className="provider-mast-page"> · {pageLabel}</span> : null}</h1>
-              {objective ? <p className="provider-mast-objective"><strong>{locale === "ar" ? "الهدف:" : "Objectif :"}</strong> {objective}</p> : null}
+              {menuLabel && menuLabel !== pageTitle ? <p className="client-space-label">{menuLabel}</p> : null}
+              <h1>{pageTitle}</h1>
+              {objective ? <p className="provider-mast-objective">{objective}</p> : null}
             </div>
             {actions || kicker ? (
               <div className="client-offer-actions provider-mast-actions">
@@ -209,7 +211,7 @@ export function ProviderAppShell({
         ) : null}
         {selectedOrganizationId && activeSection && !ownHeader ? (
           <Suspense fallback={null}>
-            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} restrictionOnly={isGrowth} />
+            <ProviderObjectiveStatusBar section={activeSection} locale={locale} organizationId={selectedOrganizationId} query={selectedQuery} override={objectiveStatus ?? null} restrictionOnly={isGrowth || record} />
           </Suspense>
         ) : null}
         <ProviderSectionTabs label={section.label} tabs={section.tabs} active={active} />
