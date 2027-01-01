@@ -2714,3 +2714,11 @@ Source : `docs/audits/PROVIDER_SPACE_CONTENT_ANALYSIS_2026-12-04.md`, sections 1
 - Parcours navigateur local réussi (`tests/e2e/provider-vat-status.spec.ts`) : déclaration, validation finance, statut en arabe à 360 px, devis enregistré à 0 %. L’envoi du devis au client reste couvert par le test SQL seulement.
 - Reste : validation de l’expert-comptable (`docs/finance/STATUT_TVA_SOUS_TRAITANT_V1.md`), retenue à la source de l’art. 117 non codée, production non touchée.
 
+
+## 2027-01-01 — Services réels dans la recette et file prestataires sans code technique
+
+- Fixture catalogue (`tests/e2e/helpers/local-catalog-reference.mjs`) : le service de recette reprend les libellés réels du catalogue (« Déclarations de TVA », version arabe rédigée) et un code au format catalogue `LOC-VAT-<8 hex>`. Le catalogue réel (ACC-VAT) n’est ni lu en écriture ni modifié ; vérifié par provisionnement puis nettoyage en local : ACC-VAT reste publié.
+- File prestataires : un code de service qui n’a pas de nom lisible n’est plus affiché. Le motif de code suit désormais le catalogue (`^[A-Z][A-Z0-9_-]{1,79}$`) et le reste non résolu devient « Service sans nom » / « خدمة بدون اسم ». Cause : `E2E_…` ne correspondait pas à l’ancien motif, donc le code restait affiché.
+- Vérifié : eslint exit 0, tsc exit 0, vitest `modules/admin` 194 fichiers / 1 236 tests réussis. Dans le navigateur local, les codes `E2E_` ont disparu de la file.
+- Constat catalogue : sur 61 services réels publiés, 60 ont un nom arabe sans aucun caractère arabe (recopie du français ou vide) ; le seul nom arabe appartient à un service de test (`COMFILM_…`). Défaut de contenu à corriger côté catalogue.
+- Reste : les restes de tests déjà présents en base locale gardent leur ancien nom « Service de recette locale » (services retirés). Production non touchée.
