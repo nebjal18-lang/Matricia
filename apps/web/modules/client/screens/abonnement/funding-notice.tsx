@@ -3,6 +3,8 @@ import { ShieldCheck } from "lucide-react";
 import { WorkspaceHeading } from "@/modules/shared/ui/workspace-figures";
 import type { SubscriptionFunding } from "./funding";
 export function SubscriptionFundingNotice({ funding, locale, organizationId, showCredits = true }: { funding: SubscriptionFunding | null; locale: "fr" | "ar"; organizationId: string; showCredits?: boolean }) {
+  // Carried credit lots are only worth mentioning while credits are exposed.
+  if (!showCredits && funding?.status === "NO_ACTIVE_PAID_CYCLE") return null;
   const ar = locale === "ar";
   if (funding?.status === "PAID_CYCLE_VERIFIED" && funding.new_request_admissible)
     return <p className="client-card">{ar ? "تم التحقق من تمويل الدورة الحالية من الدفع الأصلي." : "Le financement de la période actuelle est vérifié depuis son paiement d’origine."}</p>;

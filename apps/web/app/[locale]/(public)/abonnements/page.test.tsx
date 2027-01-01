@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { redirect } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatMinor } from "@/modules/shared/lib/subscriptions/model";
 
 const { loadPublicSubscriptionPlans } = vi.hoisted(() => ({ loadPublicSubscriptionPlans: vi.fn() }));
@@ -28,7 +28,17 @@ const gold = {
 };
 
 describe("page publique abonnements", () => {
-  beforeEach(() => { loadPublicSubscriptionPlans.mockReset(); });
+  beforeEach(() => { loadPublicSubscriptionPlans.mockReset(); vi.stubEnv("MATRICIA_OPEN_FEATURES", "CREDITS"); });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["fr", "ar"] as const)("shows no credit or Box while the feature is frozen (%s)", async locale => {
+    vi.stubEnv("MATRICIA_OPEN_FEATURES", "");
+    loadPublicSubscriptionPlans.mockResolvedValue({ status: "success", plans: [premium, gold] });
+    const html = renderToStaticMarkup(await PublicSubscriptionsPage({ params: Promise.resolve({ locale }) }));
+    expect(html).not.toMatch(/crédit|\bBox\b|أرصدة|الأرصدة/iu);
+    expect(html).not.toContain(">80<");
+    expect(html).toContain("plan=GOLD");
+  });
 
   it("distingue les plans par le prix et les crédits réels, sans liste identique", async () => {
     loadPublicSubscriptionPlans.mockResolvedValue({ status: "success", plans: [premium, gold] });

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
+import { isLaunchFeatureOpen } from "@/modules/shared/lib/launch-features";
+import { loadLaunchFeatureEnv } from "@/modules/shared/lib/launch-features-server";
 import { isLocale } from "@/modules/shared/lib/i18n/locale";
 import { localizedRouteMetadata } from "@/modules/shared/lib/seo/metadata";
 import { formatMinor } from "@/modules/shared/lib/subscriptions/model";
@@ -16,6 +18,7 @@ const copy = {
     monthly: "par mois",
     annual: "par an",
     credits: "crédits commerciaux mensuels inclus",
+    noteWithoutCredits: "Seuls les prix issus des offres publiées sont affichés. Les limites et avantages non publiés restent à confirmer par écrit avant souscription ; aucun tarif indicatif ou quota illimité n’est ajouté.",
     unavailable: "Les offres publiées n’ont pas pu être chargées. Cette indisponibilité ne confirme ni un tarif ni une vente sur devis. Réessayez ou demandez les conditions écrites à notre équipe.",
     unavailableTitle: "Offres momentanément indisponibles",
     emptyTitle: "Aucune formule publiée pour le moment",
@@ -51,6 +54,7 @@ const copy = {
     monthly: "شهرياً",
     annual: "سنوياً",
     credits: "أرصدة تجارية شهرية مشمولة",
+    noteWithoutCredits: "لا نعرض إلا الأسعار الواردة في العروض المنشورة. وتبقى الحدود والمنافع غير المنشورة بحاجة إلى تأكيد مكتوب قبل الاشتراك؛ لا نضيف سعراً تقديرياً أو حصة غير محدودة.",
     unavailable: "تعذر تحميل العروض المنشورة. لا يؤكد هذا العطل أي سعر أو اعتماد البيع بعرض سعر. أعيدوا المحاولة أو اطلبوا الشروط المكتوبة من فريقنا.",
     unavailableTitle: "العروض غير متاحة مؤقتاً",
     emptyTitle: "لا توجد صيغة منشورة حالياً",
@@ -86,6 +90,12 @@ const planNames = {
   PLATINUM: { fr: "Platinum", ar: "بلاتينيوم" },
 } as const;
 
+// Dropped from the cost paragraph while credits are frozen.
+const extraCreditsSentence = {
+  fr: " Tout achat de crédits supplémentaires doit présenter son propre prix et ses conditions avant confirmation.",
+  ar: " ويجب عرض سعر أي شراء إضافي للأرصدة وشروطه قبل التأكيد.",
+};
+
 function creditCount(value: string, locale: "fr" | "ar") {
   return new Intl.NumberFormat(locale === "ar" ? "ar-MA" : "fr-MA", { maximumFractionDigits: 0 }).format(BigInt(value));
 }
@@ -104,6 +114,8 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const messages = copy[locale];
+  // Credits and Boxes stay out of the page until the administration opens them.
+  const creditsOpen = isLaunchFeatureOpen("CREDITS", await loadLaunchFeatureEnv());
   let result: Awaited<ReturnType<typeof loadPublicSubscriptionPlans>>;
   try {
     result = await loadPublicSubscriptionPlans();
@@ -136,7 +148,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
             <tbody>
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.monthly}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{publishedPrice(plan) ? formatMinor(plan.monthlyPriceMinor, plan.currency, locale) : messages.tariff}</bdi></td>)}</tr>
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.annual}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{BigInt(plan.annualPriceMinor) > BigInt(0) ? formatMinor(plan.annualPriceMinor, plan.currency, locale) : messages.tariff}</bdi></td>)}</tr>
-              <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.credits}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{creditCount(plan.monthlyCreditGrant, locale)}</bdi></td>)}</tr>
+              {creditsOpen ? <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.credits}</th>{plans.map(plan => <td key={plan.id} className="p-4"><bdi>{creditCount(plan.monthlyCreditGrant, locale)}</bdi></td>)}</tr> : null}
               <tr className="border-t"><th scope="row" className="p-4 text-start">{messages.limits}</th><td colSpan={plans.length} className="p-4">{messages.limitsUnpublished}</td></tr>
               <tr className="border-t"><td className="p-4" />{plans.map(plan => <td key={plan.id} className="p-4"><Link href={`/${locale}/contact?motif=CLIENT&plan=${encodeURIComponent(plan.code)}`} className="journey-secondary w-full">{messages.action}</Link></td>)}</tr>
             </tbody>
@@ -156,7 +168,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
                   {BigInt(plan.annualPriceMinor) > BigInt(0) ? (
                     <p className="mt-1 text-sm text-slate-600" dir="ltr">{formatMinor(plan.annualPriceMinor, plan.currency, locale)} {messages.annual}</p>
                   ) : null}
-                  <p className="mt-4 text-sm text-slate-700"><span dir="ltr">{creditCount(plan.monthlyCreditGrant, locale)}</span> {messages.credits}</p>
+                  {creditsOpen ? <p className="mt-4 text-sm text-slate-700"><span dir="ltr">{creditCount(plan.monthlyCreditGrant, locale)}</span> {messages.credits}</p> : null}
                   <Link href={`/${locale}/contact?motif=CLIENT&plan=${encodeURIComponent(plan.code)}`} className="journey-secondary mt-6 w-full">{messages.action}</Link>
                 </article>
               </li>
@@ -174,10 +186,10 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
           <Link href={`/${locale}/contact?motif=CLIENT`} className="journey-secondary mt-6">{messages.contact}</Link>
         </div>
       )}
-      <p className="public-wrap mt-6 text-sm text-slate-600">{messages.note}</p>
+      <p className="public-wrap mt-6 text-sm text-slate-600">{creditsOpen ? messages.note : messages.noteWithoutCredits}</p>
       <section className="public-wrap mt-10" aria-labelledby="offer-scope-title">
         <h2 id="offer-scope-title" className="public-h2">{messages.offerDetails}</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">{messages.details.map(([title, text]) => <div key={title} className="public-card min-w-0"><dt className="font-semibold">{title}</dt><dd className="mt-2 leading-7">{text}</dd></div>)}</dl>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2">{messages.details.filter((_, index) => creditsOpen || index !== 2).map(([title, text]) => <div key={title} className="public-card min-w-0"><dt className="font-semibold">{title}</dt><dd className="mt-2 leading-7">{creditsOpen ? text : text.replace(extraCreditsSentence[locale], "")}</dd></div>)}</dl>
       </section>
       <section className="public-wrap journey-cta-band mt-10">
         <div>
@@ -191,7 +203,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
       </section>
       <section className="public-wrap mt-12">
         <h2 className="public-h2">{locale === "ar" ? "أسئلة متكررة" : "Questions fréquentes"}</h2>
-        <p className="public-muted mt-3">{locale === "ar" ? "ما تحتاجون معرفته عن الاشتراكات والتجربة والأرصدة." : "Tout ce que vous devez savoir sur nos abonnements, l’essai et la gestion des crédits."}</p>
+        <p className="public-muted mt-3">{locale === "ar" ? `ما تحتاجون معرفته عن الاشتراكات والتجربة${creditsOpen ? " والأرصدة" : ""}.` : `Tout ce que vous devez savoir sur nos abonnements${creditsOpen ? ", l’essai et la gestion des crédits" : " et l’essai"}.`}</p>
         <div className="journey-faq">
           {(locale === "ar"
             ? [
@@ -210,7 +222,7 @@ export default async function PublicSubscriptionsPage({ params }: { params: Prom
                 ["Que se passe-t-il à la fin de ma période d’essai ?", "Un plan Premium, Gold ou Platinum actif est nécessaire aux nouvelles actions soumises au plan. Vos données et obligations existantes restent accessibles."],
                 ["Comment gérer mon abonnement depuis mon compte ?", "Après connexion, la page Client / Abonnement affiche le plan, le cycle et les mouvements associés."],
               ]
-          ).map(([question, answer]) => (
+          ).filter((_, index) => creditsOpen || (index !== 1 && index !== 2)).map(([question, answer]) => (
             <details key={question}>
               <summary>{question}<span aria-hidden="true">+</span></summary>
               <p>{answer}</p>
