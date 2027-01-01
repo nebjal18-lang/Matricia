@@ -406,12 +406,17 @@ function overlayDemo(locale: Locale, space: AdminSpaceId, query: string, snapsho
   return finalizeOperationalRows(locale, snapshot);
 }
 
+/** Nom lisible d un service, jamais son code technique : sans nom, un libellé neutre. */
+function serviceNameOrNeutral(row: { serviceName?: { fr: string; ar: string } | null }, locale: Locale): string {
+  return row.serviceName?.[locale] || (locale === "ar" ? "خدمة بدون اسم" : "Service sans nom");
+}
+
 function providerRow(locale: Locale, query: string, item: AdminProvider, dashboard: AdminProviderDashboard): SpaceRow {
   const services = dashboard.services.filter((row) => row.providerOrganizationId === item.organizationId);
   const docs = dashboard.documents.filter((row) => row.providerOrganizationId === item.organizationId);
   const quals = services.filter((row) => row.qualificationStatus && row.qualificationStatus !== "NONE");
   const approved = quals.filter((row) => row.qualificationStatus === "APPROVED" || row.eligible).length;
-  const serviceLabel = [...new Set(services.map((row) => row.serviceName?.[locale] ?? row.serviceCode).filter(Boolean))].slice(0, 3).join(", ") || "—";
+  const serviceLabel = [...new Set(services.map((row) => serviceNameOrNeutral(row, locale)))].slice(0, 3).join(", ") || "—";
   const qualificationLabel = quals.length
     ? `${approved}/${quals.length}`
     : (locale === "ar" ? "بلا تأهيل" : "Sans qualification");
@@ -465,7 +470,7 @@ function qualificationRow(locale: Locale, query: string, item: AdminProviderServ
     title: name,
     cells: [
       name,
-      item.serviceName?.[locale] ?? item.serviceCode,
+      serviceNameOrNeutral(item, locale),
       String(docs.length),
       item.eligible ? (locale === "ar" ? "مؤهل" : "Éligible") : (locale === "ar" ? "غير مؤهل" : "Non éligible"),
       localizeStatus(item.qualificationStatus, locale),
